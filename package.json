@@ -6,7 +6,7 @@
     "dev:server": "cd server && npm run dev",
     "dev:client": "cd client && npm run dev",
     "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
-    "build": "cd client && npm run build"
+    "build": "npm --prefix client install && npm --prefix client run build"
   },
   "devDependencies": {
     "concurrently": "^9.1.2"
