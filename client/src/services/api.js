@@ -1,8 +1,9 @@
 import axios from 'axios';
 import { supabase } from '../lib/supabase';
 
+const backendUrl = import.meta.env.VITE_BACKEND_URL;
 const API = axios.create({
-  baseURL: '/api',
+  baseURL: backendUrl ? `${backendUrl}/api` : '/api',
   withCredentials: true,
 });
 

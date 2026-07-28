@@ -15,7 +15,8 @@ export default function RealtimeChat() {
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
-    const socketClient = io(window.location.origin, {
+    const backendUrl = import.meta.env.VITE_BACKEND_URL || window.location.origin;
+    const socketClient = io(backendUrl, {
       withCredentials: true
     });
     setSocket(socketClient);
