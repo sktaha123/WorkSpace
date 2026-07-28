@@ -1,0 +1,310 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import "tailwindcss";
+
+/* ==========================================================================
+   WORKSPHERE PREMIUM LIGHT & NEON DESIGN SYSTEM
+   Soft Light Canvas + Dark Charcoal Accents + Electric Neon Green
+   ========================================================================== */
+
+@layer base {
+  :root {
+    /* Main Canvas Backgrounds */
+    --ws-bg: #f4f5f8;
+    --ws-surface: #ffffff;
+    --ws-surface-subtle: #f8fafc;
+    --ws-surface-dark: #18181b;
+    --ws-surface-darker: #09090b;
+
+    /* Brand Accents (Electric Lime / Neon Green from reference image) */
+    --brand-neon: #a3e635; /* Electric Neon Green */
+    --brand-neon-hover: #8ef027;
+    --brand-neon-glow: rgba(163, 230, 53, 0.25);
+    
+    /* Legacy whop variables mapped to new neon brand system */
+    --whop-orange: var(--brand-neon); 
+    --whop-orange-glow: var(--brand-neon-glow);
+    --whop-border-active: rgba(163, 230, 53, 0.4);
+
+    /* Text Colors */
+    --ws-text-dark: #09090b;
+    --ws-text-primary: #18181b;
+    --ws-text-secondary: #64748b;
+    --ws-text-muted: #94a3b8;
+    --ws-text-light: #ffffff;
+
+    /* Borders & Shadows */
+    --ws-border: rgba(226, 232, 240, 0.8);
+    --ws-border-hover: rgba(203, 213, 225, 0.9);
+    --ws-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
+    --ws-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.06);
+    --ws-shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.08);
+  }
+
+  body {
+    background-color: var(--ws-bg);
+    color: var(--ws-text-primary);
+    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+/* ==========================================================================
+   FLOATING CARD SYSTEM
+   ========================================================================== */
+
+.ws-card {
+  background: #ffffff;
+  border: 1px solid var(--ws-border);
+  border-radius: 24px;
+  box-shadow: var(--ws-shadow-sm);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ws-card:hover {
+  border-color: var(--ws-border-hover);
+  box-shadow: var(--ws-shadow-md);
+}
+
+.ws-card-interactive {
+  background: #ffffff;
+  border: 1px solid var(--ws-border);
+  border-radius: 24px;
+  box-shadow: var(--ws-shadow-sm);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ws-card-interactive:hover {
+  border-color: rgba(163, 230, 53, 0.5);
+  transform: translateY(-2px);
+  box-shadow: var(--ws-shadow-md), 0 0 20px rgba(163, 230, 53, 0.1);
+}
+
+.ws-card-dark {
+  background: var(--ws-surface-dark);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 24px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+}
+
+/* ==========================================================================
+   BUTTON SYSTEM
+   ========================================================================== */
+
+/* Primary Neon Green CTA Button */
+.ws-btn-primary {
+  background: var(--brand-neon);
+  color: #09090b;
+  font-weight: 700;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  border: none;
+  border-radius: 9999px;
+  padding: 10px 20px;
+  font-size: 13.5px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 16px var(--brand-neon-glow);
+}
+
+.ws-btn-primary:hover {
+  background: var(--brand-neon-hover);
+  box-shadow: 0 6px 24px rgba(163, 230, 53, 0.35);
+  transform: translateY(-1px);
+}
+
+.ws-btn-primary:active {
+  transform: translateY(0);
+}
+
+/* Dark Charcoal Button */
+.ws-btn-dark {
+  background: var(--ws-surface-dark);
+  color: #ffffff;
+  font-weight: 700;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  border: none;
+  border-radius: 9999px;
+  padding: 10px 20px;
+  font-size: 13.5px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+}
+
+.ws-btn-dark:hover {
+  background: var(--ws-surface-darker);
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+}
+
+/* Secondary Light Outline Button */
+.ws-btn-secondary {
+  background: #ffffff;
+  color: var(--ws-text-primary);
+  font-weight: 600;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  border: 1px solid var(--ws-border);
+  border-radius: 9999px;
+  padding: 9px 18px;
+  font-size: 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: all 0.2s ease;
+}
+
+.ws-btn-secondary:hover {
+  background: #f8fafc;
+  border-color: var(--ws-border-hover);
+  color: var(--ws-text-dark);
+}
+
+/* Soft Subtly Tinted Badges */
+.ws-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+  border-radius: 9999px;
+  padding: 4px 12px;
+  font-size: 11px;
+}
+
+.ws-badge-neon {
+  background: rgba(163, 230, 53, 0.2);
+  color: #3f6212;
+  border: 1px solid rgba(163, 230, 53, 0.4);
+}
+
+.ws-badge-dark {
+  background: #18181b;
+  color: #ffffff;
+}
+
+.ws-badge-gray {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+}
+
+.ws-badge-green {
+  background: #dcfce7;
+  color: #15803d;
+  border: 1px solid #bbf7d0;
+}
+
+.ws-badge-amber {
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.ws-badge-blue {
+  background: #dbeafe;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.ws-badge-red {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+}
+
+/* ==========================================================================
+   INPUTS & FORM CONTROLS
+   ========================================================================== */
+
+.ws-input {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  color: #09090b;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  padding: 10px 16px;
+  font-size: 13.5px;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.ws-input::placeholder {
+  color: #94a3b8;
+}
+
+.ws-input:focus {
+  border-color: #a3e635;
+  box-shadow: 0 0 0 4px rgba(163, 230, 53, 0.2);
+}
+
+/* ==========================================================================
+   SHIMMER SKELETON ANIMATION
+   ========================================================================== */
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 37%, #f1f5f9 63%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 12px;
+}
+
+/* ==========================================================================
+   ANIMATIONS & SCROLLBAR
+   ========================================================================== */
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+  animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Thin scrollbar utility */
+.scrollbar-thin::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb {
+  background: #e2e8f0;
+  border-radius: 9999px;
+}
+
+.scrollbar-thin::-webkit-scrollbar-thumb:hover {
+  background: #cbd5e1;
+}

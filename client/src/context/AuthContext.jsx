@@ -1,0 +1,227 @@
+import React, { createContext, useContext, useState, useEffect } from 'react';
+import { supabase } from '../lib/supabase';
+import API from '../services/api';
+import toast from 'react-hot-toast';
+
+const AuthContext = createContext();
+
+export const AuthProvider = ({ children }) => {
+  const [user, setUser] = useState(null);
+  const [session, setSession] = useState(null);
+  const [companies, setCompanies] = useState([]);
+  const [activeCompany, setActiveCompany] = useState(null);
+  const [loading, setLoading] = useState(true);
+
+  // Fetch profile and memberships from backend
+  const fetchProfile = async (accessToken, sessionUser = null) => {
+    try {
+      const res = await API.get('/auth/profile', {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      });
+      if (res.data?.success && res.data.user) {
+        setUser(res.data.user);
+        const memberships = res.data.memberships || [];
+        setCompanies(memberships);
+
+        // Restore saved active company or pick first
+        const savedId = localStorage.getItem('worksphere_active_company_id');
+        const found = memberships.find(m => m.companies?.id === savedId);
+        if (found) {
+          setActiveCompany(found.companies);
+        } else if (memberships.length > 0) {
+          setActiveCompany(memberships[0].companies);
+          localStorage.setItem('worksphere_active_company_id', memberships[0].companies.id);
+        }
+        return res.data.user;
+      }
+    } catch (err) {
+      console.warn('Backend profile fetch failed, using session user:', err.message);
+    }
+
+    // Fallback to session user if backend API endpoint failed or returned empty
+    if (sessionUser) {
+      const fallbackUser = {
+        id: sessionUser.id,
+        email: sessionUser.email,
+        name: sessionUser.user_metadata?.name || sessionUser.email?.split('@')[0] || 'User',
+        username: sessionUser.user_metadata?.username || sessionUser.email?.split('@')[0] || 'user',
+        system_role: 'USER',
+      };
+      setUser(fallbackUser);
+      return fallbackUser;
+    }
+    return null;
+  };
+
+  // Listen to Supabase auth state changes
+  useEffect(() => {
+    let mounted = true;
+
+    const initSession = async () => {
+      try {
+        const { data: { session: currentSession } } = await supabase.auth.getSession();
+        if (mounted) {
+          setSession(currentSession);
+          if (currentSession?.access_token) {
+            await fetchProfile(currentSession.access_token, currentSession.user);
+          }
+        }
+      } catch (err) {
+        console.error('Session init error:', err);
+      } finally {
+        if (mounted) setLoading(false);
+      }
+    };
+
+    initSession();
+
+    // Subscribe to auth changes (login, logout, token refresh)
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      async (event, newSession) => {
+        if (!mounted) return;
+        setSession(newSession);
+        if (newSession?.access_token) {
+          await fetchProfile(newSession.access_token, newSession.user);
+        } else {
+          setUser(null);
+          setCompanies([]);
+          setActiveCompany(null);
+        }
+        setLoading(false);
+      }
+    );
+
+    return () => {
+      mounted = false;
+      subscription.unsubscribe();
+    };
+  }, []);
+
+  // Register with Supabase Auth + create profile row
+  const register = async ({ name, username, email, password }) => {
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { name, username },
+        },
+      });
+
+      if (error) {
+        toast.error(error.message);
+        return false;
+      }
+
+      // Insert profile record in public.profiles table
+      if (data.user) {
+        const { error: profileError } = await supabase.from('profiles').insert({
+          id: data.user.id,
+          name,
+          username,
+          system_role: 'USER',
+        });
+
+        if (profileError) {
+          console.warn('Profile insert warning (handled):', profileError.message);
+        }
+      }
+
+      // Fetch profile and populate state
+      if (data.session?.access_token) {
+        await fetchProfile(data.session.access_token, data.user);
+      }
+
+      toast.success('Account created successfully!');
+      return true;
+    } catch (err) {
+      console.error('Registration error:', err);
+      toast.error('Registration failed.');
+      return false;
+    }
+  };
+
+  // Login with Supabase Auth
+  const login = async ({ emailOrUsername, password }) => {
+    try {
+      let email = emailOrUsername.trim();
+
+      // If user entered a username, search public.profiles table for user ID
+      if (!email.includes('@')) {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('id')
+          .eq('username', email)
+          .single();
+
+        if (!profile) {
+          toast.error('Username not found. Please use your email to sign in.');
+          return false;
+        }
+        toast.error('Please sign in using your registered email address.');
+        return false;
+      }
+
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
+
+      if (error) {
+        toast.error(error.message);
+        return false;
+      }
+
+      // Immediately fetch profile so `user` state is populated BEFORE redirecting
+      if (data.session?.access_token) {
+        await fetchProfile(data.session.access_token, data.user);
+      }
+
+      toast.success('Welcome back!');
+      return true;
+    } catch (err) {
+      console.error('Login error:', err);
+      toast.error('Login failed.');
+      return false;
+    }
+  };
+
+  // Logout
+  const logout = async () => {
+    await supabase.auth.signOut();
+    localStorage.removeItem('worksphere_active_company_id');
+    setUser(null);
+    setSession(null);
+    setCompanies([]);
+    setActiveCompany(null);
+    toast.success('Logged out.');
+  };
+
+  // Company tenant switching
+  const switchCompany = (company) => {
+    setActiveCompany(company);
+    localStorage.setItem('worksphere_active_company_id', company.id);
+    toast.success(`Switched to ${company.name}`);
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        session,
+        companies,
+        activeCompany,
+        loading,
+        login,
+        register,
+        logout,
+        switchCompany,
+        refreshProfile: () => session?.access_token && fetchProfile(session.access_token, session.user),
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+};
+
+export const useAuth = () => useContext(AuthContext);
