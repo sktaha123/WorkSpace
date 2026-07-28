@@ -1,16 +1,23 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
-import { FolderKanban, Plus, Calendar, Users, X } from 'lucide-react';
+import { FolderKanban, Plus, Calendar, Users } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';
+import Modal from '../components/Modal';
+
+const EMPTY_PROJECT = { name: '', description: '', priority: 'MEDIUM', budget: '', deadline: '' };
 
 export default function Projects() {
   const { activeCompany } = useAuth();
+  const { canManage } = usePermissions();
+
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
-  const [newProject, setNewProject] = useState({ name: '', description: '', priority: 'MEDIUM', budget: '', deadline: '' });
+  const [submitting, setSubmitting] = useState(false);
+  const [newProject, setNewProject] = useState(EMPTY_PROJECT);
 
   const fetchProjects = useCallback(async () => {
     if (!activeCompany) return;
@@ -25,31 +32,34 @@ export default function Projects() {
   }, [activeCompany]);
 
   useEffect(() => {
+    setLoading(true);
     fetchProjects();
   }, [fetchProjects]);
 
   const handleCreateProject = async (e) => {
     e.preventDefault();
+    if (!newProject.name.trim()) return;
+    setSubmitting(true);
     try {
       const res = await API.post(`/companies/${activeCompany.id}/projects`, newProject);
       if (res.data.success) {
         toast.success('Project created successfully!');
         setShowModal(false);
-        setNewProject({ name: '', description: '', priority: 'MEDIUM', budget: '', deadline: '' });
+        setNewProject(EMPTY_PROJECT);
         fetchProjects();
       }
     } catch (err) {
       console.error('Error creating project:', err);
-      toast.error('Failed to create project.');
+      toast.error(err.response?.data?.message || 'Failed to create project.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   if (loading) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        <CardSkeleton />
-        <CardSkeleton />
-        <CardSkeleton />
+        <CardSkeleton /><CardSkeleton /><CardSkeleton />
       </div>
     );
   }
@@ -60,42 +70,46 @@ export default function Projects() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <FolderKanban className="w-7 h-7 text-[#3f6212]" />
+            <FolderKanban className="w-7 h-7 text-[#3f6212] shrink-0" />
             <span>Company Projects</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-            Budgeting, member assignments, and milestone tracking for {activeCompany?.name}
+            Budgeting, member assignments, and milestone tracking for <span className="text-slate-900 font-bold">{activeCompany?.name}</span>
           </p>
         </div>
 
-        <button onClick={() => setShowModal(true)} className="ws-btn-primary">
-          <Plus className="w-4 h-4" />
-          <span>New Project</span>
-        </button>
+        {canManage && (
+          <button onClick={() => setShowModal(true)} className="ws-btn-primary shrink-0">
+            <Plus className="w-4 h-4" />
+            <span>New Project</span>
+          </button>
+        )}
       </div>
 
       {/* Grid */}
       {projects.length === 0 ? (
-        <div className="ws-card p-12 text-center max-w-lg mx-auto">
-          <FolderKanban className="w-12 h-12 text-slate-400 mx-auto mb-3" />
+        <div className="ws-card p-12 text-center max-w-lg mx-auto border-dashed">
+          <FolderKanban className="w-12 h-12 text-slate-300 mx-auto mb-3" />
           <h3 className="text-base font-extrabold text-slate-900 mb-1">No Projects Yet</h3>
           <p className="text-xs text-slate-500 mb-5">Create your first company project to start tracking work.</p>
-          <button onClick={() => setShowModal(true)} className="ws-btn-primary">
-            <Plus className="w-4 h-4" />
-            <span>Create Project</span>
-          </button>
+          {canManage && (
+            <button onClick={() => setShowModal(true)} className="ws-btn-primary">
+              <Plus className="w-4 h-4" />
+              <span>Create Project</span>
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
           {projects.map((proj) => (
-            <div key={proj.id} className="ws-card-interactive p-6 space-y-4 flex flex-col justify-between">
+            <div key={proj.id} className="ws-card p-6 space-y-4 flex flex-col justify-between hover:shadow-md transition-shadow">
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
                   <span className={
                     proj.priority === 'CRITICAL' ? 'ws-badge ws-badge-red' :
                     proj.priority === 'HIGH' ? 'ws-badge ws-badge-amber' : 'ws-badge ws-badge-gray'
                   }>
-                    {proj.priority} PRIORITY
+                    {proj.priority || 'MEDIUM'} PRIORITY
                   </span>
                   {proj.budget && (
                     <span className="text-xs font-mono font-extrabold text-emerald-600">${proj.budget}</span>
@@ -111,11 +125,14 @@ export default function Projects() {
               <div className="space-y-3 pt-4 border-t border-slate-100">
                 <div className="flex justify-between text-xs">
                   <span className="text-slate-500 font-semibold">Progress</span>
-                  <span className="text-slate-900 font-extrabold">{proj.calculatedProgress}%</span>
+                  <span className="text-slate-900 font-extrabold">{proj.calculatedProgress || 0}%</span>
                 </div>
 
                 <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                  <div className="h-full bg-[#a3e635] rounded-full transition-all duration-300" style={{ width: `${proj.calculatedProgress}%` }} />
+                  <div
+                    className="h-full bg-[#a3e635] rounded-full transition-all duration-300"
+                    style={{ width: `${proj.calculatedProgress || 0}%` }}
+                  />
                 </div>
 
                 <div className="flex items-center justify-between text-xs text-slate-500 pt-1 font-medium">
@@ -124,7 +141,7 @@ export default function Projects() {
                     <span>{proj.members?.length || 1} Members</span>
                   </div>
                   {proj.deadline && (
-                    <div className="flex items-center gap-1.5 text-slate-400">
+                    <div className="flex items-center gap-1.5 text-slate-400 font-mono">
                       <Calendar className="w-3.5 h-3.5" />
                       <span>{new Date(proj.deadline).toLocaleDateString()}</span>
                     </div>
@@ -137,73 +154,73 @@ export default function Projects() {
       )}
 
       {/* New Project Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
-          <div className="ws-card max-w-md w-full p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h3 className="text-lg font-extrabold text-slate-900">Create Company Project</h3>
-              <button onClick={() => setShowModal(false)} className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400 transition">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <form onSubmit={handleCreateProject} className="space-y-4 text-xs">
-              <div>
-                <label className="block text-slate-700 font-bold uppercase mb-1">Project Name</label>
-                <input
-                  type="text" required
-                  value={newProject.name}
-                  onChange={(e) => setNewProject({ ...newProject, name: e.target.value })}
-                  className="ws-input w-full"
-                  placeholder="Mobile App Redesign..."
-                />
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold uppercase mb-1">Description</label>
-                <textarea
-                  rows={3}
-                  value={newProject.description}
-                  onChange={(e) => setNewProject({ ...newProject, description: e.target.value })}
-                  className="ws-input w-full resize-none"
-                  placeholder="Project scope and deliverables..."
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-700 font-bold uppercase mb-1">Budget ($)</label>
-                  <input
-                    type="number"
-                    value={newProject.budget}
-                    onChange={(e) => setNewProject({ ...newProject, budget: e.target.value })}
-                    className="ws-input w-full"
-                    placeholder="15000"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-slate-700 font-bold uppercase mb-1">Deadline</label>
-                  <input
-                    type="date"
-                    value={newProject.deadline}
-                    onChange={(e) => setNewProject({ ...newProject, deadline: e.target.value })}
-                    className="ws-input w-full"
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
-                <button type="button" onClick={() => setShowModal(false)} className="ws-btn-secondary text-xs">
-                  Cancel
-                </button>
-                <button type="submit" className="ws-btn-primary text-xs">
-                  Create Project
-                </button>
-              </div>
-            </form>
+      <Modal
+        isOpen={showModal}
+        onClose={() => { setShowModal(false); setNewProject(EMPTY_PROJECT); }}
+        title="Create Company Project"
+        footer={
+          <>
+            <button type="button" onClick={() => { setShowModal(false); setNewProject(EMPTY_PROJECT); }} className="ws-btn-secondary text-xs">
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="create-project-form"
+              disabled={submitting || !newProject.name.trim()}
+              className="ws-btn-primary text-xs disabled:opacity-50"
+            >
+              {submitting ? 'Creating...' : 'Create Project'}
+            </button>
+          </>
+        }
+      >
+        <form id="create-project-form" onSubmit={handleCreateProject} className="space-y-4 text-xs">
+          <div className="space-y-1">
+            <label className="block text-slate-700 font-bold uppercase tracking-wide">Project Name *</label>
+            <input
+              type="text" required
+              value={newProject.name}
+              onChange={(e) => setNewProject({ ...newProject, name: e.target.value })}
+              className="ws-input w-full"
+              placeholder="e.g. Mobile App Redesign"
+            />
           </div>
-        </div>
-      )}
+
+          <div className="space-y-1">
+            <label className="block text-slate-700 font-bold uppercase tracking-wide">Description</label>
+            <textarea
+              rows={3}
+              value={newProject.description}
+              onChange={(e) => setNewProject({ ...newProject, description: e.target.value })}
+              className="ws-input w-full resize-none"
+              placeholder="Project scope and deliverables..."
+            />
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="block text-slate-700 font-bold uppercase tracking-wide">Budget ($)</label>
+              <input
+                type="number"
+                value={newProject.budget}
+                onChange={(e) => setNewProject({ ...newProject, budget: e.target.value })}
+                className="ws-input w-full"
+                placeholder="15000"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label className="block text-slate-700 font-bold uppercase tracking-wide">Deadline</label>
+              <input
+                type="date"
+                value={newProject.deadline}
+                onChange={(e) => setNewProject({ ...newProject, deadline: e.target.value })}
+                className="ws-input w-full"
+              />
+            </div>
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

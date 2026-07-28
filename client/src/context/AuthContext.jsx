@@ -141,38 +141,46 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  // Login with Supabase Auth
+  // Login with email OR username
   const login = async ({ emailOrUsername, password }) => {
     try {
       let email = emailOrUsername.trim();
 
-      // If user entered a username, search public.profiles table for user ID
+      // Auto-detect: if no '@', treat as username and resolve to email
       if (!email.includes('@')) {
-        const { data: profile } = await supabase
+        const { data: profile, error: profileErr } = await supabase
           .from('profiles')
-          .select('id')
+          .select('id, username')
           .eq('username', email)
-          .single();
+          .maybeSingle();
 
-        if (!profile) {
-          toast.error('Username not found. Please use your email to sign in.');
+        if (profileErr || !profile) {
+          toast.error('Username not found. Please check your username or use your email.');
           return false;
         }
-        toast.error('Please sign in using your registered email address.');
-        return false;
+
+        // Resolve user email from Supabase auth via backend
+        try {
+          const res = await API.post('/auth/resolve-email', { userId: profile.id });
+          if (res.data?.email) {
+            email = res.data.email;
+          } else {
+            toast.error('Could not resolve account. Please use your email to sign in.');
+            return false;
+          }
+        } catch {
+          toast.error('Could not resolve account. Please use your email to sign in.');
+          return false;
+        }
       }
 
-      const { data, error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
       if (error) {
         toast.error(error.message);
         return false;
       }
 
-      // Immediately fetch profile so `user` state is populated BEFORE redirecting
       if (data.session?.access_token) {
         await fetchProfile(data.session.access_token, data.user);
       }
@@ -181,7 +189,7 @@ export const AuthProvider = ({ children }) => {
       return true;
     } catch (err) {
       console.error('Login error:', err);
-      toast.error('Login failed.');
+      toast.error('Login failed. Please try again.');
       return false;
     }
   };

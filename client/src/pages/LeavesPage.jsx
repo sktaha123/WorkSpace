@@ -1,30 +1,44 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
-import { CalendarDays, Plus, CheckCircle, XCircle, X } from 'lucide-react';
+import { CalendarDays, Plus, CheckCircle, XCircle, Clock, User } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';
+import Modal from '../components/Modal';
+
+const LEAVE_TYPE_LABELS = {
+  CASUAL: 'Casual Leave',
+  SICK: 'Sick Leave',
+  ANNUAL: 'Annual Leave',
+  MATERNITY: 'Maternity Leave',
+};
+
+const STATUS_CONFIG = {
+  APPROVED: { cls: 'ws-badge ws-badge-green', label: 'Approved', borderCls: 'border-l-emerald-500' },
+  REJECTED: { cls: 'ws-badge ws-badge-red', label: 'Rejected', borderCls: 'border-l-red-500' },
+  PENDING:  { cls: 'ws-badge ws-badge-neon', label: 'Pending',  borderCls: 'border-l-[#a3e635]' },
+};
+
+const EMPTY_LEAVE = { leaveType: 'CASUAL', startDate: '', endDate: '', reason: '' };
 
 export default function LeavesPage() {
-  const { activeCompany, companies, user } = useAuth();
+  const { user } = useAuth();
+  const { isOwner, canApproveLeave } = usePermissions();
+  const { activeCompany } = useAuth();
+
   const [leaves, setLeaves] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
-  const [newLeave, setNewLeave] = useState({ leaveType: 'CASUAL', startDate: '', endDate: '', reason: '' });
-
-  const currentMembership = companies?.find(c => c.companies?.id === activeCompany?.id);
-  const currentRole = currentMembership?.role || 'EMPLOYEE';
-  const canManage = currentRole === 'OWNER' || currentRole === 'ADMIN' || currentRole === 'MANAGER';
-  
-  const displayedLeaves = leaves.filter(l => canManage || l.user_id === user?.id);
+  const [submitting, setSubmitting] = useState(false);
+  const [reviewingId, setReviewingId] = useState(null);
+  const [newLeave, setNewLeave] = useState(EMPTY_LEAVE);
 
   const fetchLeaves = useCallback(async () => {
     if (!activeCompany) return;
     try {
       const res = await API.get(`/companies/${activeCompany.id}/attendance/leaves`);
-      if (res.data.success) {
-        setLeaves(res.data.leaves || []);
-      }
+      if (res.data.success) setLeaves(res.data.leaves || []);
     } catch (err) {
       console.error('Error fetching leaves:', err);
     } finally {
@@ -33,41 +47,63 @@ export default function LeavesPage() {
   }, [activeCompany]);
 
   useEffect(() => {
+    setLoading(true);
     fetchLeaves();
   }, [fetchLeaves]);
 
   const handleApplyLeave = async (e) => {
     e.preventDefault();
+    if (!newLeave.startDate || !newLeave.endDate || !newLeave.reason.trim()) {
+      toast.error('Please fill in all required fields.');
+      return;
+    }
+    if (newLeave.endDate < newLeave.startDate) {
+      toast.error('End date cannot be before start date.');
+      return;
+    }
+    setSubmitting(true);
     try {
       const res = await API.post(`/companies/${activeCompany.id}/attendance/leaves`, newLeave);
       if (res.data.success) {
         toast.success('Leave application submitted!');
         setShowModal(false);
-        setNewLeave({ leaveType: 'CASUAL', startDate: '', endDate: '', reason: '' });
+        setNewLeave(EMPTY_LEAVE);
         fetchLeaves();
       }
     } catch (err) {
       console.error('Error submitting leave:', err);
-      toast.error('Failed to submit leave.');
+      toast.error(err.response?.data?.message || 'Failed to submit leave.');
+    } finally {
+      setSubmitting(false);
     }
   };
 
   const handleReviewLeave = async (leaveId, status) => {
+    setReviewingId(leaveId);
     try {
       const res = await API.patch(`/companies/${activeCompany.id}/attendance/leaves/${leaveId}/review`, { status });
       if (res.data.success) {
-        toast.success(`Leave ${status.toLowerCase()}!`);
-        fetchLeaves();
+        toast.success(`Leave ${status === 'APPROVED' ? 'approved' : 'rejected'}!`);
+        // Optimistic update
+        setLeaves(prev => prev.map(l => l.id === leaveId ? { ...l, status } : l));
       }
     } catch (err) {
       console.error('Error reviewing leave:', err);
-      toast.error('Review failed.');
+      toast.error('Review failed. Please try again.');
+    } finally {
+      setReviewingId(null);
     }
   };
+
+  // Owners see all; employees see their own only
+  const displayedLeaves = isOwner
+    ? leaves
+    : leaves.filter(l => canApproveLeave || l.user_id === user?.id);
 
   if (loading) {
     return (
       <div className="space-y-4">
+        <CardSkeleton />
         <CardSkeleton />
         <CardSkeleton />
       </div>
@@ -76,88 +112,115 @@ export default function LeavesPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* Header Banner */}
+      {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <CalendarDays className="w-7 h-7 text-[#3f6212]" />
+            <CalendarDays className="w-7 h-7 text-[#3f6212] shrink-0" />
             <span>Leave Applications</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-            Submit time-off requests and review employee approvals for <span className="text-slate-900 font-bold">{activeCompany?.name}</span>
+            {isOwner
+              ? `Review leave requests from ${activeCompany?.name} employees`
+              : `Submit and track your leave requests for ${activeCompany?.name}`}
           </p>
         </div>
 
-        {currentRole !== 'OWNER' && (
-          <button
-            onClick={() => setShowModal(true)}
-            className="ws-btn-primary shrink-0"
-          >
+        {/* Only non-owners can apply for leave */}
+        {!isOwner && (
+          <button onClick={() => setShowModal(true)} className="ws-btn-primary shrink-0">
             <Plus className="w-4 h-4" />
             <span>Apply for Leave</span>
           </button>
         )}
       </div>
 
-      {/* Leave cards list */}
-      <div className="space-y-3.5">
+      {/* Stats row for managers */}
+      {canApproveLeave && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {[
+            { label: 'Total Requests', value: displayedLeaves.length, cls: 'bg-slate-100 text-slate-700' },
+            { label: 'Pending', value: displayedLeaves.filter(l => l.status === 'PENDING').length, cls: 'bg-[#a3e635]/20 text-[#3f6212]' },
+            { label: 'Approved', value: displayedLeaves.filter(l => l.status === 'APPROVED').length, cls: 'bg-emerald-100 text-emerald-700' },
+          ].map(stat => (
+            <div key={stat.label} className={`ws-card p-4 flex items-center gap-3 ${stat.cls}`}>
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-wider opacity-70">{stat.label}</p>
+                <p className="text-2xl font-extrabold mt-0.5">{stat.value}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Leave Cards */}
+      <div className="space-y-3">
         {displayedLeaves.length === 0 ? (
-          <div className="ws-card p-12 text-center border-dashed max-w-lg mx-auto">
+          <div className="ws-card p-12 text-center border-dashed">
             <CalendarDays className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-            <p className="font-extrabold text-slate-900">No leave requests found</p>
-            <p className="text-xs text-slate-500 mt-1">Submit an application to request time off.</p>
+            <p className="font-extrabold text-slate-700 text-base">No leave requests</p>
+            <p className="text-xs text-slate-500 mt-1">
+              {isOwner ? 'No employee leave requests found.' : 'Submit an application to request time off.'}
+            </p>
           </div>
         ) : (
-          displayedLeaves.map((l) => {
-            const emp = l.profiles || l.User || {};
-            const isApproved = l.status === 'APPROVED';
-            const isRejected = l.status === 'REJECTED';
+          displayedLeaves.map(l => {
+            const emp = l.profiles || {};
+            const config = STATUS_CONFIG[l.status] || STATUS_CONFIG.PENDING;
+            const isOwnLeave = l.user_id === user?.id;
+            const canReview = canApproveLeave && l.status === 'PENDING' && !isOwnLeave;
+
             return (
               <div
                 key={l.id}
-                className={`ws-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-l-4 ${
-                  isApproved ? 'border-l-emerald-500' : isRejected ? 'border-l-red-500' : 'border-l-[#a3e635]'
-                }`}
+                className={`ws-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-l-4 ${config.borderCls}`}
               >
-                <div className="space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-extrabold text-slate-900 text-base">
-                      {emp.name || 'Employee'}
-                    </span>
-                    <span className="ws-badge ws-badge-gray">
-                      {l.leaveType}
-                    </span>
-                    <span
-                      className={`ws-badge ${
-                        isApproved ? 'ws-badge-green' : isRejected ? 'ws-badge-red' : 'ws-badge-neon'
-                      }`}
-                    >
-                      {l.status}
-                    </span>
+                <div className="flex items-start gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-sm shrink-0 mt-0.5">
+                    {emp.avatar_url ? (
+                      <img src={emp.avatar_url} alt="" className="w-full h-full object-cover rounded-xl" />
+                    ) : (
+                      emp.name?.charAt(0)?.toUpperCase() || <User className="w-4 h-4" />
+                    )}
                   </div>
-                  <p className="text-xs sm:text-sm text-slate-600 font-medium">
-                    {l.reason}
-                  </p>
-                  <p className="text-xs font-mono text-slate-400 font-medium">
-                    {l.startDate} → {l.endDate}
-                  </p>
+                  <div className="space-y-1 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-extrabold text-slate-900 text-sm">
+                        {emp.name || 'Employee'}
+                        {isOwnLeave && (
+                          <span className="ml-1.5 text-[9px] bg-[#a3e635]/20 text-[#3f6212] font-bold px-1.5 py-0.5 rounded-full">You</span>
+                        )}
+                      </span>
+                      <span className="ws-badge ws-badge-gray text-[10px]">
+                        {LEAVE_TYPE_LABELS[l.leaveType] || l.leaveType}
+                      </span>
+                      <span className={`${config.cls} text-[10px]`}>{config.label}</span>
+                    </div>
+                    <p className="text-xs text-slate-600">{l.reason}</p>
+                    <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-mono">
+                      <Clock className="w-3 h-3" />
+                      <span>{l.startDate} → {l.endDate}</span>
+                    </div>
+                  </div>
                 </div>
 
-                {l.status === 'PENDING' && canManage && l.user_id !== user?.id && (
+                {canReview && (
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       onClick={() => handleReviewLeave(l.id, 'APPROVED')}
-                      className="px-3.5 py-1.5 bg-emerald-100 text-emerald-700 hover:bg-emerald-200 font-bold rounded-full text-xs transition flex items-center gap-1.5"
+                      disabled={reviewingId === l.id}
+                      className="flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-100 text-emerald-700 hover:bg-emerald-200 font-bold rounded-full text-xs transition disabled:opacity-50"
                     >
                       <CheckCircle className="w-3.5 h-3.5" />
-                      <span>Approve</span>
+                      Approve
                     </button>
                     <button
                       onClick={() => handleReviewLeave(l.id, 'REJECTED')}
-                      className="px-3.5 py-1.5 bg-red-100 text-red-700 hover:bg-red-200 font-bold rounded-full text-xs transition flex items-center gap-1.5"
+                      disabled={reviewingId === l.id}
+                      className="flex items-center gap-1.5 px-3.5 py-1.5 bg-red-100 text-red-700 hover:bg-red-200 font-bold rounded-full text-xs transition disabled:opacity-50"
                     >
                       <XCircle className="w-3.5 h-3.5" />
-                      <span>Reject</span>
+                      Reject
                     </button>
                   </div>
                 )}
@@ -167,76 +230,79 @@ export default function LeavesPage() {
         )}
       </div>
 
-      {/* Modal */}
-      {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-100 animate-fade-in">
-          <div className="ws-card max-w-md w-full mt-40 p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-              <h3 className="text-lg font-extrabold text-slate-900">Apply for Leave</h3>
-              <button onClick={() => setShowModal(false)} className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400 transition">
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleApplyLeave} className="space-y-4 text-xs">
-              <div>
-                <label className="block text-slate-700 font-bold uppercase mb-1">Leave Type</label>
-                <select
-                  value={newLeave.leaveType}
-                  onChange={(e) => setNewLeave({ ...newLeave, leaveType: e.target.value })}
-                  className="ws-input w-full"
-                >
-                  <option value="CASUAL">Casual Leave</option>
-                  <option value="SICK">Sick Leave</option>
-                  <option value="ANNUAL">Annual Leave</option>
-                  <option value="MATERNITY">Maternity Leave</option>
-                </select>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-slate-700 font-bold uppercase mb-1">Start Date</label>
-                  <input
-                    type="date" required
-                    value={newLeave.startDate}
-                    onChange={(e) => setNewLeave({ ...newLeave, startDate: e.target.value })}
-                    className="ws-input w-full"
-                  />
-                </div>
-                <div>
-                  <label className="block text-slate-700 font-bold uppercase mb-1">End Date</label>
-                  <input
-                    type="date" required
-                    value={newLeave.endDate}
-                    onChange={(e) => setNewLeave({ ...newLeave, endDate: e.target.value })}
-                    className="ws-input w-full"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-slate-700 font-bold uppercase mb-1">Reason</label>
-                <textarea
-                  rows={3} required
-                  value={newLeave.reason}
-                  onChange={(e) => setNewLeave({ ...newLeave, reason: e.target.value })}
-                  className="ws-input w-full resize-none"
-                  placeholder="State reason for leave request..."
-                />
-              </div>
-
-              <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
-                <button type="button" onClick={() => setShowModal(false)} className="ws-btn-secondary text-xs">
-                  Cancel
-                </button>
-                <button type="submit" className="ws-btn-primary text-xs">
-                  Submit Application
-                </button>
-              </div>
-            </form>
+      {/* Apply Leave Modal */}
+      <Modal
+        isOpen={showModal}
+        onClose={() => { setShowModal(false); setNewLeave(EMPTY_LEAVE); }}
+        title="Apply for Leave"
+        footer={
+          <>
+            <button type="button" onClick={() => { setShowModal(false); setNewLeave(EMPTY_LEAVE); }} className="ws-btn-secondary text-xs">
+              Cancel
+            </button>
+            <button
+              type="submit"
+              form="leave-form"
+              disabled={submitting}
+              className="ws-btn-primary text-xs disabled:opacity-50"
+            >
+              {submitting ? (
+                <div className="w-4 h-4 border-2 border-slate-950/30 border-t-slate-950 rounded-full animate-spin" />
+              ) : 'Submit Application'}
+            </button>
+          </>
+        }
+      >
+        <form id="leave-form" onSubmit={handleApplyLeave} className="space-y-4 text-xs">
+          <div className="space-y-1">
+            <label className="block text-slate-700 font-bold uppercase tracking-wide">Leave Type</label>
+            <select
+              value={newLeave.leaveType}
+              onChange={e => setNewLeave({ ...newLeave, leaveType: e.target.value })}
+              className="ws-input w-full"
+            >
+              <option value="CASUAL">Casual Leave</option>
+              <option value="SICK">Sick Leave</option>
+              <option value="ANNUAL">Annual Leave</option>
+              <option value="MATERNITY">Maternity Leave</option>
+            </select>
           </div>
-        </div>
-      )}
+
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="block text-slate-700 font-bold uppercase tracking-wide">Start Date *</label>
+              <input
+                type="date" required
+                value={newLeave.startDate}
+                min={new Date().toISOString().split('T')[0]}
+                onChange={e => setNewLeave({ ...newLeave, startDate: e.target.value })}
+                className="ws-input w-full"
+              />
+            </div>
+            <div className="space-y-1">
+              <label className="block text-slate-700 font-bold uppercase tracking-wide">End Date *</label>
+              <input
+                type="date" required
+                value={newLeave.endDate}
+                min={newLeave.startDate || new Date().toISOString().split('T')[0]}
+                onChange={e => setNewLeave({ ...newLeave, endDate: e.target.value })}
+                className="ws-input w-full"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <label className="block text-slate-700 font-bold uppercase tracking-wide">Reason *</label>
+            <textarea
+              rows={3} required
+              value={newLeave.reason}
+              onChange={e => setNewLeave({ ...newLeave, reason: e.target.value })}
+              className="ws-input w-full resize-none"
+              placeholder="State your reason for leave..."
+            />
+          </div>
+        </form>
+      </Modal>
     </div>
   );
 }

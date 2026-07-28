@@ -1,13 +1,19 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
-import { Clock } from 'lucide-react';
+import { Clock, Play, Square, User } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { TableSkeleton } from '../components/SkeletonLoader';
 
 export default function AttendancePage() {
-  const { activeCompany } = useAuth();
+  const { activeCompany, user } = useAuth();
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [clocking, setClocking] = useState(false);
+
+  const todayStr = new Date().toISOString().split('T')[0];
+  const myTodayLog = logs.find(l => (l.user_id === user?.id || l.user_id === user?.id) && l.date === todayStr);
+  const isClockedIn = myTodayLog && myTodayLog.clockIn && !myTodayLog.clockOut;
 
   const fetchAttendance = useCallback(async () => {
     if (!activeCompany) return;
@@ -24,8 +30,41 @@ export default function AttendancePage() {
   }, [activeCompany]);
 
   useEffect(() => {
+    setLoading(true);
     fetchAttendance();
   }, [fetchAttendance]);
+
+  const handleClockIn = async () => {
+    setClocking(true);
+    try {
+      const res = await API.post(`/companies/${activeCompany.id}/attendance/clock-in`);
+      if (res.data.success) {
+        toast.success('⏱️ Clocked in successfully!');
+        fetchAttendance();
+      }
+    } catch (err) {
+      console.error('Clock in error:', err);
+      toast.error(err.response?.data?.message || 'Clock in failed.');
+    } finally {
+      setClocking(false);
+    }
+  };
+
+  const handleClockOut = async () => {
+    setClocking(true);
+    try {
+      const res = await API.post(`/companies/${activeCompany.id}/attendance/clock-out`);
+      if (res.data.success) {
+        toast.success('🛑 Clocked out successfully!');
+        fetchAttendance();
+      }
+    } catch (err) {
+      console.error('Clock out error:', err);
+      toast.error(err.response?.data?.message || 'Clock out failed.');
+    } finally {
+      setClocking(false);
+    }
+  };
 
   if (loading) {
     return <TableSkeleton rows={6} />;
@@ -33,16 +72,39 @@ export default function AttendancePage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* Header */}
-      <div className="flex items-center justify-between">
+      {/* Header Banner */}
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <Clock className="w-7 h-7 text-[#3f6212]" />
+            <Clock className="w-7 h-7 text-[#3f6212] shrink-0" />
             <span>Attendance Logs & Reports</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
             Track daily clock in/out timestamps and duration logs for <span className="text-slate-900 font-bold">{activeCompany?.name}</span>
           </p>
+        </div>
+
+        {/* Clock In / Out Action */}
+        <div className="shrink-0 flex items-center gap-2">
+          {isClockedIn ? (
+            <button
+              onClick={handleClockOut}
+              disabled={clocking}
+              className="px-5 py-2.5 rounded-full bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs flex items-center gap-2 shadow-md transition disabled:opacity-50"
+            >
+              <Square className="w-3.5 h-3.5 fill-current" />
+              <span>{clocking ? 'Clocking Out...' : 'Clock Out'}</span>
+            </button>
+          ) : (
+            <button
+              onClick={handleClockIn}
+              disabled={clocking}
+              className="ws-btn-primary py-2.5 px-5 text-xs flex items-center gap-2 disabled:opacity-50"
+            >
+              <Play className="w-3.5 h-3.5 fill-current" />
+              <span>{clocking ? 'Clocking In...' : 'Clock In'}</span>
+            </button>
+          )}
         </div>
       </div>
 
@@ -64,7 +126,7 @@ export default function AttendancePage() {
               {logs.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="p-8 text-center text-slate-400 font-medium">
-                    No attendance records found for this company yet.
+                    No attendance records found for this company yet. Click "Clock In" to create the first log!
                   </td>
                 </tr>
               ) : (
@@ -73,8 +135,12 @@ export default function AttendancePage() {
                   return (
                     <tr key={log.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="p-4 font-bold text-slate-900 flex items-center gap-2.5">
-                        <div className="w-8 h-8 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center">
-                          {emp.name?.charAt(0)?.toUpperCase() || 'E'}
+                        <div className="w-8 h-8 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
+                          {emp.avatar_url ? (
+                            <img src={emp.avatar_url} alt="" className="w-full h-full object-cover" />
+                          ) : (
+                            emp.name?.charAt(0)?.toUpperCase() || <User className="w-4 h-4" />
+                          )}
                         </div>
                         <span>{emp.name || 'Employee'}</span>
                       </td>
@@ -89,8 +155,8 @@ export default function AttendancePage() {
                         {log.durationMinutes ? `${log.durationMinutes} mins` : '—'}
                       </td>
                       <td className="p-4">
-                        <span className="ws-badge ws-badge-neon">
-                          {log.status || 'PRESENT'}
+                        <span className={`ws-badge ${log.clockOut ? 'ws-badge-gray' : 'ws-badge-neon'}`}>
+                          {log.clockOut ? 'COMPLETED' : 'PRESENT'}
                         </span>
                       </td>
                     </tr>

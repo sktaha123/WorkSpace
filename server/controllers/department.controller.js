@@ -5,27 +5,39 @@ exports.getDepartments = async (req, res) => {
     const { data: departments, error } = await supabaseAdmin
       .from('departments')
       .select('*')
-      .eq('company_id', req.company.id);
+      .eq('company_id', req.company.id)
+      .order('created_at', { ascending: true });
 
     if (error) throw error;
 
-    const managerIds = departments?.map(d => d.manager_id).filter(Boolean) || [];
-    let profilesMap = {};
-    if (managerIds.length > 0) {
-      const { data: profiles } = await supabaseAdmin
-        .from('profiles')
-        .select('id, name, username, avatar_url')
-        .in('id', managerIds);
-      profiles?.forEach(p => { profilesMap[p.id] = p; });
-    }
+    // Fetch members for this company to group by department
+    const { data: companyMembers } = await supabaseAdmin
+      .from('company_members')
+      .select('*, profiles(*)')
+      .eq('company_id', req.company.id)
+      .eq('status', 'ACTIVE');
 
-    const result = departments.map(d => ({
-      ...d,
-      manager: profilesMap[d.manager_id] || null,
-    }));
+    const result = (departments || []).map(d => {
+      const deptMembers = (companyMembers || []).filter(m => m.department_id === d.id);
+      const manager = deptMembers.find(m => m.user_id === d.manager_id)?.profiles || 
+                      (companyMembers || []).find(m => m.user_id === d.manager_id)?.profiles || null;
+
+      return {
+        ...d,
+        manager,
+        members: deptMembers.map(m => ({
+          id: m.id,
+          user_id: m.user_id,
+          role: m.role,
+          profile: m.profiles,
+        })),
+        memberCount: deptMembers.length,
+      };
+    });
 
     res.status(200).json({ success: true, departments: result });
   } catch (error) {
+    console.error('Get Departments Error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to fetch departments.' });
   }
 };
@@ -34,15 +46,19 @@ exports.createDepartment = async (req, res) => {
   try {
     const { name, description, managerId } = req.body;
 
+    if (!name || !name.trim()) {
+      return res.status(400).json({ success: false, message: 'Department name is required.' });
+    }
+
     const { data: department, error } = await supabaseAdmin
       .from('departments')
-      .insert({ company_id: req.company.id, name, description, manager_id: managerId || null })
+      .insert({ company_id: req.company.id, name: name.trim(), description: description?.trim() || null, manager_id: managerId || null })
       .select()
       .single();
 
     if (error) throw error;
 
-    // Update manager's role in company_members if provided
+    // Update manager's role & department in company_members if provided
     if (managerId) {
       await supabaseAdmin
         .from('company_members')
@@ -53,6 +69,86 @@ exports.createDepartment = async (req, res) => {
 
     res.status(201).json({ success: true, message: 'Department created!', department });
   } catch (error) {
+    console.error('Create Department Error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to create department.' });
+  }
+};
+
+exports.assignMember = async (req, res) => {
+  try {
+    const { departmentId } = req.params;
+    const { userId, role } = req.body;
+
+    if (!userId) {
+      return res.status(400).json({ success: false, message: 'User ID is required.' });
+    }
+
+    const updates = { department_id: departmentId };
+    if (role && ['EMPLOYEE', 'MANAGER', 'ADMIN'].includes(role)) {
+      updates.role = role;
+    }
+
+    const { data: member, error } = await supabaseAdmin
+      .from('company_members')
+      .update(updates)
+      .eq('company_id', req.company.id)
+      .eq('user_id', userId)
+      .select('*, profiles(*)')
+      .single();
+
+    if (error) throw error;
+
+    res.status(200).json({ success: true, message: 'Member assigned to department.', member });
+  } catch (error) {
+    console.error('Assign Member Error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to assign member.' });
+  }
+};
+
+exports.removeMember = async (req, res) => {
+  try {
+    const { departmentId, userId } = req.params;
+
+    const { data: member, error } = await supabaseAdmin
+      .from('company_members')
+      .update({ department_id: null })
+      .eq('company_id', req.company.id)
+      .eq('department_id', departmentId)
+      .eq('user_id', userId)
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    res.status(200).json({ success: true, message: 'Member removed from department.', member });
+  } catch (error) {
+    console.error('Remove Member Error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to remove member from department.' });
+  }
+};
+
+exports.updateMemberRole = async (req, res) => {
+  try {
+    const { userId } = req.params;
+    const { role } = req.body;
+
+    if (!role || !['EMPLOYEE', 'MANAGER', 'ADMIN'].includes(role)) {
+      return res.status(400).json({ success: false, message: 'Valid role (EMPLOYEE, MANAGER, ADMIN) is required.' });
+    }
+
+    const { data: member, error } = await supabaseAdmin
+      .from('company_members')
+      .update({ role })
+      .eq('company_id', req.company.id)
+      .eq('user_id', userId)
+      .select('*, profiles(*)')
+      .single();
+
+    if (error) throw error;
+
+    res.status(200).json({ success: true, message: 'Role updated successfully.', member });
+  } catch (error) {
+    console.error('Update Role Error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to update member role.' });
   }
 };

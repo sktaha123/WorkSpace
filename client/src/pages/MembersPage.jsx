@@ -1,12 +1,14 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import {
-  UserPlus, Search, Mail, UserCheck, Crown, Trash2,
-  Clock, CheckCircle, XCircle, Send, Users, ChevronDown
+  Mail, UserCheck, Crown, Trash2,
+  Clock, Send, Users, ChevronDown, User
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { TableSkeleton } from '../components/SkeletonLoader';
+import SearchInput from '../components/SearchInput';
 
 const ROLE_COLORS = {
   OWNER: 'ws-badge ws-badge-neon',
@@ -17,24 +19,24 @@ const ROLE_COLORS = {
 
 export default function MembersPage() {
   const { activeCompany, user } = useAuth();
+  const { canManageMembers } = usePermissions();
+
   const [members, setMembers] = useState([]);
   const [pendingInvites, setPendingInvites] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
+  const [searching, setSearching] = useState(false);
   const [inviteInput, setInviteInput] = useState('');
   const [inviteRole, setInviteRole] = useState('EMPLOYEE');
   const [inviteMessage, setInviteMessage] = useState('');
   const [loading, setLoading] = useState(true);
   const [inviting, setInviting] = useState(false);
   const [removingId, setRemovingId] = useState(null);
-  const [activeTab, setActiveTab] = useState('members');
 
-  const currentMember = members.find(m => m.user_id === user?.id);
-  const canManage = currentMember?.role === 'OWNER' || currentMember?.role === 'ADMIN';
+  const debounceTimerRef = useRef(null);
 
   const fetchData = useCallback(async () => {
     if (!activeCompany) return;
-    setLoading(true);
     try {
       const res = await API.get(`/companies/${activeCompany.id}`);
       if (res.data.success) {
@@ -48,7 +50,7 @@ export default function MembersPage() {
   }, [activeCompany]);
 
   const fetchPendingInvites = useCallback(async () => {
-    if (!activeCompany || !canManage) return;
+    if (!activeCompany || !canManageMembers) return;
     try {
       const res = await API.get(`/companies/${activeCompany.id}/invitations`);
       if (res.data.success) {
@@ -57,9 +59,10 @@ export default function MembersPage() {
     } catch (err) {
       console.error('Error loading invitations:', err);
     }
-  }, [activeCompany, canManage]);
+  }, [activeCompany, canManageMembers]);
 
   useEffect(() => {
+    setLoading(true);
     fetchData();
   }, [fetchData]);
 
@@ -67,20 +70,30 @@ export default function MembersPage() {
     fetchPendingInvites();
   }, [fetchPendingInvites]);
 
-  const handleSearchUsers = async (query) => {
+  // Debounced realtime search for users to invite
+  const handleSearchChange = (query) => {
     setSearchQuery(query);
+    if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
+
     if (!query || query.length < 2) {
       setSearchResults([]);
+      setSearching(false);
       return;
     }
-    try {
-      const res = await API.get(`/companies/${activeCompany.id}/search-users?query=${query}`);
-      if (res.data.success) {
-        setSearchResults(res.data.users);
+
+    setSearching(true);
+    debounceTimerRef.current = setTimeout(async () => {
+      try {
+        const res = await API.get(`/companies/${activeCompany.id}/search-users?query=${query}`);
+        if (res.data.success) {
+          setSearchResults(res.data.users || []);
+        }
+      } catch (err) {
+        console.error('User search error:', err);
+      } finally {
+        setSearching(false);
       }
-    } catch (err) {
-      console.error('User search error:', err);
-    }
+    }, 300);
   };
 
   const handleSendInvite = async (identifier) => {
@@ -119,7 +132,7 @@ export default function MembersPage() {
       const res = await API.delete(`/companies/${activeCompany.id}/members/${memberId}`);
       if (res.data.success) {
         toast.success(res.data.message);
-        fetchData();
+        setMembers(prev => prev.filter(m => m.id !== memberId));
       }
     } catch (err) {
       console.error('Remove member error:', err);
@@ -143,7 +156,7 @@ export default function MembersPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <Users className="w-7 h-7 text-[#3f6212]" />
+            <Users className="w-7 h-7 text-[#3f6212] shrink-0" />
             <span>Team Members</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
@@ -159,8 +172,8 @@ export default function MembersPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* LEFT: Invite Panel (OWNER/ADMIN/MANAGER only) */}
-        {canManage && (
+        {/* LEFT: Invite Panel */}
+        {canManageMembers && (
           <div className="lg:col-span-1 space-y-4">
             <div className="ws-card p-5 space-y-4">
               <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
@@ -168,25 +181,22 @@ export default function MembersPage() {
                 <span>Send Workspace Invite</span>
               </h3>
               <p className="text-xs text-slate-500">
-                Search for a registered user and send them an invite. They'll receive a notification and can choose to accept or decline.
+                Search for a registered user or enter their email/username to send an invite.
               </p>
 
               <div className="space-y-3 text-xs">
                 {/* Search to find user */}
-                <div>
-                  <label className="block text-slate-700 font-bold uppercase mb-1 tracking-wide">
-                    Find User
+                <div className="space-y-1">
+                  <label className="block text-slate-700 font-bold uppercase tracking-wide">
+                    Realtime User Search
                   </label>
-                  <div className="relative">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => handleSearchUsers(e.target.value)}
-                      className="ws-input w-full pl-9"
-                      placeholder="Search username or name..."
-                    />
-                  </div>
+                  <SearchInput
+                    value={searchQuery}
+                    onChange={handleSearchChange}
+                    placeholder="Search name or @username..."
+                    loading={searching}
+                  />
+
                   {searchResults.length > 0 && (
                     <div className="mt-2 space-y-1.5 max-h-48 overflow-y-auto">
                       {searchResults.map((u) => (
@@ -195,15 +205,15 @@ export default function MembersPage() {
                           className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/80"
                         >
                           <div className="flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-full bg-slate-900 text-white font-bold flex items-center justify-center text-xs shrink-0">
+                            <div className="w-7 h-7 rounded-full bg-slate-900 text-white font-bold flex items-center justify-center text-xs shrink-0 overflow-hidden">
                               {u.avatar_url ? (
-                                <img src={u.avatar_url} alt="" className="w-full h-full object-cover rounded-full" />
+                                <img src={u.avatar_url} alt="" className="w-full h-full object-cover" />
                               ) : (
-                                u.name?.charAt(0)?.toUpperCase()
+                                u.name?.charAt(0)?.toUpperCase() || 'U'
                               )}
                             </div>
                             <div>
-                              <p className="font-bold text-slate-900 leading-none">{u.name}</p>
+                              <p className="font-bold text-slate-900 leading-none text-xs">{u.name}</p>
                               <p className="text-[10px] text-slate-400 mt-0.5">@{u.username}</p>
                             </div>
                           </div>
@@ -213,7 +223,7 @@ export default function MembersPage() {
                               setSearchResults([]);
                               setSearchQuery('');
                             }}
-                            className="text-[10px] font-bold text-[#3f6212] bg-[#a3e635]/20 hover:bg-[#a3e635]/40 px-2 py-1 rounded-full transition"
+                            className="text-[10px] font-bold text-[#3f6212] bg-[#a3e635]/20 hover:bg-[#a3e635]/40 px-2.5 py-1 rounded-full transition"
                           >
                             Select
                           </button>
@@ -224,9 +234,9 @@ export default function MembersPage() {
                 </div>
 
                 {/* Direct identifier input */}
-                <div>
-                  <label className="block text-slate-700 font-bold uppercase mb-1 tracking-wide">
-                    Username or Email
+                <div className="space-y-1">
+                  <label className="block text-slate-700 font-bold uppercase tracking-wide">
+                    Selected Recipient
                   </label>
                   <div className="relative">
                     <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -241,8 +251,8 @@ export default function MembersPage() {
                 </div>
 
                 {/* Role */}
-                <div>
-                  <label className="block text-slate-700 font-bold uppercase mb-1 tracking-wide">
+                <div className="space-y-1">
+                  <label className="block text-slate-700 font-bold uppercase tracking-wide">
                     Assign Role
                   </label>
                   <div className="relative">
@@ -260,9 +270,9 @@ export default function MembersPage() {
                 </div>
 
                 {/* Personal Message */}
-                <div>
-                  <label className="block text-slate-700 font-bold uppercase mb-1 tracking-wide">
-                    Personal Message <span className="text-slate-400 font-medium normal-case">(optional)</span>
+                <div className="space-y-1">
+                  <label className="block text-slate-700 font-bold uppercase tracking-wide">
+                    Personal Message <span className="text-slate-400 font-normal normal-case">(optional)</span>
                   </label>
                   <textarea
                     rows={2}
@@ -308,7 +318,7 @@ export default function MembersPage() {
         )}
 
         {/* RIGHT: Members List */}
-        <div className={canManage ? 'lg:col-span-2' : 'lg:col-span-3'}>
+        <div className={canManageMembers ? 'lg:col-span-2' : 'lg:col-span-3'}>
           <div className="ws-card p-5 space-y-4">
             <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
               <UserCheck className="w-4 h-4 text-emerald-600" />
@@ -320,7 +330,7 @@ export default function MembersPage() {
                 const profile = m.profiles || {};
                 const isOwner = m.role === 'OWNER';
                 const isCurrentUser = m.user_id === user?.id;
-                const canRemoveThis = canManage && !isOwner && !isCurrentUser;
+                const canRemoveThis = canManageMembers && !isOwner && !isCurrentUser;
 
                 return (
                   <div
@@ -332,7 +342,7 @@ export default function MembersPage() {
                         {profile.avatar_url ? (
                           <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
                         ) : (
-                          profile.name?.charAt(0)?.toUpperCase() || 'U'
+                          profile.name?.charAt(0)?.toUpperCase() || <User className="w-4 h-4" />
                         )}
                       </div>
                       <div className="min-w-0">
@@ -340,7 +350,7 @@ export default function MembersPage() {
                           <p className="font-extrabold text-slate-900 text-xs truncate">
                             {profile.name || 'Team Member'}
                           </p>
-                          {isOwner && <Crown className="w-3.5 h-3.5 text-amber-500 shrink-0" />}
+                          {isOwner && <Crown className="w-3.5 h-3.5 text-amber-500 shrink-0" title="Workspace Owner" />}
                           {isCurrentUser && (
                             <span className="text-[9px] text-[#3f6212] bg-[#a3e635]/20 px-1.5 py-0.5 rounded-full font-bold">You</span>
                           )}

@@ -9,5 +9,6 @@ const upload = multer({ storage: multer.memoryStorage() });
 
 router.get('/profile', authenticateToken, authController.getProfile);
 router.put('/profile', authenticateToken, upload.single('avatar'), authController.updateProfile);
+router.post('/resolve-email', authController.resolveEmail);
 
 module.exports = router;

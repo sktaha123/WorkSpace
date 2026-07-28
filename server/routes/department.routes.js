@@ -13,4 +13,28 @@ router.post(
   departmentController.createDepartment
 );
 
+router.post(
+  '/:departmentId/members',
+  authenticateToken,
+  checkCompanyAccess,
+  authorizeRoles('OWNER', 'ADMIN', 'MANAGER'),
+  departmentController.assignMember
+);
+
+router.delete(
+  '/:departmentId/members/:userId',
+  authenticateToken,
+  checkCompanyAccess,
+  authorizeRoles('OWNER', 'ADMIN', 'MANAGER'),
+  departmentController.removeMember
+);
+
+router.patch(
+  '/:departmentId/members/:userId/role',
+  authenticateToken,
+  checkCompanyAccess,
+  authorizeRoles('OWNER', 'ADMIN'),
+  departmentController.updateMemberRole
+);
+
 module.exports = router;

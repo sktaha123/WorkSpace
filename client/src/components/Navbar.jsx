@@ -7,7 +7,7 @@ import API from '../services/api';
 import toast from 'react-hot-toast';
 
 export default function Navbar({ onMobileMenuToggle }) {
-  const { user } = useAuth();
+  const { user, companies, activeCompany } = useAuth();
   const navigate = useNavigate();
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const [isNotificationOpen, setIsNotificationOpen] = useState(false);
@@ -108,15 +108,22 @@ export default function Navbar({ onMobileMenuToggle }) {
             <Search className="w-4 h-4" />
           </button>
 
-          {/* New Task Button */}
-          <button
-            onClick={() => navigate('/tasks')}
-            className="ws-btn-primary text-xs sm:text-sm py-2 px-3.5 sm:px-5"
-          >
-            <Plus className="w-4 h-4 shrink-0" />
-            <span className="hidden sm:inline">New Task</span>
-            <span className="sm:hidden">Task</span>
-          </button>
+          {/* New Task Button — only for managers and above */}
+          {(() => {
+            const membership = companies?.find(c => c.companies?.id === activeCompany?.id);
+            const role = membership?.role || 'EMPLOYEE';
+            const canCreate = ['OWNER', 'ADMIN', 'MANAGER'].includes(role);
+            return canCreate ? (
+              <button
+                onClick={() => navigate('/tasks')}
+                className="ws-btn-primary text-xs sm:text-sm py-2 px-3.5 sm:px-5"
+              >
+                <Plus className="w-4 h-4 shrink-0" />
+                <span className="hidden sm:inline">New Task</span>
+                <span className="sm:hidden">Task</span>
+              </button>
+            ) : null;
+          })()}
 
           {/* Notification Bell */}
           <div className="relative" ref={notifRef}>

@@ -63,6 +63,24 @@ exports.getProfile = async (req, res) => {
   }
 };
 
+// POST /api/auth/resolve-email — Safely resolves a user's email for username-based login
+exports.resolveEmail = async (req, res) => {
+  try {
+    const { userId } = req.body;
+    if (!userId) return res.status(400).json({ success: false, message: 'userId is required.' });
+
+    const { data: { user }, error } = await supabaseAdmin.auth.admin.getUserById(userId);
+    if (error || !user) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+
+    res.status(200).json({ success: true, email: user.email });
+  } catch (error) {
+    console.error('Resolve Email Error:', error.message);
+    res.status(500).json({ success: false, message: 'Error resolving email.' });
+  }
+};
+
 // PUT /api/auth/profile
 exports.updateProfile = async (req, res) => {
   try {
