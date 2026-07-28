@@ -40,7 +40,7 @@ export default function MainLayout() {
   }
 
   return (
-    <div className="h-screen bg-[#f4f5f8] text-slate-900 flex flex-col antialiased selection:bg-[#a3e635] selection:text-slate-950 overflow-hidden">
+    <div id="app-layout" className="h-screen bg-[#f4f5f8] text-slate-900 flex flex-col antialiased selection:bg-[#a3e635] selection:text-slate-950 overflow-hidden">
       {/* Sticky Top Navbar */}
       <Navbar onMobileMenuToggle={() => setIsMobileMenuOpen(v => !v)} />
 

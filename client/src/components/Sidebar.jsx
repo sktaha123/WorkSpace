@@ -73,29 +73,20 @@ function SidebarContent({ collapsed, setCollapsed, onClose, isMobile }) {
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      {/* Header: Logo + Collapse toggle */}
-      <div className={`flex items-center shrink-0 px-3 py-3 mb-1 ${collapsed ? 'justify-center' : 'justify-between'}`}>
-        {!collapsed && (
-          <div
-            className="flex items-center gap-2.5 cursor-pointer group"
-            onClick={() => { navigate('/dashboard'); if (onClose) onClose(); }}
-          >
-            <div className="w-8 h-8 rounded-xl flex items-center justify-center font-black text-sm text-slate-950 bg-[#a3e635] shadow-[0_2px_8px_rgba(163,230,53,0.35)] group-hover:scale-105 transition-transform shrink-0">
-              W
-            </div>
-            <span className="font-extrabold text-slate-900 text-sm tracking-tight">WorkSphere</span>
-          </div>
-        )}
-
+      {/* Header: Collapse toggle (Logo is in Navbar — no duplicate here) */}
+      <div className={`flex items-center shrink-0 px-3 py-3 mb-1 ${collapsed ? 'justify-center' : 'justify-end'}`}>
         {/* Mobile close / Desktop collapse */}
         {isMobile ? (
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500 transition"
-            aria-label="Close sidebar"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center justify-between w-full">
+            <span className="font-extrabold text-slate-900 text-sm tracking-tight px-1">Menu</span>
+            <button
+              onClick={onClose}
+              className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500 transition"
+              aria-label="Close sidebar"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         ) : (
           <button
             onClick={() => setCollapsed(v => !v)}
@@ -110,7 +101,7 @@ function SidebarContent({ collapsed, setCollapsed, onClose, isMobile }) {
       {/* Company Switcher */}
       {!collapsed && (
         <div className="px-2 mb-3" ref={companyRef}>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5 px-2">Workspace</p>
+          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5 px-2">Company</p>
           {activeCompany ? (
             <div className="relative">
               <button
@@ -289,7 +280,7 @@ export default function Sidebar({ isMobileMenuOpen, onCloseMobileMenu }) {
     <>
       {/* Desktop Sidebar */}
       <aside
-        className={`hidden lg:flex flex-col h-[calc(100vh-74px)] sticky top-[74px] bg-white border-r border-slate-200/60 shadow-xs z-20 transition-all duration-300 ease-in-out overflow-hidden shrink-0 ${
+        className={`hidden lg:flex flex-col h-[calc(100vh-64px)] sticky top-16 bg-white border-r border-slate-200/60 shadow-xs z-20 transition-all duration-300 ease-in-out overflow-hidden shrink-0 ${
           collapsed ? 'w-[60px]' : 'w-[240px]'
         }`}
       >
@@ -300,7 +291,7 @@ export default function Sidebar({ isMobileMenuOpen, onCloseMobileMenu }) {
 
       {/* Mobile Drawer Backdrop */}
       <div
-        className={`lg:hidden fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-300 ${
+        className={`lg:hidden fixed inset-0 z-40 bg-slate-900/60 transition-opacity duration-300 ${
           isMobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
         onClick={onCloseMobileMenu}
