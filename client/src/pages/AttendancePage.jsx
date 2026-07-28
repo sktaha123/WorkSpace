@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
-import { Clock, Play, Square, User } from 'lucide-react';
+import { Clock, Play, Square, User, Download } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { TableSkeleton } from '../components/SkeletonLoader';
 
@@ -66,6 +66,46 @@ export default function AttendancePage() {
     }
   };
 
+  const handleExportCSV = () => {
+    if (logs.length === 0) {
+      toast.error('No attendance data to export.');
+      return;
+    }
+
+    const headers = ['Employee Name', 'Date', 'Clock In', 'Clock Out', 'Duration (min)', 'Status'];
+
+    const rows = logs.map(log => {
+      const name = log.profiles?.name || log.employee_name || 'Unknown';
+      const date = log.date || '';
+      const clockIn = log.clock_in || log.clockIn
+        ? new Date(log.clock_in || log.clockIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        : '';
+      const clockOut = log.clock_out || log.clockOut
+        ? new Date(log.clock_out || log.clockOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+        : 'Still Clocked In';
+      const duration = log.duration_minutes || log.durationMinutes || 0;
+      const status = log.status || 'PRESENT';
+      return [name, date, clockIn, clockOut, duration, status];
+    });
+
+    const csvContent = [
+      headers.join(','),
+      ...rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))
+    ].join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    const month = new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' }).replace(' ', '_');
+    link.download = `${activeCompany?.name || 'WorkSphere'}_Timesheet_${month}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success('Timesheet exported as CSV!');
+  };
+
   if (loading) {
     return <TableSkeleton rows={6} />;
   }
@@ -84,7 +124,7 @@ export default function AttendancePage() {
           </p>
         </div>
 
-        {/* Clock In / Out Action */}
+        {/* Actions */}
         <div className="shrink-0 flex items-center gap-2">
           {isClockedIn ? (
             <button
@@ -105,6 +145,14 @@ export default function AttendancePage() {
               <span>{clocking ? 'Clocking In...' : 'Clock In'}</span>
             </button>
           )}
+          {/* Export CSV Button */}
+          <button
+            onClick={handleExportCSV}
+            className="px-4 py-2.5 rounded-full bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-extrabold text-xs flex items-center gap-2 shadow-sm transition"
+          >
+            <Download className="w-3.5 h-3.5 text-[#3f6212]" />
+            <span>Export CSV</span>
+          </button>
         </div>
       </div>
 

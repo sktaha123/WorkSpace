@@ -12,10 +12,10 @@ exports.getProfile = async (req, res) => {
     // If profile row doesn't exist yet, auto-create it from auth metadata
     if (error || !profile) {
       const userMeta = req.user.user_metadata || {};
-      const fallbackName = userMeta.name || req.user.email?.split('@')[0] || 'User';
-      const fallbackUsername = userMeta.username || `${fallbackName.toLowerCase().replace(/[^a-z0-9]/g, '')}_${req.user.id.substring(0, 4)}`;
+      const fallbackName = userMeta.name || req.user.name || req.user.email?.split('@')[0] || 'User';
+      const fallbackUsername = userMeta.username || req.user.username || `${fallbackName.toLowerCase().replace(/[^a-z0-9]/g, '')}_${req.user.id.substring(0, 4)}`;
 
-      const { data: newProfile, error: createErr } = await supabaseAdmin
+      const { data: newProfile } = await supabaseAdmin
         .from('profiles')
         .upsert({
           id: req.user.id,
@@ -48,14 +48,15 @@ exports.getProfile = async (req, res) => {
     });
   } catch (error) {
     console.error('Get Profile Error:', error.message);
+    const userMeta = req.user?.user_metadata || {};
     // Even if database query throws, return fallback user object so auth succeeds
     res.status(200).json({
       success: true,
       user: {
         id: req.user.id,
         email: req.user.email,
-        name: req.user.email?.split('@')[0] || 'User',
-        username: req.user.email?.split('@')[0] || 'user',
+        name: userMeta.name || req.user.email?.split('@')[0] || 'User',
+        username: userMeta.username || req.user.email?.split('@')[0] || 'user',
         system_role: 'USER',
       },
       memberships: [],

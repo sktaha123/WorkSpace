@@ -56,6 +56,8 @@ export default function Projects() {
     }
   };
 
+  const [viewMode, setViewMode] = useState('GRID'); // 'GRID' | 'TIMELINE'
+
   if (loading) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -78,15 +80,33 @@ export default function Projects() {
           </p>
         </div>
 
-        {canManage && (
-          <button onClick={() => setShowModal(true)} className="ws-btn-primary shrink-0">
-            <Plus className="w-4 h-4" />
-            <span>New Project</span>
-          </button>
-        )}
+        <div className="flex items-center gap-2 self-stretch sm:self-auto">
+          {/* View Toggle */}
+          <div className="bg-slate-100 p-1 rounded-xl flex items-center gap-1 text-xs font-bold">
+            <button
+              onClick={() => setViewMode('GRID')}
+              className={`px-3 py-1.5 rounded-lg transition ${viewMode === 'GRID' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-900'}`}
+            >
+              Grid View
+            </button>
+            <button
+              onClick={() => setViewMode('TIMELINE')}
+              className={`px-3 py-1.5 rounded-lg transition ${viewMode === 'TIMELINE' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-900'}`}
+            >
+              Gantt Timeline
+            </button>
+          </div>
+
+          {canManage && (
+            <button onClick={() => setShowModal(true)} className="ws-btn-primary shrink-0">
+              <Plus className="w-4 h-4" />
+              <span>New Project</span>
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Grid */}
+      {/* Grid or Timeline View */}
       {projects.length === 0 ? (
         <div className="ws-card p-12 text-center max-w-lg mx-auto border-dashed">
           <FolderKanban className="w-12 h-12 text-slate-300 mx-auto mb-3" />
@@ -98,6 +118,56 @@ export default function Projects() {
               <span>Create Project</span>
             </button>
           )}
+        </div>
+      ) : viewMode === 'TIMELINE' ? (
+        /* Gantt Timeline View */
+        <div className="ws-card p-6 space-y-6">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div>
+              <h3 className="text-base font-extrabold text-slate-900">Interactive Project Milestones & Gantt Chart</h3>
+              <p className="text-xs text-slate-500">Visual progress velocity and deadline timelines</p>
+            </div>
+            <span className="ws-badge ws-badge-neon text-xs">{projects.length} Active Projects</span>
+          </div>
+
+          <div className="space-y-5">
+            {projects.map((proj) => {
+              const progress = proj.calculatedProgress || proj.progress || 0;
+              return (
+                <div key={proj.id} className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <div>
+                      <h4 className="font-extrabold text-slate-900 text-sm">{proj.name}</h4>
+                      <p className="text-slate-500 font-medium">{proj.description || 'No description'}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className={
+                        proj.priority === 'CRITICAL' ? 'ws-badge ws-badge-red text-[10px]' :
+                        proj.priority === 'HIGH' ? 'ws-badge ws-badge-amber text-[10px]' : 'ws-badge ws-badge-gray text-[10px]'
+                      }>
+                        {proj.priority || 'MEDIUM'}
+                      </span>
+                      <span className="font-mono font-extrabold text-slate-900">{progress}% Done</span>
+                    </div>
+                  </div>
+
+                  {/* Gantt Timeline Bar */}
+                  <div className="space-y-1">
+                    <div className="w-full h-4 bg-slate-200 rounded-full overflow-hidden relative">
+                      <div
+                        className="h-full bg-gradient-to-r from-[#a3e635] to-emerald-500 rounded-full transition-all duration-500"
+                        style={{ width: `${progress}%` }}
+                      />
+                    </div>
+                    <div className="flex justify-between text-[10px] text-slate-400 font-mono pt-0.5">
+                      <span>Created: {new Date(proj.created_at || Date.now()).toLocaleDateString()}</span>
+                      {proj.deadline ? <span>Deadline: {new Date(proj.deadline).toLocaleDateString()}</span> : <span>No Deadline</span>}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -125,13 +195,13 @@ export default function Projects() {
               <div className="space-y-3 pt-4 border-t border-slate-100">
                 <div className="flex justify-between text-xs">
                   <span className="text-slate-500 font-semibold">Progress</span>
-                  <span className="text-slate-900 font-extrabold">{proj.calculatedProgress || 0}%</span>
+                  <span className="text-slate-900 font-extrabold">{proj.calculatedProgress || proj.progress || 0}%</span>
                 </div>
 
                 <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
                   <div
                     className="h-full bg-[#a3e635] rounded-full transition-all duration-300"
-                    style={{ width: `${proj.calculatedProgress || 0}%` }}
+                    style={{ width: `${proj.calculatedProgress || proj.progress || 0}%` }}
                   />
                 </div>
 

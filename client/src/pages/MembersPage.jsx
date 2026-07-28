@@ -8,7 +8,6 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { TableSkeleton } from '../components/SkeletonLoader';
-import SearchInput from '../components/SearchInput';
 
 const ROLE_COLORS = {
   OWNER: 'ws-badge ws-badge-neon',
@@ -19,11 +18,10 @@ const ROLE_COLORS = {
 
 export default function MembersPage() {
   const { activeCompany, user } = useAuth();
-  const { canManageMembers } = usePermissions();
+  const { canManageMembers, canInviteMembers } = usePermissions();
 
   const [members, setMembers] = useState([]);
   const [pendingInvites, setPendingInvites] = useState([]);
-  const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState([]);
   const [searching, setSearching] = useState(false);
   const [inviteInput, setInviteInput] = useState('');
@@ -71,11 +69,12 @@ export default function MembersPage() {
   }, [fetchPendingInvites]);
 
   // Debounced realtime search for users to invite
-  const handleSearchChange = (query) => {
-    setSearchQuery(query);
+  const handleInviteInputChange = (query) => {
+    setInviteInput(query);
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
 
-    if (!query || query.length < 2) {
+    const trimmed = query?.trim();
+    if (!trimmed) {
       setSearchResults([]);
       setSearching(false);
       return;
@@ -84,7 +83,7 @@ export default function MembersPage() {
     setSearching(true);
     debounceTimerRef.current = setTimeout(async () => {
       try {
-        const res = await API.get(`/companies/${activeCompany.id}/search-users?query=${query}`);
+        const res = await API.get(`/companies/${activeCompany.id}/search-users?query=${encodeURIComponent(trimmed)}`);
         if (res.data.success) {
           setSearchResults(res.data.users || []);
         }
@@ -93,7 +92,7 @@ export default function MembersPage() {
       } finally {
         setSearching(false);
       }
-    }, 300);
+    }, 200);
   };
 
   const handleSendInvite = async (identifier) => {
@@ -114,7 +113,6 @@ export default function MembersPage() {
         setInviteInput('');
         setInviteMessage('');
         setSearchResults([]);
-        setSearchQuery('');
         fetchPendingInvites();
       }
     } catch (err) {
@@ -132,7 +130,7 @@ export default function MembersPage() {
       const res = await API.delete(`/companies/${activeCompany.id}/members/${memberId}`);
       if (res.data.success) {
         toast.success(res.data.message);
-        setMembers(prev => prev.filter(m => m.id !== memberId));
+        setMembers(prev => prev.filter(m => m.id !== memberId && m.user_id !== memberId));
       }
     } catch (err) {
       console.error('Remove member error:', err);
@@ -173,7 +171,7 @@ export default function MembersPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* LEFT: Invite Panel */}
-        {canManageMembers && (
+        {canInviteMembers && (
           <div className="lg:col-span-1 space-y-4">
             <div className="ws-card p-5 space-y-4">
               <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
@@ -185,24 +183,36 @@ export default function MembersPage() {
               </p>
 
               <div className="space-y-3 text-xs">
-                {/* Search to find user */}
-                <div className="space-y-1">
+                {/* Single Recipient Search / Input Field */}
+                <div className="space-y-1 relative">
                   <label className="block text-slate-700 font-bold uppercase tracking-wide">
-                    Realtime User Search
+                    Recipient (Username or Email)
                   </label>
-                  <SearchInput
-                    value={searchQuery}
-                    onChange={handleSearchChange}
-                    placeholder="Search name or @username..."
-                    loading={searching}
-                  />
+                  <div className="relative">
+                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={inviteInput}
+                      onChange={(e) => handleInviteInputChange(e.target.value)}
+                      className="ws-input w-full pl-9 pr-8"
+                      placeholder="username or email@example.com"
+                    />
+                    {searching && (
+                      <div className="w-3.5 h-3.5 border-2 border-[#3f6212] border-t-transparent rounded-full animate-spin absolute right-3 top-1/2 -translate-y-1/2" />
+                    )}
+                  </div>
 
+                  {/* Autocomplete dropdown results */}
                   {searchResults.length > 0 && (
-                    <div className="mt-2 space-y-1.5 max-h-48 overflow-y-auto">
+                    <div className="mt-1 space-y-1.5 max-h-48 overflow-y-auto bg-white border border-slate-200 rounded-xl p-2 shadow-lg z-20 relative">
                       {searchResults.map((u) => (
                         <div
                           key={u.id}
-                          className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/80"
+                          onClick={() => {
+                            setInviteInput(u.username);
+                            setSearchResults([]);
+                          }}
+                          className="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 cursor-pointer transition"
                         >
                           <div className="flex items-center gap-2">
                             <div className="w-7 h-7 rounded-full bg-slate-900 text-white font-bold flex items-center justify-center text-xs shrink-0 overflow-hidden">
@@ -217,37 +227,13 @@ export default function MembersPage() {
                               <p className="text-[10px] text-slate-400 mt-0.5">@{u.username}</p>
                             </div>
                           </div>
-                          <button
-                            onClick={() => {
-                              setInviteInput(u.username);
-                              setSearchResults([]);
-                              setSearchQuery('');
-                            }}
-                            className="text-[10px] font-bold text-[#3f6212] bg-[#a3e635]/20 hover:bg-[#a3e635]/40 px-2.5 py-1 rounded-full transition"
-                          >
+                          <span className="text-[10px] font-bold text-[#3f6212] bg-[#a3e635]/20 px-2 py-0.5 rounded-full">
                             Select
-                          </button>
+                          </span>
                         </div>
                       ))}
                     </div>
                   )}
-                </div>
-
-                {/* Direct identifier input */}
-                <div className="space-y-1">
-                  <label className="block text-slate-700 font-bold uppercase tracking-wide">
-                    Selected Recipient
-                  </label>
-                  <div className="relative">
-                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      value={inviteInput}
-                      onChange={(e) => setInviteInput(e.target.value)}
-                      className="ws-input w-full pl-9"
-                      placeholder="username or email@example.com"
-                    />
-                  </div>
                 </div>
 
                 {/* Role */}
@@ -318,7 +304,7 @@ export default function MembersPage() {
         )}
 
         {/* RIGHT: Members List */}
-        <div className={canManageMembers ? 'lg:col-span-2' : 'lg:col-span-3'}>
+        <div className={canInviteMembers ? 'lg:col-span-2' : 'lg:col-span-3'}>
           <div className="ws-card p-5 space-y-4">
             <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
               <UserCheck className="w-4 h-4 text-emerald-600" />

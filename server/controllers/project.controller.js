@@ -108,10 +108,15 @@ exports.getProjectById = async (req, res) => {
       assignee: profilesMap[t.assigned_to] || null,
     })) || [];
 
+    const totalTasks = tasks.length;
+    const completedTasks = tasks.filter(t => t.status === 'COMPLETED').length;
+    const calculatedProgress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : (project.progress || 0);
+
     res.status(200).json({
       success: true,
       project: {
         ...project,
+        calculatedProgress,
         creator: profilesMap[project.created_by] || null,
         tasks,
       },

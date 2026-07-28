@@ -2,11 +2,29 @@ import { useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 
 /**
- * usePermissions — returns role-based permission flags for the current user
- * in the currently active company.
+ * ROLE HIERARCHY:
+ *   OWNER > ADMIN > MANAGER > EMPLOYEE
+ *
+ * RBAC Permissions Matrix:
+ *   Module              OWNER ADMIN MANAGER EMPLOYEE
+ *   ─────────────────────────────────────────────────
+ *   Manage Members       ✓     ✓       ✗       ✗
+ *   Manage Departments   ✓     ✓       ✗       ✗
+ *   Create/Delete Proj   ✓     ✓       ✓       ✗
+ *   Create Task          ✓     ✓       ✓       ✗
+ *   Approve Leave        ✓     ✓       ✓       ✗
+ *   View Attendance All  ✓     ✓       ✓       ✗  (own only for EMPLOYEE)
+ *   Export Timesheets    ✓     ✓       ✓       ✗
+ *   Invite Users         ✓     ✓       ✗       ✗
+ *   Manage Channels      ✓     ✓       ✗       ✗
+ *   Change Roles         ✓     ✗       ✗       ✗
+ *   Delete Company       ✓     ✗       ✗       ✗
+ *
+ * usePermissions — returns granular role-based permission flags for the
+ * current user in the currently active company.
  *
  * Usage:
- *   const { isOwner, canManage, canCreateTask, role } = usePermissions();
+ *   const { isOwner, canManage, canCreateTask, canInviteMembers, role } = usePermissions();
  */
 export function usePermissions() {
   const { user, companies, activeCompany } = useAuth();
@@ -20,11 +38,19 @@ export function usePermissions() {
         isManager: false,
         isEmployee: false,
         isSuperAdmin: false,
+        // Module flags
         canManage: false,
         canCreateTask: false,
         canApproveLeave: false,
         canManageMembers: false,
         canManageDepartments: false,
+        canInviteMembers: false,
+        canManageProjects: false,
+        canViewAllAttendance: false,
+        canExportTimesheets: false,
+        canManageChannels: false,
+        canChangeRoles: false,
+        canDeleteCompany: false,
       };
     }
 
@@ -32,16 +58,37 @@ export function usePermissions() {
     const role = membership?.role || 'EMPLOYEE';
     const isSuperAdmin = user.system_role === 'SUPER_ADMIN';
 
-    const isOwner = role === 'OWNER';
-    const isAdmin = role === 'ADMIN';
-    const isManager = role === 'MANAGER';
+    const isOwner    = role === 'OWNER';
+    const isAdmin    = role === 'ADMIN';
+    const isManager  = role === 'MANAGER';
     const isEmployee = role === 'EMPLOYEE';
 
-    const canManage = isOwner || isAdmin || isManager || isSuperAdmin;
-    const canCreateTask = isOwner || isAdmin || isManager || isSuperAdmin;
-    const canApproveLeave = isOwner || isAdmin || isManager || isSuperAdmin;
-    const canManageMembers = isOwner || isAdmin || isSuperAdmin;
-    const canManageDepartments = isOwner || isAdmin || isSuperAdmin;
+    // ── Module Permissions ────────────────────────────────────────────────
+    // Manage UI visibility for general editing actions
+    const canManage              = isOwner || isAdmin || isManager || isSuperAdmin;
+
+    // Task & Project Management
+    const canCreateTask          = isOwner || isAdmin || isManager || isSuperAdmin;
+    const canManageProjects      = isOwner || isAdmin || isManager || isSuperAdmin;
+
+    // People & Team Management
+    const canManageMembers       = isOwner || isAdmin || isSuperAdmin;
+    const canManageDepartments   = isOwner || isAdmin || isSuperAdmin;
+    const canInviteMembers       = isOwner || isAdmin || isSuperAdmin;
+    const canChangeRoles         = isOwner || isSuperAdmin;
+
+    // Leave & HR
+    const canApproveLeave        = isOwner || isAdmin || isManager || isSuperAdmin;
+
+    // Attendance & Timesheets
+    const canViewAllAttendance   = isOwner || isAdmin || isManager || isSuperAdmin;
+    const canExportTimesheets    = isOwner || isAdmin || isManager || isSuperAdmin;
+
+    // Communication
+    const canManageChannels      = isOwner || isAdmin || isSuperAdmin;
+
+    // Danger Zone
+    const canDeleteCompany       = isOwner || isSuperAdmin;
 
     return {
       role,
@@ -50,11 +97,19 @@ export function usePermissions() {
       isManager,
       isEmployee,
       isSuperAdmin,
+      // Module flags
       canManage,
       canCreateTask,
+      canManageProjects,
       canApproveLeave,
       canManageMembers,
       canManageDepartments,
+      canInviteMembers,
+      canChangeRoles,
+      canViewAllAttendance,
+      canExportTimesheets,
+      canManageChannels,
+      canDeleteCompany,
     };
   }, [user, companies, activeCompany]);
 }

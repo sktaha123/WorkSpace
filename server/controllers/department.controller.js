@@ -10,17 +10,33 @@ exports.getDepartments = async (req, res) => {
 
     if (error) throw error;
 
-    // Fetch members for this company to group by department
+    // Fetch members for this company
     const { data: companyMembers } = await supabaseAdmin
       .from('company_members')
-      .select('*, profiles(*)')
+      .select('*')
       .eq('company_id', req.company.id)
       .eq('status', 'ACTIVE');
 
+    // Fetch profiles for member user IDs
+    const userIds = (companyMembers || []).map(m => m.user_id).filter(Boolean);
+    let profilesMap = {};
+    if (userIds.length > 0) {
+      const { data: profiles } = await supabaseAdmin
+        .from('profiles')
+        .select('*')
+        .in('id', userIds);
+      profiles?.forEach(p => { profilesMap[p.id] = p; });
+    }
+
+    const membersWithProfiles = (companyMembers || []).map(m => ({
+      ...m,
+      profiles: profilesMap[m.user_id] || { id: m.user_id, name: 'User', username: 'user' },
+    }));
+
     const result = (departments || []).map(d => {
-      const deptMembers = (companyMembers || []).filter(m => m.department_id === d.id);
+      const deptMembers = membersWithProfiles.filter(m => m.department_id === d.id);
       const manager = deptMembers.find(m => m.user_id === d.manager_id)?.profiles || 
-                      (companyMembers || []).find(m => m.user_id === d.manager_id)?.profiles || null;
+                      membersWithProfiles.find(m => m.user_id === d.manager_id)?.profiles || null;
 
       return {
         ...d,
@@ -93,12 +109,23 @@ exports.assignMember = async (req, res) => {
       .update(updates)
       .eq('company_id', req.company.id)
       .eq('user_id', userId)
-      .select('*, profiles(*)')
+      .select()
       .single();
 
     if (error) throw error;
 
-    res.status(200).json({ success: true, message: 'Member assigned to department.', member });
+    // Fetch user profile
+    const { data: profile } = await supabaseAdmin
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .single();
+
+    res.status(200).json({
+      success: true,
+      message: 'Member assigned to department.',
+      member: { ...member, profiles: profile || null },
+    });
   } catch (error) {
     console.error('Assign Member Error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to assign member.' });
@@ -141,12 +168,22 @@ exports.updateMemberRole = async (req, res) => {
       .update({ role })
       .eq('company_id', req.company.id)
       .eq('user_id', userId)
-      .select('*, profiles(*)')
+      .select()
       .single();
 
     if (error) throw error;
 
-    res.status(200).json({ success: true, message: 'Role updated successfully.', member });
+    const { data: profile } = await supabaseAdmin
+      .from('profiles')
+      .select('*')
+      .eq('id', userId)
+      .single();
+
+    res.status(200).json({
+      success: true,
+      message: 'Role updated successfully.',
+      member: { ...member, profiles: profile || null },
+    });
   } catch (error) {
     console.error('Update Role Error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to update member role.' });

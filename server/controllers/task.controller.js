@@ -50,9 +50,32 @@ exports.getTasks = async (req, res) => {
   }
 };
 
+const recalculateProjectProgress = async (projectId) => {
+  if (!projectId) return;
+  try {
+    const { data: tasks } = await supabaseAdmin
+      .from('tasks')
+      .select('status')
+      .eq('project_id', projectId);
+
+    if (tasks) {
+      const total = tasks.length;
+      const completed = tasks.filter(t => t.status === 'COMPLETED').length;
+      const progress = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+      await supabaseAdmin
+        .from('projects')
+        .update({ progress, updated_at: new Date().toISOString() })
+        .eq('id', projectId);
+    }
+  } catch (err) {
+    console.error('Recalculate project progress error:', err.message);
+  }
+};
+
 exports.createTask = async (req, res) => {
   try {
-    const { projectId, title, description, status, priority, deadline, assignedTo } = req.body;
+    const { projectId, title, description, status, priority, deadline, assignedTo, checklists } = req.body;
 
     const { data: task, error } = await supabaseAdmin
       .from('tasks')
@@ -65,12 +88,17 @@ exports.createTask = async (req, res) => {
         priority: priority || 'MEDIUM',
         deadline: deadline || null,
         assigned_to: assignedTo || null,
+        checklists: Array.isArray(checklists) ? checklists : [],
         created_by: req.user.id,
       })
       .select()
       .single();
 
     if (error) throw error;
+
+    if (task.project_id) {
+      await recalculateProjectProgress(task.project_id);
+    }
 
     // Real-time notification for assignee
     if (assignedTo) {
@@ -101,12 +129,13 @@ exports.createTask = async (req, res) => {
 exports.updateTaskStatus = async (req, res) => {
   try {
     const { taskId } = req.params;
-    const { status, priority, assignedTo } = req.body;
+    const { status, priority, assignedTo, checklists } = req.body;
 
     const updates = { updated_at: new Date().toISOString() };
     if (status) updates.status = status;
     if (priority) updates.priority = priority;
     if (assignedTo !== undefined) updates.assigned_to = assignedTo;
+    if (Array.isArray(checklists)) updates.checklists = checklists;
 
     const { data: task, error } = await supabaseAdmin
       .from('tasks')
@@ -117,6 +146,10 @@ exports.updateTaskStatus = async (req, res) => {
       .single();
 
     if (error) throw error;
+
+    if (task.project_id) {
+      await recalculateProjectProgress(task.project_id);
+    }
 
     req.io?.to(`company_${req.company.id}`).emit('task_updated', task);
     res.status(200).json({ success: true, message: 'Task updated.', task });

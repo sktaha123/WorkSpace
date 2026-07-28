@@ -135,33 +135,36 @@ exports.getCompanyDetails = async (req, res) => {
 exports.searchUsersToInvite = async (req, res) => {
   try {
     const { query } = req.query;
-    if (!query || query.length < 2) {
+    const cleanQuery = query?.trim();
+    if (!cleanQuery) {
       return res.status(200).json({ success: true, users: [] });
     }
 
-    // Get existing member user_ids
+    // Get existing active member user_ids
     const { data: existingMembers } = await supabaseAdmin
       .from('company_members')
       .select('user_id')
-      .eq('company_id', req.company.id);
+      .eq('company_id', req.company.id)
+      .eq('status', 'ACTIVE');
 
-    const existingIds = existingMembers?.map(m => m.user_id) || [];
+    const existingIds = new Set(existingMembers?.map(m => m.user_id) || []);
 
-    let queryBuilder = supabaseAdmin
+    // Search profiles table matching name or username (case-insensitive substring match)
+    const { data: users, error } = await supabaseAdmin
       .from('profiles')
       .select('id, name, username, avatar_url, skills')
-      .or(`username.ilike.%${query}%,name.ilike.%${query}%`);
-
-    if (existingIds.length > 0) {
-      queryBuilder = queryBuilder.not('id', 'in', `(${existingIds.join(',')})`);
-    }
-
-    const { data: users, error } = await queryBuilder.limit(10);
+      .or(`username.ilike.%${cleanQuery}%,name.ilike.%${cleanQuery}%`)
+      .limit(20);
 
     if (error) throw error;
-    res.status(200).json({ success: true, users });
+
+    // Filter out users who are already active members
+    const filteredUsers = (users || []).filter(u => !existingIds.has(u.id));
+
+    res.status(200).json({ success: true, users: filteredUsers });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error searching users.' });
+    console.error('Search Users Error:', error.message);
+    res.status(500).json({ success: false, message: 'Error searching users.', users: [] });
   }
 };
 
@@ -234,23 +237,44 @@ exports.inviteUser = async (req, res) => {
     const token = crypto.randomBytes(20).toString('hex');
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
-    const { data: invitation, error: inviteError } = await supabaseAdmin
+    const invitePayload = {
+      company_id: req.company.id,
+      sender_id: req.user.id,
+      recipient_user_id: targetUser.id,
+      recipient_email: null,
+      recipient_username: targetUser.username,
+      role,
+      department_id: departmentId || null,
+      token,
+      status: 'PENDING',
+      expires_at: expiresAt,
+    };
+    if (message) invitePayload.message = message;
+
+    let invitation = null;
+    let inviteError = null;
+
+    const { data: invData, error: err1 } = await supabaseAdmin
       .from('invitations')
-      .insert({
-        company_id: req.company.id,
-        sender_id: req.user.id,
-        recipient_user_id: targetUser.id,
-        recipient_email: null,
-        recipient_username: targetUser.username,
-        role,
-        department_id: departmentId || null,
-        token,
-        status: 'PENDING',
-        expires_at: expiresAt,
-        message: message || null,
-      })
+      .insert(invitePayload)
       .select()
       .single();
+
+    if (err1 && (err1.message?.includes('message') || err1.message?.includes('recipient_user_id'))) {
+      // Fallback for missing optional columns if migration was not run yet
+      delete invitePayload.message;
+      delete invitePayload.recipient_user_id;
+      const { data: fallbackInv, error: err2 } = await supabaseAdmin
+        .from('invitations')
+        .insert(invitePayload)
+        .select()
+        .single();
+      invitation = fallbackInv;
+      inviteError = err2;
+    } else {
+      invitation = invData;
+      inviteError = err1;
+    }
 
     if (inviteError) throw inviteError;
 
@@ -391,13 +415,14 @@ exports.removeMember = async (req, res) => {
   try {
     const { memberId } = req.params;
 
-    // Get the member first to verify and get user_id
-    const { data: memberToRemove, error: fetchError } = await supabaseAdmin
+    // Get the member first (matching by company_members table primary key ID OR user_id)
+    const { data: members, error: fetchError } = await supabaseAdmin
       .from('company_members')
-      .select('*, profiles(name, username)')
-      .eq('id', memberId)
+      .select('*')
       .eq('company_id', req.company.id)
-      .single();
+      .or(`id.eq.${memberId},user_id.eq.${memberId}`);
+
+    const memberToRemove = members && members.length > 0 ? members[0] : null;
 
     if (fetchError || !memberToRemove) {
       return res.status(404).json({ success: false, message: 'Member not found.' });
@@ -417,10 +442,17 @@ exports.removeMember = async (req, res) => {
     const { error: removeError } = await supabaseAdmin
       .from('company_members')
       .update({ status: 'INACTIVE' })
-      .eq('id', memberId)
+      .eq('id', memberToRemove.id)
       .eq('company_id', req.company.id);
 
     if (removeError) throw removeError;
+
+    // Fetch profile safely for display name
+    const { data: userProfile } = await supabaseAdmin
+      .from('profiles')
+      .select('name')
+      .eq('id', memberToRemove.user_id)
+      .single();
 
     // Notify the removed user
     await supabaseAdmin.from('notifications').insert({
@@ -435,7 +467,7 @@ exports.removeMember = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: `${memberToRemove.profiles?.name || 'Member'} has been removed from the workspace.`,
+      message: `${userProfile?.name || 'Member'} has been removed from the workspace.`,
     });
   } catch (error) {
     console.error('Remove Member Error:', error.message);

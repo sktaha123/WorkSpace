@@ -2,15 +2,18 @@ import React, { useState, useEffect, useCallback, memo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
-import { CheckSquare, User, Plus, Flag, Calendar, AlertCircle } from 'lucide-react';
+import {
+  CheckSquare, User, Plus, Flag, Calendar, AlertCircle,
+  ChevronDown, ChevronUp, Check, ClipboardList, Zap, X,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';
 import Modal from '../components/Modal';
 
 const COLUMNS = [
-  { id: 'TODO',        title: 'To Do',        colorClass: 'bg-slate-100 text-slate-600',    dotClass: 'bg-slate-400'  },
-  { id: 'IN_PROGRESS', title: 'In Progress',  colorClass: 'bg-blue-100 text-blue-700',      dotClass: 'bg-blue-500'   },
-  { id: 'REVIEW',      title: 'Under Review', colorClass: 'bg-amber-100 text-amber-700',    dotClass: 'bg-amber-500'  },
+  { id: 'TODO',        title: 'To Do',        colorClass: 'bg-slate-100 text-slate-600',     dotClass: 'bg-slate-400'   },
+  { id: 'IN_PROGRESS', title: 'In Progress',  colorClass: 'bg-blue-100 text-blue-700',       dotClass: 'bg-blue-500'    },
+  { id: 'REVIEW',      title: 'Under Review', colorClass: 'bg-amber-100 text-amber-700',     dotClass: 'bg-amber-500'   },
   { id: 'COMPLETED',   title: 'Completed',    colorClass: 'bg-emerald-100 text-emerald-700', dotClass: 'bg-emerald-500' },
 ];
 
@@ -21,16 +24,73 @@ const PRIORITY_STYLES = {
   LOW:      'bg-slate-100 text-slate-600 border border-slate-200',
 };
 
-const EMPTY_TASK = { title: '', description: '', priority: 'MEDIUM', deadline: '', assignedTo: '' };
+const TASK_TEMPLATES = [
+  {
+    name: '🚀 Frontend Feature',
+    description: 'Implement a new UI feature with tests and responsiveness checks.',
+    priority: 'HIGH',
+    checklists: [
+      { id: '1', text: 'Create component scaffold', done: false },
+      { id: '2', text: 'Add responsive styles', done: false },
+      { id: '3', text: 'Write unit tests', done: false },
+      { id: '4', text: 'Code review & PR', done: false },
+    ],
+  },
+  {
+    name: '🔧 Backend API Endpoint',
+    description: 'Design, implement, and test a new REST API endpoint.',
+    priority: 'HIGH',
+    checklists: [
+      { id: '1', text: 'Define request/response schema', done: false },
+      { id: '2', text: 'Implement controller logic', done: false },
+      { id: '3', text: 'Add input validation', done: false },
+      { id: '4', text: 'Write integration tests', done: false },
+      { id: '5', text: 'Update API documentation', done: false },
+    ],
+  },
+  {
+    name: '🐛 Bug Investigation',
+    description: 'Identify, reproduce, and fix a reported bug.',
+    priority: 'CRITICAL',
+    checklists: [
+      { id: '1', text: 'Reproduce the bug locally', done: false },
+      { id: '2', text: 'Identify root cause', done: false },
+      { id: '3', text: 'Implement fix', done: false },
+      { id: '4', text: 'Add regression test', done: false },
+      { id: '5', text: 'Deploy and verify', done: false },
+    ],
+  },
+  {
+    name: '🎨 Design System Review',
+    description: 'Audit and update component design tokens, spacing, and accessibility.',
+    priority: 'MEDIUM',
+    checklists: [
+      { id: '1', text: 'Audit existing components', done: false },
+      { id: '2', text: 'Identify inconsistencies', done: false },
+      { id: '3', text: 'Update design tokens', done: false },
+      { id: '4', text: 'Apply and verify in app', done: false },
+    ],
+  },
+];
 
-// Memoized task card to prevent unnecessary re-renders
-const TaskCard = memo(({ task, userId, onUpdateStatus }) => {
+const EMPTY_TASK = {
+  title: '', description: '', priority: 'MEDIUM', deadline: '', assignedTo: '', checklists: []
+};
+
+// ── TaskCard ──────────────────────────────────────────────
+const TaskCard = memo(({ task, userId, onUpdateStatus, onClickTask }) => {
   const isMyTask = task.assigned_to === userId;
+  const checklists = Array.isArray(task.checklists) ? task.checklists : [];
+  const doneCount = checklists.filter(c => c.done).length;
+  const pct = checklists.length > 0 ? Math.round((doneCount / checklists.length) * 100) : null;
 
   return (
-    <div className={`p-3.5 rounded-2xl bg-slate-50/80 border transition-all hover:shadow-sm hover:bg-white ${
-      isMyTask ? 'border-[#a3e635]/60 hover:border-[#a3e635]' : 'border-slate-200/80 hover:border-slate-300'
-    }`}>
+    <div
+      className={`p-3.5 rounded-2xl bg-slate-50/80 border transition-all hover:shadow-sm hover:bg-white cursor-pointer ${
+        isMyTask ? 'border-[#a3e635]/60 hover:border-[#a3e635]' : 'border-slate-200/80 hover:border-slate-300'
+      }`}
+      onClick={() => onClickTask(task)}
+    >
       {/* Priority + Mine badge */}
       <div className="flex items-center justify-between mb-2">
         <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${PRIORITY_STYLES[task.priority] || PRIORITY_STYLES.MEDIUM}`}>
@@ -50,6 +110,22 @@ const TaskCard = memo(({ task, userId, onUpdateStatus }) => {
         <p className="text-[11px] text-slate-500 line-clamp-2 mb-2">{task.description}</p>
       )}
 
+      {/* Checklist Progress */}
+      {pct !== null && (
+        <div className="mb-2 space-y-1">
+          <div className="flex items-center justify-between text-[10px] text-slate-500">
+            <span className="flex items-center gap-1 font-semibold"><ClipboardList className="w-3 h-3" /> Subtasks</span>
+            <span className="font-extrabold text-slate-800">{doneCount}/{checklists.length}</span>
+          </div>
+          <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
+            <div
+              className="h-full rounded-full transition-all duration-300 bg-[#a3e635]"
+              style={{ width: `${pct}%` }}
+            />
+          </div>
+        </div>
+      )}
+
       {/* Deadline */}
       {task.deadline && (
         <div className="flex items-center gap-1 mb-2.5">
@@ -61,7 +137,7 @@ const TaskCard = memo(({ task, userId, onUpdateStatus }) => {
       )}
 
       {/* Footer */}
-      <div className="flex items-center justify-between pt-2 border-t border-slate-200/60">
+      <div className="flex items-center justify-between pt-2 border-t border-slate-200/60" onClick={e => e.stopPropagation()}>
         <div className="flex items-center gap-1.5">
           <div className="w-5 h-5 rounded-full bg-slate-900 text-white font-bold text-[9px] flex items-center justify-center overflow-hidden shrink-0">
             {task.assignee?.avatar_url ? (
@@ -92,6 +168,161 @@ const TaskCard = memo(({ task, userId, onUpdateStatus }) => {
 
 TaskCard.displayName = 'TaskCard';
 
+// ── TaskDetail Modal ──────────────────────────────────────
+function TaskDetailModal({ task, onClose, onUpdate }) {
+  const { activeCompany } = useAuth();
+  const [checklists, setChecklists] = useState(
+    Array.isArray(task?.checklists) ? task.checklists : []
+  );
+  const [newItem, setNewItem] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const doneCount = checklists.filter(c => c.done).length;
+  const pct = checklists.length > 0 ? Math.round((doneCount / checklists.length) * 100) : 0;
+
+  const toggleItem = async (id) => {
+    const updated = checklists.map(c => c.id === id ? { ...c, done: !c.done } : c);
+    setChecklists(updated);
+    setSaving(true);
+    try {
+      await API.patch(`/companies/${activeCompany.id}/tasks/${task.id}/status`, { checklists: updated });
+      onUpdate(task.id, updated);
+    } catch (err) {
+      toast.error('Failed to save checklist.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const addItem = async () => {
+    if (!newItem.trim()) return;
+    const item = { id: Date.now().toString(), text: newItem.trim(), done: false };
+    const updated = [...checklists, item];
+    setChecklists(updated);
+    setNewItem('');
+    setSaving(true);
+    try {
+      await API.patch(`/companies/${activeCompany.id}/tasks/${task.id}/status`, { checklists: updated });
+      onUpdate(task.id, updated);
+    } catch (err) {
+      toast.error('Failed to save checklist.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const removeItem = async (id) => {
+    const updated = checklists.filter(c => c.id !== id);
+    setChecklists(updated);
+    setSaving(true);
+    try {
+      await API.patch(`/companies/${activeCompany.id}/tasks/${task.id}/status`, { checklists: updated });
+      onUpdate(task.id, updated);
+    } catch (err) {
+      toast.error('Failed to save checklist.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Modal isOpen={!!task} onClose={onClose} title={task?.title || 'Task Details'}>
+      <div className="space-y-4 text-xs">
+        {/* Meta */}
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${PRIORITY_STYLES[task?.priority] || PRIORITY_STYLES.MEDIUM}`}>
+            <Flag className="w-2.5 h-2.5" /> {task?.priority}
+          </span>
+          {task?.deadline && (
+            <span className="text-[10px] text-slate-500 font-mono flex items-center gap-1">
+              <Calendar className="w-3 h-3" /> {new Date(task.deadline).toLocaleDateString()}
+            </span>
+          )}
+        </div>
+
+        {task?.description && (
+          <p className="text-slate-600 leading-relaxed">{task.description}</p>
+        )}
+
+        {/* Checklist Section */}
+        <div className="space-y-2 pt-2 border-t border-slate-100">
+          <div className="flex items-center justify-between">
+            <h4 className="font-extrabold text-slate-900 flex items-center gap-1.5">
+              <ClipboardList className="w-4 h-4 text-[#3f6212]" /> Subtasks & Checklist
+            </h4>
+            {saving && <span className="text-[10px] text-slate-400 animate-pulse">Saving…</span>}
+          </div>
+
+          {/* Progress Bar */}
+          {checklists.length > 0 && (
+            <div className="space-y-1">
+              <div className="flex justify-between text-[10px] text-slate-500 font-semibold">
+                <span>{doneCount}/{checklists.length} completed</span>
+                <span className="font-extrabold text-slate-900">{pct}%</span>
+              </div>
+              <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
+                <div
+                  className="h-full rounded-full bg-[#a3e635] transition-all duration-300"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+            </div>
+          )}
+
+          {/* Checklist Items */}
+          <div className="space-y-1.5 max-h-48 overflow-y-auto scrollbar-thin">
+            {checklists.map(item => (
+              <div key={item.id} className="flex items-center gap-2 group">
+                <button
+                  onClick={() => toggleItem(item.id)}
+                  className={`w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 transition ${
+                    item.done ? 'bg-[#a3e635] border-[#65a30d]' : 'border-slate-300 hover:border-slate-500'
+                  }`}
+                >
+                  {item.done && <Check className="w-2.5 h-2.5 text-slate-900" strokeWidth={3} />}
+                </button>
+                <span className={`flex-1 text-xs leading-snug ${item.done ? 'line-through text-slate-400' : 'text-slate-700'}`}>
+                  {item.text}
+                </span>
+                <button
+                  onClick={() => removeItem(item.id)}
+                  className="opacity-0 group-hover:opacity-100 text-slate-300 hover:text-red-500 transition"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </div>
+            ))}
+
+            {checklists.length === 0 && (
+              <p className="text-slate-400 text-center py-4 text-[11px]">No subtasks yet. Add one below!</p>
+            )}
+          </div>
+
+          {/* Add New Item */}
+          <div className="flex items-center gap-2 pt-1">
+            <input
+              type="text"
+              value={newItem}
+              onChange={e => setNewItem(e.target.value)}
+              onKeyDown={e => e.key === 'Enter' && addItem()}
+              placeholder="Add subtask…"
+              className="ws-input flex-1 text-xs"
+            />
+            <button
+              onClick={addItem}
+              disabled={!newItem.trim()}
+              className="ws-btn-primary py-2 px-3 shrink-0 disabled:opacity-50"
+            >
+              <Plus className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+// ── Tasks Page ────────────────────────────────────────────
 export default function Tasks() {
   const { activeCompany, user } = useAuth();
   const { canCreateTask } = usePermissions();
@@ -101,7 +332,9 @@ export default function Tasks() {
   const [filterMode, setFilterMode] = useState('ALL');
   const [showModal, setShowModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [newTask, setNewTask] = useState(EMPTY_TASK);
+  const [newTask, setNewTask] = useState({ ...EMPTY_TASK });
+  const [selectedTemplate, setSelectedTemplate] = useState('');
+  const [selectedTask, setSelectedTask] = useState(null);
 
   const fetchTasks = useCallback(async () => {
     if (!activeCompany) return;
@@ -131,6 +364,20 @@ export default function Tasks() {
     fetchMembers();
   }, [fetchTasks, fetchMembers]);
 
+  // Apply a template to the new task form
+  const applyTemplate = (templateName) => {
+    const tpl = TASK_TEMPLATES.find(t => t.name === templateName);
+    if (!tpl) return;
+    setNewTask(prev => ({
+      ...prev,
+      title: tpl.name,
+      description: tpl.description,
+      priority: tpl.priority,
+      checklists: tpl.checklists.map(c => ({ ...c, id: Date.now().toString() + Math.random() })),
+    }));
+    setSelectedTemplate(templateName);
+  };
+
   const handleCreateTask = async (e) => {
     e.preventDefault();
     if (!newTask.title.trim()) return;
@@ -138,9 +385,10 @@ export default function Tasks() {
     try {
       const res = await API.post(`/companies/${activeCompany.id}/tasks`, newTask);
       if (res.data.success) {
-        toast.success('Task created and assigned!');
+        toast.success('Task created!');
         setShowModal(false);
-        setNewTask(EMPTY_TASK);
+        setNewTask({ ...EMPTY_TASK });
+        setSelectedTemplate('');
         fetchTasks();
       }
     } catch (err) {
@@ -152,16 +400,20 @@ export default function Tasks() {
   };
 
   const handleUpdateStatus = useCallback(async (taskId, newStatus) => {
-    // Optimistic update
     setTasks(prev => prev.map(t => t.id === taskId ? { ...t, status: newStatus } : t));
     try {
       await API.patch(`/companies/${activeCompany.id}/tasks/${taskId}/status`, { status: newStatus });
     } catch (err) {
-      console.error('Error updating status:', err);
       toast.error('Failed to update task status.');
-      fetchTasks(); // Revert on failure
+      fetchTasks();
     }
   }, [activeCompany, fetchTasks]);
+
+  const handleChecklistUpdate = useCallback((taskId, updatedChecklists) => {
+    setTasks(prev => prev.map(t => t.id === taskId ? { ...t, checklists: updatedChecklists } : t));
+    // Sync selectedTask
+    setSelectedTask(prev => prev && prev.id === taskId ? { ...prev, checklists: updatedChecklists } : prev);
+  }, []);
 
   const displayedTasks = tasks.filter(t => filterMode === 'MY_TASKS' ? t.assigned_to === user?.id : true);
   const myTaskCount = tasks.filter(t => t.assigned_to === user?.id).length;
@@ -248,6 +500,7 @@ export default function Tasks() {
                       task={task}
                       userId={user?.id}
                       onUpdateStatus={handleUpdateStatus}
+                      onClickTask={setSelectedTask}
                     />
                   ))}
                   {colTasks.length === 0 && (
@@ -263,14 +516,23 @@ export default function Tasks() {
         </div>
       </div>
 
+      {/* Task Detail Modal */}
+      {selectedTask && (
+        <TaskDetailModal
+          task={selectedTask}
+          onClose={() => setSelectedTask(null)}
+          onUpdate={handleChecklistUpdate}
+        />
+      )}
+
       {/* New Task Modal */}
       <Modal
         isOpen={showModal}
-        onClose={() => { setShowModal(false); setNewTask(EMPTY_TASK); }}
+        onClose={() => { setShowModal(false); setNewTask({ ...EMPTY_TASK }); setSelectedTemplate(''); }}
         title="Create & Assign Task"
         footer={
           <>
-            <button type="button" onClick={() => { setShowModal(false); setNewTask(EMPTY_TASK); }} className="ws-btn-secondary text-xs">
+            <button type="button" onClick={() => { setShowModal(false); setNewTask({ ...EMPTY_TASK }); setSelectedTemplate(''); }} className="ws-btn-secondary text-xs">
               Cancel
             </button>
             <button
@@ -287,6 +549,8 @@ export default function Tasks() {
         }
       >
         <form id="create-task-form" onSubmit={handleCreateTask} className="space-y-4 text-xs">
+
+
           <div className="space-y-1">
             <label className="block text-slate-700 font-bold uppercase tracking-wide">Task Title *</label>
             <input
@@ -352,6 +616,30 @@ export default function Tasks() {
               />
             </div>
           </div>
+
+          {/* Inline Checklist Preview */}
+          {newTask.checklists?.length > 0 && (
+            <div className="space-y-2 pt-2 border-t border-slate-100">
+              <label className="block text-slate-700 font-bold uppercase tracking-wide flex items-center gap-1.5">
+                <ClipboardList className="w-3.5 h-3.5 text-[#3f6212]" /> Checklist ({newTask.checklists.length} subtasks)
+              </label>
+              <div className="space-y-1.5 max-h-36 overflow-y-auto scrollbar-thin">
+                {newTask.checklists.map((item, idx) => (
+                  <div key={item.id} className="flex items-center gap-2">
+                    <span className="w-4 h-4 rounded border-2 border-slate-300 shrink-0 flex items-center justify-center text-[9px] text-slate-400 font-bold">{idx + 1}</span>
+                    <span className="text-slate-700 text-xs truncate flex-1">{item.text}</span>
+                    <button
+                      type="button"
+                      onClick={() => setNewTask(prev => ({ ...prev, checklists: prev.checklists.filter(c => c.id !== item.id) }))}
+                      className="text-slate-300 hover:text-red-400"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </form>
       </Modal>
     </div>

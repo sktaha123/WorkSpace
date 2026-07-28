@@ -36,12 +36,37 @@ app.use((req, res, next) => {
   next();
 });
 
+// Socket.IO Presence State Map: socketId -> { userId, companyId, username, status }
+const onlineUsers = new Map();
+
+const getOnlineUserIds = (companyId) => {
+  const userIds = new Set();
+  for (const info of onlineUsers.values()) {
+    if (info.companyId === companyId) {
+      userIds.add(info.userId);
+    }
+  }
+  return Array.from(userIds);
+};
+
 // Socket.IO event handlers
 io.on('connection', (socket) => {
   console.log(`🔌 Socket connected: ${socket.id}`);
 
+  socket.on('user_online', ({ userId, companyId, username }) => {
+    if (!userId || !companyId) return;
+    onlineUsers.set(socket.id, { userId, companyId, username });
+    socket.join(`company_${companyId}`);
+
+    // Broadcast updated online list to company
+    const onlineIds = getOnlineUserIds(companyId);
+    io.to(`company_${companyId}`).emit('presence_update', { onlineUserIds: onlineIds });
+  });
+
   socket.on('join_company', (companyId) => {
     socket.join(`company_${companyId}`);
+    const onlineIds = getOnlineUserIds(companyId);
+    socket.emit('presence_update', { onlineUserIds: onlineIds });
   });
 
   socket.on('join_chat', (chatId) => {
@@ -57,6 +82,12 @@ io.on('connection', (socket) => {
   });
 
   socket.on('disconnect', () => {
+    const userInfo = onlineUsers.get(socket.id);
+    if (userInfo) {
+      onlineUsers.delete(socket.id);
+      const onlineIds = getOnlineUserIds(userInfo.companyId);
+      io.to(`company_${userInfo.companyId}`).emit('presence_update', { onlineUserIds: onlineIds });
+    }
     console.log(`❌ Socket disconnected: ${socket.id}`);
   });
 });

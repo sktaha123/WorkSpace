@@ -113,14 +113,14 @@ export const AuthProvider = ({ children }) => {
         return false;
       }
 
-      // Insert profile record in public.profiles table
+      // Insert or upsert profile record in public.profiles table
       if (data.user) {
-        const { error: profileError } = await supabase.from('profiles').insert({
+        const { error: profileError } = await supabase.from('profiles').upsert({
           id: data.user.id,
           name,
           username,
           system_role: 'USER',
-        });
+        }, { onConflict: 'id' });
 
         if (profileError) {
           console.warn('Profile insert warning (handled):', profileError.message);

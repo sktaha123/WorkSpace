@@ -47,13 +47,18 @@ CREATE TABLE IF NOT EXISTS public.companies (
 CREATE TABLE IF NOT EXISTS public.company_members (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   company_id UUID NOT NULL REFERENCES public.companies(id) ON DELETE CASCADE,
-  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   role TEXT NOT NULL DEFAULT 'EMPLOYEE', -- OWNER, ADMIN, MANAGER, EMPLOYEE
   department_id UUID,
   status TEXT DEFAULT 'ACTIVE',
   joined_at TIMESTAMPTZ DEFAULT NOW(),
   CONSTRAINT unique_company_user UNIQUE (company_id, user_id)
 );
+
+-- Foreign Key to profiles explicitly for PostgREST joins
+ALTER TABLE public.company_members
+  ADD CONSTRAINT fk_company_members_profiles
+  FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
 
 -- --------------------------------------------------------
 -- 4. DEPARTMENTS TABLE
@@ -93,11 +98,15 @@ CREATE TABLE IF NOT EXISTS public.projects (
 CREATE TABLE IF NOT EXISTS public.project_members (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   project_id UUID NOT NULL REFERENCES public.projects(id) ON DELETE CASCADE,
-  user_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  user_id UUID NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   role TEXT DEFAULT 'MEMBER',
   joined_at TIMESTAMPTZ DEFAULT NOW(),
   CONSTRAINT unique_project_user UNIQUE (project_id, user_id)
 );
+
+ALTER TABLE public.project_members
+  ADD CONSTRAINT fk_project_members_profiles
+  FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
 
 -- --------------------------------------------------------
 -- 6. TASKS & COMMENTS & FILES TABLE
@@ -113,6 +122,7 @@ CREATE TABLE IF NOT EXISTS public.tasks (
   deadline TIMESTAMPTZ,
   assigned_to UUID REFERENCES auth.users(id) ON DELETE SET NULL,
   created_by UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+  checklists JSONB DEFAULT '[]'::jsonb,
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -175,8 +185,10 @@ CREATE TABLE IF NOT EXISTS public.leaves (
 CREATE TABLE IF NOT EXISTS public.chats (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   company_id UUID NOT NULL REFERENCES public.companies(id) ON DELETE CASCADE,
-  type TEXT DEFAULT 'COMPANY',
+  type TEXT DEFAULT 'COMPANY', -- COMPANY, DIRECT, DEPARTMENT
+  category TEXT DEFAULT 'GENERAL', -- GENERAL, ENGINEERING, ANNOUNCEMENTS
   name TEXT,
+  recipient_user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -187,6 +199,7 @@ CREATE TABLE IF NOT EXISTS public.messages (
   content TEXT,
   file_url TEXT,
   file_name TEXT,
+  reactions JSONB DEFAULT '[]'::jsonb,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -197,6 +210,7 @@ CREATE TABLE IF NOT EXISTS public.invitations (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   company_id UUID NOT NULL REFERENCES public.companies(id) ON DELETE CASCADE,
   sender_id UUID NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  recipient_user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE,
   recipient_email TEXT,
   recipient_username TEXT,
   role TEXT DEFAULT 'EMPLOYEE',
@@ -204,6 +218,7 @@ CREATE TABLE IF NOT EXISTS public.invitations (
   token TEXT UNIQUE NOT NULL,
   status TEXT DEFAULT 'PENDING',
   expires_at TIMESTAMPTZ NOT NULL,
+  message TEXT,
   created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
@@ -251,6 +266,7 @@ CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON public.notifications(use
 -- ========================================================
 -- ROW LEVEL SECURITY (RLS) ENFORCEMENT
 -- ========================================================
+ALTER TABLE public.project_members ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.companies ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.company_members ENABLE ROW LEVEL SECURITY;
