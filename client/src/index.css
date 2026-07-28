@@ -46,6 +46,18 @@
     font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
     -webkit-font-smoothing: antialiased;
   }
+
+  /* Global Hide Scrollbar rules while retaining touch/mouse scrollability */
+  *, *::before, *::after {
+    scrollbar-width: none !important; /* Firefox */
+    -ms-overflow-style: none !important; /* IE & Edge */
+  }
+
+  *::-webkit-scrollbar {
+    display: none !important; /* Chrome, Safari, Opera */
+    width: 0 !important;
+    height: 0 !important;
+  }
 }
 
 /* ==========================================================================
@@ -264,7 +276,7 @@
 }
 
 /* ==========================================================================
-   ANIMATIONS & SCROLLBAR
+   ANIMATIONS & SCROLLBAR HIDING UTILITIES
    ========================================================================== */
 
 @keyframes fadeIn {
@@ -276,35 +288,15 @@
   animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
-}
-
-/* Thin scrollbar utility */
+/* Universal scrollbar hide utilities */
+::-webkit-scrollbar,
 .scrollbar-thin::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
 }
 
-.scrollbar-thin::-webkit-scrollbar-thumb {
-  background: #e2e8f0;
-  border-radius: 9999px;
-}
-
-.scrollbar-thin::-webkit-scrollbar-thumb:hover {
-  background: #cbd5e1;
+.scrollbar-thin {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
 }

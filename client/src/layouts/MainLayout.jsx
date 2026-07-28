@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Outlet, Navigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
+import MobileBottomNav from '../components/MobileBottomNav';
 import { useAuth } from '../context/AuthContext';
 
 export default function MainLayout() {
@@ -44,7 +45,7 @@ export default function MainLayout() {
       <Navbar onMobileMenuToggle={() => setIsMobileMenuOpen(v => !v)} />
 
       {/* Main body: Sidebar + Content */}
-      <div className="flex flex-1 overflow-hidden">
+      <div className="flex flex-1 overflow-hidden relative">
         {/* Sidebar — fixed height, independent of content */}
         <Sidebar
           isMobileMenuOpen={isMobileMenuOpen}
@@ -53,14 +54,17 @@ export default function MainLayout() {
 
         {/* Scrollable Content Area */}
         <main
-          className="flex-1 overflow-y-auto bg-[#f4f5f8]"
+          className="flex-1 overflow-y-auto bg-[#f4f5f8] pb-20 md:pb-6"
           id="main-content"
         >
-          <div className="p-4 sm:p-6 lg:p-8 animate-fade-in w-full max-w-[1600px] mx-auto min-h-full">
+          <div className="p-3 sm:p-6 lg:p-8 animate-fade-in w-full max-w-[1600px] mx-auto min-h-full">
             <Outlet />
           </div>
         </main>
       </div>
+
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNav />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
-import { MessageSquare, Send, Hash, User, Circle, Smile, Plus, Users } from 'lucide-react';
+import { MessageSquare, Send, Hash, User, Circle, Smile, Plus, Users, ArrowLeft } from 'lucide-react';
 import { io } from 'socket.io-client';
 import toast from 'react-hot-toast';
 
@@ -274,7 +274,9 @@ export default function RealtimeChat() {
   return (
     <div className="h-[calc(100vh-100px)] ws-card flex flex-col md:flex-row overflow-hidden animate-fade-in border border-slate-200/80">
       {/* Sidebar: Channels & Direct Messages */}
-      <div className={`w-full md:w-64 p-4 space-y-5 shrink-0 bg-slate-50/80 border-r border-slate-200/80 flex flex-col ${showChannelList ? 'block' : 'hidden md:flex'}`}>
+      <div className={`w-full md:w-64 p-4 space-y-5 shrink-0 bg-slate-50/80 border-r border-slate-200/80 flex flex-col ${
+        showChannelList || !activeChat ? 'block' : 'hidden md:flex'
+      }`}>
         
         {/* Channels Section */}
         <div className="space-y-2">
@@ -360,15 +362,18 @@ export default function RealtimeChat() {
       </div>
 
       {/* Main Chat Window */}
-      <div className="flex-1 flex flex-col justify-between bg-white overflow-hidden min-w-0">
+      <div className={`flex-1 flex-col justify-between bg-white overflow-hidden min-w-0 ${
+        !showChannelList || activeChat ? 'flex' : 'hidden md:flex'
+      }`}>
         {/* Header */}
-        <div className="p-3.5 px-5 flex items-center justify-between border-b border-slate-100 bg-white/90 shrink-0">
+        <div className="p-3.5 px-4 flex items-center justify-between border-b border-slate-100 bg-white/90 shrink-0">
           <div className="flex items-center gap-3">
             <button
-              onClick={() => setShowChannelList(v => !v)}
-              className="md:hidden p-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold"
+              onClick={() => setShowChannelList(true)}
+              className="md:hidden p-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold flex items-center gap-1.5 hover:bg-slate-200"
             >
-              # Channels
+              <ArrowLeft className="w-4 h-4" />
+              <span>Channels</span>
             </button>
             <div>
               <h4 className="font-extrabold text-sm text-slate-900 flex items-center gap-1.5">

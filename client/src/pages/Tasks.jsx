@@ -335,6 +335,7 @@ export default function Tasks() {
   const [newTask, setNewTask] = useState({ ...EMPTY_TASK });
   const [selectedTemplate, setSelectedTemplate] = useState('');
   const [selectedTask, setSelectedTask] = useState(null);
+  const [mobileTab, setMobileTab] = useState('TODO');
 
   const fetchTasks = useCallback(async () => {
     if (!activeCompany) return;
@@ -470,18 +471,41 @@ export default function Tasks() {
         </div>
       </div>
 
+      {/* Mobile Column Segmented Control (Visible on < lg) */}
+      <div className="flex lg:hidden bg-slate-200/70 p-1 rounded-2xl gap-1 overflow-x-auto">
+        {COLUMNS.map(col => {
+          const count = displayedTasks.filter(t => t.status === col.id).length;
+          const isSelected = mobileTab === col.id;
+          return (
+            <button
+              key={col.id}
+              onClick={() => setMobileTab(col.id)}
+              className={`flex-1 py-2 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 whitespace-nowrap ${
+                isSelected ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+              }`}
+            >
+              <span className={`w-2 h-2 rounded-full ${col.dotClass}`} />
+              <span>{col.title}</span>
+              <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${col.colorClass}`}>
+                {count}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Kanban Board */}
-      <div className="w-full overflow-x-auto pb-4 -mx-1 px-1">
-        <div className="flex gap-4 min-w-max lg:min-w-0 lg:grid lg:grid-cols-4">
+      <div className="w-full">
+        {/* Desktop View (Grid) */}
+        <div className="hidden lg:grid lg:grid-cols-4 gap-4">
           {COLUMNS.map(col => {
             const colTasks = displayedTasks.filter(t => t.status === col.id);
             return (
               <div
                 key={col.id}
-                className="w-[280px] lg:w-auto flex-shrink-0 rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col"
+                className="w-auto flex-shrink-0 rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col"
                 style={{ maxHeight: 'calc(100vh - 240px)', minHeight: '360px' }}
               >
-                {/* Column Header */}
                 <div className="flex items-center justify-between p-4 pb-3 border-b border-slate-100 shrink-0">
                   <div className="flex items-center gap-2">
                     <span className={`w-2 h-2 rounded-full shrink-0 ${col.dotClass}`} />
@@ -491,8 +515,6 @@ export default function Tasks() {
                     {colTasks.length}
                   </span>
                 </div>
-
-                {/* Tasks */}
                 <div className="flex-1 overflow-y-auto p-3 space-y-2.5 scrollbar-thin">
                   {colTasks.map(task => (
                     <TaskCard
@@ -507,6 +529,47 @@ export default function Tasks() {
                     <div className="flex flex-col items-center justify-center h-24 text-center gap-2">
                       <AlertCircle className="w-5 h-5 text-slate-200" />
                       <p className="text-xs text-slate-400 font-medium">No tasks</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Mobile View (Single Column selected via tab) */}
+        <div className="block lg:hidden">
+          {COLUMNS.filter(c => c.id === mobileTab).map(col => {
+            const colTasks = displayedTasks.filter(t => t.status === col.id);
+            return (
+              <div
+                key={col.id}
+                className="w-full rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col p-3 space-y-3"
+                style={{ minHeight: '320px' }}
+              >
+                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+                  <div className="flex items-center gap-2">
+                    <span className={`w-2 h-2 rounded-full ${col.dotClass}`} />
+                    <h3 className="font-extrabold text-slate-900 text-xs uppercase tracking-wider">{col.title}</h3>
+                  </div>
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${col.colorClass}`}>
+                    {colTasks.length} tasks
+                  </span>
+                </div>
+                <div className="space-y-2.5">
+                  {colTasks.map(task => (
+                    <TaskCard
+                      key={task.id}
+                      task={task}
+                      userId={user?.id}
+                      onUpdateStatus={handleUpdateStatus}
+                      onClickTask={setSelectedTask}
+                    />
+                  ))}
+                  {colTasks.length === 0 && (
+                    <div className="flex flex-col items-center justify-center py-12 text-center gap-2">
+                      <AlertCircle className="w-6 h-6 text-slate-300" />
+                      <p className="text-xs text-slate-400 font-semibold">No tasks in {col.title}</p>
                     </div>
                   )}
                 </div>

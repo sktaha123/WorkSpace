@@ -156,9 +156,10 @@ export default function AttendancePage() {
         </div>
       </div>
 
-      {/* Logs Table Card */}
+      {/* Logs Table / Cards Card */}
       <div className="ws-card overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Desktop Table View */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="text-xs font-bold uppercase tracking-wider bg-slate-50 text-slate-500 border-b border-slate-200/80">
               <tr>
@@ -213,6 +214,55 @@ export default function AttendancePage() {
               )}
             </tbody>
           </table>
+        </div>
+
+        {/* Mobile Stacked Card View */}
+        <div className="block md:hidden divide-y divide-slate-100 p-3 space-y-3">
+          {logs.length === 0 ? (
+            <div className="p-6 text-center text-slate-400 font-medium text-xs">
+              No attendance records found yet.
+            </div>
+          ) : (
+            logs.map((log) => {
+              const emp = log.profiles || log.User || {};
+              return (
+                <div key={log.id} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/60 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-7 h-7 rounded-xl bg-slate-900 text-white font-bold text-[10px] flex items-center justify-center overflow-hidden shrink-0">
+                        {emp.avatar_url ? (
+                          <img src={emp.avatar_url} alt="" className="w-full h-full object-cover" />
+                        ) : (
+                          emp.name?.charAt(0)?.toUpperCase() || 'E'
+                        )}
+                      </div>
+                      <span className="font-extrabold text-slate-900 text-xs">{emp.name || 'Employee'}</span>
+                    </div>
+                    <span className={`ws-badge text-[9px] ${log.clockOut ? 'ws-badge-gray' : 'ws-badge-neon'}`}>
+                      {log.clockOut ? 'COMPLETED' : 'PRESENT'}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-1 pt-1 text-[11px] font-mono border-t border-slate-200/40">
+                    <div>
+                      <span className="text-[9px] text-slate-400 uppercase font-sans font-bold block">Date</span>
+                      <span className="text-slate-700 font-medium">{log.date}</span>
+                    </div>
+                    <div>
+                      <span className="text-[9px] text-slate-400 uppercase font-sans font-bold block">In / Out</span>
+                      <span className="text-emerald-600 font-bold">
+                        {log.clockIn ? new Date(log.clockIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-'}
+                      </span>
+                    </div>
+                    <div>
+                      <span className="text-[9px] text-slate-400 uppercase font-sans font-bold block">Duration</span>
+                      <span className="text-slate-900 font-bold">{log.durationMinutes ? `${log.durationMinutes}m` : '—'}</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
       </div>
     </div>
