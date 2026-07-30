@@ -63,7 +63,7 @@ export default function Navbar({ onMobileMenuToggle }) {
 
   return (
     <>
-      <header className="h-16 px-4 md:px-6 flex items-center justify-between sticky top-0 z-30 shrink-0 bg-white/80 backdrop-blur-md border-b border-slate-200/60">
+      <header className="h-18 px-4 md:px-6 flex items-center justify-between sticky top-0 z-30 shrink-0 bg-white/80 backdrop-blur-md border-b border-slate-200/60">
         {/* Left: Mobile Menu Toggle & SVG Logo Placeholder */}
         <div className="flex items-center space-x-3">
           <button
