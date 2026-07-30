@@ -244,11 +244,7 @@
   border-radius: 16px;
   color: #09090b;
   font-family: 'Plus Jakarta Sans', sans-serif;
-  /* Use logical properties so Tailwind pl-* / pr-* can override individual sides */
-  padding-top: 10px;
-  padding-bottom: 10px;
-  padding-left: 16px;   /* default, overridden by pl-9/pl-10 utilities */
-  padding-right: 16px;
+  padding: 10px 16px;
   font-size: 13.5px;
   outline: none;
   transition: all 0.2s ease;
@@ -303,15 +299,4 @@
 .scrollbar-thin {
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;
-}
-
-/* ==========================================================================
-   MODAL BACKGROUND — Hide layout content when a modal is open
-   The Modal component sets data-modal-open on <body>.
-   The #app-layout wrapper (MainLayout root div) is hidden so no blurred
-   background content shows through — only the solid modal overlay is visible.
-   ========================================================================== */
-
-body[data-modal-open] #app-layout {
-  visibility: hidden;
 }

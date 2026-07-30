@@ -12,19 +12,14 @@ import { X } from 'lucide-react';
  *  - footer: ReactNode — optional footer with action buttons
  */
 export default function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-md', footer }) {
-  // Hide body scroll + mark body so MainLayout can hide sidebar/navbar bg
+  // Prevent body scroll when open
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
-      document.body.setAttribute('data-modal-open', 'true');
     } else {
       document.body.style.overflow = '';
-      document.body.removeAttribute('data-modal-open');
     }
-    return () => {
-      document.body.style.overflow = '';
-      document.body.removeAttribute('data-modal-open');
-    };
+    return () => { document.body.style.overflow = ''; };
   }, [isOpen]);
 
   // Keyboard close
@@ -38,13 +33,12 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
 
   return (
     <div
-      className="fixed inset-0 z-[200] flex items-center justify-center p-4"
-      style={{ backgroundColor: 'rgba(9, 9, 11, 0.85)' }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in"
       aria-modal="true"
       role="dialog"
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
-      <div className={`ws-card w-full ${maxWidth} p-0 shadow-2xl max-h-[88vh] flex flex-col overflow-hidden`}>
+      <div className={`ws-card w-full ${maxWidth} p-0 shadow-2xl max-h-[90vh] flex flex-col overflow-hidden`}>
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">
           <h3 className="text-base font-extrabold text-slate-900">{title}</h3>

@@ -14,7 +14,7 @@ export default function MobileBottomNav() {
   const location = useLocation();
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 bg-white border-t border-slate-200/80 px-2 py-1.5 md:hidden shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
+    <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/90 backdrop-blur-lg border-t border-slate-200/80 px-2 py-1.5 md:hidden shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
       <nav className="flex items-center justify-around">
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;

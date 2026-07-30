@@ -43,7 +43,7 @@ export const AuthProvider = ({ children }) => {
       const fallbackUser = {
         id: sessionUser.id,
         email: sessionUser.email,
-        name: sessionUser.user_metadata?.name || sessionUser.email?.split('@')[0] || 'User',
+        name: sessionUser.user_metadata?.name || sessionUser.user_metadata?.full_name || sessionUser.email?.split('@')[0] || 'User',
         username: sessionUser.user_metadata?.username || sessionUser.email?.split('@')[0] || 'user',
         system_role: 'USER',
       };
@@ -75,7 +75,7 @@ export const AuthProvider = ({ children }) => {
 
     initSession();
 
-    // Subscribe to auth changes (login, logout, token refresh)
+    // Subscribe to auth changes (login, logout, token refresh, OAuth redirect)
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, newSession) => {
         if (!mounted) return;
@@ -194,6 +194,28 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  // Google OAuth Login
+  const loginWithGoogle = async () => {
+    try {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: {
+          redirectTo: window.location.origin, // Sends user back to base origin so Supabase cleanly resolves the hash
+        },
+      });
+
+      if (error) {
+        toast.error(error.message);
+        return false;
+      }
+      return true;
+    } catch (err) {
+      console.error('Google Auth Error:', err);
+      toast.error('Google Sign-In failed.');
+      return false;
+    }
+  };
+
   // Logout
   const logout = async () => {
     await supabase.auth.signOut();
@@ -221,6 +243,7 @@ export const AuthProvider = ({ children }) => {
         activeCompany,
         loading,
         login,
+        loginWithGoogle,
         register,
         logout,
         switchCompany,
