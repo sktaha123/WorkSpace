@@ -66,15 +66,17 @@ export default function AuthLayout() {
 
       {/* Header / Brand Logo */}
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center z-10 space-y-3 mb-6">
-        <div className="w-14 h-14 rounded-3xl flex items-center justify-center font-black text-2xl text-slate-950 bg-[#a3e635] shadow-[0_4px_24px_rgba(163,230,53,0.4)] mx-auto">
-          W
-        </div>
-        <div>
-          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">WorkSphere</h1>
-          <p className="text-sm text-slate-500 font-semibold mt-1">
-            Enterprise Multi-Tenant Operations Platform
-          </p>
-        </div>
+          <div
+            onClick={() => navigate('/dashboard')}
+            className="flex justify-center items-center cursor-pointer hover:opacity-85 transition-opacity"
+            title="Home"
+          >
+            <img 
+              src="/src/assets/worksphere2.png" 
+              alt="WorkSphere Logo" 
+              className="h-20 w-auto object-contain"
+            />
+          </div>
       </div>
 
       {/* Main Card Container */}

@@ -113,7 +113,7 @@ function SidebarContent({ collapsed, setCollapsed, onClose, isMobile }) {
       {/* Workspace Switcher */}
       {!collapsed && (
         <div className="px-2 mb-3" ref={companyRef}>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5 px-2">Workspace</p>
+          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5 px-2">Company</p>
           {activeCompany ? (
             <div className="relative">
               <button
@@ -126,7 +126,6 @@ function SidebarContent({ collapsed, setCollapsed, onClose, isMobile }) {
                   </div>
                   <div className="text-left truncate">
                     <p className="text-xs font-bold truncate text-slate-900 leading-none">{activeCompany.name}</p>
-                    <p className="text-[10px] text-slate-400 mt-0.5 font-mono leading-none">ID: {activeCompany.unique_id}</p>
                   </div>
                 </div>
                 <ChevronDown

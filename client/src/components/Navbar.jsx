@@ -64,7 +64,7 @@ export default function Navbar({ onMobileMenuToggle }) {
   return (
     <>
       <header className="h-18 px-4 md:px-6 flex items-center justify-between sticky top-0 z-30 shrink-0 bg-white/80 backdrop-blur-md border-b border-slate-200/60">
-        {/* Left: Mobile Menu Toggle & SVG Logo Placeholder */}
+        {/* Left: Mobile Menu Toggle & Logo */}
         <div className="flex items-center space-x-3">
           <button
             onClick={onMobileMenuToggle}
@@ -74,29 +74,17 @@ export default function Navbar({ onMobileMenuToggle }) {
             <Menu className="w-5 h-5" />
           </button>
 
-          {/* LOGO PLACEHOLDER — Replace the SVG below with your custom logo SVG */}
+          {/* LOGO IMAGE */}
           <div
             onClick={() => navigate('/dashboard')}
             className="flex items-center cursor-pointer hover:opacity-85 transition-opacity"
             title="Home"
           >
-            {/* ── CUSTOM SVG LOGO PLACEHOLDER START ── */}
-            <svg
-              className="w-9 h-9 text-[#09090b]"
-              viewBox="0 0 40 40"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <rect width="40" height="40" rx="12" fill="#a3e635" />
-              <path
-                d="M12 14L17 26L20 19L23 26L28 14"
-                stroke="#09090b"
-                strokeWidth="3.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            {/* ── CUSTOM SVG LOGO PLACEHOLDER END ── */}
+            <img 
+              src="/src/assets/worksphere.png" 
+              alt="WorkSphere Logo" 
+              className="h-9 w-auto object-contain"
+            />
           </div>
         </div>
 

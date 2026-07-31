@@ -262,7 +262,7 @@ export default function Dashboard() {
             </div>
           </div>
           <div>
-            <p className="text-3xl font-black text-slate-900 tracking-tight">{stats.taskCompletionRate || 85}%</p>
+            <p className="text-3xl font-black text-slate-900 tracking-tight">{stats.taskCompletionRate}%</p>
             <p className="text-xs text-slate-500 font-medium mt-1">Productivity efficiency</p>
           </div>
         </div>
