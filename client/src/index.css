@@ -6,6 +6,17 @@
    Soft Light Canvas + Dark Charcoal Accents + Electric Neon Green
    ========================================================================== */
 
+/* src/index.css */
+html, body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden; /* Prevents body scrolling entirely */
+  overscroll-behavior: none; /* Disables mobile rubber-banding/pull-to-refresh */
+  position: fixed; /* Ensures the page root cannot scroll on iOS Safari */
+  width: 100%;
+}
+
 @layer base {
   :root {
     /* Main Canvas Backgrounds */
