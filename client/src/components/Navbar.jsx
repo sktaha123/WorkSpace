@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import CommandPalette from './CommandPalette';
 import API from '../services/api';
 import toast from 'react-hot-toast';
+import worksphereLogo from '../assets/worksphere.png'; // Adjust relative path if needed based on component depth
 
 export default function Navbar({ onMobileMenuToggle }) {
   const { user } = useAuth();
@@ -81,7 +82,7 @@ export default function Navbar({ onMobileMenuToggle }) {
             title="Home"
           >
             <img 
-              src="/src/assets/worksphere.png" 
+              src={worksphereLogo}
               alt="WorkSphere Logo" 
               className="h-9 w-auto object-contain"
             />

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import worksphereLogo from '../assets/worksphere2.png'; // Adjust relative path if needed based on component depth
 
 export default function AuthLayout() {
   const { user, loading, login, register, loginWithGoogle } = useAuth();
@@ -72,7 +73,7 @@ export default function AuthLayout() {
             title="Home"
           >
             <img 
-              src="/src/assets/worksphere2.png" 
+              src={worksphereLogo}
               alt="WorkSphere Logo" 
               className="h-20 w-auto object-contain"
             />
