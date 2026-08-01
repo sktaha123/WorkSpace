@@ -7,11 +7,19 @@ const generateCode = (prefix = 'WS') =>
 // POST /api/companies
 exports.createCompany = async (req, res) => {
   try {
-    const { name, description, website, industry } = req.body;
+    const { name, description, website, industry, companyType, email, phone, address, city, state, country, postalCode, employeeCount, socialLinks } = req.body;
     const userId = req.user.id;
+
+    if (!name?.trim()) {
+      return res.status(400).json({ success: false, message: 'Company name is required.' });
+    }
 
     let logoUrl = null;
     if (req.file) {
+      if (req.file.size > 500 * 1024) {
+        return res.status(400).json({ success: false, message: 'Logo file size exceeds 500 KB limit.' });
+      }
+
       const fileName = `logos/${userId}_${Date.now()}_${req.file.originalname}`;
       const { data, error } = await supabaseAdmin.storage
         .from('worksphere-files')
@@ -31,10 +39,22 @@ exports.createCompany = async (req, res) => {
         website,
         industry,
         logo: logoUrl,
+        company_type: companyType || 'OFFICE',
+        email,
+        phone,
+        address,
+        city,
+        state,
+        country,
+        postal_code: postalCode,
+        employee_count: employeeCount ? parseInt(employeeCount) : 0,
+        social_links: typeof socialLinks === 'string' ? JSON.parse(socialLinks) : (socialLinks || {}),
         unique_id: generateCode('COMP'),
         invite_code: generateCode('INV'),
         owner_id: userId,
         status: 'ACTIVE',
+        verification_status: 'UNVERIFIED',
+        is_verified: false,
       })
       .select()
       .single();
@@ -63,6 +83,84 @@ exports.createCompany = async (req, res) => {
   }
 };
 
+// PUT /api/companies/:companyId/profile
+exports.updateCompanyProfile = async (req, res) => {
+  try {
+    const {
+      name,
+      description,
+      website,
+      industry,
+      companyType,
+      email,
+      phone,
+      address,
+      city,
+      state,
+      country,
+      postalCode,
+      employeeCount,
+      socialLinks,
+    } = req.body;
+
+    // Check RBAC permission (OWNER or ADMIN)
+    if (!['OWNER', 'ADMIN'].includes(req.membership.role) && req.user.system_role !== 'SUPER_ADMIN') {
+      return res.status(403).json({ success: false, message: 'Permission denied. Only company admins can update profile.' });
+    }
+
+    const updates = { updated_at: new Date().toISOString() };
+
+    if (name) updates.name = name;
+    if (description !== undefined) updates.description = description;
+    if (website !== undefined) updates.website = website;
+    if (industry !== undefined) updates.industry = industry;
+    if (companyType) updates.company_type = companyType;
+    if (email !== undefined) updates.email = email;
+    if (phone !== undefined) updates.phone = phone;
+    if (address !== undefined) updates.address = address;
+    if (city !== undefined) updates.city = city;
+    if (state !== undefined) updates.state = state;
+    if (country !== undefined) updates.country = country;
+    if (postalCode !== undefined) updates.postal_code = postalCode;
+    if (employeeCount !== undefined) updates.employee_count = parseInt(employeeCount) || 0;
+
+    if (socialLinks) {
+      updates.social_links = typeof socialLinks === 'string' ? JSON.parse(socialLinks) : socialLinks;
+    }
+
+    // Logo update if uploaded
+    if (req.file) {
+      if (req.file.size > 500 * 1024) {
+        return res.status(400).json({ success: false, message: 'Logo file size exceeds 500 KB limit.' });
+      }
+
+      const fileName = `logos/${req.company.id}_${Date.now()}_${req.file.originalname}`;
+      const { error: uploadError } = await supabaseAdmin.storage
+        .from('worksphere-files')
+        .upload(fileName, req.file.buffer, { contentType: req.file.mimetype, upsert: true });
+
+      if (uploadError) throw uploadError;
+
+      const { data: pub } = supabaseAdmin.storage.from('worksphere-files').getPublicUrl(fileName);
+      updates.logo = pub.publicUrl;
+    }
+
+    const { data: company, error } = await supabaseAdmin
+      .from('companies')
+      .update(updates)
+      .eq('id', req.company.id)
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    res.status(200).json({ success: true, message: 'Company profile updated successfully!', company });
+  } catch (error) {
+    console.error('Update Company Profile Error:', error.message);
+    res.status(500).json({ success: false, message: error.message || 'Failed to update company profile.' });
+  }
+};
+
 // GET /api/companies/my-companies
 exports.getUserCompanies = async (req, res) => {
   try {
@@ -82,52 +180,103 @@ exports.getUserCompanies = async (req, res) => {
 // GET /api/companies/:companyId
 exports.getCompanyDetails = async (req, res) => {
   try {
-    const { data: company, error } = await supabaseAdmin
+    const { data: company, error: companyError } = await supabaseAdmin
       .from('companies')
       .select('*, departments(*)')
       .eq('id', req.company.id)
       .single();
 
-    if (error) throw error;
+    if (companyError) throw companyError;
 
-    // Fetch members
-    const { data: members } = await supabaseAdmin
+    const { data: members, error: membersError } = await supabaseAdmin
       .from('company_members')
       .select('*')
       .eq('company_id', req.company.id)
       .eq('status', 'ACTIVE');
 
-    // Fetch profiles for members
+    if (membersError) throw membersError;
+
     const userIds = members?.map(m => m.user_id) || [];
-    let profilesMap = {};
+    const profilesMap = {};
+
     if (userIds.length > 0) {
-      const { data: profiles } = await supabaseAdmin
+      const { data: profiles, error: profilesError } = await supabaseAdmin
         .from('profiles')
         .select('id, name, username, avatar_url, skills')
         .in('id', userIds);
 
-      profiles?.forEach(p => {
-        profilesMap[p.id] = p;
+      if (profilesError) {
+        console.error('Failed to fetch company member profiles:', profilesError);
+        throw profilesError;
+      }
+
+      (profiles || []).forEach(profile => {
+        profilesMap[profile.id] = profile;
       });
     }
 
-    const companyMembers = members?.map(m => ({
-      ...m,
-      profiles: profilesMap[m.user_id] || { id: m.user_id, name: 'User', username: 'user' }
-    })) || [];
+    const companyMembers = (members || []).map(member => ({
+      ...member,
+      profiles: profilesMap[member.user_id] || {
+        id: member.user_id,
+        name: 'User',
+        username: 'user',
+      },
+    }));
 
     res.status(200).json({
       success: true,
       company: {
         ...company,
-        company_members: companyMembers
+        company_members: companyMembers,
       },
       membersCount: companyMembers.length,
       currentRole: req.membership.role,
     });
   } catch (error) {
-    console.error('Get Company Details Error:', error.message);
+    console.error('Get Company Details Error:', error.message || error);
     res.status(500).json({ success: false, message: 'Error fetching company details.' });
+  }
+};
+
+// PATCH /api/companies/:companyId/members/:memberId/directory-visibility
+exports.toggleDirectoryVisibility = async (req, res) => {
+  try {
+    const { memberId } = req.params;
+    const { directoryVisible } = req.body;
+
+    // Users can toggle their own visibility, or owners/admins can toggle
+    const { data: member } = await supabaseAdmin
+      .from('company_members')
+      .select('*')
+      .eq('id', memberId)
+      .eq('company_id', req.company.id)
+      .single();
+
+    if (!member) {
+      return res.status(404).json({ success: false, message: 'Member not found.' });
+    }
+
+    const isSelf = member.user_id === req.user.id;
+    const isAdmin = ['OWNER', 'ADMIN'].includes(req.membership.role);
+
+    if (!isSelf && !isAdmin) {
+      return res.status(403).json({ success: false, message: 'Permission denied.' });
+    }
+
+    const { data: updated, error } = await supabaseAdmin
+      .from('company_members')
+      .update({ directory_visible: Boolean(directoryVisible) })
+      .eq('id', member.id)
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    res.status(200).json({ success: true, message: 'Directory visibility updated.', member: updated });
+  } catch (error) {
+    console.error('Toggle Directory Visibility Error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to update visibility.' });
   }
 };
 
@@ -149,7 +298,6 @@ exports.searchUsersToInvite = async (req, res) => {
 
     const existingIds = new Set(existingMembers?.map(m => m.user_id) || []);
 
-    // Search profiles table matching name or username (case-insensitive substring match)
     const { data: users, error } = await supabaseAdmin
       .from('profiles')
       .select('id, name, username, avatar_url, skills')
@@ -158,7 +306,6 @@ exports.searchUsersToInvite = async (req, res) => {
 
     if (error) throw error;
 
-    // Filter out users who are already active members
     const filteredUsers = (users || []).filter(u => !existingIds.has(u.id));
 
     res.status(200).json({ success: true, users: filteredUsers });
@@ -169,7 +316,6 @@ exports.searchUsersToInvite = async (req, res) => {
 };
 
 // POST /api/companies/:companyId/invite
-// Sends an in-app invite notification. User must accept or decline.
 exports.inviteUser = async (req, res) => {
   try {
     const { recipientIdentifier, role = 'EMPLOYEE', departmentId, message } = req.body;
@@ -179,7 +325,6 @@ exports.inviteUser = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Please provide a username or email.' });
     }
 
-    // 1. Find target user in public.profiles
     let targetUser = null;
 
     const { data: profiles } = await supabaseAdmin
@@ -190,7 +335,6 @@ exports.inviteUser = async (req, res) => {
     if (profiles && profiles.length > 0) {
       targetUser = profiles[0];
     } else {
-      // Look up by email via admin auth
       const { data: usersData } = await supabaseAdmin.auth.admin.listUsers();
       const matchedUser = usersData?.users?.find(
         u => u.email?.toLowerCase() === cleanIdentifier.toLowerCase()
@@ -207,7 +351,6 @@ exports.inviteUser = async (req, res) => {
       });
     }
 
-    // 2. Check if already a member
     const { data: existingMember } = await supabaseAdmin
       .from('company_members')
       .select('id')
@@ -220,7 +363,6 @@ exports.inviteUser = async (req, res) => {
       return res.status(409).json({ success: false, message: 'This user is already a member of this workspace.' });
     }
 
-    // 3. Check for pending invite
     const { data: existingInvite } = await supabaseAdmin
       .from('invitations')
       .select('id')
@@ -233,7 +375,6 @@ exports.inviteUser = async (req, res) => {
       return res.status(409).json({ success: false, message: 'An invite has already been sent to this user.' });
     }
 
-    // 4. Create the invitation record
     const token = crypto.randomBytes(20).toString('hex');
     const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
 
@@ -248,37 +389,17 @@ exports.inviteUser = async (req, res) => {
       token,
       status: 'PENDING',
       expires_at: expiresAt,
+      message: message || null,
     };
-    if (message) invitePayload.message = message;
 
-    let invitation = null;
-    let inviteError = null;
-
-    const { data: invData, error: err1 } = await supabaseAdmin
+    const { data: invitation, error: inviteError } = await supabaseAdmin
       .from('invitations')
       .insert(invitePayload)
       .select()
       .single();
 
-    if (err1 && (err1.message?.includes('message') || err1.message?.includes('recipient_user_id'))) {
-      // Fallback for missing optional columns if migration was not run yet
-      delete invitePayload.message;
-      delete invitePayload.recipient_user_id;
-      const { data: fallbackInv, error: err2 } = await supabaseAdmin
-        .from('invitations')
-        .insert(invitePayload)
-        .select()
-        .single();
-      invitation = fallbackInv;
-      inviteError = err2;
-    } else {
-      invitation = invData;
-      inviteError = err1;
-    }
-
     if (inviteError) throw inviteError;
 
-    // 5. Get sender's profile for notification text
     const { data: senderProfile } = await supabaseAdmin
       .from('profiles')
       .select('name, username')
@@ -287,7 +408,6 @@ exports.inviteUser = async (req, res) => {
 
     const senderName = senderProfile?.name || senderProfile?.username || 'Someone';
 
-    // 6. Send in-app notification to recipient
     await supabaseAdmin.from('notifications').insert({
       user_id: targetUser.id,
       company_id: req.company.id,
@@ -295,15 +415,17 @@ exports.inviteUser = async (req, res) => {
       message: message
         ? `${senderName} invited you to join ${req.company.name} as ${role}. Message: "${message}"`
         : `${senderName} invited you to join ${req.company.name} as ${role}.`,
-      type: 'INVITE',
+      type: 'COMPANY_INVITATION',
       link: `/invites?token=${token}`,
       is_read: false,
+      related_entity_id: invitation.id,
+      entity_type: 'INVITATION',
       meta: JSON.stringify({ token, invitationId: invitation.id, role }),
     });
 
     return res.status(201).json({
       success: true,
-      message: `Invite sent to ${targetUser.name || cleanIdentifier}! They will receive a notification to accept.`,
+      message: `Invite sent to ${targetUser.name || cleanIdentifier}!`,
       invitation,
     });
   } catch (error) {
@@ -322,27 +444,33 @@ exports.respondToInvitation = async (req, res) => {
       .select('*, companies(name)')
       .eq('token', token)
       .eq('status', 'PENDING')
-      .single();
+      .maybeSingle();
 
     if (error || !invitation) {
       return res.status(404).json({ success: false, message: 'Invitation invalid or expired.' });
     }
 
-    // Verify this is the correct recipient
     if (invitation.recipient_user_id && invitation.recipient_user_id !== req.user.id) {
       return res.status(403).json({ success: false, message: 'This invitation is not for you.' });
     }
 
-    if (action === 'DECLINE') {
+    const { data: actingProfile } = await supabaseAdmin
+      .from('profiles')
+      .select('name, username')
+      .eq('id', req.user.id)
+      .maybeSingle();
+
+    const actingName = actingProfile?.name || actingProfile?.username || req.user.email?.split('@')[0] || 'A user';
+
+    if (action === 'DECLINE' || action === 'REJECT') {
       await supabaseAdmin.from('invitations').update({ status: 'DECLINED' }).eq('id', invitation.id);
 
-      // Notify sender of decline
       await supabaseAdmin.from('notifications').insert({
         user_id: invitation.sender_id,
         company_id: invitation.company_id,
         title: 'Invite Declined',
-        message: `${req.user.name || 'A user'} declined your invitation to join ${invitation.companies?.name}.`,
-        type: 'INVITE_RESPONSE',
+        message: `${actingName} declined your invitation to join ${invitation.companies?.name}.`,
+        type: 'INVITATION_REJECTED',
         link: '/members',
         is_read: false,
       });
@@ -365,13 +493,12 @@ exports.respondToInvitation = async (req, res) => {
 
     if (memberError) throw memberError;
 
-    // Notify sender of acceptance
     await supabaseAdmin.from('notifications').insert({
       user_id: invitation.sender_id,
       company_id: invitation.company_id,
-      title: 'Invite Accepted! 🎉',
-      message: `${req.user.name || 'A user'} accepted your invitation and joined ${invitation.companies?.name}.`,
-      type: 'INVITE_RESPONSE',
+      title: 'Invite Accepted',
+      message: `${actingName} accepted your invitation and joined ${invitation.companies?.name}.`,
+      type: 'INVITATION_ACCEPTED',
       link: '/members',
       is_read: false,
     });
@@ -404,6 +531,18 @@ exports.updateMemberRole = async (req, res) => {
 
     if (error) throw error;
 
+    if (role) {
+      await supabaseAdmin.from('notifications').insert({
+        user_id: member.user_id,
+        company_id: req.company.id,
+        title: 'Role Changed 🔄',
+        message: `Your role in ${req.company.name} was changed to ${role}.`,
+        type: 'ROLE_CHANGED',
+        link: '/members',
+        is_read: false,
+      });
+    }
+
     res.status(200).json({ success: true, message: 'Member updated.', member });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Failed to update member.' });
@@ -415,7 +554,6 @@ exports.removeMember = async (req, res) => {
   try {
     const { memberId } = req.params;
 
-    // Get the member first (matching by company_members table primary key ID OR user_id)
     const { data: members, error: fetchError } = await supabaseAdmin
       .from('company_members')
       .select('*')
@@ -428,17 +566,14 @@ exports.removeMember = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Member not found.' });
     }
 
-    // Cannot remove the OWNER
     if (memberToRemove.role === 'OWNER') {
       return res.status(403).json({ success: false, message: 'Cannot remove the workspace owner.' });
     }
 
-    // Cannot remove yourself (use logout for that)
     if (memberToRemove.user_id === req.user.id) {
-      return res.status(400).json({ success: false, message: 'You cannot remove yourself. Use Leave Workspace instead.' });
+      return res.status(400).json({ success: false, message: 'You cannot remove yourself.' });
     }
 
-    // Soft-delete by setting status to INACTIVE
     const { error: removeError } = await supabaseAdmin
       .from('company_members')
       .update({ status: 'INACTIVE' })
@@ -447,27 +582,19 @@ exports.removeMember = async (req, res) => {
 
     if (removeError) throw removeError;
 
-    // Fetch profile safely for display name
-    const { data: userProfile } = await supabaseAdmin
-      .from('profiles')
-      .select('name')
-      .eq('id', memberToRemove.user_id)
-      .single();
-
-    // Notify the removed user
     await supabaseAdmin.from('notifications').insert({
       user_id: memberToRemove.user_id,
       company_id: req.company.id,
       title: 'Removed from Workspace',
       message: `You have been removed from ${req.company.name}.`,
-      type: 'COMPANY_REMOVED',
+      type: 'EMPLOYEE_REMOVED',
       link: '/dashboard',
       is_read: false,
     });
 
     res.status(200).json({
       success: true,
-      message: `${userProfile?.name || 'Member'} has been removed from the workspace.`,
+      message: 'Member has been removed from the workspace.',
     });
   } catch (error) {
     console.error('Remove Member Error:', error.message);
@@ -494,36 +621,28 @@ exports.getPendingInvitations = async (req, res) => {
   }
 };
 
-// GET /api/companies/my-invites - Get invitations for the current user
-// Looks up by recipient_user_id if column exists, falls back to username lookup
+// GET /api/companies/my-invites
 exports.getMyInvitations = async (req, res) => {
   try {
-    // Get the user's username/email to search by
     const { data: profile } = await supabaseAdmin
       .from('profiles')
       .select('username')
       .eq('id', req.user.id)
       .single();
 
-    // Try to fetch by recipient_user_id first, fall back to username
     let invitations = [];
 
-    try {
-      const { data, error } = await supabaseAdmin
-        .from('invitations')
-        .select('*, companies(name, id, unique_id)')
-        .eq('recipient_user_id', req.user.id)
-        .eq('status', 'PENDING')
-        .order('created_at', { ascending: false });
+    const { data, error } = await supabaseAdmin
+      .from('invitations')
+      .select('*, companies(name, id, unique_id)')
+      .eq('recipient_user_id', req.user.id)
+      .eq('status', 'PENDING')
+      .order('created_at', { ascending: false });
 
-      if (!error) {
-        invitations = data || [];
-      }
-    } catch {
-      // recipient_user_id column may not exist yet — use username fallback
+    if (!error && data) {
+      invitations = data;
     }
 
-    // Also find invites targeted at this username
     if (profile?.username) {
       const { data: usernameInvites } = await supabaseAdmin
         .from('invitations')
@@ -533,7 +652,6 @@ exports.getMyInvitations = async (req, res) => {
         .order('created_at', { ascending: false });
 
       if (usernameInvites) {
-        // Merge and de-duplicate
         const existingIds = new Set(invitations.map(i => i.id));
         for (const inv of usernameInvites) {
           if (!existingIds.has(inv.id)) invitations.push(inv);
@@ -545,5 +663,76 @@ exports.getMyInvitations = async (req, res) => {
   } catch (error) {
     console.error('Get My Invitations Error:', error.message);
     res.status(500).json({ success: false, invitations: [], message: 'Failed to fetch your invitations.' });
+  }
+};
+
+// GET /api/companies/public/:companyId  — public company profile (authenticated users)
+exports.getPublicCompany = async (req, res) => {
+  try {
+    const { companyId } = req.params;
+
+    const { data: company, error } = await supabaseAdmin
+      .from('companies')
+      .select('id, name, description, logo, industry, company_type, website, city, state, country, employee_count, social_links, verification_status, is_verified, created_at, unique_id')
+      .eq('id', companyId)
+      .single();
+
+    if (error || !company) {
+      return res.status(404).json({ success: false, message: 'Company not found.' });
+    }
+
+    // Count active members (public stat)
+    const { count: memberCount } = await supabaseAdmin
+      .from('company_members')
+      .select('id', { count: 'exact', head: true })
+      .eq('company_id', companyId)
+      .eq('status', 'ACTIVE');
+
+    // Check if current user is a member
+    const { data: myMembership } = await supabaseAdmin
+      .from('company_members')
+      .select('role')
+      .eq('company_id', companyId)
+      .eq('user_id', req.user.id)
+      .eq('status', 'ACTIVE')
+      .maybeSingle();
+
+    res.status(200).json({
+      success: true,
+      company: {
+        ...company,
+        member_count: memberCount || 0,
+        viewer_membership: myMembership || null,
+      },
+    });
+  } catch (error) {
+    console.error('Get Public Company Error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to fetch company profile.' });
+  }
+};
+
+// GET /api/companies/search?q=  — global company search for Navbar
+exports.searchCompaniesGlobal = async (req, res) => {
+  try {
+    const { q } = req.query;
+    const cleanQuery = q?.trim() || '';
+
+    if (!cleanQuery) {
+      return res.status(200).json({ success: true, companies: [] });
+    }
+
+    const { data: companies, error } = await supabaseAdmin
+      .from('companies')
+      .select('id, name, logo, industry, is_verified, verification_status, city, country')
+      .or(`name.ilike.%${cleanQuery}%,industry.ilike.%${cleanQuery}%`)
+      .eq('status', 'ACTIVE')
+      .limit(10);
+
+    if (error) throw error;
+
+    res.status(200).json({ success: true, companies: companies || [] });
+  } catch (error) {
+    console.error('Search Companies Global Error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to search companies.' });
   }
 };

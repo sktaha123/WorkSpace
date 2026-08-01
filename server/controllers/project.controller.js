@@ -11,7 +11,7 @@ exports.getProjects = async (req, res) => {
     if (error) throw error;
 
     // Fetch creator profiles
-    const creatorIds = projects?.map(p => p.created_by).filter(Boolean) || [];
+    const creatorIds = Array.from(new Set((projects?.map(p => p.created_by) || []).filter(Boolean)));
     let profilesMap = {};
     if (creatorIds.length > 0) {
       const { data: profiles } = await supabaseAdmin
@@ -27,7 +27,7 @@ exports.getProjects = async (req, res) => {
       return {
         ...p,
         creator: profilesMap[p.created_by] || null,
-        calculatedProgress: total > 0 ? Math.round((completed / total) * 100) : p.progress,
+        calculatedProgress: total > 0 ? Math.round((completed / total) * 100) : (p.progress || 0),
       };
     });
 
@@ -40,37 +40,47 @@ exports.getProjects = async (req, res) => {
 
 exports.createProject = async (req, res) => {
   try {
-    const { name, description, priority, deadline, budget, memberIds = [] } = req.body;
+    const { name, description, priority, deadline, due_date, budget, memberIds = [] } = req.body;
+
+    if (!name?.trim()) {
+      return res.status(400).json({ success: false, message: 'Project name is required.' });
+    }
 
     const { data: project, error } = await supabaseAdmin
       .from('projects')
       .insert({
         company_id: req.company.id,
-        name,
-        description,
+        name: name.trim(),
+        description: description || '',
         priority: priority || 'MEDIUM',
-        deadline: deadline || null,
-        budget: budget || 0,
+        due_date: due_date || deadline || null,
+        budget: budget !== undefined && budget !== '' ? Number(budget) : 0,
         created_by: req.user.id,
+        progress: 0,
+        status: 'IN_PROGRESS',
       })
       .select()
       .single();
 
     if (error) throw error;
 
-    // Assign members
-    const allMembers = Array.isArray(memberIds) ? memberIds : [memberIds];
-    if (!allMembers.includes(req.user.id)) allMembers.push(req.user.id);
+    // Safely assign members if project_members table exists
+    try {
+      const allMembers = Array.isArray(memberIds) ? memberIds : [memberIds];
+      if (!allMembers.includes(req.user.id)) allMembers.push(req.user.id);
 
-    const memberInserts = allMembers.map(userId => ({
-      project_id: project.id,
-      user_id: userId,
-      role: userId === req.user.id ? 'LEAD' : 'MEMBER',
-    }));
+      const memberInserts = allMembers.map(userId => ({
+        project_id: project.id,
+        user_id: userId,
+        role: userId === req.user.id ? 'LEAD' : 'MEMBER',
+      }));
 
-    await supabaseAdmin.from('project_members').insert(memberInserts);
+      await supabaseAdmin.from('project_members').upsert(memberInserts, { onConflict: 'project_id,user_id' });
+    } catch (mErr) {
+      console.warn('project_members insert warning (non-fatal):', mErr.message);
+    }
 
-    res.status(201).json({ success: true, message: 'Project created!', project });
+    res.status(201).json({ success: true, message: 'Project created successfully!', project });
   } catch (error) {
     console.error('Create Project Error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to create project.' });
@@ -93,7 +103,7 @@ exports.getProjectById = async (req, res) => {
     }
 
     // Fetch user profiles for assignees and creator
-    const userIds = [project.created_by, ...(project.tasks?.map(t => t.assigned_to) || [])].filter(Boolean);
+    const userIds = Array.from(new Set([project.created_by, ...(project.tasks?.map(t => t.assigned_to) || [])].filter(Boolean)));
     let profilesMap = {};
     if (userIds.length > 0) {
       const { data: profiles } = await supabaseAdmin
@@ -122,6 +132,7 @@ exports.getProjectById = async (req, res) => {
       },
     });
   } catch (error) {
+    console.error('Get Project By Id Error:', error.message);
     res.status(500).json({ success: false, message: 'Error fetching project.' });
   }
 };

@@ -4,707 +4,594 @@ import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import {
   CheckSquare, User, Plus, Flag, Calendar, AlertCircle,
-  ChevronDown, ChevronUp, Check, ClipboardList, Zap, X,
+  ChevronDown, ChevronUp, Check, ClipboardList, Zap, X, Lock, FileText, FolderKanban, Trash2
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';
 import Modal from '../components/Modal';
 
 const COLUMNS = [
-  { id: 'TODO',        title: 'To Do',        colorClass: 'bg-slate-100 text-slate-600',     dotClass: 'bg-slate-400'   },
-  { id: 'IN_PROGRESS', title: 'In Progress',  colorClass: 'bg-blue-100 text-blue-700',       dotClass: 'bg-blue-500'    },
-  { id: 'REVIEW',      title: 'Under Review', colorClass: 'bg-amber-100 text-amber-700',     dotClass: 'bg-amber-500'   },
-  { id: 'COMPLETED',   title: 'Completed',    colorClass: 'bg-emerald-100 text-emerald-700', dotClass: 'bg-emerald-500' },
+  { id: 'TODO', title: 'To Do', colorClass: 'bg-slate-100 text-slate-600', dotClass: 'bg-slate-400' },
+  { id: 'IN_PROGRESS', title: 'In Progress', colorClass: 'bg-blue-100 text-blue-700', dotClass: 'bg-blue-500' },
+  { id: 'REVIEW', title: 'Under Review', colorClass: 'bg-amber-100 text-amber-700', dotClass: 'bg-amber-500' },
+  { id: 'COMPLETED', title: 'Completed', colorClass: 'bg-emerald-100 text-emerald-700', dotClass: 'bg-emerald-500' },
 ];
 
 const PRIORITY_STYLES = {
   CRITICAL: 'bg-red-100 text-red-700 border border-red-200',
-  HIGH:     'bg-amber-100 text-amber-700 border border-amber-200',
-  MEDIUM:   'bg-blue-100 text-blue-700 border border-blue-200',
-  LOW:      'bg-slate-100 text-slate-600 border border-slate-200',
+  HIGH: 'bg-amber-100 text-amber-700 border border-amber-200',
+  MEDIUM: 'bg-blue-100 text-blue-700 border border-blue-200',
+  LOW: 'bg-slate-100 text-slate-600 border border-slate-200',
 };
 
-const TASK_TEMPLATES = [
-  {
-    name: '🚀 Frontend Feature',
-    description: 'Implement a new UI feature with tests and responsiveness checks.',
-    priority: 'HIGH',
-    checklists: [
-      { id: '1', text: 'Create component scaffold', done: false },
-      { id: '2', text: 'Add responsive styles', done: false },
-      { id: '3', text: 'Write unit tests', done: false },
-      { id: '4', text: 'Code review & PR', done: false },
-    ],
-  },
-  {
-    name: '🔧 Backend API Endpoint',
-    description: 'Design, implement, and test a new REST API endpoint.',
-    priority: 'HIGH',
-    checklists: [
-      { id: '1', text: 'Define request/response schema', done: false },
-      { id: '2', text: 'Implement controller logic', done: false },
-      { id: '3', text: 'Add input validation', done: false },
-      { id: '4', text: 'Write integration tests', done: false },
-      { id: '5', text: 'Update API documentation', done: false },
-    ],
-  },
-  {
-    name: '🐛 Bug Investigation',
-    description: 'Identify, reproduce, and fix a reported bug.',
-    priority: 'CRITICAL',
-    checklists: [
-      { id: '1', text: 'Reproduce the bug locally', done: false },
-      { id: '2', text: 'Identify root cause', done: false },
-      { id: '3', text: 'Implement fix', done: false },
-      { id: '4', text: 'Add regression test', done: false },
-      { id: '5', text: 'Deploy and verify', done: false },
-    ],
-  },
-  {
-    name: '🎨 Design System Review',
-    description: 'Audit and update component design tokens, spacing, and accessibility.',
-    priority: 'MEDIUM',
-    checklists: [
-      { id: '1', text: 'Audit existing components', done: false },
-      { id: '2', text: 'Identify inconsistencies', done: false },
-      { id: '3', text: 'Update design tokens', done: false },
-      { id: '4', text: 'Apply and verify in app', done: false },
-    ],
-  },
+const TASK_PERMISSION_OPTIONS = [
+  { key: 'can_create_subtasks', label: 'Assignee can create subtasks' },
+  { key: 'can_edit_task', label: 'Assignee can edit task details' },
+  { key: 'can_reassign_task', label: 'Assignee can reassign task' },
+  { key: 'can_mark_complete', label: 'Assignee can mark task completed' },
+  { key: 'can_invite_collaborators', label: 'Assignee can invite collaborators' },
 ];
 
 const EMPTY_TASK = {
-  title: '', description: '', priority: 'MEDIUM', deadline: '', assignedTo: '', checklists: []
+  projectId: '',
+  title: '',
+  description: '',
+  priority: 'MEDIUM',
+  deadline: '',
+  assignedTo: '',
+  checklists: [],
+  permissions: {
+    can_create_subtasks: true,
+    can_edit_task: true,
+    can_reassign_task: false,
+    can_mark_complete: true,
+    can_invite_collaborators: false,
+  },
 };
 
-// ── TaskCard ──────────────────────────────────────────────
-const TaskCard = memo(({ task, userId, onUpdateStatus, onClickTask }) => {
-  const isMyTask = task.assigned_to === userId;
-  const checklists = Array.isArray(task.checklists) ? task.checklists : [];
-  const doneCount = checklists.filter(c => c.done).length;
-  const pct = checklists.length > 0 ? Math.round((doneCount / checklists.length) * 100) : null;
-
-  return (
-    <div
-      className={`p-3.5 rounded-2xl bg-slate-50/80 border transition-all hover:shadow-sm hover:bg-white cursor-pointer ${
-        isMyTask ? 'border-[#a3e635]/60 hover:border-[#a3e635]' : 'border-slate-200/80 hover:border-slate-300'
-      }`}
-      onClick={() => onClickTask(task)}
-    >
-      {/* Priority + Mine badge */}
-      <div className="flex items-center justify-between mb-2">
-        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${PRIORITY_STYLES[task.priority] || PRIORITY_STYLES.MEDIUM}`}>
-          <Flag className="w-2.5 h-2.5" />
-          {task.priority}
-        </span>
-        {isMyTask && (
-          <span className="text-[9px] bg-[#a3e635]/20 text-[#3f6212] font-bold px-2 py-0.5 rounded-full">Mine</span>
-        )}
-      </div>
-
-      {/* Title */}
-      <h4 className="font-extrabold text-slate-900 text-xs leading-snug line-clamp-2 mb-1">{task.title}</h4>
-
-      {/* Description */}
-      {task.description && (
-        <p className="text-[11px] text-slate-500 line-clamp-2 mb-2">{task.description}</p>
-      )}
-
-      {/* Checklist Progress */}
-      {pct !== null && (
-        <div className="mb-2 space-y-1">
-          <div className="flex items-center justify-between text-[10px] text-slate-500">
-            <span className="flex items-center gap-1 font-semibold"><ClipboardList className="w-3 h-3" /> Subtasks</span>
-            <span className="font-extrabold text-slate-800">{doneCount}/{checklists.length}</span>
-          </div>
-          <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
-            <div
-              className="h-full rounded-full transition-all duration-300 bg-[#a3e635]"
-              style={{ width: `${pct}%` }}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Deadline */}
-      {task.deadline && (
-        <div className="flex items-center gap-1 mb-2.5">
-          <Calendar className="w-3 h-3 text-slate-400" />
-          <span className="text-[10px] text-slate-400 font-mono">
-            {new Date(task.deadline).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-          </span>
-        </div>
-      )}
-
-      {/* Footer */}
-      <div className="flex items-center justify-between pt-2 border-t border-slate-200/60" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center gap-1.5">
-          <div className="w-5 h-5 rounded-full bg-slate-900 text-white font-bold text-[9px] flex items-center justify-center overflow-hidden shrink-0">
-            {task.assignee?.avatar_url ? (
-              <img src={task.assignee.avatar_url} alt="" className="w-full h-full object-cover" />
-            ) : (
-              task.assignee?.name?.charAt(0)?.toUpperCase() || '?'
-            )}
-          </div>
-          <span className="text-[10px] text-slate-600 font-semibold truncate max-w-[72px]">
-            {task.assignee?.name || 'Unassigned'}
-          </span>
-        </div>
-
-        <select
-          value={task.status}
-          onChange={e => onUpdateStatus(task.id, e.target.value)}
-          className="bg-white text-slate-700 border border-slate-200 text-[10px] font-bold rounded-lg px-1.5 py-0.5 outline-none cursor-pointer hover:border-slate-300 transition max-w-[92px]"
-        >
-          <option value="TODO">To Do</option>
-          <option value="IN_PROGRESS">In Progress</option>
-          <option value="REVIEW">Review</option>
-          <option value="COMPLETED">Done</option>
-        </select>
-      </div>
-    </div>
-  );
-});
-
-TaskCard.displayName = 'TaskCard';
-
-// ── TaskDetail Modal ──────────────────────────────────────
-function TaskDetailModal({ task, onClose, onUpdate }) {
-  const { activeCompany } = useAuth();
-  const [checklists, setChecklists] = useState(
-    Array.isArray(task?.checklists) ? task.checklists : []
-  );
-  const [newItem, setNewItem] = useState('');
-  const [saving, setSaving] = useState(false);
-
-  const doneCount = checklists.filter(c => c.done).length;
-  const pct = checklists.length > 0 ? Math.round((doneCount / checklists.length) * 100) : 0;
-
-  const toggleItem = async (id) => {
-    const updated = checklists.map(c => c.id === id ? { ...c, done: !c.done } : c);
-    setChecklists(updated);
-    setSaving(true);
-    try {
-      await API.patch(`/companies/${activeCompany.id}/tasks/${task.id}/status`, { checklists: updated });
-      onUpdate(task.id, updated);
-    } catch (err) {
-      toast.error('Failed to save checklist.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const addItem = async () => {
-    if (!newItem.trim()) return;
-    const item = { id: Date.now().toString(), text: newItem.trim(), done: false };
-    const updated = [...checklists, item];
-    setChecklists(updated);
-    setNewItem('');
-    setSaving(true);
-    try {
-      await API.patch(`/companies/${activeCompany.id}/tasks/${task.id}/status`, { checklists: updated });
-      onUpdate(task.id, updated);
-    } catch (err) {
-      toast.error('Failed to save checklist.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  const removeItem = async (id) => {
-    const updated = checklists.filter(c => c.id !== id);
-    setChecklists(updated);
-    setSaving(true);
-    try {
-      await API.patch(`/companies/${activeCompany.id}/tasks/${task.id}/status`, { checklists: updated });
-      onUpdate(task.id, updated);
-    } catch (err) {
-      toast.error('Failed to save checklist.');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <Modal isOpen={!!task} onClose={onClose} title={task?.title || 'Task Details'}>
-      <div className="space-y-4 text-xs">
-        {/* Meta */}
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full inline-flex items-center gap-1 ${PRIORITY_STYLES[task?.priority] || PRIORITY_STYLES.MEDIUM}`}>
-            <Flag className="w-2.5 h-2.5" /> {task?.priority}
-          </span>
-          {task?.deadline && (
-            <span className="text-[10px] text-slate-500 font-mono flex items-center gap-1">
-              <Calendar className="w-3 h-3" /> {new Date(task.deadline).toLocaleDateString()}
-            </span>
-          )}
-        </div>
-
-        {task?.description && (
-          <p className="text-slate-600 leading-relaxed">{task.description}</p>
-        )}
-
-        {/* Checklist Section */}
-        <div className="space-y-2 pt-2 border-t border-slate-100">
-          <div className="flex items-center justify-between">
-            <h4 className="font-extrabold text-slate-900 flex items-center gap-1.5">
-              <ClipboardList className="w-4 h-4 text-[#3f6212]" /> Subtasks & Checklist
-            </h4>
-            {saving && <span className="text-[10px] text-slate-400 animate-pulse">Saving…</span>}
-          </div>
-
-          {/* Progress Bar */}
-          {checklists.length > 0 && (
-            <div className="space-y-1">
-              <div className="flex justify-between text-[10px] text-slate-500 font-semibold">
-                <span>{doneCount}/{checklists.length} completed</span>
-                <span className="font-extrabold text-slate-900">{pct}%</span>
-              </div>
-              <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-[#a3e635] transition-all duration-300"
-                  style={{ width: `${pct}%` }}
-                />
-              </div>
-            </div>
-          )}
-
-          {/* Checklist Items */}
-          <div className="space-y-1.5 max-h-48 overflow-y-auto scrollbar-thin">
-            {checklists.map(item => (
-              <div key={item.id} className="flex items-center gap-2 group">
-                <button
-                  onClick={() => toggleItem(item.id)}
-                  className={`w-4 h-4 rounded border-2 flex items-center justify-center shrink-0 transition ${
-                    item.done ? 'bg-[#a3e635] border-[#65a30d]' : 'border-slate-300 hover:border-slate-500'
-                  }`}
-                >
-                  {item.done && <Check className="w-2.5 h-2.5 text-slate-900" strokeWidth={3} />}
-                </button>
-                <span className={`flex-1 text-xs leading-snug ${item.done ? 'line-through text-slate-400' : 'text-slate-700'}`}>
-                  {item.text}
-                </span>
-                <button
-                  onClick={() => removeItem(item.id)}
-                  className="opacity-0 group-hover:opacity-100 text-slate-300 hover:text-red-500 transition"
-                >
-                  <X className="w-3 h-3" />
-                </button>
-              </div>
-            ))}
-
-            {checklists.length === 0 && (
-              <p className="text-slate-400 text-center py-4 text-[11px]">No subtasks yet. Add one below!</p>
-            )}
-          </div>
-
-          {/* Add New Item */}
-          <div className="flex items-center gap-2 pt-1">
-            <input
-              type="text"
-              value={newItem}
-              onChange={e => setNewItem(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && addItem()}
-              placeholder="Add subtask…"
-              className="ws-input flex-1 text-xs"
-            />
-            <button
-              onClick={addItem}
-              disabled={!newItem.trim()}
-              className="ws-btn-primary py-2 px-3 shrink-0 disabled:opacity-50"
-            >
-              <Plus className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        </div>
-      </div>
-    </Modal>
-  );
-}
-
-// ── Tasks Page ────────────────────────────────────────────
 export default function Tasks() {
-  const { activeCompany, user } = useAuth();
+  const { activeCompany, user, userRole } = useAuth();
   const { canCreateTask } = usePermissions();
+
   const [tasks, setTasks] = useState([]);
+  const [projects, setProjects] = useState([]);
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [filterMode, setFilterMode] = useState('ALL');
-  const [showModal, setShowModal] = useState(false);
-  const [submitting, setSubmitting] = useState(false);
-  const [newTask, setNewTask] = useState({ ...EMPTY_TASK });
-  const [selectedTemplate, setSelectedTemplate] = useState('');
-  const [selectedTask, setSelectedTask] = useState(null);
-  const [mobileTab, setMobileTab] = useState('TODO');
 
-  const fetchTasks = useCallback(async () => {
+  // Filter state
+  const [selectedProjectId, setSelectedProjectId] = useState('');
+
+  // Modal State
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [newTask, setNewTask] = useState(EMPTY_TASK);
+  const [submitting, setSubmitting] = useState(false);
+
+  // Subtask Modal State
+  const [subtaskModalTask, setSubtaskModalTask] = useState(null);
+  const [subtaskTitle, setSubtaskTitle] = useState('');
+
+  const fetchData = useCallback(async () => {
     if (!activeCompany) return;
     try {
-      const res = await API.get(`/companies/${activeCompany.id}/tasks`);
-      if (res.data.success) setTasks(res.data.tasks || []);
+      const [tasksRes, projRes, compRes] = await Promise.all([
+        API.get(`/companies/${activeCompany.id}/tasks${selectedProjectId ? `?projectId=${selectedProjectId}` : ''}`),
+        API.get(`/companies/${activeCompany.id}/projects`),
+        API.get(`/companies/${activeCompany.id}`),
+      ]);
+
+      if (tasksRes.data.success) setTasks(tasksRes.data.tasks || []);
+      if (projRes.data.success) setProjects(projRes.data.projects || []);
+      if (compRes.data.success) setMembers(compRes.data.company?.company_members || []);
     } catch (err) {
-      console.error('Error fetching tasks:', err);
+      console.error('Error loading tasks page:', err);
+      toast.error('Failed to load tasks.');
     } finally {
       setLoading(false);
     }
-  }, [activeCompany]);
-
-  const fetchMembers = useCallback(async () => {
-    if (!activeCompany) return;
-    try {
-      const res = await API.get(`/companies/${activeCompany.id}`);
-      if (res.data.success) setMembers(res.data.company?.company_members || []);
-    } catch (err) {
-      console.error('Error loading members:', err);
-    }
-  }, [activeCompany]);
+  }, [activeCompany, selectedProjectId]);
 
   useEffect(() => {
     setLoading(true);
-    fetchTasks();
-    fetchMembers();
-  }, [fetchTasks, fetchMembers]);
+    fetchData();
+  }, [fetchData]);
 
-  // Apply a template to the new task form
-  const applyTemplate = (templateName) => {
-    const tpl = TASK_TEMPLATES.find(t => t.name === templateName);
-    if (!tpl) return;
-    setNewTask(prev => ({
-      ...prev,
-      title: tpl.name,
-      description: tpl.description,
-      priority: tpl.priority,
-      checklists: tpl.checklists.map(c => ({ ...c, id: Date.now().toString() + Math.random() })),
-    }));
-    setSelectedTemplate(templateName);
+  const handleOpenCreateModal = () => {
+    if (projects.length === 0) {
+      toast.error('A company project must exist before creating any tasks. Please create a project first.');
+      return;
+    }
+    setNewTask({
+      ...EMPTY_TASK,
+      projectId: selectedProjectId || projects[0]?.id || '',
+    });
+    setIsCreateOpen(true);
   };
 
   const handleCreateTask = async (e) => {
     e.preventDefault();
-    if (!newTask.title.trim()) return;
+
+    // REQUIREMENT ENFORCEMENTS
+    if (!newTask.projectId) {
+      toast.error('Task creation failed: Please select a project.');
+      return;
+    }
+
+    if (!newTask.assignedTo) {
+      toast.error('Task creation failed: Please select an assignee.');
+      return;
+    }
+
+    if (!newTask.title.trim()) {
+      toast.error('Please enter a task title.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const res = await API.post(`/companies/${activeCompany.id}/tasks`, newTask);
       if (res.data.success) {
-        toast.success('Task created!');
-        setShowModal(false);
-        setNewTask({ ...EMPTY_TASK });
-        setSelectedTemplate('');
-        fetchTasks();
+        toast.success('Task created successfully!');
+        setIsCreateOpen(false);
+        setNewTask(EMPTY_TASK);
+        fetchData();
       }
     } catch (err) {
-      console.error('Error creating task:', err);
+      console.error('Create task error:', err);
       toast.error(err.response?.data?.message || 'Failed to create task.');
     } finally {
       setSubmitting(false);
     }
   };
 
-  const handleUpdateStatus = useCallback(async (taskId, newStatus) => {
-    setTasks(prev => prev.map(t => t.id === taskId ? { ...t, status: newStatus } : t));
+  const handleUpdateStatus = async (taskId, newStatus) => {
     try {
-      await API.patch(`/companies/${activeCompany.id}/tasks/${taskId}/status`, { status: newStatus });
+      const res = await API.patch(`/companies/${activeCompany.id}/tasks/${taskId}/status`, { status: newStatus });
+      if (res.data.success) {
+        setTasks(prev => prev.map(t => t.id === taskId ? { ...t, status: newStatus } : t));
+        toast.success(`Task moved to ${newStatus.replace('_', ' ')}`);
+      }
     } catch (err) {
-      toast.error('Failed to update task status.');
-      fetchTasks();
+      toast.error(err.response?.data?.message || 'Permission denied: Cannot update task status.');
     }
-  }, [activeCompany, fetchTasks]);
+  };
 
-  const handleChecklistUpdate = useCallback((taskId, updatedChecklists) => {
-    setTasks(prev => prev.map(t => t.id === taskId ? { ...t, checklists: updatedChecklists } : t));
-    // Sync selectedTask
-    setSelectedTask(prev => prev && prev.id === taskId ? { ...prev, checklists: updatedChecklists } : prev);
-  }, []);
+  const handleCreateSubtask = async (e) => {
+    e.preventDefault();
+    if (!subtaskTitle.trim() || !subtaskModalTask) return;
 
-  const displayedTasks = tasks.filter(t => filterMode === 'MY_TASKS' ? t.assigned_to === user?.id : true);
-  const myTaskCount = tasks.filter(t => t.assigned_to === user?.id).length;
+    try {
+      const res = await API.post(`/companies/${activeCompany.id}/tasks/${subtaskModalTask.id}/subtasks`, {
+        title: subtaskTitle,
+      });
+
+      if (res.data.success) {
+        toast.success('Subtask added!');
+        setSubtaskTitle('');
+        setSubtaskModalTask(null);
+        fetchData();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to create subtask.');
+    }
+  };
+
+  const handleToggleSubtask = async (subtaskId, currentStatus) => {
+    try {
+      const nextStatus = currentStatus === 'COMPLETED' ? 'TODO' : 'COMPLETED';
+      const res = await API.patch(`/companies/${activeCompany.id}/tasks/subtasks/${subtaskId}`, {
+        status: nextStatus,
+      });
+
+      if (res.data.success) {
+        setTasks(prev => prev.map(task => ({
+          ...task,
+          subtasks: task.subtasks?.map(subtask =>
+            subtask.id === subtaskId ? { ...subtask, status: nextStatus } : subtask
+          ) || [],
+        })));
+        fetchData();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update subtask.');
+    }
+  };
+
+  const handleDeleteSubtask = async (subtaskId) => {
+    try {
+      const res = await API.delete(`/companies/${activeCompany.id}/tasks/subtasks/${subtaskId}`);
+      if (res.data.success) {
+        setTasks(prev => prev.map(task => ({
+          ...task,
+          subtasks: task.subtasks?.filter(subtask => subtask.id !== subtaskId) || [],
+        })));
+        fetchData();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to delete subtask.');
+    }
+  };
+
+  const handleDeleteTask = async (taskId) => {
+    try {
+      const res = await API.delete(`/companies/${activeCompany.id}/tasks/${taskId}`);
+      if (res.data.success) {
+        setTasks(prev => prev.filter(task => task.id !== taskId));
+        toast.success('Task deleted.');
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to delete task.');
+    }
+  };
 
   if (loading) {
-    return (
-      <div className="space-y-4">
-        <div className="h-10 skeleton-shimmer rounded-2xl max-w-xs" />
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-5">
-          <CardSkeleton /><CardSkeleton /><CardSkeleton /><CardSkeleton />
-        </div>
-      </div>
-    );
+    return <CardSkeleton count={4} />;
   }
 
   return (
-    <div className="space-y-5 animate-fade-in">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <CheckSquare className="w-7 h-7 text-[#3f6212] shrink-0" />
-            <span>Tasks Board</span>
+    <div className="space-y-5 sm:space-y-6 animate-fade-in max-w-[1600px] mx-auto px-3 sm:px-4 lg:px-6 xl:px-8">
+      {/* Header Banner */}
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 sm:gap-4">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2 sm:gap-2.5">
+            <CheckSquare className="w-6 h-6 sm:w-7 sm:h-7 text-[#3f6212] shrink-0" />
+            <span className="truncate">Task Kanban Board</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-            Track task statuses for <span className="text-slate-900 font-bold">{activeCompany?.name}</span>
+            Project-based task tracking with granular RBAC permissions & subtask management
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {/* Filter Toggle */}
-          <div className="bg-slate-100 p-1 rounded-2xl flex items-center border border-slate-200/80 gap-0.5">
-            <button
-              onClick={() => setFilterMode('ALL')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${filterMode === 'ALL' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'}`}
-            >
-              All ({tasks.length})
-            </button>
-            <button
-              onClick={() => setFilterMode('MY_TASKS')}
-              className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 ${filterMode === 'MY_TASKS' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500 hover:text-slate-800'}`}
-            >
-              <User className="w-3.5 h-3.5" />
-              Mine ({myTaskCount})
-            </button>
-          </div>
+        <div className="flex flex-col xs:flex-row sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 w-full lg:w-auto shrink-0">
+          {/* Filter by Project */}
+          <select
+            value={selectedProjectId}
+            onChange={e => setSelectedProjectId(e.target.value)}
+            className="ws-input py-2 text-xs font-bold flex-1 sm:flex-initial sm:max-w-[200px]"
+          >
+            <option value="">All Projects</option>
+            {projects.map(p => (
+              <option key={p.id} value={p.id}>{p.name}</option>
+            ))}
+          </select>
 
           {canCreateTask && (
-            <button onClick={() => setShowModal(true)} className="ws-btn-primary">
+            <button
+              onClick={handleOpenCreateModal}
+              className="ws-btn-primary py-2.5 px-5 text-xs justify-center shrink-0"
+            >
               <Plus className="w-4 h-4" />
-              <span>New Task</span>
+              <span>Create Task</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Mobile Column Segmented Control (Visible on < lg) */}
-      <div className="flex lg:hidden bg-slate-200/70 p-1 rounded-2xl gap-1 overflow-x-auto">
+      {/* Kanban Board Columns
+          Mobile/tablet-portrait: horizontal swipe-scroll, one column at a time (snap-x)
+          Tablet-landscape (md): 2-up grid
+          Desktop (lg+): full 4-up grid */}
+      <div className="flex md:grid md:grid-cols-2 lg:grid-cols-4 gap-4 overflow-x-auto md:overflow-visible snap-x snap-mandatory -mx-3 px-3 md:mx-0 md:px-0 pb-2 md:pb-0 scrollbar-thin">
         {COLUMNS.map(col => {
-          const count = displayedTasks.filter(t => t.status === col.id).length;
-          const isSelected = mobileTab === col.id;
+          const colTasks = tasks.filter(t => t.status === col.id);
+
           return (
-            <button
+            <div
               key={col.id}
-              onClick={() => setMobileTab(col.id)}
-              className={`flex-1 py-2 px-2 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 whitespace-nowrap ${
-                isSelected ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'
-              }`}
+              className="ws-card p-4 space-y-3 bg-slate-100/60 border-slate-200/80 shrink-0 snap-start w-[85vw] xs:w-[75vw] sm:w-[360px] md:w-auto md:shrink"
             >
-              <span className={`w-2 h-2 rounded-full ${col.dotClass}`} />
-              <span>{col.title}</span>
-              <span className={`text-[10px] px-1.5 py-0.2 rounded-full ${col.colorClass}`}>
-                {count}
-              </span>
-            </button>
+              <div className="flex items-center justify-between pb-2 border-b border-slate-200">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${col.dotClass}`} />
+                  <h3 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider truncate">{col.title}</h3>
+                </div>
+                <span className="text-[10px] font-bold bg-white text-slate-700 px-2 py-0.5 rounded-full shadow-2xs border border-slate-200 shrink-0">
+                  {colTasks.length}
+                </span>
+              </div>
+
+              <div className="space-y-3 max-h-[60vh] md:max-h-[calc(100vh-280px)] overflow-y-auto scrollbar-thin pr-1">
+                {colTasks.length === 0 ? (
+                  <div className="py-8 text-center text-slate-400 font-medium text-xs">
+                    No tasks in {col.title}
+                  </div>
+                ) : (
+                  colTasks.map(task => {
+                    const isOverdue = task.deadline && new Date(task.deadline) < new Date() && task.status !== 'COMPLETED';
+
+                    return (
+                      <div key={task.id} className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-2xs hover:shadow-md transition space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0 ${PRIORITY_STYLES[task.priority] || 'bg-slate-100 text-slate-700'}`}>
+                            {task.priority}
+                          </span>
+
+                          {task.projects && (
+                            <span className="text-[10px] font-extrabold text-[#3f6212] bg-[#a3e635]/20 px-2 py-0.5 rounded-full truncate max-w-[120px]">
+                              {task.projects.name}
+                            </span>
+                          )}
+                        </div>
+
+                        <h4 className="text-xs font-extrabold text-slate-900 leading-snug">{task.title}</h4>
+
+                        {task.description && (
+                          <p className="text-[11px] text-slate-500 line-clamp-2 font-medium">{task.description}</p>
+                        )}
+
+                        {isOverdue && (
+                          <div className="flex items-center gap-1.5 text-[10px] font-bold text-red-600">
+                            <AlertCircle className="w-3 h-3 shrink-0" />
+                            <span>Overdue — due {new Date(task.deadline).toLocaleDateString()}</span>
+                          </div>
+                        )}
+
+                        {/* Subtasks Count */}
+                        {task.subtasks?.length > 0 && (
+                          <div className="text-[10px] font-bold text-slate-500 flex items-center gap-1">
+                            <ClipboardList className="w-3 h-3 text-slate-400 shrink-0" />
+                            <span>{task.subtasks.filter(s => s.status === 'COMPLETED').length} / {task.subtasks.length} subtasks</span>
+                          </div>
+                        )}
+
+                        <div className="space-y-1.5">
+                          {task.subtasks?.slice(0, 2).map(subtask => (
+                            <div key={subtask.id} className="flex items-center justify-between gap-2 text-[10px] text-slate-600">
+                              <label className="flex items-center gap-2 min-w-0 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={subtask.status === 'COMPLETED'}
+                                  onChange={() => handleToggleSubtask(subtask.id, subtask.status)}
+                                  className="w-3.5 h-3.5 accent-[#a3e635] rounded shrink-0"
+                                />
+                                <span className={`truncate ${subtask.status === 'COMPLETED' ? 'line-through text-slate-400' : ''}`}>
+                                  {subtask.title}
+                                </span>
+                              </label>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteSubtask(subtask.id)}
+                                className="text-slate-400 hover:text-red-500 transition shrink-0"
+                                aria-label={`Delete ${subtask.title}`}
+                              >
+                                <X className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px]">
+                          {/* Assignee */}
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <div className="w-5 h-5 rounded-full bg-slate-900 text-white font-bold text-[9px] flex items-center justify-center shrink-0">
+                              {task.assignee?.name?.charAt(0) || 'A'}
+                            </div>
+                            <span className="text-slate-700 font-bold truncate text-[10px]">{task.assignee?.name || 'Assigned'}</span>
+                          </div>
+
+                          {/* Move Column Selector */}
+                          <select
+                            value={task.status}
+                            onChange={e => handleUpdateStatus(task.id, e.target.value)}
+                            className="text-[10px] font-extrabold bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 cursor-pointer shrink-0 max-w-[110px]"
+                          >
+                            {COLUMNS.map(c => (
+                              <option key={c.id} value={c.id}>{c.title}</option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div className="flex items-center gap-2 mt-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSubtaskModalTask(task);
+                              setSubtaskTitle('');
+                            }}
+                            className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#a3e635]/60 bg-[#a3e635]/10 px-2.5 py-2 text-[10px] font-extrabold text-[#3f6212] hover:bg-[#a3e635]/20 transition"
+                          >
+                            <Plus className="w-3.5 h-3.5" />
+                            Add Subtask
+                          </button>
+
+                          {['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '') && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteTask(task.id)}
+                              className="inline-flex items-center justify-center rounded-xl border border-red-200 bg-red-50 px-2.5 py-2 text-red-600 hover:bg-red-100 transition"
+                              aria-label={`Delete task ${task.title}`}
+                              title="Delete task"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
           );
         })}
       </div>
 
-      {/* Kanban Board */}
-      <div className="w-full">
-        {/* Desktop View (Grid) */}
-        <div className="hidden lg:grid lg:grid-cols-4 gap-4">
-          {COLUMNS.map(col => {
-            const colTasks = displayedTasks.filter(t => t.status === col.id);
-            return (
-              <div
-                key={col.id}
-                className="w-auto flex-shrink-0 rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col"
-                style={{ maxHeight: 'calc(100vh - 240px)', minHeight: '360px' }}
-              >
-                <div className="flex items-center justify-between p-4 pb-3 border-b border-slate-100 shrink-0">
-                  <div className="flex items-center gap-2">
-                    <span className={`w-2 h-2 rounded-full shrink-0 ${col.dotClass}`} />
-                    <h3 className="font-extrabold text-slate-900 text-xs uppercase tracking-wider">{col.title}</h3>
-                  </div>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${col.colorClass}`}>
-                    {colTasks.length}
-                  </span>
-                </div>
-                <div className="flex-1 overflow-y-auto p-3 space-y-2.5 scrollbar-thin">
-                  {colTasks.map(task => (
-                    <TaskCard
-                      key={task.id}
-                      task={task}
-                      userId={user?.id}
-                      onUpdateStatus={handleUpdateStatus}
-                      onClickTask={setSelectedTask}
-                    />
-                  ))}
-                  {colTasks.length === 0 && (
-                    <div className="flex flex-col items-center justify-center h-24 text-center gap-2">
-                      <AlertCircle className="w-5 h-5 text-slate-200" />
-                      <p className="text-xs text-slate-400 font-medium">No tasks</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+      {/* Swipe hint — only shown on touch/mobile widths */}
+      <p className="md:hidden text-center text-[10px] font-bold text-slate-400 -mt-2">
+        Swipe sideways to see more columns →
+      </p>
 
-        {/* Mobile View (Single Column selected via tab) */}
-        <div className="block lg:hidden">
-          {COLUMNS.filter(c => c.id === mobileTab).map(col => {
-            const colTasks = displayedTasks.filter(t => t.status === col.id);
-            return (
-              <div
-                key={col.id}
-                className="w-full rounded-3xl bg-white border border-slate-200/80 shadow-xs flex flex-col p-3 space-y-3"
-                style={{ minHeight: '320px' }}
-              >
-                <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                  <div className="flex items-center gap-2">
-                    <span className={`w-2 h-2 rounded-full ${col.dotClass}`} />
-                    <h3 className="font-extrabold text-slate-900 text-xs uppercase tracking-wider">{col.title}</h3>
-                  </div>
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${col.colorClass}`}>
-                    {colTasks.length} tasks
-                  </span>
-                </div>
-                <div className="space-y-2.5">
-                  {colTasks.map(task => (
-                    <TaskCard
-                      key={task.id}
-                      task={task}
-                      userId={user?.id}
-                      onUpdateStatus={handleUpdateStatus}
-                      onClickTask={setSelectedTask}
-                    />
-                  ))}
-                  {colTasks.length === 0 && (
-                    <div className="flex flex-col items-center justify-center py-12 text-center gap-2">
-                      <AlertCircle className="w-6 h-6 text-slate-300" />
-                      <p className="text-xs text-slate-400 font-semibold">No tasks in {col.title}</p>
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </div>
+      {/* Add Subtask Modal */}
+      {subtaskModalTask && (
+        <Modal isOpen={true} onClose={() => setSubtaskModalTask(null)} title={`Add Subtask to ${subtaskModalTask.title}`}>
+          <form onSubmit={handleCreateSubtask} className="space-y-4">
+            <div>
+              <label className="ws-label">Subtask Title *</label>
+              <input
+                type="text"
+                value={subtaskTitle}
+                onChange={e => setSubtaskTitle(e.target.value)}
+                placeholder="e.g. Validate API response"
+                className="ws-input"
+                required
+                autoFocus
+              />
+            </div>
 
-      {/* Task Detail Modal */}
-      {selectedTask && (
-        <TaskDetailModal
-          task={selectedTask}
-          onClose={() => setSelectedTask(null)}
-          onUpdate={handleChecklistUpdate}
-        />
+            <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setSubtaskModalTask(null)}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 w-full sm:w-auto"
+              >
+                Cancel
+              </button>
+              <button type="submit" className="ws-btn-primary py-2 px-5 text-xs justify-center w-full sm:w-auto">
+                Add Subtask
+              </button>
+            </div>
+          </form>
+        </Modal>
       )}
 
-      {/* New Task Modal */}
-      <Modal
-        isOpen={showModal}
-        onClose={() => { setShowModal(false); setNewTask({ ...EMPTY_TASK }); setSelectedTemplate(''); }}
-        title="Create & Assign Task"
-        footer={
-          <>
-            <button type="button" onClick={() => { setShowModal(false); setNewTask({ ...EMPTY_TASK }); setSelectedTemplate(''); }} className="ws-btn-secondary text-xs">
-              Cancel
-            </button>
-            <button
-              type="submit"
-              form="create-task-form"
-              disabled={submitting || !newTask.title.trim()}
-              className="ws-btn-primary text-xs disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {submitting ? (
-                <div className="w-4 h-4 border-2 border-slate-950/30 border-t-slate-950 rounded-full animate-spin" />
-              ) : 'Create Task'}
-            </button>
-          </>
-        }
-      >
-        <form id="create-task-form" onSubmit={handleCreateTask} className="space-y-4 text-xs">
-
-
-          <div className="space-y-1">
-            <label className="block text-slate-700 font-bold uppercase tracking-wide">Task Title *</label>
-            <input
-              type="text" required
-              value={newTask.title}
-              onChange={e => setNewTask({ ...newTask, title: e.target.value })}
-              className="ws-input w-full"
-              placeholder="e.g. Build homepage banner..."
-            />
-          </div>
-
-          <div className="space-y-1">
-            <label className="block text-slate-700 font-bold uppercase tracking-wide">Assign to Member</label>
-            <select
-              value={newTask.assignedTo}
-              onChange={e => setNewTask({ ...newTask, assignedTo: e.target.value })}
-              className="ws-input w-full"
-            >
-              <option value="">Unassigned</option>
-              {members.map(m => {
-                const prof = m.profiles || {};
-                return (
-                  <option key={m.user_id} value={m.user_id}>
-                    {prof.name || 'User'} (@{prof.username || 'user'}) — {m.role}
-                  </option>
-                );
-              })}
-            </select>
-          </div>
-
-          <div className="space-y-1">
-            <label className="block text-slate-700 font-bold uppercase tracking-wide">Description</label>
-            <textarea
-              rows={3}
-              value={newTask.description}
-              onChange={e => setNewTask({ ...newTask, description: e.target.value })}
-              className="ws-input w-full resize-none"
-              placeholder="Task details and requirements..."
-            />
-          </div>
-
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <label className="block text-slate-700 font-bold uppercase tracking-wide">Priority</label>
+      {/* Create Task Modal with Enforcements & Permissions */}
+      {isCreateOpen && (
+        <Modal isOpen={true} onClose={() => setIsCreateOpen(false)} title="Create New Task">
+          <form onSubmit={handleCreateTask} className="space-y-4">
+            {/* Project Selection Required */}
+            <div>
+              <label className="ws-label">Project *</label>
               <select
-                value={newTask.priority}
-                onChange={e => setNewTask({ ...newTask, priority: e.target.value })}
-                className="ws-input w-full"
+                value={newTask.projectId}
+                onChange={e => setNewTask({ ...newTask, projectId: e.target.value })}
+                className="ws-input"
+                required
               >
-                <option value="LOW">Low</option>
-                <option value="MEDIUM">Medium</option>
-                <option value="HIGH">High</option>
-                <option value="CRITICAL">Critical</option>
+                <option value="" disabled>-- Select Project --</option>
+                {projects.map(p => (
+                  <option key={p.id} value={p.id}>{p.name}</option>
+                ))}
               </select>
             </div>
-            <div className="space-y-1">
-              <label className="block text-slate-700 font-bold uppercase tracking-wide">Deadline</label>
+
+            {/* Title */}
+            <div>
+              <label className="ws-label">Task Title *</label>
+              <input
+                type="text"
+                value={newTask.title}
+                onChange={e => setNewTask({ ...newTask, title: e.target.value })}
+                placeholder="e.g. Implement Supabase RLS Policies"
+                className="ws-input"
+                required
+              />
+            </div>
+
+            {/* Description */}
+            <div>
+              <label className="ws-label">Description</label>
+              <textarea
+                rows={3}
+                value={newTask.description}
+                onChange={e => setNewTask({ ...newTask, description: e.target.value })}
+                placeholder="Provide detailed instructions..."
+                className="ws-input resize-none"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {/* Assignee Required */}
+              <div>
+                <label className="ws-label">Assignee *</label>
+                <select
+                  value={newTask.assignedTo}
+                  onChange={e => setNewTask({ ...newTask, assignedTo: e.target.value })}
+                  className="ws-input"
+                  required
+                >
+                  <option value="" disabled>-- Select Assignee --</option>
+                  {members.map(m => {
+                    const p = m.profiles || {};
+                    return (
+                      <option key={m.user_id} value={m.user_id}>
+                        {p.name || p.username} ({m.role})
+                      </option>
+                    );
+                  })}
+                </select>
+              </div>
+
+              {/* Priority */}
+              <div>
+                <label className="ws-label">Priority</label>
+                <select
+                  value={newTask.priority}
+                  onChange={e => setNewTask({ ...newTask, priority: e.target.value })}
+                  className="ws-input"
+                >
+                  <option value="LOW">Low</option>
+                  <option value="MEDIUM">Medium</option>
+                  <option value="HIGH">High</option>
+                  <option value="CRITICAL">Critical</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Deadline */}
+            <div>
+              <label className="ws-label">Due Date / Deadline</label>
               <input
                 type="date"
                 value={newTask.deadline}
                 onChange={e => setNewTask({ ...newTask, deadline: e.target.value })}
-                className="ws-input w-full"
+                className="ws-input"
               />
             </div>
-          </div>
 
-          {/* Inline Checklist Preview */}
-          {newTask.checklists?.length > 0 && (
-            <div className="space-y-2 pt-2 border-t border-slate-100">
-              <label className="block text-slate-700 font-bold uppercase tracking-wide flex items-center gap-1.5">
-                <ClipboardList className="w-3.5 h-3.5 text-[#3f6212]" /> Checklist ({newTask.checklists.length} subtasks)
+            {/* Per-Task Permission Options — 2-up on wider screens so the block
+                doesn't turn into a long single column inside the modal */}
+            <div className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2">
+              <label className="ws-label font-bold text-slate-900 flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5 text-[#3f6212] shrink-0" />
+                <span>Task Permission Options</span>
               </label>
-              <div className="space-y-1.5 max-h-36 overflow-y-auto scrollbar-thin">
-                {newTask.checklists.map((item, idx) => (
-                  <div key={item.id} className="flex items-center gap-2">
-                    <span className="w-4 h-4 rounded border-2 border-slate-300 shrink-0 flex items-center justify-center text-[9px] text-slate-400 font-bold">{idx + 1}</span>
-                    <span className="text-slate-700 text-xs truncate flex-1">{item.text}</span>
-                    <button
-                      type="button"
-                      onClick={() => setNewTask(prev => ({ ...prev, checklists: prev.checklists.filter(c => c.id !== item.id) }))}
-                      className="text-slate-300 hover:text-red-400"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 pt-1">
+                {TASK_PERMISSION_OPTIONS.map(opt => (
+                  <label key={opt.key} className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={newTask.permissions[opt.key]}
+                      onChange={e => setNewTask({
+                        ...newTask,
+                        permissions: { ...newTask.permissions, [opt.key]: e.target.checked }
+                      })}
+                      className="w-4 h-4 accent-[#a3e635] rounded shrink-0"
+                    />
+                    <span>{opt.label}</span>
+                  </label>
                 ))}
               </div>
             </div>
-          )}
-        </form>
-      </Modal>
+
+            <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setIsCreateOpen(false)}
+                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 w-full sm:w-auto"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={submitting}
+                className="ws-btn-primary py-2 px-5 text-xs disabled:opacity-50 justify-center w-full sm:w-auto"
+              >
+                {submitting ? 'Creating Task...' : 'Create Task'}
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
     </div>
   );
 }

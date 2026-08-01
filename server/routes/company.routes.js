@@ -12,8 +12,33 @@ router.get('/my-companies', authenticateToken, companyController.getUserCompanie
 router.get('/my-invites', authenticateToken, companyController.getMyInvitations);
 router.post('/invitations/respond', authenticateToken, companyController.respondToInvitation);
 
+// Global company search (Navbar)
+router.get('/search', authenticateToken, companyController.searchCompaniesGlobal);
+
+// Public company profile (any authenticated user)
+router.get('/public/:companyId', authenticateToken, companyController.getPublicCompany);
+
 // Company-scoped routes
 router.get('/:companyId', authenticateToken, checkCompanyAccess, companyController.getCompanyDetails);
+
+// Company Profile Update
+router.put(
+  '/:companyId/profile',
+  authenticateToken,
+  checkCompanyAccess,
+  authorizeRoles('OWNER', 'ADMIN'),
+  upload.single('logo'),
+  companyController.updateCompanyProfile
+);
+
+// Toggle Directory Visibility
+router.patch(
+  '/:companyId/members/:memberId/directory-visibility',
+  authenticateToken,
+  checkCompanyAccess,
+  companyController.toggleDirectoryVisibility
+);
+
 router.get('/:companyId/search-users', authenticateToken, checkCompanyAccess, companyController.searchUsersToInvite);
 router.get('/:companyId/invitations', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER', 'ADMIN', 'MANAGER'), companyController.getPendingInvitations);
 

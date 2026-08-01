@@ -1,66 +1,81 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { Bell, Search, Menu, Check, X, Mail } from 'lucide-react';
+import { Search, Menu, BadgeCheck, Building2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import CommandPalette from './CommandPalette';
+import NotificationCenter from './NotificationCenter';
 import API from '../services/api';
-import toast from 'react-hot-toast';
-import worksphereLogo from '../assets/worksphere.png'; // Adjust relative path if needed based on component depth
+import worksphereLogo from '../assets/worksphere.png';
+
+const getInitials = (value, fallback = 'U') => {
+  const text = String(value || '').trim();
+  if (!text) return fallback;
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return words.slice(0, 2).map(word => word[0]).join('').toUpperCase();
+};
+
+const getDisplayName = (person, fallback = 'User') => {
+  if (!person) return fallback;
+  return person.name?.trim() || person.username?.trim() || person.email?.split('@')[0] || fallback;
+};
 
 export default function Navbar({ onMobileMenuToggle }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [isCommandOpen, setIsCommandOpen] = useState(false);
-  const [isNotificationOpen, setIsNotificationOpen] = useState(false);
-  const [myInvites, setMyInvites] = useState([]);
-  const [respondingTo, setRespondingTo] = useState(null);
-  const notifRef = useRef(null);
 
-  const fetchNotificationsAndInvites = useCallback(async () => {
-    try {
-      const invRes = await API.get('/companies/my-invites');
-      if (invRes.data.success) setMyInvites(invRes.data.invitations || []);
-    } catch {
-      // Silently fail — non-critical
+  // Global Search state
+  const [userQuery, setUserQuery] = useState('');
+  const [userResults, setUserResults] = useState([]);
+  const [companyResults, setCompanyResults] = useState([]);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
+  const searchRef = useRef(null);
+  const debounceRef = useRef(null);
+
+  const handleSearchChange = (query) => {
+    setUserQuery(query);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+
+    const q = query?.trim();
+    if (!q) {
+      setUserResults([]);
+      setCompanyResults([]);
+      setIsSearchOpen(false);
+      return;
     }
-  }, []);
 
-  useEffect(() => {
-    fetchNotificationsAndInvites();
-    const interval = setInterval(fetchNotificationsAndInvites, 30000);
-    return () => clearInterval(interval);
-  }, [fetchNotificationsAndInvites]);
+    setSearching(true);
+    setIsSearchOpen(true);
+
+    debounceRef.current = setTimeout(async () => {
+      try {
+        const [userRes, companyRes] = await Promise.all([
+          API.get(`/users/search?q=${encodeURIComponent(q)}`),
+          API.get(`/companies/search?q=${encodeURIComponent(q)}`),
+        ]);
+        setUserResults(userRes.data.success ? (userRes.data.users || []) : []);
+        setCompanyResults(companyRes.data.success ? (companyRes.data.companies || []) : []);
+      } catch (err) {
+        console.error('Navbar search error:', err);
+      } finally {
+        setSearching(false);
+      }
+    }, 250);
+  };
 
   useEffect(() => {
     const handler = (e) => {
-      if (notifRef.current && !notifRef.current.contains(e.target)) {
-        setIsNotificationOpen(false);
+      if (searchRef.current && !searchRef.current.contains(e.target)) {
+        setIsSearchOpen(false);
       }
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const handleRespondInvite = async (token, action, inviteId) => {
-    setRespondingTo(inviteId);
-    try {
-      const res = await API.post('/companies/invitations/respond', { token, action });
-      if (res.data.success) {
-        toast.success(action === 'ACCEPT' ? '🎉 Joined workspace!' : 'Invitation declined.');
-        setMyInvites(prev => prev.filter(inv => inv.id !== inviteId));
-        if (action === 'ACCEPT') {
-          window.location.reload();
-        }
-      }
-    } catch (err) {
-      console.error('Invite response error:', err);
-      toast.error(err.response?.data?.message || 'Failed to respond to invite.');
-    } finally {
-      setRespondingTo(null);
-    }
-  };
-
-  const totalUnread = myInvites.length;
+  const hasResults = userResults.length > 0 || companyResults.length > 0;
 
   return (
     <>
@@ -75,30 +90,143 @@ export default function Navbar({ onMobileMenuToggle }) {
             <Menu className="w-5 h-5" />
           </button>
 
-          {/* LOGO IMAGE */}
           <div
             onClick={() => navigate('/dashboard')}
             className="flex items-center cursor-pointer hover:opacity-85 transition-opacity"
             title="Home"
           >
-            <img 
+            <img
               src={worksphereLogo}
-              alt="WorkSphere Logo" 
+              alt="WorkSphere Logo"
               className="h-9 w-auto object-contain"
             />
           </div>
         </div>
 
-        {/* Center: Search */}
-        <div className="flex-1 max-w-sm mx-4 hidden md:block">
-          <div
-            onClick={() => setIsCommandOpen(true)}
-            className="relative cursor-pointer group flex items-center bg-slate-100/80 hover:bg-slate-200/60 border border-slate-200/70 rounded-full px-3.5 py-1.5 transition-all text-xs"
-          >
-            <Search className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-600 mr-2 shrink-0" />
-            <span className="text-slate-400 font-medium truncate">Search workspace...</span>
-            <kbd className="ml-auto text-[9px] bg-white border border-slate-200 text-slate-400 font-bold px-1.5 py-0.5 rounded shadow-2xs">⌘K</kbd>
+        {/* Center: Live Global Search Bar (Users + Companies) */}
+        <div className="flex-1 max-w-md mx-4 relative hidden md:block" ref={searchRef}>
+          <div className="relative flex items-center bg-slate-100/90 hover:bg-slate-200/60 border border-slate-200/80 rounded-full px-3.5 py-1.5 transition-all text-xs">
+            <Search className="w-3.5 h-3.5 text-slate-400 mr-2 shrink-0" />
+            <input
+              type="text"
+              value={userQuery}
+              onChange={e => handleSearchChange(e.target.value)}
+              onFocus={() => userQuery.trim() && setIsSearchOpen(true)}
+              placeholder="Search users and companies..."
+              className="bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 w-full text-xs font-medium"
+            />
+            <button
+              onClick={() => setIsCommandOpen(true)}
+              className="ml-2 text-[9px] bg-white border border-slate-200 text-slate-400 font-bold px-1.5 py-0.5 rounded shadow-2xs shrink-0 hover:text-slate-700"
+              title="Command Palette"
+            >
+              ⌘K
+            </button>
           </div>
+
+          {/* Combined Search Dropdown */}
+          {isSearchOpen && (
+            <div className="absolute left-0 top-full mt-2 w-full bg-white rounded-2xl p-2 shadow-2xl border border-slate-200 z-50 animate-fade-in max-h-96 overflow-y-auto scrollbar-thin">
+              {searching ? (
+                <div className="py-4 text-center text-slate-400 text-xs font-medium">Searching...</div>
+              ) : !hasResults ? (
+                <div className="py-4 text-center text-slate-400 text-xs font-medium">No results for "{userQuery}"</div>
+              ) : (
+                <div className="space-y-1">
+                  {/* Users Section */}
+                  {userResults.length > 0 && (
+                    <div>
+                      <p className="px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                        People
+                      </p>
+                      {userResults.map((u) => (
+                        <div
+                          key={u.id}
+                          onClick={() => {
+                            setIsSearchOpen(false);
+                            setUserQuery('');
+                            navigate(`/users/${u.username}`);
+                          }}
+                          className="p-2.5 rounded-xl hover:bg-slate-100 cursor-pointer flex items-center justify-between gap-3 transition"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <div className="w-8 h-8 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
+                              {u.avatar_url ? (
+                                <img src={u.avatar_url} alt="" className="w-full h-full object-cover" />
+                              ) : (
+                                <span>{getInitials(u.name || u.username || u.email, 'U')}</span>
+                              )}
+                            </div>
+                            <div className="min-w-0 text-xs">
+                              <p className="font-extrabold text-slate-900 truncate">{getDisplayName(u, 'User')}</p>
+                              <p className="text-[10px] font-mono text-slate-500 truncate">@{u.username || u.email?.split('@')[0] || 'user'}</p>
+                            </div>
+                          </div>
+                          <span className={`ws-badge text-[9px] ${u.is_public ? 'ws-badge-neon' : 'ws-badge-gray'}`}>
+                            {u.is_public ? 'Public' : 'Private'}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Companies Section */}
+                  {companyResults.length > 0 && (
+                    <div className={userResults.length > 0 ? 'pt-1 border-t border-slate-100 mt-1' : ''}>
+                      <p className="px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                        Companies
+                      </p>
+                      {companyResults.map((c) => (
+                        <div
+                          key={c.id}
+                          onClick={() => {
+                            setIsSearchOpen(false);
+                            setUserQuery('');
+                            navigate(`/companies/${c.id}`);
+                          }}
+                          className="p-2.5 rounded-xl hover:bg-slate-100 cursor-pointer flex items-center justify-between gap-3 transition"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            {/* Company logo / avatar with verified tick */}
+                            <div className="relative shrink-0">
+                              <div className="w-8 h-8 rounded-lg bg-slate-900 text-white font-bold text-xs flex items-center justify-center overflow-hidden">
+                                {c.logo ? (
+                                  <img src={c.logo} alt="" className="w-full h-full object-cover" />
+                                ) : (
+                                  <Building2 className="w-4 h-4 text-white/80" />
+                                )}
+                              </div>
+                              {c.is_verified && (
+                                <span className="absolute -bottom-1 -right-1 bg-white rounded-full p-px shadow-sm">
+                                  <BadgeCheck className="w-3.5 h-3.5 text-emerald-500" />
+                                </span>
+                              )}
+                            </div>
+
+                            <div className="min-w-0 text-xs">
+                              <div className="flex items-center gap-1">
+                                <p className="font-extrabold text-slate-900 truncate">{c.name}</p>
+                              </div>
+                              <p className="text-[10px] text-slate-500 truncate">{c.industry || 'Company'}{c.city ? ` · ${c.city}` : ''}</p>
+                            </div>
+                          </div>
+
+                          {c.is_verified ? (
+                            <span className="ws-badge text-[9px] bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
+                              <BadgeCheck className="w-2.5 h-2.5" />
+                              Verified
+                            </span>
+                          ) : (
+                            <span className="ws-badge ws-badge-gray text-[9px]">Unverified</span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Right Controls */}
@@ -111,72 +239,8 @@ export default function Navbar({ onMobileMenuToggle }) {
             <Search className="w-4 h-4" />
           </button>
 
-          {/* Notification Bell */}
-          <div className="relative" ref={notifRef}>
-            <button
-              onClick={() => setIsNotificationOpen((v) => !v)}
-              className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-slate-100 text-slate-700 transition relative"
-              aria-label="Notifications"
-            >
-              <Bell className="w-4 h-4" />
-              {totalUnread > 0 && (
-                <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-[#a3e635] ring-2 ring-white" />
-              )}
-            </button>
-
-            {/* Notification Popover */}
-            {isNotificationOpen && (
-              <div className="absolute right-0 top-full mt-2 w-80 bg-white rounded-2xl p-4 shadow-xl border border-slate-200/80 z-50 animate-fade-in">
-                <div className="flex items-center justify-between pb-2.5 border-b border-slate-100 mb-3">
-                  <span className="text-xs font-extrabold text-slate-900">Notifications</span>
-                  {totalUnread > 0 && (
-                    <span className="text-[9px] font-bold text-[#3f6212] bg-[#a3e635]/20 px-2 py-0.5 rounded-full">
-                      {totalUnread} New
-                    </span>
-                  )}
-                </div>
-
-                {myInvites.length > 0 ? (
-                  <div className="space-y-2">
-                    <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                      Workspace Invites
-                    </p>
-                    {myInvites.map((inv) => (
-                      <div key={inv.id} className="p-3 rounded-xl bg-[#a3e635]/10 border border-[#a3e635]/30 space-y-2">
-                        <div className="flex items-start gap-2">
-                          <Mail className="w-4 h-4 text-[#3f6212] shrink-0 mt-0.5" />
-                          <div className="min-w-0 text-xs">
-                            <p className="font-bold text-slate-900">{inv.companies?.name}</p>
-                            <p className="text-[10px] text-slate-500">Role: {inv.role}</p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <button
-                            onClick={() => handleRespondInvite(inv.token, 'ACCEPT', inv.id)}
-                            disabled={respondingTo === inv.id}
-                            className="flex-1 py-1 rounded-lg text-[10px] font-bold bg-[#a3e635] text-slate-900"
-                          >
-                            Accept
-                          </button>
-                          <button
-                            onClick={() => handleRespondInvite(inv.token, 'DECLINE', inv.id)}
-                            disabled={respondingTo === inv.id}
-                            className="flex-1 py-1 rounded-lg text-[10px] font-bold bg-slate-100 text-slate-600"
-                          >
-                            Decline
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="py-6 text-center">
-                    <p className="text-xs font-medium text-slate-400">No new notifications</p>
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+          {/* Centralized Notification Center */}
+          <NotificationCenter />
 
           {/* User Avatar */}
           <div
@@ -187,7 +251,7 @@ export default function Navbar({ onMobileMenuToggle }) {
             {user?.avatar_url ? (
               <img src={user.avatar_url} alt="" className="w-full h-full object-cover" />
             ) : (
-              user?.name?.charAt(0)?.toUpperCase() || 'U'
+              <span>{getInitials(user?.name || user?.username || user?.email, 'U')}</span>
             )}
           </div>
         </div>

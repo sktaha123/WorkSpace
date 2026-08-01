@@ -6,7 +6,7 @@ exports.getTasks = async (req, res) => {
 
     let query = supabaseAdmin
       .from('tasks')
-      .select('*, projects(id, name)')
+      .select('*, projects(id, name, status, priority), subtasks(*)')
       .eq('company_id', req.company.id)
       .order('updated_at', { ascending: false });
 
@@ -14,7 +14,7 @@ exports.getTasks = async (req, res) => {
     if (status) query = query.eq('status', status);
     if (assignedTo) query = query.eq('assigned_to', assignedTo);
 
-    // Employees only see their own assigned tasks
+    // Employees only see their assigned tasks unless explicitly configured
     if (req.membership.role === 'EMPLOYEE' && !assignedTo) {
       query = query.eq('assigned_to', req.user.id);
     }
@@ -23,10 +23,10 @@ exports.getTasks = async (req, res) => {
     if (error) throw error;
 
     // Fetch assignee and creator profiles
-    const userIds = [
+    const userIds = Array.from(new Set([
       ...tasks.map(t => t.assigned_to),
       ...tasks.map(t => t.created_by),
-    ].filter(Boolean);
+    ].filter(Boolean)));
 
     let profilesMap = {};
     if (userIds.length > 0) {
@@ -53,14 +53,23 @@ exports.getTasks = async (req, res) => {
 const recalculateProjectProgress = async (projectId) => {
   if (!projectId) return;
   try {
-    const { data: tasks } = await supabaseAdmin
+    const { data: tasks, error } = await supabaseAdmin
       .from('tasks')
-      .select('status')
+      .select('id, status, subtasks(*)')
       .eq('project_id', projectId);
 
+    if (error) throw error;
+
     if (tasks) {
-      const total = tasks.length;
-      const completed = tasks.filter(t => t.status === 'COMPLETED').length;
+      const total = tasks.length || 0;
+      const completed = tasks.filter(task => {
+        const subtasks = task.subtasks || [];
+        if (subtasks.length > 0) {
+          return subtasks.every(subtask => subtask.status === 'COMPLETED');
+        }
+        return task.status === 'COMPLETED';
+      }).length;
+
       const progress = total > 0 ? Math.round((completed / total) * 100) : 0;
 
       await supabaseAdmin
@@ -75,51 +84,103 @@ const recalculateProjectProgress = async (projectId) => {
 
 exports.createTask = async (req, res) => {
   try {
-    const { projectId, title, description, status, priority, deadline, assignedTo, checklists } = req.body;
+    const {
+      projectId,
+      title,
+      description,
+      status,
+      priority,
+      deadline,
+      assignedTo,
+      checklists,
+      permissions,
+    } = req.body;
+
+    // ENFORCE MANDATORY FIELDS (Requirement 1 & 2)
+    if (!projectId) {
+      return res.status(400).json({
+        success: false,
+        message: 'Task creation failed: A project must be selected for every task.',
+      });
+    }
+
+    if (!assignedTo) {
+      return res.status(400).json({
+        success: false,
+        message: 'Task creation failed: An assignee must be selected for every task.',
+      });
+    }
+
+    if (!title?.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Task title is required.',
+      });
+    }
+
+    // Verify project belongs to company
+    const { data: project } = await supabaseAdmin
+      .from('projects')
+      .select('id, name')
+      .eq('id', projectId)
+      .eq('company_id', req.company.id)
+      .single();
+
+    if (!project) {
+      return res.status(404).json({ success: false, message: 'Selected project does not exist in this workspace.' });
+    }
+
+    const taskPermissions = permissions || {
+      can_create_subtasks: true,
+      can_edit_task: true,
+      can_reassign_task: false,
+      can_mark_complete: true,
+      can_invite_collaborators: false,
+    };
 
     const { data: task, error } = await supabaseAdmin
       .from('tasks')
       .insert({
         company_id: req.company.id,
-        project_id: projectId || null,
+        project_id: projectId,
         title,
         description,
         status: status || 'TODO',
         priority: priority || 'MEDIUM',
         deadline: deadline || null,
-        assigned_to: assignedTo || null,
+        assigned_to: assignedTo,
         checklists: Array.isArray(checklists) ? checklists : [],
+        permissions: taskPermissions,
         created_by: req.user.id,
       })
-      .select()
+      .select('*, projects(id, name)')
       .single();
 
     if (error) throw error;
 
-    if (task.project_id) {
-      await recalculateProjectProgress(task.project_id);
-    }
+    await recalculateProjectProgress(projectId);
 
     // Real-time notification for assignee
-    if (assignedTo) {
-      const { data: notification } = await supabaseAdmin
-        .from('notifications')
-        .insert({
-          user_id: assignedTo,
-          company_id: req.company.id,
-          title: 'New Task Assigned',
-          message: `You have been assigned to task: '${title}'`,
-          type: 'TASK_ASSIGNED',
-          link: '/tasks',
-          is_read: false,
-        })
-        .select()
-        .single();
+    const { data: notification } = await supabaseAdmin
+      .from('notifications')
+      .insert({
+        user_id: assignedTo,
+        company_id: req.company.id,
+        title: 'New task assigned',
+        message: `You have been assigned to task '${title}' in project '${project.name}'`,
+        type: 'TASK_ASSIGNED',
+        link: '/tasks',
+        is_read: false,
+        related_entity_id: task.id,
+        entity_type: 'TASK',
+      })
+      .select()
+      .single();
 
-      req.io?.to(`company_${req.company.id}`).emit('notification', notification);
-    }
+    req.io?.to(`company_${req.company.id}`).emit('notification', notification);
+    req.io?.to(`company_${req.company.id}`).emit('task_created', task);
 
-    res.status(201).json({ success: true, message: 'Task created!', task });
+    res.status(201).json({ success: true, message: 'Task created successfully!', task });
   } catch (error) {
     console.error('Create Task Error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to create task.' });
@@ -129,20 +190,55 @@ exports.createTask = async (req, res) => {
 exports.updateTaskStatus = async (req, res) => {
   try {
     const { taskId } = req.params;
-    const { status, priority, assignedTo, checklists } = req.body;
+    const { status, priority, assignedTo, checklists, title, description, deadline, permissions } = req.body;
+
+    // Fetch task first to check RBAC permissions
+    const { data: existingTask } = await supabaseAdmin
+      .from('tasks')
+      .select('*')
+      .eq('id', taskId)
+      .eq('company_id', req.company.id)
+      .single();
+
+    if (!existingTask) {
+      return res.status(404).json({ success: false, message: 'Task not found.' });
+    }
+
+    const isAssignee = existingTask.assigned_to === req.user.id;
+    const isCreator = existingTask.created_by === req.user.id;
+    const isCompanyAdmin = ['OWNER', 'ADMIN', 'MANAGER'].includes(req.membership.role) || req.user.system_role === 'SUPER_ADMIN';
+
+    const taskPerms = existingTask.permissions || {};
+
+    // Permission checks
+    if (!isCompanyAdmin && !isCreator) {
+      if (status && status !== existingTask.status && !taskPerms.can_mark_complete && isAssignee) {
+        return res.status(403).json({ success: false, message: 'You do not have permission to update task status.' });
+      }
+      if ((title || description) && !taskPerms.can_edit_task) {
+        return res.status(403).json({ success: false, message: 'You do not have permission to edit this task.' });
+      }
+      if (assignedTo && assignedTo !== existingTask.assigned_to && !taskPerms.can_reassign_task) {
+        return res.status(403).json({ success: false, message: 'You do not have permission to reassign this task.' });
+      }
+    }
 
     const updates = { updated_at: new Date().toISOString() };
     if (status) updates.status = status;
     if (priority) updates.priority = priority;
+    if (title) updates.title = title;
+    if (description !== undefined) updates.description = description;
+    if (deadline !== undefined) updates.deadline = deadline;
     if (assignedTo !== undefined) updates.assigned_to = assignedTo;
     if (Array.isArray(checklists)) updates.checklists = checklists;
+    if (permissions) updates.permissions = permissions;
 
     const { data: task, error } = await supabaseAdmin
       .from('tasks')
       .update(updates)
       .eq('id', taskId)
       .eq('company_id', req.company.id)
-      .select()
+      .select('*, projects(id, name)')
       .single();
 
     if (error) throw error;
@@ -151,9 +247,25 @@ exports.updateTaskStatus = async (req, res) => {
       await recalculateProjectProgress(task.project_id);
     }
 
+    // Trigger notification if status changed to COMPLETED
+    if (status === 'COMPLETED' && existingTask.status !== 'COMPLETED' && existingTask.created_by) {
+      await supabaseAdmin.from('notifications').insert({
+        user_id: existingTask.created_by,
+        company_id: req.company.id,
+        title: 'Task completed',
+        message: `Task '${task.title}' was marked as completed.`,
+        type: 'TASK_COMPLETED',
+        link: '/tasks',
+        is_read: false,
+        related_entity_id: task.id,
+        entity_type: 'TASK',
+      });
+    }
+
     req.io?.to(`company_${req.company.id}`).emit('task_updated', task);
     res.status(200).json({ success: true, message: 'Task updated.', task });
   } catch (error) {
+    console.error('Update Task Error:', error.message);
     res.status(500).json({ success: false, message: 'Error updating task.' });
   }
 };
@@ -162,6 +274,10 @@ exports.addTaskComment = async (req, res) => {
   try {
     const { taskId } = req.params;
     const { content } = req.body;
+
+    if (!content?.trim()) {
+      return res.status(400).json({ success: false, message: 'Comment content cannot be empty.' });
+    }
 
     const { data: comment, error } = await supabaseAdmin
       .from('task_comments')
@@ -177,9 +293,212 @@ exports.addTaskComment = async (req, res) => {
       .eq('id', req.user.id)
       .single();
 
+    // Notify task assignee if someone else commented
+    const { data: task } = await supabaseAdmin
+      .from('tasks')
+      .select('assigned_to, title')
+      .eq('id', taskId)
+      .single();
+
+    if (task?.assigned_to && task.assigned_to !== req.user.id) {
+      await supabaseAdmin.from('notifications').insert({
+        user_id: task.assigned_to,
+        company_id: req.company.id,
+        title: 'New task comment',
+        message: `${profile?.name || 'Someone'} commented on '${task.title}'`,
+        type: 'TASK_COMMENT_ADDED',
+        link: '/tasks',
+        is_read: false,
+        related_entity_id: taskId,
+        entity_type: 'TASK',
+      });
+    }
+
     res.status(201).json({ success: true, comment: { ...comment, profiles: profile } });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Error posting comment.' });
+  }
+};
+
+exports.createSubtask = async (req, res) => {
+  try {
+    const { taskId } = req.params;
+    const { title, assignedTo, dueDate } = req.body;
+
+    if (!title?.trim()) {
+      return res.status(400).json({ success: false, message: 'Subtask title is required.' });
+    }
+
+    const { data: task } = await supabaseAdmin
+      .from('tasks')
+      .select('project_id')
+      .eq('id', taskId)
+      .eq('company_id', req.company.id)
+      .single();
+
+    const { data: subtask, error } = await supabaseAdmin
+      .from('subtasks')
+      .insert({
+        task_id: taskId,
+        company_id: req.company.id,
+        title,
+        assigned_to: assignedTo || null,
+        due_date: dueDate || null,
+        created_by: req.user.id,
+        status: 'TODO',
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    if (task?.project_id) {
+      await recalculateProjectProgress(task.project_id);
+    }
+
+    if (assignedTo && assignedTo !== req.user.id) {
+      await supabaseAdmin.from('notifications').insert({
+        user_id: assignedTo,
+        company_id: req.company.id,
+        title: 'Subtask assigned',
+        message: `You were assigned a subtask: '${title}'`,
+        type: 'SUBTASK_ASSIGNED',
+        link: '/tasks',
+        is_read: false,
+        related_entity_id: taskId,
+        entity_type: 'TASK',
+      });
+    }
+
+    res.status(201).json({ success: true, message: 'Subtask created!', subtask });
+  } catch (error) {
+    console.error('Create Subtask Error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to create subtask.' });
+  }
+};
+
+exports.updateSubtask = async (req, res) => {
+  try {
+    const { subtaskId } = req.params;
+    const { status, title } = req.body;
+
+    const { data: existingSubtask } = await supabaseAdmin
+      .from('subtasks')
+      .select('task_id')
+      .eq('id', subtaskId)
+      .single();
+
+    const updates = { updated_at: new Date().toISOString() };
+    if (status) updates.status = status;
+    if (title) updates.title = title;
+
+    const { data: subtask, error } = await supabaseAdmin
+      .from('subtasks')
+      .update(updates)
+      .eq('id', subtaskId)
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    if (existingSubtask?.task_id) {
+      const { data: task } = await supabaseAdmin
+        .from('tasks')
+        .select('project_id')
+        .eq('id', existingSubtask.task_id)
+        .single();
+
+      if (task?.project_id) {
+        await recalculateProjectProgress(task.project_id);
+      }
+    }
+
+    res.status(200).json({ success: true, message: 'Subtask updated.', subtask });
+  } catch (error) {
+    res.status(500).json({ success: false, message: 'Error updating subtask.' });
+  }
+};
+
+exports.deleteSubtask = async (req, res) => {
+  try {
+    const { subtaskId } = req.params;
+
+    const { data: subtask, error: subtaskError } = await supabaseAdmin
+      .from('subtasks')
+      .select('id, task_id, created_by, assigned_to, company_id')
+      .eq('id', subtaskId)
+      .eq('company_id', req.company.id)
+      .single();
+
+    if (subtaskError || !subtask) {
+      return res.status(404).json({ success: false, message: 'Subtask not found.' });
+    }
+
+    const isAdmin = ['OWNER', 'ADMIN', 'MANAGER'].includes(req.membership.role) || req.user.system_role === 'SUPER_ADMIN';
+    const isCreator = subtask.created_by === req.user.id;
+    const isAssignee = subtask.assigned_to === req.user.id;
+
+    if (!isAdmin && !isCreator && !isAssignee) {
+      return res.status(403).json({ success: false, message: 'You do not have permission to delete this subtask.' });
+    }
+
+    const { error } = await supabaseAdmin
+      .from('subtasks')
+      .delete()
+      .eq('id', subtaskId)
+      .eq('company_id', req.company.id);
+
+    if (error) throw error;
+
+    const { data: task } = await supabaseAdmin
+      .from('tasks')
+      .select('project_id')
+      .eq('id', subtask.task_id)
+      .single();
+
+    if (task?.project_id) {
+      await recalculateProjectProgress(task.project_id);
+    }
+
+    res.status(200).json({ success: true, message: 'Subtask deleted.' });
+  } catch (error) {
+    console.error('Delete Subtask Error:', error.message);
+    res.status(500).json({ success: false, message: 'Error deleting subtask.' });
+  }
+};
+
+exports.deleteTask = async (req, res) => {
+  try {
+    const { taskId } = req.params;
+
+    const { data: task, error: taskError } = await supabaseAdmin
+      .from('tasks')
+      .select('id, project_id, company_id')
+      .eq('id', taskId)
+      .eq('company_id', req.company.id)
+      .single();
+
+    if (taskError || !task) {
+      return res.status(404).json({ success: false, message: 'Task not found.' });
+    }
+
+    const { error } = await supabaseAdmin
+      .from('tasks')
+      .delete()
+      .eq('id', taskId)
+      .eq('company_id', req.company.id);
+
+    if (error) throw error;
+
+    if (task.project_id) {
+      await recalculateProjectProgress(task.project_id);
+    }
+
+    req.io?.to(`company_${req.company.id}`).emit('task_deleted', { taskId });
+    res.status(200).json({ success: true, message: 'Task deleted.' });
+  } catch (error) {
+    console.error('Delete Task Error:', error.message);
+    res.status(500).json({ success: false, message: 'Error deleting task.' });
   }
 };
 

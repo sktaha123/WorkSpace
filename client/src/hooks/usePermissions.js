@@ -51,6 +51,10 @@ export function usePermissions() {
         canManageChannels: false,
         canChangeRoles: false,
         canDeleteCompany: false,
+        // New flags
+        canEditCompanyProfile: false,
+        canSubmitVerification: false,
+        canViewVerifications: false,
       };
     }
 
@@ -90,6 +94,11 @@ export function usePermissions() {
     // Danger Zone
     const canDeleteCompany       = isOwner || isSuperAdmin;
 
+    // Company Profile & Verification
+    const canEditCompanyProfile  = isOwner || isAdmin || isSuperAdmin;
+    const canSubmitVerification  = isOwner || isSuperAdmin;
+    const canViewVerifications   = isSuperAdmin;
+
     return {
       role,
       isOwner,
@@ -110,6 +119,10 @@ export function usePermissions() {
       canExportTimesheets,
       canManageChannels,
       canDeleteCompany,
+      // New flags
+      canEditCompanyProfile,
+      canSubmitVerification,
+      canViewVerifications,
     };
   }, [user, companies, activeCompany]);
 }

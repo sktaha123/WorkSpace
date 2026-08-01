@@ -7,6 +7,8 @@ const morgan = require('morgan');
 const cookieParser = require('cookie-parser');
 require('dotenv').config();
 
+const { autoClosePreviousDayAttendance } = require('../controllers/attendance.controller');
+
 const app = express();
 const server = http.createServer(app);
 
@@ -102,17 +104,31 @@ const attendanceRoutes = require('../routes/attendance.routes');
 const chatRoutes = require('../routes/chat.routes');
 const dashboardRoutes = require('../routes/dashboard.routes');
 const superAdminRoutes = require('../routes/superadmin.routes');
+const profileRoutes = require('../routes/profile.routes');
+const notificationRoutes = require('../routes/notification.routes');
+const verificationRoutes = require('../routes/verification.routes');
 
 // Mount API Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/users', profileRoutes);
+app.use('/api/notifications', notificationRoutes);
 app.use('/api/companies', companyRoutes);
 app.use('/api/companies/:companyId/departments', departmentRoutes);
 app.use('/api/companies/:companyId/projects', projectRoutes);
 app.use('/api/companies/:companyId/tasks', taskRoutes);
 app.use('/api/companies/:companyId/attendance', attendanceRoutes);
+app.use('/api/companies/:companyId/verification', verificationRoutes);
 app.use('/api/companies/:companyId/communication', chatRoutes);
 app.use('/api/companies/:companyId/dashboard', dashboardRoutes);
 app.use('/api/superadmin', superAdminRoutes);
+
+// Scheduled Task: Run attendance auto-close check every hour & on startup
+setInterval(() => {
+  autoClosePreviousDayAttendance();
+}, 60 * 60 * 1000);
+
+// Run initial auto-close check at server startup
+autoClosePreviousDayAttendance();
 
 // Health Check
 app.get('/api/health', (req, res) => {
@@ -130,6 +146,19 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 5000;
+
 server.listen(PORT, () => {
   console.log(`🚀 WorkSphere Server running on port ${PORT} [Supabase Mode]`);
+});
+
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`\n❌ Port ${PORT} is already in use.`);
+    console.error(`   The server is likely already running via "npm run dev" at the project root.`);
+    console.error(`   → Run from the ROOT directory: npm run dev`);
+    console.error(`   → Or kill the existing process: npx kill-port ${PORT}\n`);
+    process.exit(1);
+  } else {
+    throw err;
+  }
 });

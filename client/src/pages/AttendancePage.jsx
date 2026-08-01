@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
-import { Clock, Play, Square, User, Download } from 'lucide-react';
+import { Clock, Play, Square, User, Download, Search, Filter, AlertCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { TableSkeleton } from '../components/SkeletonLoader';
 
@@ -11,14 +11,28 @@ export default function AttendancePage() {
   const [loading, setLoading] = useState(true);
   const [clocking, setClocking] = useState(false);
 
+  // Filters
+  const [searchEmployee, setSearchEmployee] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+
+  // Live timer for currently clocked in user
+  const [liveSeconds, setLiveSeconds] = useState(0);
+
   const todayStr = new Date().toISOString().split('T')[0];
-  const myTodayLog = logs.find(l => (l.user_id === user?.id || l.user_id === user?.id) && l.date === todayStr);
-  const isClockedIn = myTodayLog && myTodayLog.clockIn && !myTodayLog.clockOut;
+  // Find current user's active/today log (either today's log or any open clock-in)
+  const myTodayLog = logs.find(l => l.user_id === user?.id && (!l.clock_out && l.clock_in || l.date === todayStr));
+  const isClockedIn = Boolean(myTodayLog && myTodayLog.clock_in && !myTodayLog.clock_out);
 
   const fetchAttendance = useCallback(async () => {
     if (!activeCompany) return;
     try {
-      const res = await API.get(`/companies/${activeCompany.id}/attendance/company-logs`);
+      let queryParams = `?search=${encodeURIComponent(searchEmployee)}`;
+      if (dateFrom && dateTo) {
+        queryParams += `&dateFrom=${dateFrom}&dateTo=${dateTo}`;
+      }
+
+      const res = await API.get(`/companies/${activeCompany.id}/attendance${queryParams}`);
       if (res.data.success) {
         setLogs(res.data.attendances || []);
       }
@@ -27,19 +41,49 @@ export default function AttendancePage() {
     } finally {
       setLoading(false);
     }
-  }, [activeCompany]);
+  }, [activeCompany, searchEmployee, dateFrom, dateTo]);
 
   useEffect(() => {
     setLoading(true);
     fetchAttendance();
   }, [fetchAttendance]);
 
+  // Live timer tick every second while clocked in
+  useEffect(() => {
+    let timer = null;
+    if (isClockedIn && myTodayLog?.clock_in) {
+      const clockInTime = new Date(myTodayLog.clock_in).getTime();
+
+      const updateTimer = () => {
+        const now = new Date().getTime();
+        const diff = Math.max(0, Math.floor((now - clockInTime) / 1000));
+        setLiveSeconds(diff);
+      };
+
+      updateTimer();
+      timer = setInterval(updateTimer, 1000);
+    } else {
+      setLiveSeconds(0);
+    }
+
+    return () => {
+      if (timer) clearInterval(timer);
+    };
+  }, [isClockedIn, myTodayLog?.clock_in]);
+
+  const formatTimer = (totalSec) => {
+    const hrs = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    return `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
   const handleClockIn = async () => {
     setClocking(true);
     try {
       const res = await API.post(`/companies/${activeCompany.id}/attendance/clock-in`);
       if (res.data.success) {
-        toast.success('⏱️ Clocked in successfully!');
+        toast.success('Clocked in successfully.');
         fetchAttendance();
       }
     } catch (err) {
@@ -55,7 +99,7 @@ export default function AttendancePage() {
     try {
       const res = await API.post(`/companies/${activeCompany.id}/attendance/clock-out`);
       if (res.data.success) {
-        toast.success('🛑 Clocked out successfully!');
+        toast.success('Clocked out successfully.');
         fetchAttendance();
       }
     } catch (err) {
@@ -72,20 +116,17 @@ export default function AttendancePage() {
       return;
     }
 
-    const headers = ['Employee Name', 'Date', 'Clock In', 'Clock Out', 'Duration (min)', 'Status'];
+    const headers = ['Employee Name', 'Date', 'Clock In', 'Clock Out', 'Duration (min)', 'Status', 'Auto Closed'];
 
     const rows = logs.map(log => {
-      const name = log.profiles?.name || log.employee_name || 'Unknown';
+      const name = log.profiles?.name || 'Unknown';
       const date = log.date || '';
-      const clockIn = log.clock_in || log.clockIn
-        ? new Date(log.clock_in || log.clockIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        : '';
-      const clockOut = log.clock_out || log.clockOut
-        ? new Date(log.clock_out || log.clockOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        : 'Still Clocked In';
-      const duration = log.duration_minutes || log.durationMinutes || 0;
+      const clockIn = log.clock_in ? new Date(log.clock_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '';
+      const clockOut = log.clock_out ? new Date(log.clock_out).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : 'Still Clocked In';
+      const duration = log.duration_minutes || 0;
       const status = log.status || 'PRESENT';
-      return [name, date, clockIn, clockOut, duration, status];
+      const autoClosed = log.auto_closed ? 'Yes' : 'No';
+      return [name, date, clockIn, clockOut, duration, status, autoClosed];
     });
 
     const csvContent = [
@@ -97,8 +138,7 @@ export default function AttendancePage() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    const month = new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' }).replace(' ', '_');
-    link.download = `${activeCompany?.name || 'WorkSphere'}_Timesheet_${month}.csv`;
+    link.download = `${activeCompany?.name || 'WorkSphere'}_Attendance_Report.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -111,21 +151,28 @@ export default function AttendancePage() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-6 animate-fade-in max-w-[1600px] mx-auto">
       {/* Header Banner */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
             <Clock className="w-7 h-7 text-[#3f6212] shrink-0" />
-            <span>Attendance Logs & Reports</span>
+            <span>Attendance & Time Tracker</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-            Track daily clock in/out timestamps and duration logs for <span className="text-slate-900 font-bold">{activeCompany?.name}</span>
+            Track precise clock-in/out timestamps with live timer & automatic day-end closing for <span className="text-slate-900 font-bold">{activeCompany?.name}</span>
           </p>
         </div>
 
-        {/* Actions */}
-        <div className="shrink-0 flex items-center gap-2">
+        {/* Live Timer & Main Clock Action */}
+        <div className="shrink-0 flex items-center gap-3">
+          {isClockedIn && (
+            <div className="px-4 py-2 rounded-2xl bg-slate-900 text-[#a3e635] font-mono font-black text-sm flex items-center gap-2 shadow-md">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#a3e635] animate-ping" />
+              <span>{formatTimer(liveSeconds)}</span>
+            </div>
+          )}
+
           {isClockedIn ? (
             <button
               onClick={handleClockOut}
@@ -145,10 +192,10 @@ export default function AttendancePage() {
               <span>{clocking ? 'Clocking In...' : 'Clock In'}</span>
             </button>
           )}
-          {/* Export CSV Button */}
+
           <button
             onClick={handleExportCSV}
-            className="px-4 py-2.5 rounded-full bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-extrabold text-xs flex items-center gap-2 shadow-sm transition"
+            className="px-4 py-2.5 rounded-full bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-extrabold text-xs flex items-center gap-2 shadow-xs transition"
           >
             <Download className="w-3.5 h-3.5 text-[#3f6212]" />
             <span>Export CSV</span>
@@ -156,17 +203,50 @@ export default function AttendancePage() {
         </div>
       </div>
 
-      {/* Logs Table / Cards Card */}
+      {/* Filter Bar: Employee search & Date Range */}
+      <div className="ws-card p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="relative">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchEmployee}
+            onChange={e => setSearchEmployee(e.target.value)}
+            placeholder="Search employee by name..."
+            className="ws-input pl-9 text-xs"
+          />
+        </div>
+
+        <div>
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={e => setDateFrom(e.target.value)}
+            placeholder="From Date"
+            className="ws-input text-xs"
+          />
+        </div>
+
+        <div>
+          <input
+            type="date"
+            value={dateTo}
+            onChange={e => setDateTo(e.target.value)}
+            placeholder="To Date"
+            className="ws-input text-xs"
+          />
+        </div>
+      </div>
+
+      {/* Logs Table */}
       <div className="ws-card overflow-hidden">
-        {/* Desktop Table View */}
-        <div className="hidden md:block overflow-x-auto">
+        <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="text-xs font-bold uppercase tracking-wider bg-slate-50 text-slate-500 border-b border-slate-200/80">
               <tr>
                 <th className="p-4">Employee</th>
                 <th className="p-4">Date</th>
-                <th className="p-4">Clock In</th>
-                <th className="p-4">Clock Out</th>
+                <th className="p-4">Clock In (HH:MM:SS)</th>
+                <th className="p-4">Clock Out (HH:MM:SS)</th>
                 <th className="p-4">Duration</th>
                 <th className="p-4">Status</th>
               </tr>
@@ -174,13 +254,13 @@ export default function AttendancePage() {
             <tbody className="divide-y divide-slate-100">
               {logs.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="p-8 text-center text-slate-400 font-medium">
-                    No attendance records found for this company yet. Click "Clock In" to create the first log!
+                  <td colSpan={6} className="p-8 text-center text-slate-400 font-medium text-xs">
+                    No attendance records found for the selected criteria.
                   </td>
                 </tr>
               ) : (
                 logs.map((log) => {
-                  const emp = log.profiles || log.User || {};
+                  const emp = log.profiles || {};
                   return (
                     <tr key={log.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="p-4 font-bold text-slate-900 flex items-center gap-2.5">
@@ -193,20 +273,27 @@ export default function AttendancePage() {
                         </div>
                         <span>{emp.name || 'Employee'}</span>
                       </td>
-                      <td className="p-4 text-slate-600 font-medium">{log.date}</td>
-                      <td className="p-4 font-mono font-bold text-emerald-600">
-                        {log.clockIn ? new Date(log.clockIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-'}
+                      <td className="p-4 text-slate-600 font-mono text-xs">{log.date}</td>
+                      <td className="p-4 font-mono font-bold text-emerald-600 text-xs">
+                        {log.clock_in ? new Date(log.clock_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '-'}
                       </td>
-                      <td className="p-4 font-mono font-bold text-red-600">
-                        {log.clockOut ? new Date(log.clockOut).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-'}
+                      <td className="p-4 font-mono font-bold text-red-600 text-xs">
+                        {log.clock_out ? new Date(log.clock_out).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '-'}
                       </td>
-                      <td className="p-4 font-extrabold font-mono text-slate-900">
-                        {log.durationMinutes ? `${log.durationMinutes} mins` : '—'}
+                      <td className="p-4 font-extrabold font-mono text-slate-900 text-xs">
+                        {log.duration_minutes ? `${log.duration_minutes} mins` : '—'}
                       </td>
                       <td className="p-4">
-                        <span className={`ws-badge ${log.clockOut ? 'ws-badge-gray' : 'ws-badge-neon'}`}>
-                          {log.clockOut ? 'COMPLETED' : 'PRESENT'}
-                        </span>
+                        <div className="flex items-center gap-2">
+                          <span className={`ws-badge ${log.clock_out ? 'ws-badge-gray' : 'ws-badge-neon'}`}>
+                            {log.clock_out ? 'COMPLETED' : 'PRESENT'}
+                          </span>
+                          {log.auto_closed && (
+                            <span className="ws-badge ws-badge-amber text-[9px]" title="Auto-closed at midnight">
+                              Auto-closed
+                            </span>
+                          )}
+                        </div>
                       </td>
                     </tr>
                   );
@@ -214,55 +301,6 @@ export default function AttendancePage() {
               )}
             </tbody>
           </table>
-        </div>
-
-        {/* Mobile Stacked Card View */}
-        <div className="block md:hidden divide-y divide-slate-100 p-3 space-y-3">
-          {logs.length === 0 ? (
-            <div className="p-6 text-center text-slate-400 font-medium text-xs">
-              No attendance records found yet.
-            </div>
-          ) : (
-            logs.map((log) => {
-              const emp = log.profiles || log.User || {};
-              return (
-                <div key={log.id} className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/60 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <div className="w-7 h-7 rounded-xl bg-slate-900 text-white font-bold text-[10px] flex items-center justify-center overflow-hidden shrink-0">
-                        {emp.avatar_url ? (
-                          <img src={emp.avatar_url} alt="" className="w-full h-full object-cover" />
-                        ) : (
-                          emp.name?.charAt(0)?.toUpperCase() || 'E'
-                        )}
-                      </div>
-                      <span className="font-extrabold text-slate-900 text-xs">{emp.name || 'Employee'}</span>
-                    </div>
-                    <span className={`ws-badge text-[9px] ${log.clockOut ? 'ws-badge-gray' : 'ws-badge-neon'}`}>
-                      {log.clockOut ? 'COMPLETED' : 'PRESENT'}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-1 pt-1 text-[11px] font-mono border-t border-slate-200/40">
-                    <div>
-                      <span className="text-[9px] text-slate-400 uppercase font-sans font-bold block">Date</span>
-                      <span className="text-slate-700 font-medium">{log.date}</span>
-                    </div>
-                    <div>
-                      <span className="text-[9px] text-slate-400 uppercase font-sans font-bold block">In / Out</span>
-                      <span className="text-emerald-600 font-bold">
-                        {log.clockIn ? new Date(log.clockIn).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '-'}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-[9px] text-slate-400 uppercase font-sans font-bold block">Duration</span>
-                      <span className="text-slate-900 font-bold">{log.durationMinutes ? `${log.durationMinutes}m` : '—'}</span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })
-          )}
         </div>
       </div>
     </div>

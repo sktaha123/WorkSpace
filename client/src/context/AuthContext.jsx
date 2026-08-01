@@ -11,6 +11,7 @@ export const AuthProvider = ({ children }) => {
   const [companies, setCompanies] = useState([]);
   const [activeCompany, setActiveCompany] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [unreadNotifications, setUnreadNotifications] = useState(0);
 
   // Fetch profile and memberships from backend
   const fetchProfile = async (accessToken, sessionUser = null) => {
@@ -32,6 +33,17 @@ export const AuthProvider = ({ children }) => {
           setActiveCompany(memberships[0].companies);
           localStorage.setItem('worksphere_active_company_id', memberships[0].companies.id);
         }
+
+        // Fetch unread notification count (best-effort)
+        try {
+          const nr = await API.get('/notifications?unreadOnly=true', {
+            headers: { Authorization: `Bearer ${accessToken}` },
+          });
+          const count = nr.data?.notifications?.length ?? 0;
+          setUnreadNotifications(count);
+          window.dispatchEvent(new CustomEvent('ws:notification-counts', { detail: { unread: count } }));
+        } catch { /* non-blocking */ }
+
         return res.data.user;
       }
     } catch (err) {
@@ -234,6 +246,49 @@ export const AuthProvider = ({ children }) => {
     toast.success(`Switched to ${company.name}`);
   };
 
+  const updateActiveCompany = (updater) => {
+    const resolved = typeof updater === 'function' ? updater(activeCompany) : updater;
+    if (!resolved?.id) return;
+
+    localStorage.setItem('worksphere_active_company_id', resolved.id);
+
+    setActiveCompany(prev => {
+      const current = prev ?? activeCompany;
+      if (!current || current.id !== resolved.id) return resolved;
+      return { ...current, ...resolved };
+    });
+
+    setCompanies(prev => prev.map(item => {
+      const currentCompany = item?.companies ?? item;
+      if (!currentCompany || currentCompany.id !== resolved.id) return item;
+      return {
+        ...item,
+        companies: {
+          ...currentCompany,
+          ...resolved,
+        },
+      };
+    }));
+  };
+
+  // Derive the current user's role in the active company
+  const userRole = activeCompany
+    ? (companies.find(m => m.companies?.id === activeCompany.id)?.role ?? null)
+    : null;
+
+  const isSuperAdmin = user?.system_role === 'SUPER_ADMIN' || user?.email === 'shaikhtaha10102006@gmail.com';
+
+  // Manual refresh of unread notification count (called by NotificationCenter)
+  const refreshNotifCount = async () => {
+    if (!session?.access_token) return;
+    try {
+      const nr = await API.get('/notifications?unreadOnly=true');
+      const count = nr.data?.notifications?.length ?? 0;
+      setUnreadNotifications(count);
+      window.dispatchEvent(new CustomEvent('ws:notification-counts', { detail: { unread: count } }));
+    } catch { /* non-blocking */ }
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -242,12 +297,17 @@ export const AuthProvider = ({ children }) => {
         companies,
         activeCompany,
         loading,
+        userRole,
+        isSuperAdmin,
+        unreadNotifications,
         login,
         loginWithGoogle,
         register,
         logout,
         switchCompany,
+        refreshNotifCount,
         refreshProfile: () => session?.access_token && fetchProfile(session.access_token, session.user),
+        updateActiveCompany,
       }}
     >
       {children}

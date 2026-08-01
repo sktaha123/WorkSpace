@@ -12,18 +12,22 @@ exports.clockIn = async (req, res) => {
       .eq('company_id', req.company.id)
       .eq('user_id', req.user.id)
       .eq('date', today)
-      .single();
+      .maybeSingle();
 
-    if (existing?.clock_in) {
+    if (existing?.clock_in && !existing?.clock_out) {
       return res.status(400).json({ success: false, message: 'Already clocked in today!' });
     }
+
+    const clockInTime = new Date().toISOString();
 
     const upsertData = {
       company_id: req.company.id,
       user_id: req.user.id,
       date: today,
-      clock_in: new Date().toISOString(),
+      clock_in: clockInTime,
+      clock_out: null,
       status: 'PRESENT',
+      auto_closed: false,
     };
 
     const { data: attendance, error } = await supabaseAdmin
@@ -33,8 +37,12 @@ exports.clockIn = async (req, res) => {
       .single();
 
     if (error) throw error;
-    res.status(200).json({ success: true, message: 'Clocked in!', attendance });
+
+    req.io?.to(`company_${req.company.id}`).emit('attendance_updated', { userId: req.user.id, action: 'CLOCK_IN', attendance });
+
+    res.status(200).json({ success: true, message: 'Clocked in successfully!', attendance });
   } catch (error) {
+    console.error('Clock In Error:', error.message);
     res.status(500).json({ success: false, message: 'Clock in failed.' });
   }
 };
@@ -49,45 +57,68 @@ exports.clockOut = async (req, res) => {
       .eq('company_id', req.company.id)
       .eq('user_id', req.user.id)
       .eq('date', today)
-      .single();
+      .maybeSingle();
 
     if (!attendance?.clock_in) {
       return res.status(400).json({ success: false, message: 'You must clock in first.' });
     }
 
+    if (attendance.clock_out) {
+      return res.status(400).json({ success: false, message: 'You have already clocked out for today.' });
+    }
+
     const clockOut = new Date();
-    const durationMinutes = Math.round(
+    const durationMinutes = Math.max(1, Math.round(
       (clockOut.getTime() - new Date(attendance.clock_in).getTime()) / 60000
-    );
+    ));
 
     const { data: updated, error } = await supabaseAdmin
       .from('attendance')
-      .update({ clock_out: clockOut.toISOString(), duration_minutes: durationMinutes })
+      .update({
+        clock_out: clockOut.toISOString(),
+        duration_minutes: durationMinutes,
+        auto_closed: false,
+      })
       .eq('id', attendance.id)
       .select()
       .single();
 
     if (error) throw error;
+
+    req.io?.to(`company_${req.company.id}`).emit('attendance_updated', { userId: req.user.id, action: 'CLOCK_OUT', attendance: updated });
+
     res.status(200).json({ success: true, message: `Clocked out! ${durationMinutes} mins logged.`, attendance: updated });
   } catch (error) {
+    console.error('Clock Out Error:', error.message);
     res.status(500).json({ success: false, message: 'Clock out failed.' });
   }
 };
 
 exports.getCompanyAttendance = async (req, res) => {
   try {
+    const { date, dateFrom, dateTo, search } = req.query;
     const today = new Date().toISOString().split('T')[0];
-    const { date = today } = req.query;
 
-    const { data: attendances, error } = await supabaseAdmin
+    let query = supabaseAdmin
       .from('attendance')
       .select('*')
       .eq('company_id', req.company.id)
-      .eq('date', date);
+      .order('date', { ascending: false })
+      .order('clock_in', { ascending: false });
 
+    if (dateFrom && dateTo) {
+      query = query.gte('date', dateFrom).lte('date', dateTo);
+    } else if (date) {
+      query = query.eq('date', date);
+    } else {
+      // Default to today or recent 30 days
+      query = query.eq('date', today);
+    }
+
+    const { data: attendances, error } = await query;
     if (error) throw error;
 
-    const userIds = attendances?.map(a => a.user_id) || [];
+    const userIds = Array.from(new Set((attendances?.map(a => a.user_id) || []).filter(Boolean)));
     let profilesMap = {};
     if (userIds.length > 0) {
       const { data: profiles } = await supabaseAdmin
@@ -97,14 +128,64 @@ exports.getCompanyAttendance = async (req, res) => {
       profiles?.forEach(p => { profilesMap[p.id] = p; });
     }
 
-    const result = attendances?.map(a => ({
+    let result = attendances?.map(a => ({
       ...a,
-      profiles: profilesMap[a.user_id] || { id: a.user_id, name: 'User', username: 'user' }
+      profiles: profilesMap[a.user_id] || { id: a.user_id, name: 'Employee', username: 'user' }
     })) || [];
+
+    // Filter by employee name if search query provided
+    if (search?.trim()) {
+      const q = search.trim().toLowerCase();
+      result = result.filter(a =>
+        a.profiles?.name?.toLowerCase().includes(q) ||
+        a.profiles?.username?.toLowerCase().includes(q)
+      );
+    }
 
     res.status(200).json({ success: true, attendances: result });
   } catch (error) {
+    console.error('Get Company Attendance Error:', error.message);
     res.status(500).json({ success: false, message: 'Error fetching attendance.' });
+  }
+};
+
+// Scheduled job function to auto-close open attendance logs for previous days
+exports.autoClosePreviousDayAttendance = async () => {
+  try {
+    const today = new Date().toISOString().split('T')[0];
+
+    // Find all attendance records where clock_out is NULL and date < today
+    const { data: openLogs, error } = await supabaseAdmin
+      .from('attendance')
+      .select('*')
+      .is('clock_out', null)
+      .lt('date', today);
+
+    if (error) throw error;
+    if (!openLogs || openLogs.length === 0) return 0;
+
+    let closedCount = 0;
+    for (const log of openLogs) {
+      const endOfDay = new Date(`${log.date}T23:59:59.999Z`);
+      const clockInTime = new Date(log.clock_in || `${log.date}T09:00:00.000Z`);
+      const durationMinutes = Math.max(1, Math.round((endOfDay.getTime() - clockInTime.getTime()) / 60000));
+
+      await supabaseAdmin
+        .from('attendance')
+        .update({
+          clock_out: endOfDay.toISOString(),
+          duration_minutes: durationMinutes,
+          auto_closed: true,
+        })
+        .eq('id', log.id);
+
+      closedCount++;
+    }
+
+    console.log(`⏱️ Auto-closed ${closedCount} open attendance records from past days.`);
+    return closedCount;
+  } catch (err) {
+    console.error('Auto Close Attendance Error:', err.message);
   }
 };
 

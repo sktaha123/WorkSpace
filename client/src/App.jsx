@@ -12,6 +12,7 @@ const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Projects = lazy(() => import('./pages/Projects'));
+const ProjectDetail = lazy(() => import('./pages/ProjectDetail'));
 const Tasks = lazy(() => import('./pages/Tasks'));
 const Departments = lazy(() => import('./pages/Departments'));
 const AttendancePage = lazy(() => import('./pages/AttendancePage'));
@@ -21,6 +22,14 @@ const MembersPage = lazy(() => import('./pages/MembersPage'));
 const CreateCompany = lazy(() => import('./pages/CreateCompany'));
 const Profile = lazy(() => import('./pages/Profile'));
 const SuperAdmin = lazy(() => import('./pages/SuperAdmin'));
+
+// New pages
+const CompanyProfile = lazy(() => import('./pages/CompanyProfile'));
+const CompanyVerification = lazy(() => import('./pages/CompanyVerification'));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
+const InvitesPage = lazy(() => import('./pages/InvitesPage'));
+const PublicProfile = lazy(() => import('./pages/PublicProfile'));
+const PublicCompanyPage = lazy(() => import('./pages/PublicCompanyPage'));
 
 export default function App() {
   return (
@@ -59,6 +68,7 @@ export default function App() {
             <Route element={<MainLayout />}>
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/projects" element={<Projects />} />
+              <Route path="/projects/:projectId" element={<ProjectDetail />} />
               <Route path="/tasks" element={<Tasks />} />
               <Route path="/departments" element={<Departments />} />
               <Route path="/attendance" element={<AttendancePage />} />
@@ -66,7 +76,13 @@ export default function App() {
               <Route path="/chat" element={<RealtimeChat />} />
               <Route path="/members" element={<MembersPage />} />
               <Route path="/companies/new" element={<CreateCompany />} />
+              <Route path="/company-profile" element={<CompanyProfile />} />
+              <Route path="/company-verification" element={<CompanyVerification />} />
+              <Route path="/notifications" element={<NotificationsPage />} />
+              <Route path="/invites" element={<InvitesPage />} />
               <Route path="/profile" element={<Profile />} />
+              <Route path="/users/:username" element={<PublicProfile />} />
+              <Route path="/companies/:companyId" element={<PublicCompanyPage />} />
               <Route path="/superadmin" element={<SuperAdmin />} />
             </Route>
 

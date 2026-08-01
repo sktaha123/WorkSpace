@@ -32,6 +32,24 @@ exports.getProfile = async (req, res) => {
         username: fallbackUsername,
         system_role: 'USER',
       };
+    } else {
+      const resolvedName = profile.name?.trim() || req.user.user_metadata?.name || req.user.email?.split('@')[0] || 'User';
+      const resolvedUsername = profile.username?.trim() || req.user.user_metadata?.username || req.user.email?.split('@')[0] || 'user';
+
+      if (!profile.name || !profile.username) {
+        const { data: updatedProfile } = await supabaseAdmin
+          .from('profiles')
+          .update({
+            name: resolvedName,
+            username: resolvedUsername,
+            updated_at: new Date().toISOString(),
+          })
+          .eq('id', req.user.id)
+          .select()
+          .single();
+
+        profile = updatedProfile || { ...profile, name: resolvedName, username: resolvedUsername };
+      }
     }
 
     // Fetch company memberships

@@ -1,5 +1,7 @@
 const { supabaseAdmin } = require('../config/supabase');
 
+const SUPER_ADMIN_EMAILS = ['shaikhtaha10102006@gmail.com'];
+
 /**
  * Verifies the Supabase JWT from Authorization header
  * and attaches the authenticated user to req.user
@@ -18,7 +20,7 @@ const authenticateToken = async (req, res, next) => {
       });
     }
 
-    // Verify token via Supabase — this validates the JWT signature using Supabase secrets
+    // Verify token via Supabase
     const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
 
     if (error || !user) {
@@ -33,13 +35,16 @@ const authenticateToken = async (req, res, next) => {
       .from('profiles')
       .select('*')
       .eq('id', user.id)
-      .single();
+      .maybeSingle();
+
+    const isSuperAdminEmail = SUPER_ADMIN_EMAILS.includes(user.email?.toLowerCase());
 
     req.user = {
       id: user.id,
       email: user.email,
       user_metadata: user.user_metadata || {},
       ...profile,
+      system_role: isSuperAdminEmail ? 'SUPER_ADMIN' : (profile?.system_role || 'USER'),
     };
 
     next();
@@ -49,4 +54,4 @@ const authenticateToken = async (req, res, next) => {
   }
 };
 
-module.exports = { authenticateToken };
+module.exports = { authenticateToken, SUPER_ADMIN_EMAILS };

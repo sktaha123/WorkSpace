@@ -295,9 +295,10 @@ export default function Departments() {
               <option value="">Unassigned</option>
               {companyMembers.map(m => {
                 const prof = m.profiles || {};
+                const displayName = prof.name || prof.username || 'User';
                 return (
                   <option key={m.user_id} value={m.user_id}>
-                    {prof.name || 'User'} (@{prof.username || 'user'})
+                    {displayName}
                   </option>
                 );
               })}
@@ -350,9 +351,10 @@ export default function Departments() {
               <option value="">Choose a member...</option>
               {companyMembers.map(m => {
                 const prof = m.profiles || {};
+                const displayName = prof.name || prof.username || 'User';
                 return (
                   <option key={m.user_id} value={m.user_id}>
-                    {prof.name || 'User'} (@{prof.username || 'user'}) — Current Role: {m.role}
+                    {displayName} — Current Role: {m.role}
                   </option>
                 );
               })}

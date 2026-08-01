@@ -5,8 +5,21 @@ import {
   LayoutDashboard, FolderKanban, CheckSquare, Building, Clock,
   CalendarDays, MessageSquare, UserPlus, LogOut,
   ChevronDown, Crown, Users, Plus, Check, ShieldAlert, X,
-  PanelLeftClose, PanelLeft, User
+  PanelLeftClose, PanelLeft, User, Bell, BadgeCheck, ShieldCheck
 } from 'lucide-react';
+
+const getInitials = (value, fallback = 'U') => {
+  const text = String(value || '').trim();
+  if (!text) return fallback;
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return words.slice(0, 2).map(word => word[0]).join('').toUpperCase();
+};
+
+const getDisplayName = (person, fallback = 'User') => {
+  if (!person) return fallback;
+  return person.name?.trim() || person.username?.trim() || person.email?.split('@')[0] || fallback;
+};
 
 const NAV_GROUPS = [
   {
@@ -27,10 +40,20 @@ const NAV_GROUPS = [
       { label: 'Members', path: '/members', icon: UserPlus },
     ],
   },
+  {
+    label: 'Company',
+    items: [
+      { label: 'Company Profile', path: '/company-profile', icon: BadgeCheck },
+      { label: 'Verification', path: '/company-verification', icon: ShieldCheck, badge: 'verify' },
+      { label: 'Notifications', path: '/notifications', icon: Bell, badge: 'notifications' },
+    ],
+  },
 ];
 
-function NavItem({ item, collapsed }) {
+function NavItem({ item, collapsed, unreadCount, verifyPending }) {
   const Icon = item.icon;
+  const showNotifBadge = item.badge === 'notifications' && unreadCount > 0;
+  const showVerifyBadge = item.badge === 'verify' && verifyPending > 0;
   return (
     <NavLink
       to={item.path}
@@ -43,19 +66,30 @@ function NavItem({ item, collapsed }) {
         } ${collapsed ? 'justify-center px-0' : ''}`
       }
     >
-      <Icon className="w-4 h-4 shrink-0" />
-      <span
-        className={`truncate transition-opacity duration-300 ${
-          collapsed ? 'opacity-0 w-0 hidden' : 'opacity-100'
-        }`}
-      >
-        {item.label}
+      <span className="relative shrink-0">
+        <Icon className="w-4 h-4" />
+        {(showNotifBadge || showVerifyBadge) && (
+          <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-red-500 ring-2 ring-white" />
+        )}
       </span>
+      {!collapsed && (
+        <span className="truncate flex-1">{item.label}</span>
+      )}
+      {!collapsed && showNotifBadge && (
+        <span className="ml-auto text-[9px] font-extrabold bg-red-500 text-white px-1.5 py-0.5 rounded-full">
+          {unreadCount > 99 ? '99+' : unreadCount}
+        </span>
+      )}
+      {!collapsed && showVerifyBadge && (
+        <span className="ml-auto text-[9px] font-extrabold bg-amber-500 text-white px-1.5 py-0.5 rounded-full">
+          {verifyPending}
+        </span>
+      )}
     </NavLink>
   );
 }
 
-function SidebarContent({ collapsed, setCollapsed, onClose, isMobile }) {
+function SidebarContent({ collapsed, setCollapsed, onClose, isMobile, unreadCount, verifyPending }) {
   const { user, activeCompany, companies, switchCompany, logout } = useAuth();
   const navigate = useNavigate();
   const [companyOpen, setCompanyOpen] = useState(false);
@@ -121,11 +155,22 @@ function SidebarContent({ collapsed, setCollapsed, onClose, isMobile }) {
                 className="w-full flex items-center justify-between p-2.5 rounded-2xl transition-colors bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200/80"
               >
                 <div className="flex items-center gap-2.5 truncate">
-                  <div className="w-7 h-7 rounded-lg flex items-center justify-center font-black text-xs shrink-0 bg-slate-900 text-white">
-                    {activeCompany.name?.charAt(0).toUpperCase()}
+                  <div className="relative shrink-0">
+                    <div className="w-7 h-7 rounded-lg flex items-center justify-center font-black text-xs bg-slate-900 text-white overflow-hidden">
+                      {activeCompany.logo ? (
+                        <img src={activeCompany.logo} alt="" className="w-full h-full object-cover" />
+                      ) : (
+                        <span>{getInitials(activeCompany.name, 'C')}</span>
+                      )}
+                    </div>
+                    {activeCompany.is_verified && (
+                      <span className="absolute -bottom-1 -right-1 bg-white rounded-full p-px">
+                        <BadgeCheck className="w-3 h-3 text-emerald-500" />
+                      </span>
+                    )}
                   </div>
                   <div className="text-left truncate">
-                    <p className="text-xs font-bold truncate text-slate-900 leading-none">{activeCompany.name}</p>
+                    <p className="text-xs font-bold truncate text-slate-900 leading-none">{activeCompany.name || 'Company'}</p>
                   </div>
                 </div>
                 <ChevronDown
@@ -152,8 +197,11 @@ function SidebarContent({ collapsed, setCollapsed, onClose, isMobile }) {
                             onClick={() => { switchCompany(comp); setCompanyOpen(false); }}
                             className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${isActive ? 'bg-[#a3e635]/20 text-slate-900 font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
                           >
-                            <span className="truncate">{comp.name}</span>
-                            {isActive && <Check className="w-3.5 h-3.5 text-[#3f6212]" />}
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="truncate">{comp.name}</span>
+                              {comp.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />}
+                            </div>
+                            {isActive && <Check className="w-3.5 h-3.5 text-[#3f6212] shrink-0" />}
                           </button>
                         );
                       })}
@@ -175,8 +223,11 @@ function SidebarContent({ collapsed, setCollapsed, onClose, isMobile }) {
                             onClick={() => { switchCompany(comp); setCompanyOpen(false); }}
                             className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${isActive ? 'bg-[#a3e635]/20 text-slate-900 font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
                           >
-                            <span className="truncate">{comp.name}</span>
-                            <span className="text-[9px] bg-[#a3e635]/20 text-[#3f6212] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider">{c.role}</span>
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="truncate">{comp.name}</span>
+                              {comp.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />}
+                            </div>
+                            <span className="text-[9px] bg-[#a3e635]/20 text-[#3f6212] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider shrink-0">{c.role}</span>
                           </button>
                         );
                       })}
@@ -212,7 +263,7 @@ function SidebarContent({ collapsed, setCollapsed, onClose, isMobile }) {
             className="w-8 h-8 rounded-xl flex items-center justify-center font-black text-xs bg-slate-900 text-white cursor-pointer"
             title={activeCompany.name}
           >
-            {activeCompany.name?.charAt(0).toUpperCase()}
+            {getInitials(activeCompany.name || 'Company', 'C')}
           </div>
         </div>
       )}
@@ -229,7 +280,13 @@ function SidebarContent({ collapsed, setCollapsed, onClose, isMobile }) {
             {collapsed && <div className="border-t border-slate-100 mb-2" />}
             <div className="space-y-0.5">
               {group.items.map(item => (
-                <NavItem key={item.path} item={item} collapsed={collapsed} />
+                <NavItem
+                  key={item.path}
+                  item={item}
+                  collapsed={collapsed}
+                  unreadCount={unreadCount}
+                  verifyPending={verifyPending}
+                />
               ))}
             </div>
           </div>
@@ -277,6 +334,10 @@ export default function Sidebar({ isMobileMenuOpen, onCloseMobileMenu }) {
   });
   const location = useLocation();
 
+  // Unread notification count for badge
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [verifyPending, setVerifyPending] = useState(0);
+
   useEffect(() => {
     try { localStorage.setItem('ws_sidebar_collapsed', collapsed); } catch { /* noop */ }
   }, [collapsed]);
@@ -284,6 +345,18 @@ export default function Sidebar({ isMobileMenuOpen, onCloseMobileMenu }) {
   useEffect(() => {
     if (onCloseMobileMenu) onCloseMobileMenu();
   }, [location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Listen for unread count updates from NotificationCenter
+  useEffect(() => {
+    const handler = (e) => {
+      if (typeof e.detail?.unread === 'number') setUnreadCount(e.detail.unread);
+      if (typeof e.detail?.verifyPending === 'number') setVerifyPending(e.detail.verifyPending);
+    };
+    window.addEventListener('ws:notification-counts', handler);
+    return () => window.removeEventListener('ws:notification-counts', handler);
+  }, []);
+
+  const sharedProps = { unreadCount, verifyPending };
 
   return (
     <>
@@ -294,7 +367,7 @@ export default function Sidebar({ isMobileMenuOpen, onCloseMobileMenu }) {
         }`}
       >
         <div className="flex flex-col h-full p-2">
-          <SidebarContent collapsed={collapsed} setCollapsed={setCollapsed} isMobile={false} />
+          <SidebarContent collapsed={collapsed} setCollapsed={setCollapsed} isMobile={false} {...sharedProps} />
         </div>
       </aside>
 
@@ -313,7 +386,7 @@ export default function Sidebar({ isMobileMenuOpen, onCloseMobileMenu }) {
           isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <SidebarContent collapsed={false} setCollapsed={setCollapsed} onClose={onCloseMobileMenu} isMobile />
+        <SidebarContent collapsed={false} setCollapsed={setCollapsed} onClose={onCloseMobileMenu} isMobile {...sharedProps} />
       </aside>
     </>
   );

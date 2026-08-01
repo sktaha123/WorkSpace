@@ -169,6 +169,9 @@ export default function LeavesPage() {
             const config = STATUS_CONFIG[l.status] || STATUS_CONFIG.PENDING;
             const isOwnLeave = l.user_id === user?.id;
             const canReview = canApproveLeave && l.status === 'PENDING' && !isOwnLeave;
+            const leaveType = l.leave_type || l.leaveType || 'CASUAL';
+            const startDate = l.start_date || l.startDate || '';
+            const endDate = l.end_date || l.endDate || '';
 
             return (
               <div
@@ -192,14 +195,14 @@ export default function LeavesPage() {
                         )}
                       </span>
                       <span className="ws-badge ws-badge-gray text-[10px]">
-                        {LEAVE_TYPE_LABELS[l.leaveType] || l.leaveType}
+                        {LEAVE_TYPE_LABELS[leaveType] || leaveType}
                       </span>
                       <span className={`${config.cls} text-[10px]`}>{config.label}</span>
                     </div>
                     <p className="text-xs text-slate-600">{l.reason}</p>
                     <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-mono">
                       <Clock className="w-3 h-3" />
-                      <span>{l.startDate} → {l.endDate}</span>
+                      <span>{startDate} → {endDate}</span>
                     </div>
                   </div>
                 </div>

@@ -3,8 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import {
-  Mail, UserCheck, Crown, Trash2,
-  Clock, Send, Users, ChevronDown, User
+  Trash2, Send, Users, Search, Filter, Circle
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { TableSkeleton } from '../components/SkeletonLoader';
@@ -16,18 +15,43 @@ const ROLE_COLORS = {
   EMPLOYEE: 'ws-badge ws-badge-gray',
 };
 
+const getInitials = (value, fallback = 'U') => {
+  const text = String(value || '').trim();
+  if (!text) return fallback;
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return words.slice(0, 2).map(word => word[0]).join('').toUpperCase();
+};
+
+const getDisplayName = (person, fallback = 'User') => {
+  if (!person) return fallback;
+  return person.name?.trim() || person.username?.trim() || person.email?.split('@')[0] || fallback;
+};
+
+const getHandle = (person, fallback = 'user') => {
+  if (!person) return fallback;
+  return person.username?.trim() || person.email?.split('@')[0] || fallback;
+};
+
 export default function MembersPage() {
   const { activeCompany, user } = useAuth();
   const { canManageMembers, canInviteMembers } = usePermissions();
 
   const [members, setMembers] = useState([]);
   const [pendingInvites, setPendingInvites] = useState([]);
+  const [todayAttendance, setTodayAttendance] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  // Live member search & role filter state
+  const [memberSearchQuery, setMemberSearchQuery] = useState('');
+  const [roleFilter, setRoleFilter] = useState('ALL');
+
+  // Invite composer search state
   const [searchResults, setSearchResults] = useState([]);
   const [searching, setSearching] = useState(false);
   const [inviteInput, setInviteInput] = useState('');
   const [inviteRole, setInviteRole] = useState('EMPLOYEE');
   const [inviteMessage, setInviteMessage] = useState('');
-  const [loading, setLoading] = useState(true);
   const [inviting, setInviting] = useState(false);
   const [removingId, setRemovingId] = useState(null);
 
@@ -36,9 +60,16 @@ export default function MembersPage() {
   const fetchData = useCallback(async () => {
     if (!activeCompany) return;
     try {
-      const res = await API.get(`/companies/${activeCompany.id}`);
-      if (res.data.success) {
-        setMembers(res.data.company?.company_members || []);
+      const [compRes, attRes] = await Promise.all([
+        API.get(`/companies/${activeCompany.id}`),
+        API.get(`/companies/${activeCompany.id}/attendance?date=${new Date().toISOString().split('T')[0]}`),
+      ]);
+
+      if (compRes.data.success) {
+        setMembers(compRes.data.company?.company_members || []);
+      }
+      if (attRes.data.success) {
+        setTodayAttendance(attRes.data.attendances || []);
       }
     } catch (err) {
       console.error('Error loading members:', err);
@@ -81,6 +112,7 @@ export default function MembersPage() {
     }
 
     setSearching(true);
+
     debounceTimerRef.current = setTimeout(async () => {
       try {
         const res = await API.get(`/companies/${activeCompany.id}/search-users?query=${encodeURIComponent(trimmed)}`);
@@ -88,26 +120,24 @@ export default function MembersPage() {
           setSearchResults(res.data.users || []);
         }
       } catch (err) {
-        console.error('User search error:', err);
+        console.error('Error searching users:', err);
       } finally {
         setSearching(false);
       }
-    }, 200);
+    }, 300);
   };
 
-  const handleSendInvite = async (identifier) => {
-    const target = identifier || inviteInput;
-    if (!target) {
-      toast.error('Please enter a username or email.');
-      return;
-    }
+  const handleSendInvite = async (recipientIdentifier) => {
+    if (!recipientIdentifier?.trim()) return;
     setInviting(true);
+
     try {
       const res = await API.post(`/companies/${activeCompany.id}/invite`, {
-        recipientIdentifier: target,
+        recipientIdentifier,
         role: inviteRole,
-        message: inviteMessage.trim() || undefined,
+        message: inviteMessage,
       });
+
       if (res.data.success) {
         toast.success(res.data.message);
         setInviteInput('');
@@ -116,268 +146,277 @@ export default function MembersPage() {
         fetchPendingInvites();
       }
     } catch (err) {
-      console.error('Invite error:', err);
+      console.error('Invite send error:', err);
       toast.error(err.response?.data?.message || 'Failed to send invite.');
     } finally {
       setInviting(false);
     }
   };
 
-  const handleRemoveMember = async (memberId, memberName) => {
-    if (!window.confirm(`Are you sure you want to remove ${memberName} from the workspace?`)) return;
+  const handleRoleChange = async (memberId, newRole) => {
+    try {
+      const res = await API.put(`/companies/${activeCompany.id}/members/${memberId}`, { role: newRole });
+      if (res.data.success) {
+        toast.success(`Role updated to ${newRole}!`);
+        setMembers(prev => prev.map(m => m.id === memberId ? { ...m, role: newRole } : m));
+      }
+    } catch (err) {
+      toast.error('Failed to update member role.');
+    }
+  };
+
+  const handleRemoveMember = async (memberId) => {
     setRemovingId(memberId);
     try {
       const res = await API.delete(`/companies/${activeCompany.id}/members/${memberId}`);
       if (res.data.success) {
         toast.success(res.data.message);
-        setMembers(prev => prev.filter(m => m.id !== memberId && m.user_id !== memberId));
+        setMembers(prev => prev.filter(m => m.id !== memberId));
       }
     } catch (err) {
-      console.error('Remove member error:', err);
       toast.error(err.response?.data?.message || 'Failed to remove member.');
     } finally {
       setRemovingId(null);
     }
   };
 
-  if (loading) {
-    return (
-      <div className="space-y-4">
-        <TableSkeleton />
-      </div>
+  // Map today's attendance state per user
+  const attendanceMap = {};
+  todayAttendance.forEach(a => {
+    attendanceMap[a.user_id] = a;
+  });
+
+  // Client-side filtering for live member search & role filter
+  const filteredMembers = members.filter(m => {
+    const profile = m.profiles || {};
+    const q = memberSearchQuery.trim().toLowerCase();
+
+    const matchesSearch = !q || (
+      profile.name?.toLowerCase().includes(q) ||
+      profile.username?.toLowerCase().includes(q) ||
+      profile.email?.toLowerCase().includes(q)
     );
+
+    const matchesRole = roleFilter === 'ALL' || m.role === roleFilter;
+
+    return matchesSearch && matchesRole;
+  });
+
+  if (loading) {
+    return <TableSkeleton rows={6} />;
   }
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-5 sm:space-y-6 animate-fade-in max-w-[1600px] mx-auto">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <Users className="w-7 h-7 text-[#3f6212] shrink-0" />
-            <span>Team Members</span>
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
+        <div className="min-w-0">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2 sm:gap-2.5">
+            <Users className="w-6 h-6 sm:w-7 sm:h-7 text-[#3f6212] shrink-0" />
+            <span className="truncate">Team Members & Roles</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-            Manage workspace members for <span className="text-slate-900 font-bold">{activeCompany?.name}</span>
+            Manage roles, workspace permissions & live attendance status for <span className="text-slate-900 font-bold">{activeCompany?.name}</span>
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="ws-badge ws-badge-neon">{members.length} Members</span>
-          {pendingInvites.length > 0 && (
-            <span className="ws-badge ws-badge-amber">{pendingInvites.length} Pending</span>
-          )}
-        </div>
+
+        <span className="ws-badge ws-badge-gray flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-extrabold shrink-0">
+          <Users className="w-3.5 h-3.5 text-slate-400" />
+          <span>{members.length} member{members.length === 1 ? '' : 's'}</span>
+        </span>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* LEFT: Invite Panel */}
+      {/* Single unified surface: toolbar (search, filter, invite) flows into the table */}
+      <div className="ws-card overflow-hidden">
+        {/* Search + role filter */}
+        <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <div className="relative flex-1">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={memberSearchQuery}
+              onChange={e => setMemberSearchQuery(e.target.value)}
+              placeholder="Search members by name, username..."
+              className="ws-input pl-10 py-2 text-xs"
+            />
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <Filter className="w-4 h-4 text-slate-400 shrink-0" />
+            <select
+              value={roleFilter}
+              onChange={e => setRoleFilter(e.target.value)}
+              className="ws-input py-2 text-xs font-bold shrink-0 max-w-[160px]"
+            >
+              <option value="ALL">All Roles</option>
+              <option value="OWNER">Owner</option>
+              <option value="ADMIN">Admin</option>
+              <option value="MANAGER">Manager</option>
+              <option value="EMPLOYEE">Employee</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Invite composer */}
         {canInviteMembers && (
-          <div className="lg:col-span-1 space-y-4">
-            <div className="ws-card p-5 space-y-4">
-              <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                <Send className="w-4 h-4 text-[#3f6212]" />
-                <span>Send Workspace Invite</span>
-              </h3>
-              <p className="text-xs text-slate-500">
-                Search for a registered user or enter their email/username to send an invite.
-              </p>
+          <div className="p-4 sm:p-5 border-b border-slate-100">
+            <h2 className="text-xs font-extrabold text-slate-500 uppercase tracking-widest flex items-center gap-2 mb-3">
+              <Send className="w-3.5 h-3.5 text-[#3f6212]" />
+              <span>Invite to Workspace</span>
+            </h2>
 
-              <div className="space-y-3 text-xs">
-                {/* Single Recipient Search / Input Field */}
-                <div className="space-y-1 relative">
-                  <label className="block text-slate-700 font-bold uppercase tracking-wide">
-                    Recipient (Username or Email)
-                  </label>
-                  <div className="relative">
-                    <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                    <input
-                      type="text"
-                      value={inviteInput}
-                      onChange={(e) => handleInviteInputChange(e.target.value)}
-                      className="ws-input w-full pl-9 pr-8"
-                      placeholder="username or email@example.com"
-                    />
-                    {searching && (
-                      <div className="w-3.5 h-3.5 border-2 border-[#3f6212] border-t-transparent rounded-full animate-spin absolute right-3 top-1/2 -translate-y-1/2" />
-                    )}
-                  </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="sm:col-span-2 relative">
+                <input
+                  type="text"
+                  value={inviteInput}
+                  onChange={e => handleInviteInputChange(e.target.value)}
+                  placeholder="Search registered user by name, username or email..."
+                  className="ws-input text-xs"
+                />
 
-                  {/* Autocomplete dropdown results */}
-                  {searchResults.length > 0 && (
-                    <div className="mt-1 space-y-1.5 max-h-48 overflow-y-auto bg-white border border-slate-200 rounded-xl p-2 shadow-lg z-20 relative">
-                      {searchResults.map((u) => (
-                        <div
-                          key={u.id}
-                          onClick={() => {
-                            setInviteInput(u.username);
-                            setSearchResults([]);
-                          }}
-                          className="flex items-center justify-between p-2 rounded-lg hover:bg-slate-50 cursor-pointer transition"
-                        >
-                          <div className="flex items-center gap-2">
-                            <div className="w-7 h-7 rounded-full bg-slate-900 text-white font-bold flex items-center justify-center text-xs shrink-0 overflow-hidden">
-                              {u.avatar_url ? (
-                                <img src={u.avatar_url} alt="" className="w-full h-full object-cover" />
-                              ) : (
-                                u.name?.charAt(0)?.toUpperCase() || 'U'
-                              )}
-                            </div>
-                            <div>
-                              <p className="font-bold text-slate-900 leading-none text-xs">{u.name}</p>
-                              <p className="text-[10px] text-slate-400 mt-0.5">@{u.username}</p>
-                            </div>
+                {searchResults.length > 0 && (
+                  <div className="absolute left-0 top-full mt-1 w-full bg-white rounded-2xl p-2 shadow-2xl border border-slate-200 z-50 space-y-1 max-h-60 overflow-y-auto scrollbar-thin">
+                    {searchResults.map(u => (
+                      <div
+                        key={u.id}
+                        onClick={() => handleSendInvite(u.username || u.name)}
+                        className="p-2.5 rounded-xl hover:bg-slate-100 cursor-pointer flex items-center justify-between gap-3 transition"
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-7 h-7 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
+                            {u.avatar_url ? <img src={u.avatar_url} alt="" className="w-full h-full object-cover" /> : <span>{getInitials(getDisplayName(u, 'U'), 'U')}</span>}
                           </div>
-                          <span className="text-[10px] font-bold text-[#3f6212] bg-[#a3e635]/20 px-2 py-0.5 rounded-full">
-                            Select
-                          </span>
+                          <div className="text-xs">
+                            <p className="font-extrabold text-slate-900">{getDisplayName(u, 'User')}</p>
+                            <p className="text-[10px] text-slate-500 font-mono">@{getHandle(u, 'user')}</p>
+                          </div>
                         </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                {/* Role */}
-                <div className="space-y-1">
-                  <label className="block text-slate-700 font-bold uppercase tracking-wide">
-                    Assign Role
-                  </label>
-                  <div className="relative">
-                    <ChevronDown className="w-4 h-4 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                    <select
-                      value={inviteRole}
-                      onChange={(e) => setInviteRole(e.target.value)}
-                      className="ws-input w-full appearance-none pr-8"
-                    >
-                      <option value="EMPLOYEE">Employee</option>
-                      <option value="MANAGER">Manager</option>
-                      <option value="ADMIN">Admin</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* Personal Message */}
-                <div className="space-y-1">
-                  <label className="block text-slate-700 font-bold uppercase tracking-wide">
-                    Personal Message <span className="text-slate-400 font-normal normal-case">(optional)</span>
-                  </label>
-                  <textarea
-                    rows={2}
-                    value={inviteMessage}
-                    onChange={(e) => setInviteMessage(e.target.value)}
-                    className="ws-input w-full resize-none"
-                    placeholder="We'd love for you to join our team..."
-                  />
-                </div>
-
-                <button
-                  onClick={() => handleSendInvite()}
-                  disabled={inviting || !inviteInput.trim()}
-                  className="ws-btn-primary w-full py-2.5 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <Send className="w-4 h-4" />
-                  {inviting ? 'Sending Invite...' : 'Send Invite'}
-                </button>
-              </div>
-            </div>
-
-            {/* Pending Invitations */}
-            {pendingInvites.length > 0 && (
-              <div className="ws-card p-5 space-y-3">
-                <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-amber-600" />
-                  <span>Pending Invites ({pendingInvites.length})</span>
-                </h3>
-                <div className="space-y-2">
-                  {pendingInvites.map((inv) => (
-                    <div key={inv.id} className="p-3 rounded-xl bg-amber-50 border border-amber-200/80 text-xs">
-                      <div className="flex items-center justify-between">
-                        <p className="font-bold text-slate-900">@{inv.recipient_username || inv.recipient_email}</p>
-                        <span className="ws-badge ws-badge-gray text-[9px]">{inv.role}</span>
+                        <span className="text-[10px] font-extrabold text-[#3f6212] bg-[#a3e635]/20 px-2 py-0.5 rounded-full">
+                          Invite
+                        </span>
                       </div>
-                      <p className="text-slate-500 mt-1">Awaiting response...</p>
-                    </div>
-                  ))}
-                </div>
+                    ))}
+                  </div>
+                )}
               </div>
-            )}
+
+              <select
+                value={inviteRole}
+                onChange={e => setInviteRole(e.target.value)}
+                className="ws-input text-xs font-bold"
+              >
+                <option value="ADMIN">Admin</option>
+                <option value="MANAGER">Manager</option>
+                <option value="EMPLOYEE">Employee</option>
+              </select>
+            </div>
           </div>
         )}
 
-        {/* RIGHT: Members List */}
-        <div className={canInviteMembers ? 'lg:col-span-2' : 'lg:col-span-3'}>
-          <div className="ws-card p-5 space-y-4">
-            <h3 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-              <UserCheck className="w-4 h-4 text-emerald-600" />
-              <span>Active Team Members ({members.length})</span>
-            </h3>
+        {/* Members table */}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead className="text-xs font-bold uppercase tracking-wider bg-slate-50 text-slate-500 border-b border-slate-200/80">
+              <tr>
+                <th className="p-4">Member</th>
+                <th className="p-4">Role</th>
+                <th className="p-4">Clock-In Status (Today)</th>
+                <th className="p-4">Joined Date</th>
+                {canManageMembers && <th className="p-4 text-right">Actions</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {filteredMembers.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="p-8 text-center text-slate-400 font-medium text-xs">
+                    No members match your search criteria.
+                  </td>
+                </tr>
+              ) : (
+                filteredMembers.map((m) => {
+                  const p = m.profiles || {};
+                  const isOwner = m.role === 'OWNER';
+                  const isSelf = m.user_id === user?.id;
 
-            <div className="space-y-2">
-              {members.map((m) => {
-                const profile = m.profiles || {};
-                const isOwner = m.role === 'OWNER';
-                const isCurrentUser = m.user_id === user?.id;
-                const canRemoveThis = canManageMembers && !isOwner && !isCurrentUser;
+                  const att = attendanceMap[m.user_id];
+                  const isClockedInToday = att?.clock_in && !att?.clock_out;
+                  const clockInTimeStr = att?.clock_in ? new Date(att.clock_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null;
 
-                return (
-                  <div
-                    key={m.id}
-                    className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3 group transition hover:bg-white hover:border-slate-300 hover:shadow-sm"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-10 h-10 rounded-2xl bg-slate-900 text-white font-bold flex items-center justify-center overflow-hidden shrink-0">
-                        {profile.avatar_url ? (
-                          <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
-                        ) : (
-                          profile.name?.charAt(0)?.toUpperCase() || <User className="w-4 h-4" />
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <p className="font-extrabold text-slate-900 text-xs truncate">
-                            {profile.name || 'Team Member'}
-                          </p>
-                          {isOwner && <Crown className="w-3.5 h-3.5 text-amber-500 shrink-0" title="Workspace Owner" />}
-                          {isCurrentUser && (
-                            <span className="text-[9px] text-[#3f6212] bg-[#a3e635]/20 px-1.5 py-0.5 rounded-full font-bold">You</span>
+                  return (
+                    <tr key={m.id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="p-4 font-bold text-slate-900 flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
+                          {p.avatar_url ? (
+                            <img src={p.avatar_url} alt="" className="w-full h-full object-cover" />
+                          ) : (
+                            <span>{getInitials(getDisplayName(p, 'Member'), 'M')}</span>
                           )}
                         </div>
-                        <p className="text-[11px] text-slate-500 font-medium">@{profile.username || 'user'}</p>
-                      </div>
-                    </div>
+                        <div>
+                          <p className="font-extrabold text-slate-900">{getDisplayName(p, 'Member')}</p>
+                          <p className="text-[10px] text-slate-500 font-mono font-normal">@{getHandle(p, 'user')}</p>
+                        </div>
+                      </td>
 
-                    <div className="flex items-center gap-2 shrink-0">
-                      <span className={`${ROLE_COLORS[m.role] || 'ws-badge ws-badge-gray'} text-[10px]`}>
-                        {m.role}
-                      </span>
+                      <td className="p-4">
+                        {canManageMembers && !isOwner && !isSelf ? (
+                          <select
+                            value={m.role}
+                            onChange={e => handleRoleChange(m.id, e.target.value)}
+                            className="text-xs font-extrabold bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 cursor-pointer"
+                          >
+                            <option value="ADMIN">ADMIN</option>
+                            <option value="MANAGER">MANAGER</option>
+                            <option value="EMPLOYEE">EMPLOYEE</option>
+                          </select>
+                        ) : (
+                          <span className={ROLE_COLORS[m.role] || 'ws-badge'}>
+                            {m.role}
+                          </span>
+                        )}
+                      </td>
 
-                      {canRemoveThis && (
-                        <button
-                          onClick={() => handleRemoveMember(m.id, profile.name || 'this member')}
-                          disabled={removingId === m.id}
-                          className="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg text-slate-400 hover:text-red-600 hover:bg-red-50 transition-all disabled:opacity-50"
-                          title="Remove member"
-                        >
-                          {removingId === m.id ? (
-                            <div className="w-4 h-4 border-2 border-red-400 border-t-transparent rounded-full animate-spin" />
-                          ) : (
-                            <Trash2 className="w-4 h-4" />
+                      <td className="p-4">
+                        {isClockedInToday ? (
+                          <span className="ws-badge ws-badge-neon text-[10px] flex items-center gap-1.5 w-fit">
+                            <span className="w-2 h-2 rounded-full bg-[#3f6212] animate-pulse" />
+                            <span>Clocked In ({clockInTimeStr})</span>
+                          </span>
+                        ) : att?.clock_out ? (
+                          <span className="ws-badge ws-badge-gray text-[10px] flex items-center gap-1.5 w-fit">
+                            <Circle className="w-2 h-2 text-slate-400 fill-slate-400" />
+                            <span>Clocked Out ({att.duration_minutes || 0}m)</span>
+                          </span>
+                        ) : (
+                          <span className="text-[11px] text-slate-400 font-medium">Not Clocked In Today</span>
+                        )}
+                      </td>
+
+                      <td className="p-4 text-xs text-slate-500 font-mono">
+                        {new Date(m.joined_at || Date.now()).toLocaleDateString()}
+                      </td>
+
+                      {canManageMembers && (
+                        <td className="p-4 text-right">
+                          {!isOwner && !isSelf && (
+                            <button
+                              onClick={() => handleRemoveMember(m.id)}
+                              disabled={removingId === m.id}
+                              className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-600 transition"
+                              title="Remove member"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
                           )}
-                        </button>
+                        </td>
                       )}
-                    </div>
-                  </div>
-                );
-              })}
-
-              {members.length === 0 && (
-                <div className="py-12 text-center">
-                  <Users className="w-10 h-10 text-slate-300 mx-auto mb-3" />
-                  <p className="font-bold text-slate-500 text-sm">No members yet</p>
-                  <p className="text-xs text-slate-400 mt-1">Send an invite to grow your team</p>
-                </div>
+                    </tr>
+                  );
+                })
               )}
-            </div>
-          </div>
+            </tbody>
+          </table>
         </div>
       </div>
     </div>
