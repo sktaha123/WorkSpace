@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react';
+import worksphereIcon from '../assets/worksphere.png';
+
 import { Outlet, Navigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
@@ -22,13 +24,30 @@ export default function MainLayout() {
   if (loading) {
     return (
       <div className="fixed inset-0 bg-[#f4f5f8] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-14 h-14 rounded-3xl flex items-center justify-center font-black text-2xl text-[#09090b] bg-[#a3e635] shadow-[0_0_30px_rgba(163,230,53,0.4)] animate-pulse">
-            W
+        <div className="flex flex-col items-center gap-6">
+          {/* Logo with pulsing ring */}
+          <div className="relative flex items-center justify-center">
+            {/* Outer slow pulse ring */}
+            <span className="absolute w-28 h-28 rounded-full bg-[#a3e635]/20 animate-ping" style={{ animationDuration: '1.8s' }} />
+            {/* Inner glow ring */}
+            <span className="absolute w-24 h-24 rounded-full border-2 border-[#a3e635]/40 animate-pulse" />
+            {/* Logo image */}
+            <img
+              src={worksphereIcon}
+              alt="WorkSphere"
+              className="w-20 h-20 rounded-3xl object-contain shadow-xl z-10"
+            />
           </div>
-          <div className="text-center space-y-1">
-            <p className="text-sm font-extrabold text-slate-900 uppercase tracking-widest">WorkSphere</p>
-            <p className="text-xs text-slate-500 font-semibold">Loading your workspace...</p>
+
+          {/* Loading dots */}
+          <div className="flex items-center gap-1.5">
+            {[0, 1, 2].map(i => (
+              <span
+                key={i}
+                className="w-1.5 h-1.5 rounded-full bg-[#a3e635] animate-bounce"
+                style={{ animationDelay: `${i * 0.15}s` }}
+              />
+            ))}
           </div>
         </div>
       </div>
