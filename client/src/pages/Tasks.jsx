@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, memo } from 'react';
+import React, { useState, useEffect, useCallback, memo, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
@@ -66,9 +66,10 @@ export default function Tasks() {
   const [newTask, setNewTask] = useState(EMPTY_TASK);
   const [submitting, setSubmitting] = useState(false);
 
-  // Subtask Modal State
-  const [subtaskModalTask, setSubtaskModalTask] = useState(null);
-  const [subtaskTitle, setSubtaskTitle] = useState('');
+  // Subtask Inline State
+  const [activeSubtaskTaskId, setActiveSubtaskTaskId] = useState(null);
+  const [subtaskInputText, setSubtaskInputText] = useState('');
+  const isSubmittingInlineRef = useRef(false);
 
   const fetchData = useCallback(async () => {
     if (!activeCompany) return;
@@ -85,7 +86,7 @@ export default function Tasks() {
     } catch (err) {
       console.error('Error loading tasks page:', err);
       toast.error('Failed to load tasks.');
-    } fontally: {
+    } finally {
       setLoading(false);
     }
   }, [activeCompany, selectedProjectId]);
@@ -162,23 +163,32 @@ export default function Tasks() {
     }
   };
 
-  const handleCreateSubtask = async (e) => {
-    e.preventDefault();
-    if (!subtaskTitle.trim() || !subtaskModalTask) return;
+  const submitInlineSubtask = async (taskId, titleVal) => {
+    const title = titleVal?.trim();
+    if (!title) {
+      setActiveSubtaskTaskId(null);
+      setSubtaskInputText('');
+      return;
+    }
+    if (isSubmittingInlineRef.current) return;
+    isSubmittingInlineRef.current = true;
 
     try {
-      const res = await API.post(`/companies/${activeCompany.id}/tasks/${subtaskModalTask.id}/subtasks`, {
-        title: subtaskTitle,
+      setSubtaskInputText('');
+      setActiveSubtaskTaskId(null);
+
+      const res = await API.post(`/companies/${activeCompany.id}/tasks/${taskId}/subtasks`, {
+        title,
       });
 
       if (res.data.success) {
         toast.success('Subtask added!');
-        setSubtaskTitle('');
-        setSubtaskModalTask(null);
         fetchData();
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to create subtask.');
+    } finally {
+      isSubmittingInlineRef.current = false;
     }
   };
 
@@ -249,7 +259,7 @@ export default function Tasks() {
   return (
     <div className="max-w-[1600px] mx-auto px-3 sm:px-4 lg:px-6 xl:px-8">
       
-      {/* --- Main Dashboard Content (Hidden when Modal is Open) --- */}
+      {/* --- Main Dashboard Content (Hidden when Create Task is Open) --- */}
       {!isCreateOpen && (
         <div className="space-y-5 sm:space-y-6 animate-fade-in">
           {/* Header Banner */}
@@ -345,58 +355,98 @@ export default function Tasks() {
                               </div>
                             )}
 
-                            {/* Subtasks Count & Progress */}
-                            {task.subtasks?.length > 0 && (() => {
-                              const completedCount = task.subtasks.filter(s => s.status === 'COMPLETED').length;
-                              const totalCount = task.subtasks.length;
-                              const progress = Math.round((completedCount / totalCount) * 100);
-                              return (
-                                <div className="space-y-1.5">
-                                  <div className="text-[10px] font-bold text-slate-500 flex items-center justify-between">
-                                    <div className="flex items-center gap-1">
-                                      <ClipboardList className="w-3 h-3 text-slate-400 shrink-0" />
-                                      <span>{completedCount} / {totalCount} subtasks</span>
+                            {/* ── Subtask list (progress + rows + inline new-row) ── */}
+                            {(() => {
+                              const allSubs = task.subtasks || [];
+                              const isAdding = activeSubtaskTaskId === task.id;
+                              const completedCount = allSubs.filter(s => s.status === 'COMPLETED').length;
+                              const totalCount = allSubs.length;
+                              const progress = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+                              const showSection = totalCount > 0 || isAdding;
+
+                              return showSection ? (
+                                <div className="space-y-2">
+                                  {/* Progress bar */}
+                                  {totalCount > 0 && (
+                                    <div className="space-y-1.5">
+                                      <div className="text-[10px] font-bold text-slate-500 flex items-center justify-between">
+                                        <div className="flex items-center gap-1">
+                                          <ClipboardList className="w-3 h-3 text-slate-400 shrink-0" />
+                                          <span>{completedCount} / {totalCount} subtasks</span>
+                                        </div>
+                                        <span>{progress}%</span>
+                                      </div>
+                                      <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                        <div
+                                          className="h-full bg-blue-500 transition-all duration-500 ease-out"
+                                          style={{ width: `${progress}%` }}
+                                        />
+                                      </div>
                                     </div>
-                                    <span>{progress}%</span>
-                                  </div>
-                                  <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                                    <div 
-                                      className="h-full bg-blue-500 transition-all duration-500 ease-out" 
-                                      style={{ width: `${progress}%` }} 
-                                    />
+                                  )}
+
+                                  {/* Subtask rows */}
+                                  <div className="space-y-1">
+                                    {allSubs.map(subtask => (
+                                      <div key={subtask.id} className="flex items-center justify-between gap-2 text-[10px] text-slate-600 group">
+                                        <label className="flex items-center gap-2 min-w-0 cursor-pointer">
+                                          <input
+                                            type="checkbox"
+                                            checked={subtask.status === 'COMPLETED'}
+                                            onChange={() => handleToggleSubtask(subtask.id, subtask.status)}
+                                            className="w-3.5 h-3.5 accent-[#a3e635] rounded shrink-0"
+                                          />
+                                          <span className={`truncate ${subtask.status === 'COMPLETED' ? 'line-through text-slate-400' : ''}`}>
+                                            {subtask.title}
+                                          </span>
+                                        </label>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleDeleteSubtask(subtask.id)}
+                                          className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 transition shrink-0"
+                                          aria-label={`Delete ${subtask.title}`}
+                                        >
+                                          <X className="w-3.5 h-3.5" />
+                                        </button>
+                                      </div>
+                                    ))}
+
+                                    {/* Inline new-subtask row — appears as a list item */}
+                                    {isAdding && (
+                                      <div className="flex items-center gap-2 animate-slide-down">
+                                        <input
+                                          type="checkbox"
+                                          disabled
+                                          className="w-3.5 h-3.5 rounded shrink-0 opacity-40"
+                                        />
+                                        <input
+                                          type="text"
+                                          placeholder="Subtask title…"
+                                          value={subtaskInputText}
+                                          onChange={(e) => setSubtaskInputText(e.target.value)}
+                                          onKeyDown={(e) => {
+                                            if (e.key === 'Enter') {
+                                              e.preventDefault();
+                                              submitInlineSubtask(task.id, subtaskInputText);
+                                            }
+                                            if (e.key === 'Escape') {
+                                              setActiveSubtaskTaskId(null);
+                                              setSubtaskInputText('');
+                                            }
+                                          }}
+                                          onBlur={() => submitInlineSubtask(task.id, subtaskInputText)}
+                                          autoFocus
+                                          className="flex-1 text-[10px] px-1.5 py-0.5 bg-transparent border-b border-[#a3e635] outline-none font-semibold text-slate-800 placeholder:text-slate-400 min-w-0"
+                                        />
+                                      </div>
+                                    )}
                                   </div>
                                 </div>
-                              );
+                              ) : null;
                             })()}
 
-                            <div className="space-y-1.5">
-                              {task.subtasks?.slice(0, 2).map(subtask => (
-                                <div key={subtask.id} className="flex items-center justify-between gap-2 text-[10px] text-slate-600">
-                                  <label className="flex items-center gap-2 min-w-0 cursor-pointer">
-                                    <input
-                                      type="checkbox"
-                                      checked={subtask.status === 'COMPLETED'}
-                                      onChange={() => handleToggleSubtask(subtask.id, subtask.status)}
-                                      className="w-3.5 h-3.5 accent-[#a3e635] rounded shrink-0"
-                                    />
-                                    <span className={`truncate ${subtask.status === 'COMPLETED' ? 'line-through text-slate-400' : ''}`}>
-                                      {subtask.title}
-                                    </span>
-                                  </label>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleDeleteSubtask(subtask.id)}
-                                    className="text-slate-400 hover:text-red-500 transition shrink-0"
-                                    aria-label={`Delete ${subtask.title}`}
-                                  >
-                                    <X className="w-3.5 h-3.5" />
-                                  </button>
-                                </div>
-                              ))}
-                            </div>
-
+                            {/* Assignee + status row */}
                             <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px]">
-                              {/* Assignee */}
                               <div className="flex items-center gap-1.5 min-w-0">
                                 <div className="w-5 h-5 rounded-full bg-slate-900 text-white font-bold text-[9px] flex items-center justify-center shrink-0">
                                   {task.assignee?.name?.charAt(0) || 'A'}
@@ -404,7 +454,6 @@ export default function Tasks() {
                                 <span className="text-slate-700 font-bold truncate text-[10px]">{task.assignee?.name || 'Assigned'}</span>
                               </div>
 
-                              {/* Move Column Selector */}
                               <select
                                 value={task.status}
                                 onChange={e => handleUpdateStatus(task.id, e.target.value)}
@@ -418,12 +467,18 @@ export default function Tasks() {
                               </select>
                             </div>
 
+                            {/* Add Subtask + Delete buttons */}
                             <div className="flex items-center gap-2 mt-2">
                               <button
                                 type="button"
                                 onClick={() => {
-                                  setSubtaskModalTask(task);
-                                  setSubtaskTitle('');
+                                  if (activeSubtaskTaskId === task.id) {
+                                    setActiveSubtaskTaskId(null);
+                                    setSubtaskInputText('');
+                                  } else {
+                                    setActiveSubtaskTaskId(task.id);
+                                    setSubtaskInputText('');
+                                  }
                                 }}
                                 className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#a3e635]/60 bg-[#a3e635]/10 px-2.5 py-2 text-[10px] font-extrabold text-[#3f6212] hover:bg-[#a3e635]/20 transition"
                               >
@@ -457,40 +512,11 @@ export default function Tasks() {
             Swipe sideways to see more columns →
           </p>
         </div>
+        
       )}
 
-      {/* Subtask Modal */}
-      {subtaskModalTask && (
-        <Modal isOpen={true} onClose={() => setSubtaskModalTask(null)} title={`Add Subtask to ${subtaskModalTask.title}`}>
-          <form onSubmit={handleCreateSubtask} className="space-y-4">
-            <div>
-              <label className="ws-label">Subtask Title *</label>
-              <input
-                type="text"
-                value={subtaskTitle}
-                onChange={e => setSubtaskTitle(e.target.value)}
-                placeholder="e.g. Validate API response"
-                className="ws-input"
-                required
-                autoFocus
-              />
-            </div>
 
-            <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setSubtaskModalTask(null)}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 w-full sm:w-auto"
-              >
-                Cancel
-              </button>
-              <button type="submit" className="ws-btn-primary py-2 px-5 text-xs justify-center w-full sm:w-auto">
-                Add Subtask
-              </button>
-            </div>
-          </form>
-        </Modal>
-      )}
+
 
       {/* --- Dedicated Clean Create Task Section (Visible ONLY when isCreateOpen is true) --- */}
       {isCreateOpen && (

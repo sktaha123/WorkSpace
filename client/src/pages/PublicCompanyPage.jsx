@@ -169,7 +169,7 @@ export default function PublicCompanyPage() {
         <div className="flex flex-col sm:flex-row items-start justify-between gap-5">
           <div className="flex items-start gap-4 sm:gap-6 min-w-0">
             {/* Logo */}
-            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-slate-900 text-white font-black text-2xl flex items-center justify-center border border-slate-200/80 shadow-sm overflow-hidden shrink-0">
+            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-slate-900 text-white font-black text-2xl flex items-center justify-center border border-slate-200/80 shadow-sm overflow-hidden shrink-0">
               {company.logo ? (
                 <img src={company.logo} alt={company.name} className="w-full h-full object-cover" />
               ) : (

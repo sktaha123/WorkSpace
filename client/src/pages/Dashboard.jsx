@@ -428,10 +428,10 @@ export default function Dashboard() {
                           <img
                             src={emp.avatar_url}
                             alt={emp.name}
-                            className="w-9 h-9 rounded-xl object-cover shrink-0 shadow-sm border border-slate-200"
+                            className="w-9 h-9 rounded-full object-cover shrink-0 shadow-sm border border-slate-200"
                           />
                         ) : (
-                          <div className={`w-9 h-9 rounded-xl ${avatarColor} text-white text-xs font-black flex items-center justify-center shrink-0 shadow-sm`}>
+                          <div className={`w-9 h-9 rounded-full ${avatarColor} text-white text-xs font-black flex items-center justify-center shrink-0 shadow-sm`}>
                             {initials}
                           </div>
                         )}

@@ -13,39 +13,28 @@ export default function MainLayout() {
 
   // Prevent body scrolling while mobile menu is open
   useEffect(() => {
-    if (isMobileMenuOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'hidden'; // Keep body fixed
-    }
+    document.body.style.overflow = isMobileMenuOpen ? 'hidden' : '';
     return () => { document.body.style.overflow = ''; };
   }, [isMobileMenuOpen]);
 
   if (loading) {
     return (
       <div className="fixed inset-0 bg-[#f4f5f8] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-6">
-          {/* Logo with pulsing ring */}
-          <div className="relative flex items-center justify-center">
-            {/* Outer slow pulse ring */}
-            <span className="absolute w-28 h-28 rounded-full bg-[#a3e635]/20 animate-ping" style={{ animationDuration: '1.8s' }} />
-            {/* Inner glow ring */}
-            <span className="absolute w-24 h-24 rounded-full border-2 border-[#a3e635]/40 animate-pulse" />
-            {/* Logo image */}
-            <img
-              src={worksphereIcon}
-              alt="WorkSphere"
-              className="w-20 h-20 rounded-3xl object-contain shadow-xl z-10"
-            />
-          </div>
+        <div className="flex flex-col items-center gap-5">
+          {/* Plain Logo */}
+          <img
+            src={worksphereIcon}
+            alt="WorkSphere"
+            className="w-20 h-20 rounded-3xl object-contain"
+          />
 
-          {/* Loading dots */}
-          <div className="flex items-center gap-1.5">
+          {/* 3 Rhythmic Pulsing Dots */}
+          <div className="flex items-center gap-2">
             {[0, 1, 2].map(i => (
               <span
                 key={i}
-                className="w-1.5 h-1.5 rounded-full bg-[#a3e635] animate-bounce"
-                style={{ animationDelay: `${i * 0.15}s` }}
+                className="w-2 h-2 rounded-full bg-[#a3e635] animate-pulse"
+                style={{ animationDelay: `${i * 0.2}s` }}
               />
             ))}
           </div>
@@ -59,9 +48,8 @@ export default function MainLayout() {
   }
 
   return (
-    /* fixed inset-0 pins the app frame directly to the viewport boundaries */
     <div className="fixed inset-0 w-screen h-dvh bg-[#f4f5f8] text-slate-900 flex flex-col antialiased selection:bg-[#a3e635] selection:text-slate-950 overflow-hidden">
-      {/* Sticky Top Navbar - Pinned to the top of the fixed frame */}
+      {/* Sticky Top Navbar */}
       <Navbar onMobileMenuToggle={() => setIsMobileMenuOpen(v => !v)} />
 
       {/* Main body: Sidebar + Content */}

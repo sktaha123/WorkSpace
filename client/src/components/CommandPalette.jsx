@@ -20,6 +20,23 @@ const commands = [
   { label: 'Company Verification', path: '/company-verification', icon: ShieldCheck, category: 'Organization' },
 ];
 
+const getInitials = (value, fallback = 'U') => {
+  const text = String(value || '').trim();
+  if (!text) return fallback;
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return words.slice(0, 2).map(word => word[0]).join('').toUpperCase();
+};
+
+const getDisplayName = (person, fallback = 'User') => {
+  if (!person) return fallback;
+  return person.name?.trim() || person.username?.trim() || person.email?.split('@')[0] || fallback;
+};
+
+const getHandle = (person, fallback = 'user') => {
+  return person?.username?.trim() || person?.email?.split('@')[0] || fallback;
+};
+
 export default function CommandPalette({ isOpen, onClose }) {
   const { activeCompany } = useAuth();
   const [query, setQuery] = useState('');

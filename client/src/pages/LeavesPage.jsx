@@ -179,9 +179,9 @@ export default function LeavesPage() {
                 className={`ws-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-l-4 ${config.borderCls}`}
               >
                 <div className="flex items-start gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-sm shrink-0 mt-0.5">
+                  <div className="w-9 h-9 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-sm shrink-0 mt-0.5">
                     {emp.avatar_url ? (
-                      <img src={emp.avatar_url} alt="" className="w-full h-full object-cover rounded-xl" />
+                      <img src={emp.avatar_url} alt="" className="w-full h-full object-cover rounded-full" />
                     ) : (
                       emp.name?.charAt(0)?.toUpperCase() || <User className="w-4 h-4" />
                     )}

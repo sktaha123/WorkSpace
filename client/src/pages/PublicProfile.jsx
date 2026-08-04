@@ -114,7 +114,7 @@ export default function PublicProfile() {
       <div className="ws-card p-6 sm:p-8 space-y-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <div className="w-20 h-20 rounded-3xl bg-slate-900 text-white font-black text-2xl flex items-center justify-center shadow-lg overflow-hidden shrink-0">
+            <div className="w-20 h-20 rounded-full bg-slate-900 text-white font-black text-2xl flex items-center justify-center shadow-lg overflow-hidden shrink-0">
               {profile.avatar_url ? (
                 <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
               ) : (
@@ -225,7 +225,7 @@ export default function PublicProfile() {
                       className="p-3 rounded-2xl bg-slate-50 border border-slate-200/60 flex items-center gap-3 cursor-pointer hover:bg-slate-100 transition"
                     >
                       <div className="relative shrink-0">
-                        <div className="w-8 h-8 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center overflow-hidden">
+                        <div className="w-8 h-8 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center overflow-hidden">
                           {c.logo ? (
                             <img src={c.logo} alt="" className="w-full h-full object-cover" />
                           ) : (

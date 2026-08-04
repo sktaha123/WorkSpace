@@ -458,7 +458,7 @@ export default function Departments() {
               return (
                 <div key={m.id} className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-xl bg-slate-900 text-white font-bold flex items-center justify-center text-xs shrink-0 overflow-hidden">
+                    <div className="w-10 h-10 rounded-full bg-slate-900 text-white font-bold flex items-center justify-center text-xs shrink-0 overflow-hidden">
                       {prof.avatar_url ? (
                         <img src={prof.avatar_url} alt="" className="w-full h-full object-cover" />
                       ) : (

@@ -407,7 +407,7 @@ export default function RealtimeChat() {
 
             return (
               <div key={item.id} className={`group relative flex items-start gap-2.5 ${isMe ? 'flex-row-reverse' : ''}`}>
-                <div className={`w-8 h-8 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 mt-0.5 overflow-hidden ${
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 mt-0.5 overflow-hidden ${
                   isMe ? 'bg-slate-900 text-white' : 'bg-white text-slate-900 border border-slate-200 shadow-2xs'
                 }`}>
                   {sender.avatar_url ? (

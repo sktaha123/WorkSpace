@@ -313,7 +313,7 @@ export default function CompanyProfile() {
             description="Square image recommended. JPG, PNG or WEBP, up to 500KB."
           >
             <div className="flex items-center gap-4">
-              <div className="relative w-16 h-16 rounded-2xl text-white font-black text-xl flex items-center justify-center shadow-lg overflow-hidden shrink-0 bg-slate-900">
+              <div className="relative w-16 h-16 rounded-full text-white font-black text-xl flex items-center justify-center shadow-lg overflow-hidden shrink-0 bg-slate-900">
                 {logoPreview ? (
                   <img src={logoPreview} alt="Company Logo" className="w-full h-full object-cover" />
                 ) : (
@@ -550,7 +550,7 @@ export default function CompanyProfile() {
           return (
             <div key={m.id} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3 sm:gap-4 hover:bg-slate-50/60 rounded-xl px-2 -mx-2 transition">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-slate-900 text-white font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
+                <div className="w-9 h-9 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
                   {p.avatar_url ? (
                     <img src={p.avatar_url} alt="" className="w-full h-full object-cover" />
                   ) : (
