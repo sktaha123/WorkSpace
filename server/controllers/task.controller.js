@@ -55,26 +55,34 @@ const recalculateProjectProgress = async (projectId) => {
   try {
     const { data: tasks, error } = await supabaseAdmin
       .from('tasks')
-      .select('id, status, subtasks(*)')
+      .select('id, status, subtasks(id, status)')
       .eq('project_id', projectId);
 
     if (error) throw error;
 
-    if (tasks) {
-      const total = tasks.length || 0;
-      const completed = tasks.filter(task => {
-        const subtasks = task.subtasks || [];
-        if (subtasks.length > 0) {
-          return subtasks.every(subtask => subtask.status === 'COMPLETED');
-        }
-        return task.status === 'COMPLETED';
-      }).length;
+    if (tasks && tasks.length > 0) {
+      let totalProgressSum = 0;
 
-      const progress = total > 0 ? Math.round((completed / total) * 100) : 0;
+      tasks.forEach(task => {
+        const subtasks = task.subtasks || [];
+        if (subtasks.length === 0) {
+          totalProgressSum += task.status === 'COMPLETED' ? 100 : 0;
+        } else {
+          const completedSubtasks = subtasks.filter(s => s.status === 'COMPLETED').length;
+          totalProgressSum += Math.round((completedSubtasks / subtasks.length) * 100);
+        }
+      });
+
+      const progress = Math.round(totalProgressSum / tasks.length);
 
       await supabaseAdmin
         .from('projects')
         .update({ progress, updated_at: new Date().toISOString() })
+        .eq('id', projectId);
+    } else if (tasks && tasks.length === 0) {
+      await supabaseAdmin
+        .from('projects')
+        .update({ progress: 0, updated_at: new Date().toISOString() })
         .eq('id', projectId);
     }
   } catch (err) {
@@ -211,8 +219,13 @@ exports.updateTaskStatus = async (req, res) => {
     const taskPerms = existingTask.permissions || {};
 
     // Permission checks
+    let finalStatus = status;
+    if (!isCompanyAdmin && finalStatus === 'COMPLETED') {
+      finalStatus = 'REVIEW';
+    }
+
     if (!isCompanyAdmin && !isCreator) {
-      if (status && status !== existingTask.status && !taskPerms.can_mark_complete && isAssignee) {
+      if (finalStatus && finalStatus !== existingTask.status && !taskPerms.can_mark_complete && isAssignee) {
         return res.status(403).json({ success: false, message: 'You do not have permission to update task status.' });
       }
       if ((title || description) && !taskPerms.can_edit_task) {
@@ -224,7 +237,7 @@ exports.updateTaskStatus = async (req, res) => {
     }
 
     const updates = { updated_at: new Date().toISOString() };
-    if (status) updates.status = status;
+    if (finalStatus) updates.status = finalStatus;
     if (priority) updates.priority = priority;
     if (title) updates.title = title;
     if (description !== undefined) updates.description = description;
@@ -243,12 +256,47 @@ exports.updateTaskStatus = async (req, res) => {
 
     if (error) throw error;
 
+    // AUTO-COMPLETE SUBTASKS IF TASK IS COMPLETED
+    if (finalStatus === 'COMPLETED') {
+      await supabaseAdmin
+        .from('subtasks')
+        .update({ status: 'COMPLETED', updated_at: new Date().toISOString() })
+        .eq('task_id', taskId)
+        .neq('status', 'COMPLETED'); // Only update non-completed subtasks
+    }
+
     if (task.project_id) {
       await recalculateProjectProgress(task.project_id);
     }
 
+    // Trigger notification if status changed to REVIEW
+    if (finalStatus === 'REVIEW' && existingTask.status !== 'REVIEW') {
+      const { data: admins } = await supabaseAdmin.from('company_members')
+        .select('user_id')
+        .eq('company_id', req.company.id)
+        .in('role', ['OWNER', 'ADMIN', 'MANAGER']);
+
+      if (admins && admins.length > 0) {
+        const { data: comp } = await supabaseAdmin.from('companies').select('name').eq('id', req.company.id).single();
+        const companyName = comp ? comp.name : 'your company';
+
+        const notifications = admins.map(admin => ({
+          user_id: admin.user_id,
+          company_id: req.company.id,
+          title: 'Task ready for review',
+          message: `Task '${task.title}' from company '${companyName}' is ready for review.`,
+          type: 'TASK_REVIEW',
+          link: '/tasks',
+          is_read: false,
+          related_entity_id: task.id,
+          entity_type: 'TASK',
+        }));
+        await supabaseAdmin.from('notifications').insert(notifications);
+      }
+    }
+
     // Trigger notification if status changed to COMPLETED
-    if (status === 'COMPLETED' && existingTask.status !== 'COMPLETED' && existingTask.created_by) {
+    if (finalStatus === 'COMPLETED' && existingTask.status !== 'COMPLETED' && existingTask.created_by) {
       await supabaseAdmin.from('notifications').insert({
         user_id: existingTask.created_by,
         company_id: req.company.id,
@@ -402,6 +450,57 @@ exports.updateSubtask = async (req, res) => {
     if (error) throw error;
 
     if (existingSubtask?.task_id) {
+      // Auto-complete logic for parent task
+      if (status) {
+        const { data: allSubtasks } = await supabaseAdmin
+          .from('subtasks')
+          .select('status')
+          .eq('task_id', existingSubtask.task_id);
+
+        const allCompleted = allSubtasks?.every(s => s.status === 'COMPLETED');
+        const { data: parentTask } = await supabaseAdmin
+          .from('tasks')
+          .select('id, status, project_id, title')
+          .eq('id', existingSubtask.task_id)
+          .single();
+
+        const isCompanyAdmin = ['OWNER', 'ADMIN', 'MANAGER'].includes(req.membership.role) || req.user.system_role === 'SUPER_ADMIN';
+        const targetStatus = isCompanyAdmin ? 'COMPLETED' : 'REVIEW';
+
+        if (allCompleted && parentTask?.status !== targetStatus && parentTask?.status !== 'COMPLETED') {
+          await supabaseAdmin.from('tasks').update({ status: targetStatus, updated_at: new Date().toISOString() }).eq('id', parentTask.id);
+          req.io?.to(`company_${req.company.id}`).emit('task_updated', { ...parentTask, status: targetStatus });
+          
+          if (targetStatus === 'REVIEW') {
+            const { data: admins } = await supabaseAdmin.from('company_members')
+              .select('user_id')
+              .eq('company_id', req.company.id)
+              .in('role', ['OWNER', 'ADMIN', 'MANAGER']);
+
+            if (admins && admins.length > 0) {
+              const { data: comp } = await supabaseAdmin.from('companies').select('name').eq('id', req.company.id).single();
+              const companyName = comp ? comp.name : 'your company';
+
+              const notifications = admins.map(admin => ({
+                user_id: admin.user_id,
+                company_id: req.company.id,
+                title: 'Task ready for review',
+                message: `Task '${parentTask.title}' from company '${companyName}' is ready for review.`,
+                type: 'TASK_REVIEW',
+                link: '/tasks',
+                is_read: false,
+                related_entity_id: parentTask.id,
+                entity_type: 'TASK',
+              }));
+              await supabaseAdmin.from('notifications').insert(notifications);
+            }
+          }
+        } else if (!allCompleted && parentTask?.status === 'COMPLETED') {
+          await supabaseAdmin.from('tasks').update({ status: 'IN_PROGRESS', updated_at: new Date().toISOString() }).eq('id', parentTask.id);
+          req.io?.to(`company_${req.company.id}`).emit('task_updated', { ...parentTask, status: 'IN_PROGRESS' });
+        }
+      }
+
       const { data: task } = await supabaseAdmin
         .from('tasks')
         .select('project_id')

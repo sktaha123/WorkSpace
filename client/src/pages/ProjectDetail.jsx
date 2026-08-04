@@ -60,9 +60,7 @@ export default function ProjectDetail() {
   const now = new Date();
   const overdueTasks = tasks.filter(t => t.deadline && new Date(t.deadline) < now && t.status !== 'COMPLETED').length;
 
-  const completionPercentage = totalTasks > 0
-    ? Math.round((completedTasks / totalTasks) * 100)
-    : (project.progress || 0);
+  const completionPercentage = project.calculatedProgress || 0;
 
   return (
     <div className="space-y-6 animate-fade-in max-w-5xl mx-auto">
@@ -149,27 +147,49 @@ export default function ProjectDetail() {
               No tasks added to this project yet.
             </div>
           ) : (
-            tasks.map(t => (
-              <div key={t.id} className="p-4 flex items-center justify-between gap-4 hover:bg-slate-50 transition">
-                <div className="min-w-0">
-                  <p className="text-xs font-extrabold text-slate-900 truncate">{t.title}</p>
-                  <p className="text-[10px] text-slate-500 font-medium line-clamp-1">{t.description || 'No description'}</p>
-                </div>
+            tasks.map(t => {
+              const subtasks = t.subtasks || [];
+              let taskProgress = 0;
+              if (subtasks.length === 0) {
+                taskProgress = t.status === 'COMPLETED' ? 100 : 0;
+              } else {
+                const completedSubtasks = subtasks.filter(s => s.status === 'COMPLETED').length;
+                taskProgress = Math.round((completedSubtasks / subtasks.length) * 100);
+              }
 
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className={`ws-badge text-[9px] ${
-                    t.status === 'COMPLETED' ? 'ws-badge-neon' : 'ws-badge-gray'
-                  }`}>
-                    {t.status}
-                  </span>
-                  {t.assignee && (
-                    <div className="w-6 h-6 rounded-full bg-slate-900 text-white text-[9px] font-bold flex items-center justify-center">
-                      {t.assignee.name?.charAt(0)}
+              return (
+                <div key={t.id} className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-slate-50 transition border-b border-slate-50 last:border-0">
+                  <div className="min-w-0 flex-1 w-full">
+                    <p className="text-xs font-extrabold text-slate-900 truncate">{t.title}</p>
+                    <p className="text-[10px] text-slate-500 font-medium line-clamp-1">{t.description || 'No description'}</p>
+                    
+                    {/* Task Mini Progress Bar */}
+                    <div className="mt-2.5 flex items-center gap-2 max-w-xs">
+                      <div className="flex-1 h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                        <div 
+                          className="h-full bg-blue-500 transition-all duration-500 ease-out" 
+                          style={{ width: `${taskProgress}%` }} 
+                        />
+                      </div>
+                      <span className="text-[9px] font-black text-slate-500 w-6 text-right">{taskProgress}%</span>
                     </div>
-                  )}
+                  </div>
+
+                  <div className="flex items-center gap-3 shrink-0 self-end sm:self-auto mt-2 sm:mt-0">
+                    <span className={`ws-badge text-[9px] ${
+                      t.status === 'COMPLETED' ? 'ws-badge-neon' : 'ws-badge-gray'
+                    }`}>
+                      {t.status}
+                    </span>
+                    {t.assignee && (
+                      <div className="w-6 h-6 rounded-full bg-slate-900 text-white text-[9px] font-bold flex items-center justify-center">
+                        {t.assignee.name?.charAt(0)}
+                      </div>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>

@@ -147,7 +147,15 @@ export default function Tasks() {
     try {
       const res = await API.patch(`/companies/${activeCompany.id}/tasks/${taskId}/status`, { status: newStatus });
       if (res.data.success) {
-        setTasks(prev => prev.map(t => t.id === taskId ? { ...t, status: newStatus } : t));
+        setTasks(prev => prev.map(t => {
+          if (t.id === taskId) {
+            const updatedSubtasks = newStatus === 'COMPLETED'
+              ? (t.subtasks || []).map(s => ({ ...s, status: 'COMPLETED' }))
+              : t.subtasks;
+            return { ...t, status: newStatus, subtasks: updatedSubtasks };
+          }
+          return t;
+        }));
         toast.success(`Task moved to ${newStatus.replace('_', ' ')}`);
       }
     } catch (err) {
@@ -183,13 +191,25 @@ export default function Tasks() {
       });
 
       if (res.data.success) {
-        setTasks(prev => prev.map(task => ({
-          ...task,
-          subtasks: task.subtasks?.map(subtask =>
+        setTasks(prev => prev.map(task => {
+          if (!task.subtasks?.some(s => s.id === subtaskId)) return task;
+          
+          const updatedSubtasks = task.subtasks.map(subtask =>
             subtask.id === subtaskId ? { ...subtask, status: nextStatus } : subtask
-          ) || [],
-        })));
-        fetchData();
+          );
+          
+          const allCompleted = updatedSubtasks.every(s => s.status === 'COMPLETED');
+          const isCompanyAdmin = ['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '');
+          const targetStatus = isCompanyAdmin ? 'COMPLETED' : 'REVIEW';
+          
+          const newParentStatus = allCompleted ? targetStatus : (task.status === targetStatus || task.status === 'COMPLETED' ? 'IN_PROGRESS' : task.status);
+
+          return {
+            ...task,
+            status: newParentStatus,
+            subtasks: updatedSubtasks,
+          };
+        }));
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to update subtask.');
@@ -325,13 +345,29 @@ export default function Tasks() {
                           </div>
                         )}
 
-                        {/* Subtasks Count */}
-                        {task.subtasks?.length > 0 && (
-                          <div className="text-[10px] font-bold text-slate-500 flex items-center gap-1">
-                            <ClipboardList className="w-3 h-3 text-slate-400 shrink-0" />
-                            <span>{task.subtasks.filter(s => s.status === 'COMPLETED').length} / {task.subtasks.length} subtasks</span>
-                          </div>
-                        )}
+                        {/* Subtasks Count & Progress */}
+                        {task.subtasks?.length > 0 && (() => {
+                          const completedCount = task.subtasks.filter(s => s.status === 'COMPLETED').length;
+                          const totalCount = task.subtasks.length;
+                          const progress = Math.round((completedCount / totalCount) * 100);
+                          return (
+                            <div className="space-y-1.5">
+                              <div className="text-[10px] font-bold text-slate-500 flex items-center justify-between">
+                                <div className="flex items-center gap-1">
+                                  <ClipboardList className="w-3 h-3 text-slate-400 shrink-0" />
+                                  <span>{completedCount} / {totalCount} subtasks</span>
+                                </div>
+                                <span>{progress}%</span>
+                              </div>
+                              <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div 
+                                  className="h-full bg-blue-500 transition-all duration-500 ease-out" 
+                                  style={{ width: `${progress}%` }} 
+                                />
+                              </div>
+                            </div>
+                          );
+                        })()}
 
                         <div className="space-y-1.5">
                           {task.subtasks?.slice(0, 2).map(subtask => (
@@ -374,9 +410,11 @@ export default function Tasks() {
                             onChange={e => handleUpdateStatus(task.id, e.target.value)}
                             className="text-[10px] font-extrabold bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 cursor-pointer shrink-0 max-w-[110px]"
                           >
-                            {COLUMNS.map(c => (
-                              <option key={c.id} value={c.id}>{c.title}</option>
-                            ))}
+                            {COLUMNS.map(c => {
+                              const isCompanyAdmin = ['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '');
+                              if (!isCompanyAdmin && c.id === 'COMPLETED') return null;
+                              return <option key={c.id} value={c.id}>{c.title}</option>;
+                            })}
                           </select>
                         </div>
 

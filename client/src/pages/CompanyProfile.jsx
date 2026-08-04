@@ -501,28 +501,7 @@ export default function CompanyProfile() {
             </div>
           </SettingsRow>
 
-          <SettingsRow label="Map Preview" description="Automatically located from the address above">
-            <div className="w-full h-56 sm:h-64 lg:h-72 rounded-2xl overflow-hidden border border-slate-200 shadow-inner relative z-0">
-              <MapContainer
-                center={[mapCoords.lat, mapCoords.lng]}
-                zoom={13}
-                scrollWheelZoom={false}
-                style={{ width: '100%', height: '100%' }}
-              >
-                <RecenterMap lat={mapCoords.lat} lng={mapCoords.lng} />
-                <TileLayer
-                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                />
-                <Marker position={[mapCoords.lat, mapCoords.lng]}>
-                  <Popup>
-                    <strong className="text-slate-900">{formData.name || 'Company HQ'}</strong><br />
-                    {formData.address || 'Company Location'}
-                  </Popup>
-                </Marker>
-              </MapContainer>
-            </div>
-          </SettingsRow>
+          
         </SectionCard>
 
         {/* Social Links */}

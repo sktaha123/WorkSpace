@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import API from '../services/api';
 import {
   Bell, Check, Trash2, Filter, CheckCircle2,
-  AlertCircle, Mail, UserPlus, FileText, ShieldCheck, ArrowUpRight
+  AlertCircle, Mail, UserPlus, FileText, ShieldCheck, ArrowUpRight, Search, MessageSquare
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';
@@ -74,24 +74,60 @@ export default function NotificationsPage() {
     }
   };
 
+  const getNotificationIcon = (type) => {
+    switch (type) {
+      case 'TASK_ASSIGNED':
+      case 'SUBTASK_ASSIGNED':
+        return <FileText className="w-5 h-5" />;
+      case 'TASK_COMPLETED':
+      case 'PROJECT_COMPLETED':
+        return <CheckCircle2 className="w-5 h-5" />;
+      case 'TASK_REVIEW':
+        return <Search className="w-5 h-5" />;
+      case 'TASK_COMMENT_ADDED':
+        return <MessageSquare className="w-5 h-5" />;
+      case 'COMPANY_VERIFICATION_APPROVED':
+        return <ShieldCheck className="w-5 h-5" />;
+      case 'COMPANY_VERIFICATION_REJECTED':
+        return <AlertCircle className="w-5 h-5" />;
+      case 'COMPANY_INVITATION':
+      case 'INVITATION_ACCEPTED':
+      case 'INVITATION_REJECTED':
+        return <Mail className="w-5 h-5" />;
+      case 'EMPLOYEE_ADDED':
+      case 'ROLE_CHANGED':
+        return <UserPlus className="w-5 h-5" />;
+      default:
+        return <Bell className="w-5 h-5" />;
+    }
+  };
+
   const getNotificationTheme = (type) => {
     switch (type) {
       case 'COMPANY_INVITATION':
       case 'INVITATION_ACCEPTED':
       case 'INVITATION_REJECTED':
-        return { accent: 'bg-amber-100 text-amber-700 border-amber-200', icon: 'bg-amber-50 text-amber-700' };
+        return { accent: 'bg-amber-100 text-amber-700 border-amber-200', icon: 'bg-amber-100 text-amber-700 border-amber-200/50' };
       case 'TASK_ASSIGNED':
-      case 'TASK_COMPLETED':
       case 'SUBTASK_ASSIGNED':
+        return { accent: 'bg-blue-100 text-blue-700 border-blue-200', icon: 'bg-blue-100 text-blue-700 border-blue-200/50' };
+      case 'TASK_COMPLETED':
+      case 'PROJECT_COMPLETED':
+        return { accent: 'bg-emerald-100 text-emerald-700 border-emerald-200', icon: 'bg-emerald-100 text-emerald-700 border-emerald-200/50' };
+      case 'TASK_REVIEW':
+        return { accent: 'bg-purple-100 text-purple-700 border-purple-200', icon: 'bg-purple-100 text-purple-700 border-purple-200/50' };
       case 'TASK_COMMENT_ADDED':
-        return { accent: 'bg-blue-100 text-blue-700 border-blue-200', icon: 'bg-blue-50 text-blue-700' };
+        return { accent: 'bg-pink-100 text-pink-700 border-pink-200', icon: 'bg-pink-100 text-pink-700 border-pink-200/50' };
       case 'COMPANY_VERIFICATION_APPROVED':
       case 'COMPANY_VERIFICATION_SUBMITTED':
-        return { accent: 'bg-emerald-100 text-emerald-700 border-emerald-200', icon: 'bg-emerald-50 text-emerald-700' };
+        return { accent: 'bg-emerald-100 text-emerald-700 border-emerald-200', icon: 'bg-emerald-100 text-emerald-700 border-emerald-200/50' };
       case 'COMPANY_VERIFICATION_REJECTED':
-        return { accent: 'bg-red-100 text-red-700 border-red-200', icon: 'bg-red-50 text-red-700' };
+        return { accent: 'bg-red-100 text-red-700 border-red-200', icon: 'bg-red-100 text-red-700 border-red-200/50' };
+      case 'EMPLOYEE_ADDED':
+      case 'ROLE_CHANGED':
+        return { accent: 'bg-indigo-100 text-indigo-700 border-indigo-200', icon: 'bg-indigo-100 text-indigo-700 border-indigo-200/50' };
       default:
-        return { accent: 'bg-slate-100 text-slate-700 border-slate-200', icon: 'bg-slate-100 text-slate-700' };
+        return { accent: 'bg-slate-100 text-slate-700 border-slate-200', icon: 'bg-slate-100 text-slate-700 border-slate-200/50' };
     }
   };
 
@@ -169,7 +205,7 @@ export default function NotificationsPage() {
                 }`}
               >
                 <div className={`p-2.5 rounded-xl border shrink-0 mt-0.5 ${theme.icon}`}>
-                  <Bell className="w-5 h-5" />
+                  {getNotificationIcon(n.type)}
                 </div>
 
                 <div className="flex-1 min-w-0">

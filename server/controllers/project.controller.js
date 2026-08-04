@@ -22,12 +22,10 @@ exports.getProjects = async (req, res) => {
     }
 
     const projectList = projects.map(p => {
-      const total = p.tasks?.length || 0;
-      const completed = p.tasks?.filter(t => t.status === 'COMPLETED').length || 0;
       return {
         ...p,
         creator: profilesMap[p.created_by] || null,
-        calculatedProgress: total > 0 ? Math.round((completed / total) * 100) : (p.progress || 0),
+        calculatedProgress: p.progress || 0,
       };
     });
 
@@ -93,7 +91,7 @@ exports.getProjectById = async (req, res) => {
 
     const { data: project, error } = await supabaseAdmin
       .from('projects')
-      .select('*, tasks(*)')
+      .select('*, tasks(*, subtasks(id, status))')
       .eq('id', projectId)
       .eq('company_id', req.company.id)
       .single();
@@ -118,9 +116,7 @@ exports.getProjectById = async (req, res) => {
       assignee: profilesMap[t.assigned_to] || null,
     })) || [];
 
-    const totalTasks = tasks.length;
-    const completedTasks = tasks.filter(t => t.status === 'COMPLETED').length;
-    const calculatedProgress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : (project.progress || 0);
+    const calculatedProgress = project.progress || 0;
 
     res.status(200).json({
       success: true,

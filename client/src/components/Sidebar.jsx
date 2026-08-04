@@ -156,7 +156,7 @@ function SidebarContent({ collapsed, setCollapsed, onClose, isMobile, unreadCoun
               >
                 <div className="flex items-center gap-2.5 truncate">
                   <div className="relative shrink-0">
-                    <div className="w-7 h-7 rounded-lg flex items-center justify-center font-black text-xs bg-slate-900 text-white overflow-hidden">
+                    <div className="w-7 h-7 rounded-full flex items-center justify-center font-black text-xs bg-slate-900 text-white overflow-hidden">
                       {activeCompany.logo ? (
                         <img src={activeCompany.logo} alt="" className="w-full h-full object-cover" />
                       ) : (

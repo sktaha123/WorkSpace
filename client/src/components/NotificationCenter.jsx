@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
 import {
   Bell, CheckCircle2, AlertCircle, UserPlus, Clock, Mail,
-  ShieldCheck, FileText, Check, Trash2, ArrowRight
+  ShieldCheck, FileText, Check, Trash2, ArrowRight, Search, MessageSquare
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -39,28 +39,32 @@ const getNotificationIcon = (type) => {
   switch (type) {
     case 'TASK_ASSIGNED':
     case 'SUBTASK_ASSIGNED':
-      return <FileText className="w-4 h-4 text-blue-600 shrink-0" />;
+      return <div className="p-2 bg-blue-100/80 rounded-full shrink-0"><FileText className="w-4 h-4 text-blue-600" /></div>;
     case 'TASK_COMPLETED':
     case 'PROJECT_COMPLETED':
-      return <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />;
+      return <div className="p-2 bg-emerald-100/80 rounded-full shrink-0"><CheckCircle2 className="w-4 h-4 text-emerald-600" /></div>;
+    case 'TASK_REVIEW':
+      return <div className="p-2 bg-purple-100/80 rounded-full shrink-0"><Search className="w-4 h-4 text-purple-600" /></div>;
+    case 'TASK_COMMENT_ADDED':
+      return <div className="p-2 bg-pink-100/80 rounded-full shrink-0"><MessageSquare className="w-4 h-4 text-pink-600" /></div>;
     case 'COMPANY_VERIFICATION_APPROVED':
-      return <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />;
+      return <div className="p-2 bg-emerald-100/80 rounded-full shrink-0"><ShieldCheck className="w-4 h-4 text-emerald-600" /></div>;
     case 'COMPANY_VERIFICATION_REJECTED':
-      return <AlertCircle className="w-4 h-4 text-red-600 shrink-0" />;
+      return <div className="p-2 bg-red-100/80 rounded-full shrink-0"><AlertCircle className="w-4 h-4 text-red-600" /></div>;
     case 'COMPANY_INVITATION':
     case 'INVITATION_ACCEPTED':
     case 'INVITATION_REJECTED':
-      return <Mail className="w-4 h-4 text-amber-600 shrink-0" />;
+      return <div className="p-2 bg-amber-100/80 rounded-full shrink-0"><Mail className="w-4 h-4 text-amber-600" /></div>;
     case 'EMPLOYEE_ADDED':
     case 'ROLE_CHANGED':
-      return <UserPlus className="w-4 h-4 text-purple-600 shrink-0" />;
+      return <div className="p-2 bg-indigo-100/80 rounded-full shrink-0"><UserPlus className="w-4 h-4 text-indigo-600" /></div>;
     default:
-      return <Bell className="w-4 h-4 text-slate-600 shrink-0" />;
+      return <div className="p-2 bg-slate-100/80 rounded-full shrink-0"><Bell className="w-4 h-4 text-slate-600" /></div>;
   }
 };
 
 export default function NotificationCenter() {
-  const { user, activeCompany } = useAuth();
+  const { user, activeCompany, switchCompany, companies } = useAuth();
   const navigate = useNavigate();
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
@@ -101,14 +105,23 @@ export default function NotificationCenter() {
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const handleMarkAsRead = async (id, link) => {
+  const handleMarkAsRead = async (notification) => {
     try {
-      await API.patch(`/notifications/${id}/read`);
-      setNotifications(prev => prev.map(n => n.id === id ? { ...n, is_read: true } : n));
+      await API.patch(`/notifications/${notification.id}/read`);
+      setNotifications(prev => prev.map(n => n.id === notification.id ? { ...n, is_read: true } : n));
       setUnreadCount(prev => Math.max(0, prev - 1));
-      if (link) {
+
+      // Auto-switch company if notification belongs to a different company
+      if (notification.company_id && notification.company_id !== activeCompany?.id) {
+        const targetMembership = companies.find(c => c.companies?.id === notification.company_id);
+        if (targetMembership?.companies) {
+           switchCompany(targetMembership.companies);
+        }
+      }
+
+      if (notification.link) {
         setIsOpen(false);
-        navigate(link);
+        navigate(notification.link);
       }
     } catch (err) {
       console.error('Mark read error:', err);
@@ -176,14 +189,14 @@ export default function NotificationCenter() {
               notifications.map((n) => (
                 <div
                   key={n.id}
-                  onClick={() => handleMarkAsRead(n.id, n.link)}
+                  onClick={() => handleMarkAsRead(n)}
                   className={`p-3 rounded-xl border transition cursor-pointer flex items-start gap-3 ${
                     !n.is_read
                       ? 'bg-[#a3e635]/10 border-[#a3e635]/30 hover:bg-[#a3e635]/20'
                       : 'bg-slate-50/80 border-slate-100 hover:bg-slate-100/80'
                   }`}
                 >
-                  <div className="p-1.5 rounded-lg bg-white shadow-2xs border border-slate-200/60 shrink-0 mt-0.5">
+                  <div className="shrink-0 mt-0.5">
                     {getNotificationIcon(n.type)}
                   </div>
                   <div className="flex-1 min-w-0">
