@@ -252,60 +252,59 @@ export default function MembersPage() {
             </button>
           </div>
 
-          {/* Search bar */}
-          <div className="relative">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-            <input
-              type="text"
-              value={inviteSearch}
-              onChange={e => handleInviteSearch(e.target.value)}
-              placeholder="Search by name, username or email..."
-              className="ws-input pl-10 text-xs"
-            />
+          {/* Search bar wrapper with constrained width */}
+<div className="relative w-full max-w-md">
+  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
+  <input
+    type="text"
+    value={inviteSearch}
+    onChange={e => handleInviteSearch(e.target.value)}
+    placeholder="Search by name, username or email..."
+    className="ws-input !pl-10 py-2 text-xs w-full"
+  />
 
-            {/* Dropdown results */}
-            {(inviteSearchResults.length > 0 || inviteSearching) && (
-              <div className="absolute left-0 top-full mt-1 w-full bg-white rounded-2xl p-2 shadow-2xl border border-slate-200 z-50 space-y-1 max-h-60 overflow-y-auto scrollbar-thin">
-                {inviteSearching ? (
-                  <p className="px-3 py-2 text-xs text-slate-400 font-medium">Searching...</p>
-                ) : (
-                  inviteSearchResults.map(u => {
-                    const inQueue = inviteQueue.some(q => q.user.id === u.id);
-                    return (
-                      <div key={u.id} className="p-2.5 rounded-xl hover:bg-slate-50 flex items-center justify-between gap-3">
-                        {/* Clicking name/avatar → public profile */}
-                        <button
-                          type="button"
-                          onClick={() => { navigate(`/users/${u.username}`); }}
-                          className="flex items-center gap-2.5 min-w-0 text-left"
-                        >
-                          <div className="w-8 h-8 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
-                            {u.avatar_url ? <img src={u.avatar_url} alt="" className="w-full h-full object-cover" /> : <span>{getInitials(getDisplayName(u), 'U')}</span>}
-                          </div>
-                          <div className="text-xs min-w-0">
-                            <p className="font-extrabold text-slate-900 truncate">{getDisplayName(u)}</p>
-                            <p className="text-[10px] text-slate-500 font-mono truncate">@{getHandle(u)}</p>
-                          </div>
-                        </button>
-                        {/* Invite button */}
-                        {inQueue ? (
-                          <span className="text-[10px] font-bold text-slate-400 shrink-0">Added</span>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => addToQueue(u)}
-                            className="text-[10px] font-extrabold text-[#3f6212] bg-[#a3e635]/20 hover:bg-[#a3e635]/40 px-3 py-1 rounded-full transition shrink-0"
-                          >
-                            + Invite
-                          </button>
-                        )}
-                      </div>
-                    );
-                  })
-                )}
-              </div>
-            )}
-          </div>
+  {/* Dropdown results */}
+  {(inviteSearchResults.length > 0 || inviteSearching) && (
+    <div className="absolute left-0 top-full mt-1 w-full bg-white rounded-2xl p-2 shadow-2xl border border-slate-200 z-50 space-y-1 max-h-60 overflow-y-auto scrollbar-thin">
+      {inviteSearching ? (
+        <p className="px-3 py-2 text-xs text-slate-400 font-medium">Searching...</p>
+      ) : (
+        inviteSearchResults.map(u => {
+          const inQueue = inviteQueue.some(q => q.user.id === u.id);
+          return (
+            <div key={u.id} className="p-2.5 rounded-xl hover:bg-slate-50 flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => { navigate(`/users/${u.username}`); }}
+                className="flex items-center gap-2.5 min-w-0 text-left"
+              >
+                <div className="w-8 h-8 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
+                  {u.avatar_url ? <img src={u.avatar_url} alt="" className="w-full h-full object-cover" /> : <span>{getInitials(getDisplayName(u), 'U')}</span>}
+                </div>
+                <div className="text-xs min-w-0">
+                  <p className="font-extrabold text-slate-900 truncate">{getDisplayName(u)}</p>
+                  <p className="text-[10px] text-slate-500 font-mono truncate">@{getHandle(u)}</p>
+                </div>
+              </button>
+
+              {inQueue ? (
+                <span className="text-[10px] font-bold text-slate-400 shrink-0">Added</span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => addToQueue(u)}
+                  className="text-[10px] font-extrabold text-[#3f6212] bg-[#a3e635]/20 hover:bg-[#a3e635]/40 px-3 py-1 rounded-full transition shrink-0"
+                >
+                  + Invite
+                </button>
+              )}
+            </div>
+          );
+        })
+      )}
+    </div>
+  )}
+</div>
 
           {/* Invite Queue */}
           {inviteQueue.length > 0 && (

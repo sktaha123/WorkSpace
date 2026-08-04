@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
-import { CalendarDays, Plus, CheckCircle, XCircle, Clock, User } from 'lucide-react';
+import { CalendarDays, Plus, CheckCircle, XCircle, Clock, User, Calendar } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';
 import Modal from '../components/Modal';
@@ -84,7 +84,6 @@ export default function LeavesPage() {
       const res = await API.patch(`/companies/${activeCompany.id}/attendance/leaves/${leaveId}/review`, { status });
       if (res.data.success) {
         toast.success(`Leave ${status === 'APPROVED' ? 'approved' : 'rejected'}!`);
-        // Optimistic update
         setLeaves(prev => prev.map(l => l.id === leaveId ? { ...l, status } : l));
       }
     } catch (err) {
@@ -95,14 +94,21 @@ export default function LeavesPage() {
     }
   };
 
-  // Owners see all; employees see their own only
+  const calculateDays = (start, end) => {
+    if (!start || !end) return 1;
+    const s = new Date(start);
+    const e = new Date(end);
+    const diff = Math.ceil((e - s) / (1000 * 60 * 60 * 24)) + 1;
+    return diff > 0 ? diff : 1;
+  };
+
   const displayedLeaves = isOwner
     ? leaves
     : leaves.filter(l => canApproveLeave || l.user_id === user?.id);
 
   if (loading) {
     return (
-      <div className="space-y-4">
+      <div className="space-y-4 max-w-6xl mx-auto">
         <CardSkeleton />
         <CardSkeleton />
         <CardSkeleton />
@@ -111,7 +117,7 @@ export default function LeavesPage() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="space-y-6 animate-fade-in max-w-6xl mx-auto">
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
@@ -126,7 +132,6 @@ export default function LeavesPage() {
           </p>
         </div>
 
-        {/* Only non-owners can apply for leave */}
         {!isOwner && (
           <button onClick={() => setShowModal(true)} className="ws-btn-primary shrink-0">
             <Plus className="w-4 h-4" />
@@ -135,7 +140,7 @@ export default function LeavesPage() {
         )}
       </div>
 
-      {/* Stats row for managers */}
+      {/* Stats Row */}
       {canApproveLeave && (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {[
@@ -172,61 +177,78 @@ export default function LeavesPage() {
             const leaveType = l.leave_type || l.leaveType || 'CASUAL';
             const startDate = l.start_date || l.startDate || '';
             const endDate = l.end_date || l.endDate || '';
+            const totalDays = calculateDays(startDate, endDate);
 
             return (
               <div
                 key={l.id}
                 className={`ws-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-l-4 ${config.borderCls}`}
               >
-                <div className="flex items-start gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-sm shrink-0 mt-0.5">
+                {/* Left Side: Avatar & Details */}
+                <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                  <div className="w-10 h-10 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-sm shrink-0 mt-0.5">
                     {emp.avatar_url ? (
                       <img src={emp.avatar_url} alt="" className="w-full h-full object-cover rounded-full" />
                     ) : (
                       emp.name?.charAt(0)?.toUpperCase() || <User className="w-4 h-4" />
                     )}
                   </div>
-                  <div className="space-y-1 min-w-0">
+
+                  <div className="space-y-1.5 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-extrabold text-slate-900 text-sm">
                         {emp.name || 'Employee'}
-                        {isOwnLeave && (
-                          <span className="ml-1.5 text-[9px] bg-[#a3e635]/20 text-[#3f6212] font-bold px-1.5 py-0.5 rounded-full">You</span>
-                        )}
                       </span>
+                      {isOwnLeave && (
+                        <span className="text-[9px] bg-[#a3e635]/20 text-[#3f6212] font-bold px-1.5 py-0.5 rounded-full">
+                          You
+                        </span>
+                      )}
                       <span className="ws-badge ws-badge-gray text-[10px]">
                         {LEAVE_TYPE_LABELS[leaveType] || leaveType}
                       </span>
-                      <span className={`${config.cls} text-[10px]`}>{config.label}</span>
+                      <span className={`${config.cls} text-[10px]`}>
+                        {config.label}
+                      </span>
                     </div>
-                    <p className="text-xs text-slate-600">{l.reason}</p>
-                    <div className="flex items-center gap-1.5 text-[11px] text-slate-400 font-mono">
-                      <Clock className="w-3 h-3" />
-                      <span>{startDate} → {endDate}</span>
-                    </div>
+
+                    <p className="text-xs text-slate-600 font-medium leading-relaxed">{l.reason}</p>
                   </div>
                 </div>
 
-                {canReview && (
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      onClick={() => handleReviewLeave(l.id, 'APPROVED')}
-                      disabled={reviewingId === l.id}
-                      className="flex items-center gap-1.5 px-3.5 py-1.5 bg-emerald-100 text-emerald-700 hover:bg-emerald-200 font-bold rounded-full text-xs transition disabled:opacity-50"
-                    >
-                      <CheckCircle className="w-3.5 h-3.5" />
-                      Approve
-                    </button>
-                    <button
-                      onClick={() => handleReviewLeave(l.id, 'REJECTED')}
-                      disabled={reviewingId === l.id}
-                      className="flex items-center gap-1.5 px-3.5 py-1.5 bg-red-100 text-red-700 hover:bg-red-200 font-bold rounded-full text-xs transition disabled:opacity-50"
-                    >
-                      <XCircle className="w-3.5 h-3.5" />
-                      Reject
-                    </button>
+                {/* Right Side: Dates & Action Buttons (Fills the blank space) */}
+                <div className="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-3 pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
+                  {/* Date Range Badge */}
+                  <div className="flex items-center gap-2 bg-slate-50 border border-slate-200/80 px-3 py-1.5 rounded-xl text-slate-600">
+                    <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                    <span className="text-[11px] font-mono font-semibold">{startDate} → {endDate}</span>
+                    <span className="text-[10px] bg-slate-200/70 text-slate-700 font-bold px-1.5 py-0.5 rounded-md ml-1">
+                      {totalDays} {totalDays === 1 ? 'day' : 'days'}
+                    </span>
                   </div>
-                )}
+
+                  {/* Review buttons for admins */}
+                  {canReview && (
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        onClick={() => handleReviewLeave(l.id, 'APPROVED')}
+                        disabled={reviewingId === l.id}
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-100 text-emerald-700 hover:bg-emerald-200 font-bold rounded-full text-xs transition disabled:opacity-50"
+                      >
+                        <CheckCircle className="w-3.5 h-3.5" />
+                        Approve
+                      </button>
+                      <button
+                        onClick={() => handleReviewLeave(l.id, 'REJECTED')}
+                        disabled={reviewingId === l.id}
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-red-100 text-red-700 hover:bg-red-200 font-bold rounded-full text-xs transition disabled:opacity-50"
+                      >
+                        <XCircle className="w-3.5 h-3.5" />
+                        Reject
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
             );
           })
