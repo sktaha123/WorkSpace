@@ -6,7 +6,9 @@ const { checkCompanyAccess, authorizeRoles } = require('../middleware/tenant.mid
 
 // Attendance routes
 router.post('/clock-in', authenticateToken, checkCompanyAccess, attendanceController.clockIn);
+router.post('/mark-present', authenticateToken, checkCompanyAccess, attendanceController.clockIn);
 router.post('/clock-out', authenticateToken, checkCompanyAccess, attendanceController.clockOut);
+router.get('/', authenticateToken, checkCompanyAccess, attendanceController.getCompanyAttendance);
 router.get('/company-logs', authenticateToken, checkCompanyAccess, attendanceController.getCompanyAttendance);
 
 // Leave routes

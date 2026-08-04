@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
 import {
   Search, LayoutDashboard, FolderKanban, CheckSquare, Building,
-  Clock, CalendarDays, MessageSquare, UserPlus, X, User, ShieldCheck
+  Clock, CalendarDays, MessageSquare, UserPlus, X, User, ShieldCheck, Building2, BadgeCheck
 } from 'lucide-react';
 
 const commands = [
@@ -41,6 +41,7 @@ export default function CommandPalette({ isOpen, onClose }) {
   const { activeCompany } = useAuth();
   const [query, setQuery] = useState('');
   const [userResults, setUserResults] = useState([]);
+  const [companyResults, setCompanyResults] = useState([]);
   const [searchingUsers, setSearchingUsers] = useState(false);
   const navigate = useNavigate();
   const debounceRef = useRef(null);
@@ -49,6 +50,7 @@ export default function CommandPalette({ isOpen, onClose }) {
     if (isOpen) {
       setQuery('');
       setUserResults([]);
+      setCompanyResults([]);
     }
   }, [isOpen]);
 
@@ -66,7 +68,7 @@ export default function CommandPalette({ isOpen, onClose }) {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  // Debounced global user search
+  // Debounced global user + company search
   const handleQueryChange = (q) => {
     setQuery(q);
     if (debounceRef.current) clearTimeout(debounceRef.current);
@@ -74,6 +76,7 @@ export default function CommandPalette({ isOpen, onClose }) {
     const clean = q.trim();
     if (!clean) {
       setUserResults([]);
+      setCompanyResults([]);
       setSearchingUsers(false);
       return;
     }
@@ -81,12 +84,14 @@ export default function CommandPalette({ isOpen, onClose }) {
     setSearchingUsers(true);
     debounceRef.current = setTimeout(async () => {
       try {
-        const res = await API.get(`/users/search?q=${encodeURIComponent(clean)}`);
-        if (res.data.success) {
-          setUserResults(res.data.users || []);
-        }
+        const [userRes, companyRes] = await Promise.all([
+          API.get(`/users/search?q=${encodeURIComponent(clean)}`),
+          API.get(`/companies/search?q=${encodeURIComponent(clean)}`),
+        ]);
+        setUserResults(userRes.data.success ? (userRes.data.users || []) : []);
+        setCompanyResults(companyRes.data.success ? (companyRes.data.companies || []) : []);
       } catch (err) {
-        console.error('CommandPalette user search error:', err);
+        console.error('CommandPalette search error:', err);
       } finally {
         setSearchingUsers(false);
       }
@@ -125,24 +130,21 @@ export default function CommandPalette({ isOpen, onClose }) {
 
         {/* Content Body */}
         <div className="max-h-96 overflow-y-auto p-2 space-y-4 scrollbar-thin">
-          {/* People & Platform Users Section (Feature 8) */}
+          {/* People & Platform Users Section */}
           {query.trim() && (
             <div className="space-y-1">
               <p className="px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                People & Platform Users
+                People
               </p>
               {searchingUsers ? (
-                <p className="px-3 py-2 text-xs font-medium text-slate-400">Searching platform users...</p>
+                <p className="px-3 py-2 text-xs font-medium text-slate-400">Searching...</p>
               ) : userResults.length === 0 ? (
                 <p className="px-3 py-2 text-xs font-medium text-slate-400">No users found</p>
               ) : (
                 userResults.map(user => (
                   <div
                     key={user.id}
-                    onClick={() => {
-                      onClose();
-                      navigate(`/users/${user.username}`);
-                    }}
+                    onClick={() => { onClose(); navigate(`/users/${user.username}`); }}
                     className="p-2.5 rounded-2xl hover:bg-slate-100 cursor-pointer flex items-center justify-between gap-3 transition"
                   >
                     <div className="flex items-center gap-3 min-w-0">
@@ -164,6 +166,50 @@ export default function CommandPalette({ isOpen, onClose }) {
                   </div>
                 ))
               )}
+            </div>
+          )}
+
+          {/* Companies Section */}
+          {query.trim() && !searchingUsers && companyResults.length > 0 && (
+            <div className="space-y-1 pt-1 border-t border-slate-100">
+              <p className="px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
+                Companies
+              </p>
+              {companyResults.map(c => (
+                <div
+                  key={c.id}
+                  onClick={() => { onClose(); navigate(`/companies/${c.id}`); }}
+                  className="p-2.5 rounded-2xl hover:bg-slate-100 cursor-pointer flex items-center justify-between gap-3 transition"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="relative shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center overflow-hidden">
+                        {c.logo ? (
+                          <img src={c.logo} alt="" className="w-full h-full object-cover" />
+                        ) : (
+                          <Building2 className="w-4 h-4 text-white/80" />
+                        )}
+                      </div>
+                      {c.is_verified && (
+                        <span className="absolute -bottom-1 -right-1 bg-white rounded-full p-px shadow-sm">
+                          <BadgeCheck className="w-3 h-3 text-emerald-500" />
+                        </span>
+                      )}
+                    </div>
+                    <div className="min-w-0 text-xs">
+                      <p className="font-extrabold text-slate-900 truncate">{c.name}</p>
+                      <p className="text-[10px] text-slate-500 truncate">{c.industry || 'Company'}{c.city ? ` · ${c.city}` : ''}</p>
+                    </div>
+                  </div>
+                  {c.is_verified ? (
+                    <span className="ws-badge text-[9px] bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
+                      <BadgeCheck className="w-2.5 h-2.5" /> Verified
+                    </span>
+                  ) : (
+                    <span className="ws-badge ws-badge-gray text-[9px]">Unverified</span>
+                  )}
+                </div>
+              ))}
             </div>
           )}
 

@@ -14,8 +14,8 @@ exports.clockIn = async (req, res) => {
       .eq('date', today)
       .maybeSingle();
 
-    if (existing?.clock_in && !existing?.clock_out) {
-      return res.status(400).json({ success: false, message: 'Already clocked in today!' });
+    if (existing?.status === 'PRESENT' || existing?.clock_in) {
+      return res.status(200).json({ success: true, message: 'Already marked as present today!', attendance: existing });
     }
 
     const clockInTime = new Date().toISOString();
@@ -111,8 +111,8 @@ exports.getCompanyAttendance = async (req, res) => {
     } else if (date) {
       query = query.eq('date', date);
     } else {
-      // Default to today or recent 30 days
-      query = query.eq('date', today);
+      // Default to recent attendance logs (last 200 records)
+      query = query.limit(200);
     }
 
     const { data: attendances, error } = await query;
@@ -210,6 +210,38 @@ exports.applyLeave = async (req, res) => {
       .single();
 
     if (error) throw error;
+
+    // Notify all OWNER / ADMIN / MANAGER in the company
+    const [{ data: admins }, { data: applicant }] = await Promise.all([
+      supabaseAdmin
+        .from('company_members')
+        .select('user_id')
+        .eq('company_id', req.company.id)
+        .in('role', ['OWNER', 'ADMIN', 'MANAGER']),
+      supabaseAdmin
+        .from('profiles')
+        .select('name')
+        .eq('id', req.user.id)
+        .single(),
+    ]);
+
+    if (admins?.length) {
+      const notifications = admins.map(a => ({
+        user_id: a.user_id,
+        company_id: req.company.id,
+        title: 'New Leave Request',
+        message: `${applicant?.name || 'An employee'} applied for ${leaveType} leave (${startDate} → ${endDate}).`,
+        type: 'LEAVE_REQUEST',
+        link: '/leaves',
+        is_read: false,
+      }));
+      const { data: inserted } = await supabaseAdmin
+        .from('notifications')
+        .insert(notifications)
+        .select();
+      inserted?.forEach(n => req.io?.to(`company_${req.company.id}`).emit('notification', n));
+    }
+
     res.status(201).json({ success: true, message: 'Leave application submitted!', leave });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Failed to submit leave.' });
