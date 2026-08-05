@@ -26,8 +26,8 @@ const NAV_GROUPS = [
     label: 'Dashboards',
     items: [
       { label: 'Overview', path: '/dashboard', icon: LayoutDashboard },
-      { label: 'Projects', path: '/projects', icon: FolderKanban },
-      { label: 'Tasks Board', path: '/tasks', icon: CheckSquare },
+      { label: 'Projects', path: '/projects', icon: FolderKanban, tourClass: 'tour-projects' },
+      { label: 'Tasks Board', path: '/tasks', icon: CheckSquare, tourClass: 'tour-tasks' },
       { label: 'Departments', path: '/departments', icon: Building },
     ],
   },
@@ -36,15 +36,15 @@ const NAV_GROUPS = [
     items: [
       { label: 'Attendance', path: '/attendance', icon: Clock },
       { label: 'Leave Requests', path: '/leaves', icon: CalendarDays },
-      { label: 'Realtime Chat', path: '/chat', icon: MessageSquare },
-      { label: 'Members', path: '/members', icon: UserPlus },
+      { label: 'Realtime Chat', path: '/chat', icon: MessageSquare, tourClass: 'tour-chat' },
+      { label: 'Members', path: '/members', icon: UserPlus, tourClass: 'tour-members' },
     ],
   },
   {
     label: 'Company',
     items: [
       { label: 'Company Profile', path: '/company-profile', icon: BadgeCheck },
-      { label: 'Verification', path: '/company-verification', icon: ShieldCheck, badge: 'verify' },
+      { label: 'Verification', path: '/company-verification', icon: ShieldCheck, badge: 'verify', tourClass: 'tour-verify' },
       { label: 'Notifications', path: '/notifications', icon: Bell, badge: 'notifications' },
     ],
   },
@@ -63,7 +63,7 @@ function NavItem({ item, collapsed, unreadCount, verifyPending }) {
           isActive
             ? 'bg-slate-900 text-white shadow-xs'
             : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-        } ${collapsed ? 'justify-center px-0' : ''}`
+        } ${collapsed ? 'justify-center px-0' : ''} ${item.tourClass || ''}`
       }
     >
       <span className="relative shrink-0">
@@ -152,7 +152,7 @@ function SidebarContent({ collapsed, setCollapsed, onClose, isMobile, unreadCoun
             <div className="relative">
               <button
                 onClick={() => setCompanyOpen(v => !v)}
-                className="w-full flex items-center justify-between p-2.5 rounded-2xl transition-colors bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200/80"
+                className="w-full flex items-center justify-between p-2.5 rounded-2xl transition-colors bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200/80 tour-company"
               >
                 <div className="flex items-center gap-2.5 truncate">
                   <div className="relative shrink-0">
@@ -247,7 +247,7 @@ function SidebarContent({ collapsed, setCollapsed, onClose, isMobile, unreadCoun
           ) : (
             <button
               onClick={() => { navigate('/companies/new'); if (onClose) onClose(); }}
-              className="ws-btn-primary w-full py-2.5 text-xs"
+              className="ws-btn-primary w-full py-2.5 text-xs tour-company"
             >
               <Plus className="w-3.5 h-3.5" />
               Create Company

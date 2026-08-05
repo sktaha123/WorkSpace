@@ -24,6 +24,7 @@ const Profile = lazy(() => import('./pages/Profile'));
 const SuperAdmin = lazy(() => import('./pages/SuperAdmin'));
 
 // New pages
+const LandingPage = lazy(() => import('./pages/LandingPage'));
 const CompanyProfile = lazy(() => import('./pages/CompanyProfile'));
 const CompanyVerification = lazy(() => import('./pages/CompanyVerification'));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
@@ -58,6 +59,9 @@ export default function App() {
         />
         <Suspense fallback={<PageSkeleton />}>
           <Routes>
+            {/* Landing Route */}
+            <Route path="/" element={<LandingPage />} />
+
             {/* Public Auth Routes */}
             <Route element={<AuthLayout />}>
               <Route path="/login" element={<Login />} />

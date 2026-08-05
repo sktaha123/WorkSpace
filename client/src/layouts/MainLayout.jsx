@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import worksphereIcon from '../assets/worksphere.png';
 
 import { Outlet, Navigate } from 'react-router-dom';
@@ -6,10 +6,13 @@ import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 import MobileBottomNav from '../components/MobileBottomNav';
 import { useAuth } from '../context/AuthContext';
+import { TourProvider } from '../context/TourContext';
+import TourGuide from '../components/TourGuide';
 
 export default function MainLayout() {
   const { user, loading } = useAuth();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const openMobileMenu = useCallback(() => setIsMobileMenuOpen(true), []);
 
   // Prevent body scrolling while mobile menu is open
   useEffect(() => {
@@ -48,6 +51,7 @@ export default function MainLayout() {
   }
 
   return (
+    <TourProvider openMobileMenu={openMobileMenu}>
     <div className="fixed inset-0 w-screen h-dvh bg-[#f4f5f8] text-slate-900 flex flex-col antialiased selection:bg-[#a3e635] selection:text-slate-950 overflow-hidden">
       {/* Sticky Top Navbar */}
       <Navbar onMobileMenuToggle={() => setIsMobileMenuOpen(v => !v)} />
@@ -74,6 +78,9 @@ export default function MainLayout() {
 
       {/* Mobile Bottom Navigation */}
       <MobileBottomNav />
+      {/* Onboarding Tour */}
+      <TourGuide />
     </div>
+    </TourProvider>
   );
 }

@@ -320,3 +320,10 @@ html, body {
   scrollbar-width: none !important;
   -ms-overflow-style: none !important;
 }
+
+/* Tour Guide beacon pulse animation */
+@keyframes ws-tour-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(163, 230, 53, 0.5); }
+  70%  { box-shadow: 0 0 0 10px rgba(163, 230, 53, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(163, 230, 53, 0); }
+}
