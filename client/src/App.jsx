@@ -60,7 +60,8 @@ export default function App() {
         <Suspense fallback={<PageSkeleton />}>
           <Routes>
             {/* Landing Route */}
-            <Route path="/" element={<LandingPage />} />
+            {/* <Route path="/" element={<LandingPage />} /> */}
+            <Route path="/" element={<Navigate to="/login" replace />} />
 
             {/* Public Auth Routes */}
             <Route element={<AuthLayout />}>
