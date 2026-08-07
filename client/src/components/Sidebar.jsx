@@ -167,7 +167,6 @@ function WorkspaceSwitcher({ onNavigate }) {
           </div>
           <div className="text-left truncate flex-1">
             <p className="text-[13px] font-bold truncate text-slate-900 leading-tight">{activeCompany.name || 'Company'}</p>
-            <p className="text-[10px] font-semibold text-slate-400 leading-tight">Switch workspace</p>
           </div>
           <ChevronDown
             className="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ease-in-out"
