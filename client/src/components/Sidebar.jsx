@@ -4,8 +4,8 @@ import { useAuth } from '../context/AuthContext';
 import {
   LayoutDashboard, FolderKanban, CheckSquare, Building, Clock,
   CalendarDays, MessageSquare, UserPlus, LogOut,
-  ChevronDown, Crown, Users, Plus, Check, ShieldAlert, X,
-  PanelLeftClose, PanelLeft, User, Bell, BadgeCheck, ShieldCheck
+  ChevronDown, ChevronRight, Crown, Users, Plus, Check, ShieldAlert, X,
+  User, Bell, BadgeCheck, ShieldCheck
 } from 'lucide-react';
 
 const getInitials = (value, fallback = 'U') => {
@@ -24,6 +24,7 @@ const getDisplayName = (person, fallback = 'User') => {
 const NAV_GROUPS = [
   {
     label: 'Dashboards',
+    key: 'dashboards',
     items: [
       { label: 'Overview', path: '/dashboard', icon: LayoutDashboard },
       { label: 'Projects', path: '/projects', icon: FolderKanban, tourClass: 'tour-projects' },
@@ -34,6 +35,7 @@ const NAV_GROUPS = [
   },
   {
     label: 'Operations',
+    key: 'operations',
     items: [
       { label: 'Attendance', path: '/attendance', icon: Clock },
       { label: 'Leave Requests', path: '/leaves', icon: CalendarDays },
@@ -43,6 +45,7 @@ const NAV_GROUPS = [
   },
   {
     label: 'Company',
+    key: 'company',
     items: [
       { label: 'Company Profile', path: '/company-profile', icon: BadgeCheck },
       { label: 'Verification', path: '/company-verification', icon: ShieldCheck, badge: 'verify', tourClass: 'tour-verify' },
@@ -51,82 +54,292 @@ const NAV_GROUPS = [
   },
 ];
 
-function NavItem({ item, collapsed, unreadCount, verifyPending }) {
+/* ---------- Nav item: left accent bar instead of filled pill ---------- */
+function NavItem({ item, unreadCount, verifyPending }) {
   const Icon = item.icon;
   const showNotifBadge = item.badge === 'notifications' && unreadCount > 0;
   const showVerifyBadge = item.badge === 'verify' && verifyPending > 0;
   return (
     <NavLink
       to={item.path}
-      title={collapsed ? item.label : undefined}
       className={({ isActive }) =>
-        `flex items-center gap-3 px-3 py-2.5 rounded-2xl text-sm font-bold transition-colors duration-200 group relative ${
+        `relative flex items-center gap-2.5 pl-3.5 pr-2.5 py-2 rounded-lg text-[13px] font-semibold transition-colors duration-150 ${
           isActive
-            ? 'bg-slate-900 text-white shadow-xs'
-            : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-        } ${collapsed ? 'justify-center px-0' : ''} ${item.tourClass || ''}`
+            ? 'bg-[#a3e635]/15 text-slate-900'
+            : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
+        } ${item.tourClass || ''}`
       }
     >
-      <span className="relative shrink-0">
-        <Icon className="w-4 h-4" />
-        {(showNotifBadge || showVerifyBadge) && (
-          <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-red-500 ring-2 ring-white" />
-        )}
-      </span>
-      {!collapsed && (
-        <span className="truncate flex-1">{item.label}</span>
-      )}
-      {!collapsed && showNotifBadge && (
-        <span className="ml-auto text-[9px] font-extrabold bg-red-500 text-white px-1.5 py-0.5 rounded-full">
-          {unreadCount > 99 ? '99+' : unreadCount}
-        </span>
-      )}
-      {!collapsed && showVerifyBadge && (
-        <span className="ml-auto text-[9px] font-extrabold bg-amber-500 text-white px-1.5 py-0.5 rounded-full">
-          {verifyPending}
-        </span>
+      {({ isActive }) => (
+        <>
+          <span
+            className={`absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full transition-colors duration-150 ${
+              isActive ? 'bg-[#3f6212]' : 'bg-transparent'
+            }`}
+          />
+          <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#3f6212]' : 'text-slate-400'}`} />
+          <span className="truncate flex-1">{item.label}</span>
+          {showNotifBadge && (
+            <span className="text-[9px] font-extrabold bg-red-500 text-white px-1.5 py-0.5 rounded-full">
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </span>
+          )}
+          {showVerifyBadge && (
+            <span className="text-[9px] font-extrabold bg-amber-500 text-white px-1.5 py-0.5 rounded-full">
+              {verifyPending}
+            </span>
+          )}
+        </>
       )}
     </NavLink>
   );
 }
 
-function SidebarContent({ collapsed, setCollapsed, onClose, isMobile, unreadCount, verifyPending }) {
-  const { user, activeCompany, companies, switchCompany, logout, userRole, isSuperAdmin } = useAuth();
+/* ---------- Collapsible section ---------- */
+function NavSection({ group, open, onToggle, unreadCount, verifyPending, userRole, isSuperAdmin }) {
+  const visibleItems = group.items.filter(
+    item => !item.roles || item.roles.includes(userRole || '') || isSuperAdmin
+  );
+  if (visibleItems.length === 0) return null;
+
+  return (
+    <div>
+      <button
+        onClick={onToggle}
+        className="w-full flex items-center gap-1 px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-widest text-slate-400 hover:text-slate-600 transition-colors"
+      >
+        <ChevronRight
+          className={`w-3 h-3 transition-transform duration-150 ${open ? 'rotate-90' : ''}`}
+        />
+        <span>{group.label}</span>
+      </button>
+      {open && (
+        <div className="space-y-0.5 mt-0.5">
+          {visibleItems.map(item => (
+            <NavItem key={item.path} item={item} unreadCount={unreadCount} verifyPending={verifyPending} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Workspace switcher: full-width dropdown button ---------- */
+function WorkspaceSwitcher({ onNavigate }) {
+  const { activeCompany, companies, switchCompany } = useAuth();
   const navigate = useNavigate();
-  const [companyOpen, setCompanyOpen] = useState(false);
-  const companyRef = useRef(null);
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
 
   const ownedCompanies = companies.filter(c => c.role === 'OWNER');
   const joinedCompanies = companies.filter(c => c.role !== 'OWNER');
 
   useEffect(() => {
     const handler = (e) => {
-      if (companyRef.current && !companyRef.current.contains(e.target)) setCompanyOpen(false);
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
+  const goCreate = () => { navigate('/companies/new'); setOpen(false); if (onNavigate) onNavigate(); };
+
+  return (
+    <div className="relative px-2 pt-2 pb-1" ref={ref}>
+      {activeCompany ? (
+        <button
+          onClick={() => setOpen(v => !v)}
+          className="w-full flex items-center gap-2.5 p-2 rounded-xl transition-colors hover:bg-slate-50 tour-company border border-transparent hover:border-slate-200"
+        >
+          <div className="relative shrink-0">
+            <div className="w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs bg-slate-900 text-white overflow-hidden">
+              {activeCompany.logo ? (
+                <img src={activeCompany.logo} alt="" className="w-full h-full object-cover" />
+              ) : (
+                <span>{getInitials(activeCompany.name, 'C')}</span>
+              )}
+            </div>
+            {activeCompany.is_verified && (
+              <span className="absolute -bottom-1 -right-1 bg-white rounded-full p-px">
+                <BadgeCheck className="w-3 h-3 text-emerald-500" />
+              </span>
+            )}
+          </div>
+          <div className="text-left truncate flex-1">
+            <p className="text-[13px] font-bold truncate text-slate-900 leading-tight">{activeCompany.name || 'Company'}</p>
+            <p className="text-[10px] font-semibold text-slate-400 leading-tight">Switch workspace</p>
+          </div>
+          <ChevronDown
+            className="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ease-in-out"
+            style={{ transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }}
+          />
+        </button>
+      ) : (
+        <button onClick={goCreate} className="ws-btn-primary w-full py-2.5 text-xs tour-company">
+          <Plus className="w-3.5 h-3.5" />
+          Create Company
+        </button>
+      )}
+
+      {open && (
+        <div className="absolute left-2 right-2 top-full mt-1 rounded-xl p-1.5 z-50 shadow-lg bg-white border border-slate-200/80">
+          {ownedCompanies.length > 0 && (
+            <div className="mb-1.5">
+              <div className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-600">
+                <Crown className="w-3 h-3" />
+                <span>My Companies</span>
+              </div>
+              {ownedCompanies.map(c => {
+                const comp = c.companies;
+                if (!comp) return null;
+                const isActive = activeCompany?.id === comp.id;
+                return (
+                  <button
+                    key={comp.id}
+                    onClick={() => { switchCompany(comp); setOpen(false); }}
+                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors ${isActive ? 'bg-[#a3e635]/20 text-slate-900 font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="truncate">{comp.name}</span>
+                      {comp.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />}
+                    </div>
+                    {isActive && <Check className="w-3.5 h-3.5 text-[#3f6212] shrink-0" />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {joinedCompanies.length > 0 && (
+            <div className="mb-1.5">
+              <div className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#3f6212]">
+                <Users className="w-3 h-3" />
+                <span>Joined</span>
+              </div>
+              {joinedCompanies.map(c => {
+                const comp = c.companies;
+                if (!comp) return null;
+                const isActive = activeCompany?.id === comp.id;
+                return (
+                  <button
+                    key={comp.id}
+                    onClick={() => { switchCompany(comp); setOpen(false); }}
+                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors ${isActive ? 'bg-[#a3e635]/20 text-slate-900 font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="truncate">{comp.name}</span>
+                      {comp.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />}
+                    </div>
+                    <span className="text-[9px] bg-[#a3e635]/20 text-[#3f6212] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider shrink-0">{c.role}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <hr className="my-1 border-slate-100" />
+          <button
+            onClick={goCreate}
+            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-bold text-[#3f6212] hover:bg-[#a3e635]/20 transition-colors"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            <span>Create New Company</span>
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Account menu: single button, popover with Profile/Admin/Sign out ---------- */
+function AccountMenu({ onNavigate }) {
+  const { user, logout, isSuperAdmin } = useAuth();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  useEffect(() => {
+    const handler = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, []);
+
+  const go = (path) => { navigate(path); setOpen(false); if (onNavigate) onNavigate(); };
   const handleLogout = async () => {
-    if (onClose) onClose();
+    setOpen(false);
+    if (onNavigate) onNavigate();
     await logout();
   };
 
+  const name = getDisplayName(user, 'User');
+
+  return (
+    <div className="relative px-2 pb-2 pt-1 border-t border-slate-100" ref={ref}>
+      <button
+        onClick={() => setOpen(v => !v)}
+        className="w-full flex items-center gap-2.5 p-2 mt-1 rounded-xl hover:bg-slate-50 transition-colors border border-transparent hover:border-slate-200"
+      >
+        <div className="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-[11px] shrink-0 overflow-hidden">
+          {user?.avatar_url ? (
+            <img src={user.avatar_url} alt="" className="w-full h-full object-cover" />
+          ) : (
+            <span>{getInitials(name)}</span>
+          )}
+        </div>
+        <div className="text-left truncate flex-1">
+          <p className="text-[13px] font-bold truncate text-slate-900 leading-tight">{name}</p>
+          <p className="text-[10px] font-semibold text-slate-400 leading-tight truncate">{user?.email || 'View account'}</p>
+        </div>
+        <ChevronDown
+          className="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200"
+          style={{ transform: open ? 'rotate(0deg)' : 'rotate(180deg)' }}
+        />
+      </button>
+
+      {open && (
+        <div className="absolute left-2 right-2 bottom-full mb-1 rounded-xl p-1.5 z-50 shadow-lg bg-white border border-slate-200/80">
+          {isSuperAdmin && (
+            <button
+              onClick={() => go('/superadmin')}
+              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-extrabold text-amber-700 hover:bg-amber-100/80 transition-colors"
+            >
+              <ShieldAlert className="w-4 h-4 shrink-0" />
+              Admin Console
+            </button>
+          )}
+          <button
+            onClick={() => go('/profile')}
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+          >
+            <User className="w-4 h-4 shrink-0" />
+            Profile
+          </button>
+          <hr className="my-1 border-slate-100" />
+          <button
+            onClick={handleLogout}
+            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-bold text-slate-500 hover:bg-red-50 hover:text-red-600 transition-colors"
+          >
+            <LogOut className="w-4 h-4 shrink-0" />
+            Sign Out
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ---------- Shared sidebar body (used by both desktop and mobile) ---------- */
+function SidebarBody({ onClose, isMobile, unreadCount, verifyPending }) {
+  const { userRole, isSuperAdmin } = useAuth();
+  const navigate = useNavigate();
+  const [openSections, setOpenSections] = useState({ dashboards: true, operations: true, company: true });
+
+  const toggleSection = (key) => setOpenSections(s => ({ ...s, [key]: !s[key] }));
+
   return (
     <div className="flex flex-col h-full overflow-hidden">
-      {/* Header: Logo + Collapse toggle */}
-      <div className={`flex items-center shrink-0 px-3 py-3 mb-1 transition-all duration-300 ${collapsed ? 'justify-center' : 'justify-between'}`}>
-        {!collapsed && (
-          <div
-            className="flex items-center gap-2.5 cursor-pointer"
-            onClick={() => { navigate('/dashboard'); if (onClose) onClose(); }}
-          >
-            
-          </div>
-        )}
-
-        {/* Mobile close / Desktop collapse */}
-        {isMobile ? (
+      {isMobile && (
+        <div className="flex items-center justify-end px-2 pt-2">
           <button
             onClick={onClose}
             className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500 transition-colors"
@@ -134,225 +347,40 @@ function SidebarContent({ collapsed, setCollapsed, onClose, isMobile, unreadCoun
           >
             <X className="w-5 h-5" />
           </button>
-        ) : (
-          <button
-            onClick={() => setCollapsed(v => !v)}
-            className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors"
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-          >
-            {collapsed ? <PanelLeft className="w-4 h-4" /> : <PanelLeftClose className="w-4 h-4" />}
-          </button>
-        )}
-      </div>
-
-      {/* Workspace Switcher */}
-      {!collapsed && (
-        <div className="px-2 mb-3" ref={companyRef}>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-slate-400 mb-1.5 px-2">Company</p>
-          {activeCompany ? (
-            <div className="relative">
-              <button
-                onClick={() => setCompanyOpen(v => !v)}
-                className="w-full flex items-center justify-between p-2.5 rounded-2xl transition-colors bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200/80 tour-company"
-              >
-                <div className="flex items-center gap-2.5 truncate">
-                  <div className="relative shrink-0">
-                    <div className="w-7 h-7 rounded-full flex items-center justify-center font-black text-xs bg-slate-900 text-white overflow-hidden">
-                      {activeCompany.logo ? (
-                        <img src={activeCompany.logo} alt="" className="w-full h-full object-cover" />
-                      ) : (
-                        <span>{getInitials(activeCompany.name, 'C')}</span>
-                      )}
-                    </div>
-                    {activeCompany.is_verified && (
-                      <span className="absolute -bottom-1 -right-1 bg-white rounded-full p-px">
-                        <BadgeCheck className="w-3 h-3 text-emerald-500" />
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-left truncate">
-                    <p className="text-xs font-bold truncate text-slate-900 leading-none">{activeCompany.name || 'Company'}</p>
-                  </div>
-                </div>
-                <ChevronDown
-                  className="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-300 ease-in-out"
-                  style={{ transform: companyOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}
-                />
-              </button>
-
-              {companyOpen && (
-                <div className="absolute left-0 top-full mt-1.5 w-full rounded-2xl p-2 z-50 transition-all duration-200 shadow-xl bg-white border border-slate-200">
-                  {ownedCompanies.length > 0 && (
-                    <div className="mb-2">
-                      <div className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-600">
-                        <Crown className="w-3 h-3" />
-                        <span>My Companies</span>
-                      </div>
-                      {ownedCompanies.map(c => {
-                        const comp = c.companies;
-                        if (!comp) return null;
-                        const isActive = activeCompany?.id === comp.id;
-                        return (
-                          <button
-                            key={comp.id}
-                            onClick={() => { switchCompany(comp); setCompanyOpen(false); }}
-                            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${isActive ? 'bg-[#a3e635]/20 text-slate-900 font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
-                          >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="truncate">{comp.name}</span>
-                              {comp.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />}
-                            </div>
-                            {isActive && <Check className="w-3.5 h-3.5 text-[#3f6212] shrink-0" />}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                  {joinedCompanies.length > 0 && (
-                    <div className="mb-2">
-                      <div className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#3f6212]">
-                        <Users className="w-3 h-3" />
-                        <span>Joined</span>
-                      </div>
-                      {joinedCompanies.map(c => {
-                        const comp = c.companies;
-                        if (!comp) return null;
-                        const isActive = activeCompany?.id === comp.id;
-                        return (
-                          <button
-                            key={comp.id}
-                            onClick={() => { switchCompany(comp); setCompanyOpen(false); }}
-                            className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-semibold transition-colors ${isActive ? 'bg-[#a3e635]/20 text-slate-900 font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
-                          >
-                            <div className="flex items-center gap-2 min-w-0">
-                              <span className="truncate">{comp.name}</span>
-                              {comp.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />}
-                            </div>
-                            <span className="text-[9px] bg-[#a3e635]/20 text-[#3f6212] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider shrink-0">{c.role}</span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                  <hr className="my-1.5 border-slate-100" />
-                  <button
-                    onClick={() => { navigate('/companies/new'); setCompanyOpen(false); if (onClose) onClose(); }}
-                    className="w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-[#3f6212] hover:bg-[#a3e635]/20 transition-colors"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    <span>Create New Company</span>
-                  </button>
-                </div>
-              )}
-            </div>
-          ) : (
-            <button
-              onClick={() => { navigate('/companies/new'); if (onClose) onClose(); }}
-              className="ws-btn-primary w-full py-2.5 text-xs tour-company"
-            >
-              <Plus className="w-3.5 h-3.5" />
-              Create Company
-            </button>
-          )}
         </div>
       )}
 
-      {/* Collapsed avatar view */}
-      {collapsed && activeCompany && (
-        <div className="px-2 mb-3 flex justify-center">
-          <div
-            className="w-8 h-8 rounded-xl flex items-center justify-center font-black text-xs bg-slate-900 text-white cursor-pointer"
-            title={activeCompany.name}
-          >
-            {getInitials(activeCompany.name || 'Company', 'C')}
-          </div>
-        </div>
-      )}
+      <WorkspaceSwitcher onNavigate={onClose} />
 
-      {/* Navigation */}
-      <nav className="flex-1 overflow-y-auto px-2 space-y-5 scrollbar-thin">
+      <nav className="flex-1 overflow-y-auto px-2 py-2 space-y-3 scrollbar-thin">
         {NAV_GROUPS.map(group => (
-          <div key={group.label}>
-            {!collapsed && (
-              <p className="px-3 pb-1.5 text-[10px] font-extrabold uppercase tracking-widest text-slate-400">
-                {group.label}
-              </p>
-            )}
-            {collapsed && <div className="border-t border-slate-100 mb-2" />}
-            <div className="space-y-0.5">
-              {group.items.map(item => {
-                if (item.roles && !item.roles.includes(userRole || '') && !isSuperAdmin) {
-                  return null;
-                }
-                return (
-                  <NavItem
-                    key={item.path}
-                    item={item}
-                    collapsed={collapsed}
-                    unreadCount={unreadCount}
-                    verifyPending={verifyPending}
-                  />
-                );
-              })}
-            </div>
-          </div>
+          <NavSection
+            key={group.key}
+            group={group}
+            open={openSections[group.key]}
+            onToggle={() => toggleSection(group.key)}
+            unreadCount={unreadCount}
+            verifyPending={verifyPending}
+            userRole={userRole}
+            isSuperAdmin={isSuperAdmin}
+          />
         ))}
       </nav>
 
-      {/* Footer */}
-      <div className={`p-2 border-t border-slate-100 space-y-1 mt-auto shrink-0 ${collapsed ? 'flex flex-col items-center' : ''}`}>
-        {user?.system_role === 'SUPER_ADMIN' && (
-          <button
-            onClick={() => { navigate('/superadmin'); if (onClose) onClose(); }}
-            title={collapsed ? 'Admin Console' : undefined}
-            className={`flex items-center gap-2 py-2.5 rounded-2xl text-xs font-extrabold text-amber-700 bg-amber-100/80 hover:bg-amber-200/80 transition-colors ${collapsed ? 'justify-center w-10 h-10 p-0' : 'px-3.5 w-full'}`}
-          >
-            <ShieldAlert className="w-4 h-4 shrink-0" />
-            {!collapsed && <span>Admin Console</span>}
-          </button>
-        )}
-
-        <button
-          onClick={() => { navigate('/profile'); if (onClose) onClose(); }}
-          title={collapsed ? 'Profile' : undefined}
-          className={`flex items-center gap-2 py-2.5 rounded-2xl text-xs font-bold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors ${collapsed ? 'justify-center w-10 h-10 p-0' : 'px-3.5 w-full'}`}
-        >
-          <User className="w-4 h-4 shrink-0" />
-          {!collapsed && <span>Profile</span>}
-        </button>
-
-        <button
-          onClick={handleLogout}
-          title={collapsed ? 'Sign Out' : undefined}
-          className={`flex items-center gap-2 py-2.5 rounded-2xl text-xs font-bold text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors ${collapsed ? 'justify-center w-10 h-10 p-0' : 'px-3.5 w-full'}`}
-        >
-          <LogOut className="w-4 h-4 shrink-0" />
-          {!collapsed && <span>Sign Out</span>}
-        </button>
-      </div>
+      <AccountMenu onNavigate={onClose} />
     </div>
   );
 }
 
 export default function Sidebar({ isMobileMenuOpen, onCloseMobileMenu }) {
-  const [collapsed, setCollapsed] = useState(() => {
-    try { return localStorage.getItem('ws_sidebar_collapsed') === 'true'; } catch { return false; }
-  });
   const location = useLocation();
-
-  // Unread notification count for badge
   const [unreadCount, setUnreadCount] = useState(0);
   const [verifyPending, setVerifyPending] = useState(0);
-
-  useEffect(() => {
-    try { localStorage.setItem('ws_sidebar_collapsed', collapsed); } catch { /* noop */ }
-  }, [collapsed]);
 
   useEffect(() => {
     if (onCloseMobileMenu) onCloseMobileMenu();
   }, [location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Listen for unread count updates from NotificationCenter
   useEffect(() => {
     const handler = (e) => {
       if (typeof e.detail?.unread === 'number') setUnreadCount(e.detail.unread);
@@ -366,15 +394,9 @@ export default function Sidebar({ isMobileMenuOpen, onCloseMobileMenu }) {
 
   return (
     <>
-      {/* Desktop Sidebar with Smooth Easing */}
-      <aside
-        className={`hidden lg:flex flex-col h-[calc(100vh-74px)] sticky top-[74px] bg-white border-r border-slate-200/60 shadow-xs z-20 transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] overflow-hidden shrink-0 ${
-          collapsed ? 'w-[64px]' : 'w-[240px]'
-        }`}
-      >
-        <div className="flex flex-col h-full p-2">
-          <SidebarContent collapsed={collapsed} setCollapsed={setCollapsed} isMobile={false} {...sharedProps} />
-        </div>
+      {/* Desktop: persistent full sidebar, fixed width, no hover-resize */}
+      <aside className="hidden lg:flex flex-col w-[248px] h-[calc(100vh-74px)] sticky top-[74px] bg-white border-r border-slate-200/60 shadow-xs z-30 shrink-0">
+        <SidebarBody isMobile={false} {...sharedProps} />
       </aside>
 
       {/* Mobile Drawer Backdrop */}
@@ -386,13 +408,13 @@ export default function Sidebar({ isMobileMenuOpen, onCloseMobileMenu }) {
         aria-hidden="true"
       />
 
-      {/* Mobile Slide-over Drawer with Smooth Easing */}
+      {/* Mobile Slide-over Drawer */}
       <aside
-        className={`lg:hidden fixed inset-y-0 left-0 z-50 w-[280px] bg-white p-3 shadow-2xl flex flex-col border-r border-slate-200 transition-transform duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`lg:hidden fixed inset-y-0 left-0 z-50 w-[280px] bg-white shadow-2xl flex flex-col border-r border-slate-200 transition-transform duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
           isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <SidebarContent collapsed={false} setCollapsed={setCollapsed} onClose={onCloseMobileMenu} isMobile {...sharedProps} />
+        <SidebarBody onClose={onCloseMobileMenu} isMobile {...sharedProps} />
       </aside>
     </>
   );
