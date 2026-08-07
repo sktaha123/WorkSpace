@@ -84,7 +84,7 @@ export default function Navbar({ onMobileMenuToggle }) {
         <div className="flex items-center space-x-3">
           <button
             onClick={onMobileMenuToggle}
-            className="lg:hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
+            className="lg:hidden p-2 rounded-xl  hover:bg-slate-200 text-slate-700 transition"
             aria-label="Toggle Menu"
           >
             <Menu className="w-5 h-5" />
