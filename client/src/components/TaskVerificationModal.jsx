@@ -133,7 +133,7 @@ export default function TaskVerificationModal({ isOpen, onClose, task, activeCom
               <div className={`border-2 border-dashed rounded-2xl p-4 text-center transition-all ${
                 previewUrl 
                   ? 'border-[#a3e635] bg-[#a3e635]/5' 
-                  : 'border-slate-200 hover:border-slate-400 bg-slate-50/60'
+                  : 'border-slate-200 hover:border-slate-400 bg-slate-50'
               }`}>
                 {previewUrl ? (
                   <div className="space-y-3">

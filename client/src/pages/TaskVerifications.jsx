@@ -53,7 +53,7 @@ export default function TaskVerifications() {
     } catch (err) {
       console.error('Error reviewing task:', err);
       toast.error(err.response?.data?.message || 'Failed to review verification.');
-    } finally {
+    } fontally: {
       setReviewingId(null);
     }
   };
@@ -74,167 +74,174 @@ export default function TaskVerifications() {
 
   return (
     <div className="max-w-[1600px] mx-auto px-3 sm:px-4 lg:px-6 xl:px-8 space-y-6 animate-fade-in">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-slate-200/80">
-        <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <ShieldCheck className="w-6 h-6 text-[#3f6212]" />
-            <span>Task Verifications</span>
-            {verifications.length > 0 && (
-              <span className="text-xs font-extrabold bg-[#a3e635] text-slate-950 px-2.5 py-0.5 rounded-full">
-                {verifications.length} Pending
-              </span>
-            )}
-          </h1>
-          <p className="text-xs text-slate-500 font-medium mt-1">
-            Review proof-of-work images and notes submitted by employees before marking tasks completed
-          </p>
-        </div>
-
-        <button
-          onClick={fetchVerifications}
-          className="ws-btn-secondary py-2 px-3.5 text-xs font-bold gap-1.5 self-start sm:self-auto"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          <span>Refresh</span>
-        </button>
-      </div>
-
-      {/* Content Area */}
-      {loading ? (
-        <CardSkeleton count={3} />
-      ) : verifications.length === 0 ? (
-        <div className="bg-white border border-slate-200/80 rounded-3xl p-12 text-center max-w-md mx-auto space-y-3 shadow-xs">
-          <div className="w-12 h-12 rounded-2xl bg-[#a3e635]/20 text-[#3f6212] flex items-center justify-center mx-auto">
-            <FileImage className="w-6 h-6" />
+      
+      {/* Main Content: Hidden when image modal is open */}
+      <div className={selectedImage ? 'hidden' : 'space-y-6'}>
+        {/* Header Banner */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-slate-200/80">
+          <div>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
+              <ShieldCheck className="w-6 h-6 text-[#3f6212]" />
+              <span>Task Verifications</span>
+              {verifications.length > 0 && (
+                <span className="text-xs font-extrabold bg-[#a3e635] text-slate-950 px-2.5 py-0.5 rounded-full">
+                  {verifications.length} Pending
+                </span>
+              )}
+            </h1>
+            <p className="text-xs text-slate-500 font-medium mt-1">
+              Review proof-of-work images and notes submitted by employees before marking tasks completed
+            </p>
           </div>
-          <h3 className="text-base font-bold text-slate-900">All Caught Up!</h3>
-          <p className="text-xs text-slate-500 font-medium">
-            There are no pending task verifications awaiting approval right now.
-          </p>
+
+          <button
+            onClick={fetchVerifications}
+            className="ws-btn-secondary py-2 px-3.5 text-xs font-bold gap-1.5 self-start sm:self-auto"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
+            <span>Refresh</span>
+          </button>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-          {verifications.map(task => {
-            const isProcessing = reviewingId === task.id;
 
-            return (
-              <div
-                key={task.id}
-                className="bg-white border border-slate-200/90 rounded-3xl p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4"
-              >
-                <div className="space-y-3.5">
-                  {/* Top Row: Priority & Project */}
-                  <div className="flex items-center justify-between gap-2">
-                    <span className={`text-[9px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full ${PRIORITY_STYLES[task.priority] || 'bg-slate-100 text-slate-700'}`}>
-                      {task.priority}
-                    </span>
+        {/* Content Area */}
+        {loading ? (
+          <CardSkeleton count={3} />
+        ) : verifications.length === 0 ? (
+          <div className="bg-white border border-slate-200/80 rounded-3xl p-12 text-center max-w-md mx-auto space-y-3 shadow-xs">
+            <div className="w-12 h-12 rounded-2xl bg-[#a3e635]/20 text-[#3f6212] flex items-center justify-center mx-auto">
+              <FileImage className="w-6 h-6" />
+            </div>
+            <h3 className="text-base font-bold text-slate-900">All Caught Up!</h3>
+            <p className="text-xs text-slate-500 font-medium">
+              There are no pending task verifications awaiting approval right now.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            {verifications.map(task => {
+              const isProcessing = reviewingId === task.id;
 
-                    {task.projects && (
-                      <span className="text-[10px] font-extrabold text-[#3f6212] bg-[#a3e635]/20 px-2.5 py-0.5 rounded-full truncate max-w-[150px]">
-                        {task.projects.name}
+              return (
+                <div
+                  key={task.id}
+                  className="bg-white border border-slate-200/90 rounded-3xl p-5 shadow-xs hover:shadow-md transition-all flex flex-col justify-between space-y-4"
+                >
+                  <div className="space-y-3.5">
+                    {/* Top Row: Priority & Project */}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className={`text-[9px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full ${PRIORITY_STYLES[task.priority] || 'bg-slate-100 text-slate-700'}`}>
+                        {task.priority}
                       </span>
-                    )}
-                  </div>
 
-                  {/* Task Title */}
-                  <h3 className="text-sm font-extrabold text-slate-900 leading-snug">{task.title}</h3>
-
-                  {/* Assignee & Creator Info */}
-                  <div className="flex items-center gap-2 p-2.5 rounded-2xl bg-slate-50 border border-slate-100 text-xs">
-                    <div className="w-7 h-7 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center shrink-0">
-                      {task.assignee?.name?.charAt(0) || 'A'}
+                      {task.projects && (
+                        <span className="text-[10px] font-extrabold text-[#3f6212] bg-[#a3e635]/20 px-2.5 py-0.5 rounded-full truncate max-w-[150px]">
+                          {task.projects.name}
+                        </span>
+                      )}
                     </div>
-                    <div className="min-w-0">
-                      <p className="font-extrabold text-slate-900 text-xs truncate">{task.assignee?.name || 'Assigned Employee'}</p>
-                      <p className="text-[10px] font-medium text-slate-400">Submitted for review</p>
+
+                    {/* Task Title */}
+                    <h3 className="text-sm font-extrabold text-slate-900 leading-snug">{task.title}</h3>
+
+                    {/* Assignee & Creator Info */}
+                    <div className="flex items-center gap-2 p-2.5 rounded-2xl bg-slate-50 border border-slate-100 text-xs">
+                      <div className="w-7 h-7 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center shrink-0">
+                        {task.assignee?.name?.charAt(0) || 'A'}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-extrabold text-slate-900 text-xs truncate">{task.assignee?.name || 'Assigned Employee'}</p>
+                        <p className="text-[10px] font-medium text-slate-400">Submitted for review</p>
+                      </div>
                     </div>
-                  </div>
 
-                  {/* Image Proof Container */}
-                  <div className="space-y-1.5">
-                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
-                      <FileImage className="w-3.5 h-3.5 text-slate-500" />
-                      <span>Submitted Image Proof</span>
-                    </p>
+                    {/* Image Proof Container */}
+                    <div className="space-y-1.5">
+                      <p className="text-[11px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                        <FileImage className="w-3.5 h-3.5 text-slate-500" />
+                        <span>Submitted Image Proof</span>
+                      </p>
 
-                    {task.verification_image_url ? (
-                      <div
-                        onClick={() => setSelectedImage(task.verification_image_url)}
-                        className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-900 group cursor-pointer aspect-video"
-                      >
-                        <img
-                          src={task.verification_image_url}
-                          alt="Proof of work"
-                          className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                        />
-                        <div className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white gap-1.5 font-bold text-xs">
-                          <ExternalLink className="w-4 h-4" />
-                          <span>Click to Expand</span>
+                      {task.verification_image_url ? (
+                        <div
+                          onClick={() => setSelectedImage(task.verification_image_url)}
+                          className="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-900 group cursor-pointer aspect-video"
+                        >
+                          <img
+                            src={task.verification_image_url}
+                            alt="Proof of work"
+                            className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                          />
+                          <div className="absolute inset-0 bg-slate-900/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white gap-1.5 font-bold text-xs">
+                            <ExternalLink className="w-4 h-4" />
+                            <span>Click to Expand</span>
+                          </div>
                         </div>
-                      </div>
-                    ) : (
-                      <div className="p-4 rounded-2xl bg-slate-100 text-center text-slate-400 text-xs font-semibold">
-                        No image uploaded
+                      ) : (
+                        <div className="p-4 rounded-2xl bg-slate-100 text-center text-slate-400 text-xs font-semibold">
+                          No image uploaded
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Employee Note */}
+                    {task.verification_note && (
+                      <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/60 space-y-1">
+                        <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1">
+                          <MessageSquare className="w-3 h-3" />
+                          <span>Employee Note</span>
+                        </p>
+                        <p className="text-xs text-slate-700 font-medium leading-relaxed italic">
+                          "{task.verification_note}"
+                        </p>
                       </div>
                     )}
                   </div>
 
-                  {/* Employee Note */}
-                  {task.verification_note && (
-                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/60 space-y-1">
-                      <p className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 flex items-center gap-1">
-                        <MessageSquare className="w-3 h-3" />
-                        <span>Employee Note</span>
-                      </p>
-                      <p className="text-xs text-slate-700 font-medium leading-relaxed italic">
-                        "{task.verification_note}"
-                      </p>
-                    </div>
-                  )}
-                </div>
+                  {/* Footer Action Buttons */}
+                  <div className="flex items-center gap-2 pt-3 border-t border-slate-100">
+                    <button
+                      onClick={() => handleReview(task.id, 'REJECT')}
+                      disabled={isProcessing}
+                      className="flex-1 py-2.5 px-3 rounded-2xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-extrabold transition flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    >
+                      <X className="w-4 h-4" />
+                      <span>Reject</span>
+                    </button>
 
-                {/* Footer Action Buttons */}
-                <div className="flex items-center gap-2 pt-3 border-t border-slate-100">
-                  <button
-                    onClick={() => handleReview(task.id, 'REJECT')}
-                    disabled={isProcessing}
-                    className="flex-1 py-2.5 px-3 rounded-2xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-extrabold transition flex items-center justify-center gap-1.5 disabled:opacity-50"
-                  >
-                    <X className="w-4 h-4" />
-                    <span>Reject</span>
-                  </button>
-
-                  <button
-                    onClick={() => handleReview(task.id, 'APPROVE')}
-                    disabled={isProcessing}
-                    className="flex-1 py-2.5 px-3 rounded-2xl border border-[#a3e635] bg-[#a3e635] hover:bg-[#8ee01a] text-slate-950 text-xs font-extrabold transition shadow-xs flex items-center justify-center gap-1.5 disabled:opacity-50"
-                  >
-                    <Check className="w-4 h-4" />
-                    <span>Approve</span>
-                  </button>
+                    <button
+                      onClick={() => handleReview(task.id, 'APPROVE')}
+                      disabled={isProcessing}
+                      className="flex-1 py-2.5 px-3 rounded-2xl border border-[#a3e635] bg-[#a3e635] hover:bg-[#8ee01a] text-slate-950 text-xs font-extrabold transition shadow-xs flex items-center justify-center gap-1.5 disabled:opacity-50"
+                    >
+                      <Check className="w-4 h-4" />
+                      <span>Approve</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       {/* Fullscreen Image Preview Modal */}
       {selectedImage && (
         <div
-          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4"
+          className="fixed inset-0 z-50  flex flex-col items-center justify-center p-4 min-h-screen"
           onClick={() => setSelectedImage(null)}
         >
-          <div className="relative max-w-4xl max-h-[90vh] overflow-hidden rounded-3xl shadow-2xl">
+          <div 
+            className="relative max-w-5xl max-h-[90vh] overflow-hidden rounded-3xl shadow-2xl"
+            onClick={(e) => e.stopPropagation()} // Prevents closing when clicking inside the image container
+          >
             <img
               src={selectedImage}
               alt="Full size proof"
-              className="max-h-[85vh] w-auto max-w-full object-contain mx-auto"
+              className="max-h-[85vh] w-auto max-w-full object-contain mx-auto rounded-2xl"
             />
             <button
               onClick={() => setSelectedImage(null)}
-              className="absolute top-3 right-3 bg-slate-900/80 text-white p-2 rounded-full hover:bg-slate-900 transition"
+              className="absolute top-4 right-4 bg-slate-900/80 hover:bg-slate-900 text-white p-2.5 rounded-full transition shadow-lg border border-slate-700/50"
             >
               <X className="w-5 h-5" />
             </button>
