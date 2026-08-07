@@ -211,7 +211,7 @@ export default function TaskVerifications() {
                     className="flex-1 py-2.5 px-3 rounded-2xl border border-[#a3e635] bg-[#a3e635] hover:bg-[#8ee01a] text-slate-950 text-xs font-extrabold transition shadow-xs flex items-center justify-center gap-1.5 disabled:opacity-50"
                   >
                     <Check className="w-4 h-4" />
-                    <span>Proceed (Approve)</span>
+                    <span>Approve</span>
                   </button>
                 </div>
               </div>

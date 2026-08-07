@@ -4,7 +4,6 @@ import worksphereIcon from '../assets/worksphere.png';
 import { Outlet, Navigate } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
-import MobileBottomNav from '../components/MobileBottomNav';
 import { useAuth } from '../context/AuthContext';
 import { TourProvider } from '../context/TourContext';
 import TourGuide from '../components/TourGuide';
@@ -77,7 +76,7 @@ export default function MainLayout() {
       </div>
 
       {/* Mobile Bottom Navigation */}
-      <MobileBottomNav />
+      
       {/* Onboarding Tour */}
       <TourGuide />
     </div>
