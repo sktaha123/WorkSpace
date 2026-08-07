@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
 import {
   ShieldCheck, Check, X, FileImage, User, Calendar, FolderKanban,
-  ExternalLink, MessageSquare, AlertCircle, RefreshCw
+  ExternalLink, MessageSquare, AlertCircle, RefreshCw, Download, AlertTriangle
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';
@@ -21,6 +21,7 @@ export default function TaskVerifications() {
   const [loading, setLoading] = useState(true);
   const [reviewingId, setReviewingId] = useState(null);
   const [selectedImage, setSelectedImage] = useState(null);
+  const [approveTaskTarget, setApproveTaskTarget] = useState(null); // Stores task awaiting approval confirmation
 
   const fetchVerifications = useCallback(async () => {
     if (!activeCompany) return;
@@ -42,6 +43,27 @@ export default function TaskVerifications() {
     fetchVerifications();
   }, [fetchVerifications]);
 
+  // Image Downloader Helper
+  const handleDownloadImage = async (imageUrl, fileName = 'task-verification-proof.jpg') => {
+    try {
+      const response = await fetch(imageUrl);
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      toast.success('Image downloaded successfully!');
+    } catch (err) {
+      console.error('Download failed:', err);
+      // Fallback for cross-origin issues
+      window.open(imageUrl, '_blank');
+    }
+  };
+
   const handleReview = async (taskId, action) => {
     setReviewingId(taskId);
     try {
@@ -53,8 +75,9 @@ export default function TaskVerifications() {
     } catch (err) {
       console.error('Error reviewing task:', err);
       toast.error(err.response?.data?.message || 'Failed to review verification.');
-    } fontally: {
+    } finally {
       setReviewingId(null);
+      setApproveTaskTarget(null);
     }
   };
 
@@ -72,11 +95,13 @@ export default function TaskVerifications() {
     );
   }
 
+  const isAnyModalOpen = selectedImage || approveTaskTarget;
+
   return (
     <div className="max-w-[1600px] mx-auto px-3 sm:px-4 lg:px-6 xl:px-8 space-y-6 animate-fade-in">
       
-      {/* Main Content: Hidden when image modal is open */}
-      <div className={selectedImage ? 'hidden' : 'space-y-6'}>
+      {/* Main Content: Hidden when modal is open */}
+      <div className={isAnyModalOpen ? 'hidden' : 'space-y-6'}>
         {/* Header Banner */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-slate-200/80">
           <div>
@@ -202,16 +227,16 @@ export default function TaskVerifications() {
                     <button
                       onClick={() => handleReview(task.id, 'REJECT')}
                       disabled={isProcessing}
-                      className="flex-1 py-2.5 px-3 rounded-2xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-extrabold transition flex items-center justify-center gap-1.5 disabled:opacity-50"
+                      className="flex-1 py-2.5 px-3 rounded-2xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-extrabold transition flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
                     >
                       <X className="w-4 h-4" />
                       <span>Reject</span>
                     </button>
 
                     <button
-                      onClick={() => handleReview(task.id, 'APPROVE')}
+                      onClick={() => setApproveTaskTarget(task)}
                       disabled={isProcessing}
-                      className="flex-1 py-2.5 px-3 rounded-2xl border border-[#a3e635] bg-[#a3e635] hover:bg-[#8ee01a] text-slate-950 text-xs font-extrabold transition shadow-xs flex items-center justify-center gap-1.5 disabled:opacity-50"
+                      className="flex-1 py-2.5 px-3 rounded-2xl border border-[#a3e635] bg-[#a3e635] hover:bg-[#8ee01a] text-slate-950 text-xs font-extrabold transition shadow-xs flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
                     >
                       <Check className="w-4 h-4" />
                       <span>Approve</span>
@@ -227,27 +252,112 @@ export default function TaskVerifications() {
       {/* Fullscreen Image Preview Modal */}
       {selectedImage && (
         <div
-          className="fixed inset-0 z-50  flex flex-col items-center justify-center p-4 min-h-screen"
+          className="fixed inset-0 z-50  flex flex-col items-center justify-center p-4 min-h-screen animate-fade-in"
           onClick={() => setSelectedImage(null)}
         >
           <div 
             className="relative max-w-5xl max-h-[90vh] overflow-hidden rounded-3xl shadow-2xl"
-            onClick={(e) => e.stopPropagation()} // Prevents closing when clicking inside the image container
+            onClick={(e) => e.stopPropagation()}
           >
             <img
               src={selectedImage}
               alt="Full size proof"
               className="max-h-[85vh] w-auto max-w-full object-contain mx-auto rounded-2xl"
             />
-            <button
-              onClick={() => setSelectedImage(null)}
-              className="absolute top-4 right-4 bg-slate-900/80 hover:bg-slate-900 text-white p-2.5 rounded-full transition shadow-lg border border-slate-700/50"
-            >
-              <X className="w-5 h-5" />
-            </button>
+            {/* Top-Right Action Controls */}
+            <div className="absolute top-4 right-4 flex items-center gap-2">
+              <button
+                onClick={() => handleDownloadImage(selectedImage, `task-proof-${Date.now()}.jpg`)}
+                title="Download Image"
+                className="bg-slate-900/80 hover:bg-slate-900 text-white p-2.5 rounded-full transition shadow-lg border border-slate-700/50 cursor-pointer"
+              >
+                <Download className="w-5 h-5" />
+              </button>
+              <button
+                onClick={() => setSelectedImage(null)}
+                title="Close Modal"
+                className="bg-slate-900/80 hover:bg-slate-900 text-white p-2.5 rounded-full transition shadow-lg border border-slate-700/50 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
           </div>
         </div>
       )}
+
+      {/* Approval & Image Deletion Warning Modal */}
+      {approveTaskTarget && (
+        <div 
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in"
+          onClick={() => setApproveTaskTarget(null)}
+        >
+          <div 
+            className="bg-white border border-slate-200 rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-5 shadow-2xl relative"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              onClick={() => setApproveTaskTarget(null)}
+              className="absolute top-4 right-4 text-slate-400 hover:text-slate-600 p-1.5 rounded-full hover:bg-slate-100 transition cursor-pointer"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center">
+              <AlertTriangle className="w-6 h-6" />
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-lg font-extrabold text-slate-900 tracking-tight">
+                Approve Task Verification?
+              </h3>
+              <p className="text-xs text-slate-600 font-medium leading-relaxed">
+                Once approved, this task will be marked as completed and the submitted image proof will be <strong className="text-amber-700 font-bold">permanently deleted</strong>.
+              </p>
+            </div>
+
+            {/* Downloader Card Inside Modal */}
+            {approveTaskTarget.verification_image_url && (
+              <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 truncate">
+                  <FileImage className="w-5 h-5 text-slate-500 shrink-0" />
+                  <span className="text-xs font-bold text-slate-700 truncate">
+                    Proof-of-work-image.jpg
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDownloadImage(approveTaskTarget.verification_image_url, `verification-${approveTaskTarget.id}.jpg`)}
+                  className="px-3 py-1.5 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-extrabold transition flex items-center gap-1.5 shrink-0 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Download</span>
+                </button>
+              </div>
+            )}
+
+            {/* Modal Actions */}
+            <div className="flex items-center gap-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setApproveTaskTarget(null)}
+                className="flex-1 py-2.5 px-4 rounded-2xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-extrabold transition cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={reviewingId === approveTaskTarget.id}
+                onClick={() => handleReview(approveTaskTarget.id, 'APPROVE')}
+                className="flex-1 py-2.5 px-4 rounded-2xl border border-[#a3e635] bg-[#a3e635] hover:bg-[#8ee01a] text-slate-950 text-xs font-extrabold transition shadow-xs flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+              >
+                <Check className="w-4 h-4" />
+                <span>{reviewingId === approveTaskTarget.id ? 'Approving...' : 'Confirm Approval'}</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }
