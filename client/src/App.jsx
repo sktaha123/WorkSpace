@@ -31,6 +31,7 @@ const NotificationsPage = lazy(() => import('./pages/NotificationsPage'));
 const InvitesPage = lazy(() => import('./pages/InvitesPage'));
 const PublicProfile = lazy(() => import('./pages/PublicProfile'));
 const PublicCompanyPage = lazy(() => import('./pages/PublicCompanyPage'));
+const TaskVerifications = lazy(() => import('./pages/TaskVerifications'));
 
 export default function App() {
   return (
@@ -75,6 +76,7 @@ export default function App() {
               <Route path="/projects" element={<Projects />} />
               <Route path="/projects/:projectId" element={<ProjectDetail />} />
               <Route path="/tasks" element={<Tasks />} />
+              <Route path="/verifications" element={<TaskVerifications />} />
               <Route path="/departments" element={<Departments />} />
               <Route path="/attendance" element={<AttendancePage />} />
               <Route path="/leaves" element={<LeavesPage />} />

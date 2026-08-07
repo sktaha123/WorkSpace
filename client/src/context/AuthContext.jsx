@@ -34,15 +34,16 @@ export const AuthProvider = ({ children }) => {
           localStorage.setItem('worksphere_active_company_id', memberships[0].companies.id);
         }
 
-        // Fetch unread notification count (best-effort)
-        try {
-          const nr = await API.get('/notifications?unreadOnly=true', {
-            headers: { Authorization: `Bearer ${accessToken}` },
-          });
-          const count = nr.data?.notifications?.length ?? 0;
-          setUnreadNotifications(count);
-          window.dispatchEvent(new CustomEvent('ws:notification-counts', { detail: { unread: count } }));
-        } catch { /* non-blocking */ }
+        // Fetch unread notification count (best-effort) in the background
+        API.get('/notifications?unreadOnly=true', {
+          headers: { Authorization: `Bearer ${accessToken}` },
+        })
+          .then(nr => {
+            const count = nr.data?.notifications?.length ?? 0;
+            setUnreadNotifications(count);
+            window.dispatchEvent(new CustomEvent('ws:notification-counts', { detail: { unread: count } }));
+          })
+          .catch(() => { /* non-blocking */ });
 
         return res.data.user;
       }

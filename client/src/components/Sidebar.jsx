@@ -28,6 +28,7 @@ const NAV_GROUPS = [
       { label: 'Overview', path: '/dashboard', icon: LayoutDashboard },
       { label: 'Projects', path: '/projects', icon: FolderKanban, tourClass: 'tour-projects' },
       { label: 'Tasks Board', path: '/tasks', icon: CheckSquare, tourClass: 'tour-tasks' },
+      { label: 'Task Verifications', path: '/verifications', icon: ShieldCheck, roles: ['OWNER', 'ADMIN', 'MANAGER'] },
       { label: 'Departments', path: '/departments', icon: Building },
     ],
   },
@@ -90,7 +91,7 @@ function NavItem({ item, collapsed, unreadCount, verifyPending }) {
 }
 
 function SidebarContent({ collapsed, setCollapsed, onClose, isMobile, unreadCount, verifyPending }) {
-  const { user, activeCompany, companies, switchCompany, logout } = useAuth();
+  const { user, activeCompany, companies, switchCompany, logout, userRole, isSuperAdmin } = useAuth();
   const navigate = useNavigate();
   const [companyOpen, setCompanyOpen] = useState(false);
   const companyRef = useRef(null);
@@ -279,15 +280,20 @@ function SidebarContent({ collapsed, setCollapsed, onClose, isMobile, unreadCoun
             )}
             {collapsed && <div className="border-t border-slate-100 mb-2" />}
             <div className="space-y-0.5">
-              {group.items.map(item => (
-                <NavItem
-                  key={item.path}
-                  item={item}
-                  collapsed={collapsed}
-                  unreadCount={unreadCount}
-                  verifyPending={verifyPending}
-                />
-              ))}
+              {group.items.map(item => {
+                if (item.roles && !item.roles.includes(userRole || '') && !isSuperAdmin) {
+                  return null;
+                }
+                return (
+                  <NavItem
+                    key={item.path}
+                    item={item}
+                    collapsed={collapsed}
+                    unreadCount={unreadCount}
+                    verifyPending={verifyPending}
+                  />
+                );
+              })}
             </div>
           </div>
         ))}

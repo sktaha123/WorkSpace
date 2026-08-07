@@ -144,6 +144,7 @@ exports.createTask = async (req, res) => {
       can_reassign_task: false,
       can_mark_complete: true,
       can_invite_collaborators: false,
+      requires_proof_of_work: false,
     };
 
     const { data: task, error } = await supabaseAdmin
@@ -222,6 +223,16 @@ exports.updateTaskStatus = async (req, res) => {
     let finalStatus = status;
     if (!isCompanyAdmin && finalStatus === 'COMPLETED') {
       finalStatus = 'REVIEW';
+    }
+
+    if (!isCompanyAdmin && (finalStatus === 'REVIEW' || finalStatus === 'COMPLETED')) {
+      if (taskPerms.requires_proof_of_work && existingTask.verification_status !== 'APPROVED' && existingTask.verification_status !== 'PENDING') {
+        return res.status(400).json({
+          success: false,
+          requiresProof: true,
+          message: 'Proof of work (image upload < 5MB) is required to submit this task for review.'
+        });
+      }
     }
 
     if (!isCompanyAdmin && !isCreator) {
@@ -632,5 +643,227 @@ exports.uploadTaskFile = async (req, res) => {
     res.status(201).json({ success: true, message: 'File uploaded!', file: taskFile });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Error uploading file.' });
+  }
+};
+
+exports.submitTaskVerification = async (req, res) => {
+  try {
+    const { taskId } = req.params;
+    const { note } = req.body;
+
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: 'Please upload an image proof of completion.' });
+    }
+
+    // Enforce 5MB limit
+    const MAX_SIZE = 5 * 1024 * 1024;
+    if (req.file.size > MAX_SIZE) {
+      return res.status(400).json({ success: false, message: 'Image size must be less than 5 MB.' });
+    }
+
+    // Verify mimetype is image
+    if (!req.file.mimetype.startsWith('image/')) {
+      return res.status(400).json({ success: false, message: 'Only image files (JPG, PNG, WebP, etc.) are allowed for proof of work.' });
+    }
+
+    const { data: existingTask } = await supabaseAdmin
+      .from('tasks')
+      .select('*, projects(name)')
+      .eq('id', taskId)
+      .eq('company_id', req.company.id)
+      .single();
+
+    if (!existingTask) {
+      return res.status(404).json({ success: false, message: 'Task not found.' });
+    }
+
+    // Upload to Supabase Storage
+    const fileName = `verifications/${taskId}/${Date.now()}_${req.file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+    const { error: uploadError } = await supabaseAdmin.storage
+      .from('worksphere-files')
+      .upload(fileName, req.file.buffer, { contentType: req.file.mimetype, upsert: true });
+
+    if (uploadError) throw uploadError;
+
+    const { data: pub } = supabaseAdmin.storage.from('worksphere-files').getPublicUrl(fileName);
+    const imageUrl = pub.publicUrl;
+
+    // Update task status to REVIEW and record verification info
+    const { data: updatedTask, error: updateErr } = await supabaseAdmin
+      .from('tasks')
+      .update({
+        status: 'REVIEW',
+        verification_image_url: imageUrl,
+        verification_note: note?.trim() || null,
+        verification_status: 'PENDING',
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', taskId)
+      .select('*, projects(id, name)')
+      .single();
+
+    if (updateErr) throw updateErr;
+
+    // Also record file in task_files table for completeness
+    await supabaseAdmin.from('task_files').insert({
+      task_id: taskId,
+      file_name: req.file.originalname,
+      file_url: imageUrl,
+      file_type: req.file.mimetype,
+      file_size: req.file.size,
+      uploaded_by: req.user.id,
+    });
+
+    // Notify managers, admins, owners
+    const { data: admins } = await supabaseAdmin.from('company_members')
+      .select('user_id')
+      .eq('company_id', req.company.id)
+      .in('role', ['OWNER', 'ADMIN', 'MANAGER']);
+
+    if (admins && admins.length > 0) {
+      const { data: comp } = await supabaseAdmin.from('companies').select('name').eq('id', req.company.id).single();
+      const companyName = comp ? comp.name : 'your company';
+
+      const notifications = admins.map(admin => ({
+        user_id: admin.user_id,
+        company_id: req.company.id,
+        title: 'Task verification submitted',
+        message: `Proof of work submitted for task '${updatedTask.title}' in '${companyName}'.`,
+        type: 'TASK_REVIEW',
+        link: '/verifications',
+        is_read: false,
+        related_entity_id: taskId,
+        entity_type: 'TASK',
+      }));
+      await supabaseAdmin.from('notifications').insert(notifications);
+    }
+
+    req.io?.to(`company_${req.company.id}`).emit('task_updated', updatedTask);
+
+    res.status(200).json({
+      success: true,
+      message: 'Proof of work submitted successfully! Task moved to Under Review.',
+      task: updatedTask,
+    });
+  } catch (error) {
+    console.error('Submit Task Verification Error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to submit task verification.' });
+  }
+};
+
+exports.reviewTaskVerification = async (req, res) => {
+  try {
+    const { taskId } = req.params;
+    const { action } = req.body;
+
+    if (!['APPROVE', 'REJECT'].includes(action)) {
+      return res.status(400).json({ success: false, message: 'Action must be APPROVE or REJECT.' });
+    }
+
+    const { data: existingTask } = await supabaseAdmin
+      .from('tasks')
+      .select('*')
+      .eq('id', taskId)
+      .eq('company_id', req.company.id)
+      .single();
+
+    if (!existingTask) {
+      return res.status(404).json({ success: false, message: 'Task not found.' });
+    }
+
+    const isApproved = action === 'APPROVE';
+    const finalStatus = isApproved ? 'COMPLETED' : 'IN_PROGRESS';
+    const verifStatus = isApproved ? 'APPROVED' : 'REJECTED';
+
+    const { data: task, error } = await supabaseAdmin
+      .from('tasks')
+      .update({
+        status: finalStatus,
+        verification_status: verifStatus,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', taskId)
+      .select('*, projects(id, name)')
+      .single();
+
+    if (error) throw error;
+
+    if (isApproved) {
+      await supabaseAdmin
+        .from('subtasks')
+        .update({ status: 'COMPLETED', updated_at: new Date().toISOString() })
+        .eq('task_id', taskId)
+        .neq('status', 'COMPLETED');
+    }
+
+    if (task.project_id) {
+      await recalculateProjectProgress(task.project_id);
+    }
+
+    // Notify assignee
+    if (existingTask.assigned_to) {
+      await supabaseAdmin.from('notifications').insert({
+        user_id: existingTask.assigned_to,
+        company_id: req.company.id,
+        title: isApproved ? 'Task verification approved' : 'Task verification rejected',
+        message: isApproved
+          ? `Your proof of work for '${task.title}' was approved! Task marked as completed.`
+          : `Your proof of work for '${task.title}' was rejected. Task moved back to In Progress.`,
+        type: isApproved ? 'TASK_COMPLETED' : 'TASK_REVIEW',
+        link: '/tasks',
+        is_read: false,
+        related_entity_id: task.id,
+        entity_type: 'TASK',
+      });
+    }
+
+    req.io?.to(`company_${req.company.id}`).emit('task_updated', task);
+
+    res.status(200).json({
+      success: true,
+      message: isApproved ? 'Task approved and marked as completed!' : 'Task verification rejected.',
+      task,
+    });
+  } catch (error) {
+    console.error('Review Task Verification Error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to process verification review.' });
+  }
+};
+
+exports.getPendingVerifications = async (req, res) => {
+  try {
+    const { data: tasks, error } = await supabaseAdmin
+      .from('tasks')
+      .select('*, projects(id, name, priority)')
+      .eq('company_id', req.company.id)
+      .eq('status', 'REVIEW')
+      .order('updated_at', { ascending: false });
+
+    if (error) throw error;
+
+    const userIds = Array.from(new Set([
+      ...(tasks || []).map(t => t.assigned_to),
+      ...(tasks || []).map(t => t.created_by),
+    ].filter(Boolean)));
+
+    let profilesMap = {};
+    if (userIds.length > 0) {
+      const { data: profiles } = await supabaseAdmin
+        .from('profiles')
+        .select('id, name, username, avatar_url')
+        .in('id', userIds);
+      profiles?.forEach(p => { profilesMap[p.id] = p; });
+    }
+
+    const result = (tasks || []).map(t => ({
+      ...t,
+      assignee: profilesMap[t.assigned_to] || null,
+      creator: profilesMap[t.created_by] || null,
+    }));
+
+    res.status(200).json({ success: true, verifications: result });
+  } catch (error) {
+    console.error('Get Pending Verifications Error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to fetch pending verifications.' });
   }
 };

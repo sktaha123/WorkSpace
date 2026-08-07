@@ -20,4 +20,9 @@ router.post('/:taskId/subtasks', authenticateToken, checkCompanyAccess, taskCont
 router.patch('/subtasks/:subtaskId', authenticateToken, checkCompanyAccess, taskController.updateSubtask);
 router.delete('/subtasks/:subtaskId', authenticateToken, checkCompanyAccess, taskController.deleteSubtask);
 
+// Task Verification endpoints
+router.get('/verifications/pending', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER', 'ADMIN', 'MANAGER'), taskController.getPendingVerifications);
+router.post('/:taskId/verify', authenticateToken, checkCompanyAccess, upload.single('file'), taskController.submitTaskVerification);
+router.post('/:taskId/verify/review', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER', 'ADMIN', 'MANAGER'), taskController.reviewTaskVerification);
+
 module.exports = router;

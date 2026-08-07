@@ -9,6 +9,7 @@ import {
 import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';
 import Modal from '../components/Modal';
+import TaskVerificationModal from '../components/TaskVerificationModal';
 
 const COLUMNS = [
   { id: 'TODO', title: 'To Do', colorClass: 'bg-slate-100 text-slate-600', dotClass: 'bg-slate-400' },
@@ -30,6 +31,7 @@ const TASK_PERMISSION_OPTIONS = [
   { key: 'can_reassign_task', label: 'Assignee can reassign task' },
   { key: 'can_mark_complete', label: 'Assignee can mark task completed' },
   { key: 'can_invite_collaborators', label: 'Assignee can invite collaborators' },
+  { key: 'requires_proof_of_work', label: 'Require photo proof of work from assignee (< 5MB)' },
 ];
 
 const EMPTY_TASK = {
@@ -46,6 +48,7 @@ const EMPTY_TASK = {
     can_reassign_task: false,
     can_mark_complete: true,
     can_invite_collaborators: false,
+    requires_proof_of_work: false,
   },
 };
 
@@ -143,7 +146,22 @@ export default function Tasks() {
     }
   };
 
+  // Verification Modal State
+  const [verificationTask, setVerificationTask] = useState(null);
+
   const handleUpdateStatus = async (taskId, newStatus) => {
+    const task = tasks.find(t => t.id === taskId);
+    const isCompanyAdmin = ['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '');
+
+    // Intercept employee status update if task requires proof of work
+    if (!isCompanyAdmin && (newStatus === 'REVIEW' || newStatus === 'COMPLETED')) {
+      const perms = task?.permissions || {};
+      if (perms.requires_proof_of_work && task?.verification_status !== 'APPROVED') {
+        setVerificationTask(task);
+        return;
+      }
+    }
+
     try {
       const res = await API.patch(`/companies/${activeCompany.id}/tasks/${taskId}/status`, { status: newStatus });
       if (res.data.success) {
@@ -159,7 +177,11 @@ export default function Tasks() {
         toast.success(`Task moved to ${newStatus.replace('_', ' ')}`);
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Permission denied: Cannot update task status.');
+      if (err.response?.data?.requiresProof && task) {
+        setVerificationTask(task);
+      } else {
+        toast.error(err.response?.data?.message || 'Permission denied: Cannot update task status.');
+      }
     }
   };
 
@@ -687,6 +709,17 @@ export default function Tasks() {
         </div>
       )}
 
+      {/* Proof of Work Modal */}
+      <TaskVerificationModal
+        isOpen={!!verificationTask}
+        onClose={() => setVerificationTask(null)}
+        task={verificationTask}
+        activeCompanyId={activeCompany?.id}
+        onSuccess={(updatedTask) => {
+          setTasks(prev => prev.map(t => t.id === updatedTask.id ? { ...t, ...updatedTask } : t));
+          fetchData();
+        }}
+      />
     </div>
   );
 }
