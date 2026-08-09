@@ -102,6 +102,8 @@ exports.createTask = async (req, res) => {
       assignedTo,
       checklists,
       permissions,
+      effortPoints,
+      dueDate,
     } = req.body;
 
     // ENFORCE MANDATORY FIELDS (Requirement 1 & 2)
@@ -155,8 +157,10 @@ exports.createTask = async (req, res) => {
         title,
         description,
         status: status || 'TODO',
-        priority: priority || 'MEDIUM',
+        priority: priority ? priority.toLowerCase() : 'medium',
         deadline: deadline || null,
+        due_date: dueDate || null,
+        effort_points: effortPoints || 1,
         assigned_to: assignedTo,
         checklists: Array.isArray(checklists) ? checklists : [],
         permissions: taskPermissions,
@@ -199,7 +203,7 @@ exports.createTask = async (req, res) => {
 exports.updateTaskStatus = async (req, res) => {
   try {
     const { taskId } = req.params;
-    const { status, priority, assignedTo, checklists, title, description, deadline, permissions } = req.body;
+    const { status, priority, assignedTo, checklists, title, description, deadline, permissions, effortPoints, dueDate } = req.body;
 
     // Fetch task first to check RBAC permissions
     const { data: existingTask } = await supabaseAdmin
@@ -247,15 +251,31 @@ exports.updateTaskStatus = async (req, res) => {
       }
     }
 
-    const updates = { updated_at: new Date().toISOString() };
+    const now = new Date().toISOString();
+    const updates = { updated_at: now };
     if (finalStatus) updates.status = finalStatus;
-    if (priority) updates.priority = priority;
+    if (priority) updates.priority = priority.toLowerCase();
     if (title) updates.title = title;
     if (description !== undefined) updates.description = description;
     if (deadline !== undefined) updates.deadline = deadline;
+    if (dueDate !== undefined) updates.due_date = dueDate;
+    if (effortPoints !== undefined) updates.effort_points = effortPoints;
     if (assignedTo !== undefined) updates.assigned_to = assignedTo;
     if (Array.isArray(checklists)) updates.checklists = checklists;
     if (permissions) updates.permissions = permissions;
+
+    // Workflow timestamps
+    if (finalStatus === 'REVIEW' && existingTask.status !== 'REVIEW') {
+      updates.submitted_at = now;
+      // Auto-calculate is_late
+      const dueTs = existingTask.due_date || existingTask.deadline;
+      if (dueTs && new Date(now) > new Date(dueTs)) {
+        updates.is_late = true;
+      }
+    }
+    if (finalStatus === 'COMPLETED' && existingTask.status !== 'COMPLETED') {
+      updates.reviewed_at = now;
+    }
 
     const { data: task, error } = await supabaseAdmin
       .from('tasks')
@@ -754,10 +774,13 @@ exports.submitTaskVerification = async (req, res) => {
 exports.reviewTaskVerification = async (req, res) => {
   try {
     const { taskId } = req.params;
-    const { action } = req.body;
+    const { action, reason } = req.body;
 
     if (!['APPROVE', 'REJECT'].includes(action)) {
       return res.status(400).json({ success: false, message: 'Action must be APPROVE or REJECT.' });
+    }
+    if (action === 'REJECT' && !reason?.trim()) {
+      return res.status(400).json({ success: false, message: 'A reason for rejection is required.' });
     }
 
     const { data: existingTask } = await supabaseAdmin
@@ -774,24 +797,49 @@ exports.reviewTaskVerification = async (req, res) => {
     const isApproved = action === 'APPROVE';
     const finalStatus = isApproved ? 'COMPLETED' : 'IN_PROGRESS';
     const verifStatus = isApproved ? 'APPROVED' : 'REJECTED';
+    const now = new Date().toISOString();
+
+    const updatePayload = {
+      status: finalStatus,
+      verification_status: verifStatus,
+      updated_at: now,
+    };
+
+    if (isApproved) {
+      updatePayload.reviewed_at = now;
+    } else {
+      // Rejection: increment counter and clear submitted_at so timeline resets
+      updatePayload.rejection_count = (existingTask.rejection_count || 0) + 1;
+    }
 
     const { data: task, error } = await supabaseAdmin
       .from('tasks')
-      .update({
-        status: finalStatus,
-        verification_status: verifStatus,
-        updated_at: new Date().toISOString(),
-      })
+      .update(updatePayload)
       .eq('id', taskId)
       .select('*, projects(id, name)')
       .single();
 
     if (error) throw error;
 
+    if (!isApproved) {
+      // Log rejection to audit table
+      await supabaseAdmin.from('task_rejections').insert({
+        task_id: taskId,
+        rejected_by: req.user.id,
+        reason: reason.trim(),
+      });
+      // Also post as a system comment so the reason appears in the task timeline
+      await supabaseAdmin.from('task_comments').insert({
+        task_id: taskId,
+        user_id: req.user.id,
+        content: `🔄 **Revision Requested:** ${reason.trim()}`,
+      });
+    }
+
     if (isApproved) {
       await supabaseAdmin
         .from('subtasks')
-        .update({ status: 'COMPLETED', updated_at: new Date().toISOString() })
+        .update({ status: 'COMPLETED', updated_at: now })
         .eq('task_id', taskId)
         .neq('status', 'COMPLETED');
     }
@@ -805,10 +853,10 @@ exports.reviewTaskVerification = async (req, res) => {
       await supabaseAdmin.from('notifications').insert({
         user_id: existingTask.assigned_to,
         company_id: req.company.id,
-        title: isApproved ? 'Task verification approved' : 'Task verification rejected',
+        title: isApproved ? 'Task verification approved' : 'Task revision requested',
         message: isApproved
           ? `Your proof of work for '${task.title}' was approved! Task marked as completed.`
-          : `Your proof of work for '${task.title}' was rejected. Task moved back to In Progress.`,
+          : `Your proof of work for '${task.title}' was sent back for revision: "${reason.trim()}".`,
         type: isApproved ? 'TASK_COMPLETED' : 'TASK_REVIEW',
         link: '/tasks',
         is_read: false,
@@ -821,7 +869,7 @@ exports.reviewTaskVerification = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: isApproved ? 'Task approved and marked as completed!' : 'Task verification rejected.',
+      message: isApproved ? 'Task approved and marked as completed!' : 'Task revision requested.',
       task,
     });
   } catch (error) {
@@ -865,5 +913,77 @@ exports.getPendingVerifications = async (req, res) => {
   } catch (error) {
     console.error('Get Pending Verifications Error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to fetch pending verifications.' });
+  }
+};
+
+exports.submitProofOfWork = async (req, res) => {
+  try {
+    const { taskId } = req.params;
+    const { notes, documentLinks, imageUrls } = req.body;
+
+    const { data: task } = await supabaseAdmin
+      .from('tasks')
+      .select('id, assigned_to, company_id')
+      .eq('id', taskId)
+      .eq('company_id', req.company.id)
+      .single();
+
+    if (!task) return res.status(404).json({ success: false, message: 'Task not found.' });
+
+    const hasImage = Array.isArray(imageUrls) && imageUrls.length > 0;
+    const hasLink = Array.isArray(documentLinks) && documentLinks.filter(l => l?.trim()).length > 0;
+
+    if (!hasImage && !hasLink) {
+      return res.status(400).json({ success: false, message: 'At least one image or document link is required.' });
+    }
+
+    const { data: proof, error } = await supabaseAdmin
+      .from('proof_of_work')
+      .insert({
+        task_id: taskId,
+        submitted_by: req.user.id,
+        image_urls: imageUrls || [],
+        document_links: (documentLinks || []).filter(l => l?.trim()),
+        notes: notes?.trim() || null,
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+
+    res.status(201).json({ success: true, message: 'Proof of work saved.', proof });
+  } catch (error) {
+    console.error('Submit Proof of Work Error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to submit proof of work.' });
+  }
+};
+
+exports.getTaskTimeline = async (req, res) => {
+  try {
+    const { taskId } = req.params;
+
+    const [{ data: proof }, { data: rejections }, { data: comments }] = await Promise.all([
+      supabaseAdmin.from('proof_of_work')
+        .select('*, submitter:submitted_by(id, name, avatar_url)')
+        .eq('task_id', taskId)
+        .order('created_at', { ascending: false }),
+      supabaseAdmin.from('task_rejections')
+        .select('*, reviewer:rejected_by(id, name, avatar_url)')
+        .eq('task_id', taskId)
+        .order('created_at', { ascending: false }),
+      supabaseAdmin.from('task_comments')
+        .select('*, profiles(id, name, avatar_url)')
+        .eq('task_id', taskId)
+        .order('created_at', { ascending: false })
+        .limit(20),
+    ]);
+
+    res.status(200).json({
+      success: true,
+      timeline: { proof: proof || [], rejections: rejections || [], comments: comments || [] },
+    });
+  } catch (error) {
+    console.error('Get Task Timeline Error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to fetch task timeline.' });
   }
 };

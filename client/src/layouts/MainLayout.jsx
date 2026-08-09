@@ -1,17 +1,23 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import worksphereIcon from '../assets/worksphere.png';
 
-import { Outlet, Navigate } from 'react-router-dom';
+import { Outlet, Navigate, useLocation } from 'react-router-dom';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 import { useAuth } from '../context/AuthContext';
 import { TourProvider } from '../context/TourContext';
 import TourGuide from '../components/TourGuide';
+import { useLenisSmoothScroll } from '../hooks/useLenisSmoothScroll';
 
 export default function MainLayout() {
   const { user, loading } = useAuth();
+  const location = useLocation();
+  const isChat = location.pathname.includes('/chat');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const openMobileMenu = useCallback(() => setIsMobileMenuOpen(true), []);
+  const mainContentRef = useRef(null);
+
+  useLenisSmoothScroll(mainContentRef);
 
   // Prevent body scrolling while mobile menu is open
   useEffect(() => {
@@ -65,11 +71,12 @@ export default function MainLayout() {
 
         {/* Scrollable Content Area */}
         <main
-          className="flex-1 overflow-y-auto overscroll-contain bg-[#f4f5f8] pb-20 md:pb-6"
+          ref={mainContentRef}
+          className={`flex-1 overflow-hidden bg-[#f4f5f8] ${isChat ? '' : 'overflow-y-auto overscroll-contain pb-20 md:pb-6'}`}
           id="main-content"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
-          <div className="p-3 sm:p-6 lg:p-8 animate-fade-in w-full max-w-[1600px] mx-auto min-h-full">
+          <div className={`animate-fade-in w-full h-full ${isChat ? '' : 'p-2 sm:p-6 lg:p-8 max-w-[1600px] mx-auto min-h-full'}`}>
             <Outlet />
           </div>
         </main>

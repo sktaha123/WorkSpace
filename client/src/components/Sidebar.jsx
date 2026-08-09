@@ -351,7 +351,7 @@ function SidebarBody({ onClose, isMobile, unreadCount, verifyPending }) {
 
       <WorkspaceSwitcher onNavigate={onClose} />
 
-      <nav className="flex-1 overflow-y-auto px-2 py-2 space-y-3 scrollbar-thin">
+      <nav className="flex-1 overflow-y-auto px-2 py-2 space-y-3 scrollbar-thin" data-lenis-prevent>
         {NAV_GROUPS.map(group => (
           <NavSection
             key={group.key}

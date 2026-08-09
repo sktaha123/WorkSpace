@@ -322,7 +322,7 @@ export default function Tasks() {
           </div>
 
           {/* Kanban Board Columns */}
-          <div className="flex md:grid md:grid-cols-2 lg:grid-cols-4 gap-4 overflow-x-auto md:overflow-visible snap-x snap-mandatory -mx-3 px-3 md:mx-0 md:px-0 pb-2 md:pb-0 scrollbar-thin">
+          <div className="flex md:grid md:grid-cols-2 lg:grid-cols-4 gap-4 overflow-x-auto md:overflow-visible snap-x snap-mandatory -mx-3 px-3 md:mx-0 md:px-0 pb-2 md:pb-0 scrollbar-thin" data-lenis-prevent>
             {COLUMNS.map(col => {
               const colTasks = tasks.filter(t => t.status === col.id);
 
@@ -341,7 +341,7 @@ export default function Tasks() {
                     </span>
                   </div>
 
-                  <div className="space-y-3 max-h-[60vh] md:max-h-[calc(100vh-280px)] overflow-y-auto scrollbar-thin pr-1">
+                  <div className="space-y-3 max-h-[60vh] md:max-h-[calc(100vh-280px)] overflow-y-auto scrollbar-thin pr-1" data-lenis-prevent>
                     {colTasks.length === 0 ? (
                       <div className="py-8 text-center text-slate-400 font-medium text-xs">
                         No tasks in {col.title}

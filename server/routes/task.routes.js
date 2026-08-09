@@ -25,4 +25,9 @@ router.get('/verifications/pending', authenticateToken, checkCompanyAccess, auth
 router.post('/:taskId/verify', authenticateToken, checkCompanyAccess, upload.single('file'), taskController.submitTaskVerification);
 router.post('/:taskId/verify/review', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER', 'ADMIN', 'MANAGER'), taskController.reviewTaskVerification);
 
+// Proof of Work & Timeline (new v3 endpoints)
+router.post('/:taskId/proof', authenticateToken, checkCompanyAccess, taskController.submitProofOfWork);
+router.get('/:taskId/timeline', authenticateToken, checkCompanyAccess, taskController.getTaskTimeline);
+
 module.exports = router;
+
