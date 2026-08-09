@@ -68,7 +68,7 @@ export default function Projects() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 animate-fade-in">
       {/* --- Main Projects View (Hidden when Create View is Open) --- */}
       {!showModal && (
         <>

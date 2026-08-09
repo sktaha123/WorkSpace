@@ -58,7 +58,7 @@ const CustomTooltip = ({ active, payload, label }) => {
 /* ─── KPI Card ─────────────────────────────────────────────────── */
 function KpiCard({ label, value, sub, icon: Icon, iconBg, iconColor, valueColor = 'text-slate-900', accent, accentMax = 100, isLastOnMobile }) {
   return (
-    <div className={`p-3 sm:p-5 space-y-1 sm:space-y-2 bg-slate-50/70 sm:bg-transparent rounded-xl sm:rounded-none border border-slate-100 sm:border-none transition-colors ${isLastOnMobile ? 'col-span-2 sm:col-span-1' : ''}`}>
+    <div className={`p-3 sm:p-5 space-y-1 sm:space-y-2 bg-slate-50/70 sm:bg-transparent rounded-none border border-slate-100 sm:border-none transition-colors ${isLastOnMobile ? 'col-span-2 sm:col-span-1' : ''}`}>
       <div className="flex items-center justify-between gap-1">
         <span className="text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 truncate">{label}</span>
         <div className={`p-1 sm:p-2 rounded-md sm:rounded-xl ${iconBg} shrink-0`}>
@@ -333,7 +333,7 @@ export default function Dashboard() {
   );
 
   if (loading) return (
-    <div className="space-y-3 sm:space-y-5 animate-pulse max-w-[1600px] mx-auto">
+    <div className="space-y-3 sm:space-y-5 animate-pulse w-full">
       <div className="h-24 sm:h-28 rounded-2xl sm:rounded-3xl bg-slate-200" />
       <div className="h-32 sm:h-24 rounded-2xl bg-slate-100" />
       <div className="h-10 sm:h-12 rounded-2xl bg-slate-100" />
@@ -390,15 +390,15 @@ export default function Dashboard() {
   const hasChartActivity = processedPerformanceData.some(d => d.completed > 0 || d.created > 0 || d.rejected > 0);
 
   return (
-    <div className="animate-fade-in max-w-[1600px] mx-auto pb-4">
+    <div className="animate-fade-in w-full min-h-full">
       {/* ── UNIFIED MOBILE & DESKTOP APP CANVAS ── */}
-      <div className="ws-panel-container border border-slate-200/90 rounded-xl sm:rounded-2xl bg-white shadow-xs overflow-hidden">
-        
+      <div className="ws-panel-container w-full min-h-full bg-white overflow-hidden">
+
         {/* 1. Header Command Bar */}
         <div className="bg-slate-900 text-white p-4 sm:p-6 relative overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-900 to-[#1a2410] opacity-90 pointer-events-none" />
           <div className="absolute top-0 right-0 w-48 sm:w-72 h-48 sm:h-72 bg-[#a3e635]/10 rounded-full -translate-y-1/3 translate-x-1/3 pointer-events-none blur-2xl animate-float-shimmer" />
-          
+
           <div className="relative z-10 space-y-3 sm:space-y-0 sm:flex sm:items-center sm:justify-between">
             <div className="space-y-1">
               <div className="flex items-center gap-2.5">
@@ -457,7 +457,7 @@ export default function Dashboard() {
 
         {/* 3. Control & Navigation Toolbar (Mobile App Segmented Control) */}
         <div className="p-3 sm:px-5 sm:py-3.5 bg-slate-50/90 border-b border-slate-200/80 space-y-2.5 sm:space-y-0 sm:flex sm:items-center sm:gap-3">
-          
+
           {/* Segmented Control Bar on Mobile */}
           <div className="w-full sm:w-auto flex items-center gap-1 bg-slate-200/70 p-1 rounded-xl sm:order-2 sm:ml-auto">
             {[
@@ -737,8 +737,8 @@ export default function Dashboard() {
                 <div>
                   {(rawChartData.deptHealth?.length ?? 0) > 0
                     ? rawChartData.deptHealth.map(d => (
-                        <HealthBar key={d.id} label={d.name} rate={d.completionRate} isHighRisk={d.isHighRisk} effortTotal={d.effortTotal} />
-                      ))
+                      <HealthBar key={d.id} label={d.name} rate={d.completionRate} isHighRisk={d.isHighRisk} effortTotal={d.effortTotal} />
+                    ))
                     : <p className="text-xs text-slate-400 text-center py-8 font-medium">No department data for this period</p>
                   }
                 </div>
@@ -752,8 +752,8 @@ export default function Dashboard() {
                 <div>
                   {(rawChartData.projectHealth?.length ?? 0) > 0
                     ? rawChartData.projectHealth.map(p => (
-                        <HealthBar key={p.id} label={p.name} rate={p.completionRate} isHighRisk={p.isHighRisk} effortTotal={p.effortTotal} />
-                      ))
+                      <HealthBar key={p.id} label={p.name} rate={p.completionRate} isHighRisk={p.isHighRisk} effortTotal={p.effortTotal} />
+                    ))
                     : <p className="text-xs text-slate-400 text-center py-8 font-medium">No project health data for this period</p>
                   }
                 </div>

@@ -91,7 +91,7 @@ html, body {
 .ws-panel-container {
   background: #ffffff;
   border: 1px solid rgba(226, 232, 240, 0.9);
-  border-radius: 20px;
+
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03), 0 4px 16px rgba(0, 0, 0, 0.02);
   overflow: hidden;
 }

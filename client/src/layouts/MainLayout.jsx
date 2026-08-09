@@ -72,11 +72,11 @@ export default function MainLayout() {
         {/* Scrollable Content Area */}
         <main
           ref={mainContentRef}
-          className={`flex-1 overflow-hidden bg-[#f4f5f8] ${isChat ? '' : 'overflow-y-auto overscroll-contain pb-20 md:pb-6'}`}
+          className={`flex-1 bg-[#f4f5f8] ${isChat ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain'}`}
           id="main-content"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
-          <div className={`animate-fade-in w-full h-full ${isChat ? '' : 'p-2 sm:p-6 lg:p-8 max-w-[1600px] mx-auto min-h-full'}`}>
+          <div className={`animate-fade-in w-full ${isChat ? 'h-full' : 'min-h-full'}`}>
             <Outlet />
           </div>
         </main>

@@ -279,7 +279,7 @@ export default function Tasks() {
   }
 
   return (
-    <div className="max-w-[1600px] mx-auto px-3 sm:px-4 lg:px-6 xl:px-8">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
       
       {/* --- Main Dashboard Content (Hidden when Create Task is Open) --- */}
       {!isCreateOpen && (

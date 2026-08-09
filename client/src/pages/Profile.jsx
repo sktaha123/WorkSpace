@@ -200,7 +200,7 @@ export default function Profile() {
   };
 
   return (
-    <div className="space-y-5 sm:space-y-6 animate-fade-in max-w-4xl lg:max-w-5xl xl:max-w-6xl mx-auto px-3 sm:px-4 lg:px-6 xl:px-0 pb-24 md:pb-6">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6 animate-fade-in pb-24 md:pb-6">
       {/* Header Banner */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
         <div className="min-w-0">

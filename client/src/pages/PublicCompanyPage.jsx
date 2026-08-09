@@ -164,7 +164,7 @@ export default function PublicCompanyPage() {
 
       {/* Main Corporate Card */}
       <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden p-6 sm:p-8">
-        
+
         {/* Profile Info Header */}
         <div className="flex flex-col sm:flex-row items-start justify-between gap-5">
           <div className="flex items-start gap-4 sm:gap-6 min-w-0">
@@ -242,7 +242,7 @@ export default function PublicCompanyPage() {
         {/* About & Contact Section */}
         {(company.description || hasContact) && (
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 mt-8 pt-8 border-t border-slate-100">
-            
+
             {/* About Column */}
             <div className="md:col-span-7 space-y-3">
               <h2 className="text-[11px] font-extrabold uppercase tracking-widest text-slate-400">

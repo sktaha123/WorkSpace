@@ -98,7 +98,7 @@ export default function AttendancePage() {
   if (loading) return <TableSkeleton rows={6} />;
 
   return (
-    <div className="space-y-6 animate-fade-in max-w-[1600px] mx-auto">
+    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 animate-fade-in">
 
       {/* Page Header */}
       <div className="flex items-center justify-between gap-4">
