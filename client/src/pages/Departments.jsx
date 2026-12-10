@@ -6,10 +6,13 @@ import { Building, Plus, Users, UserPlus, UserMinus, Crown,ArrowLeft, X, Check }
 import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';
 import Modal from '../components/Modal';
+import { assignableRoles, roleLabel } from '../utils/roles';
 
 export default function Departments() {
-  const { activeCompany } = useAuth();
+  const { activeCompany, userRole, isSuperAdmin } = useAuth();
   const { canManageDepartments } = usePermissions();
+  // Owners are assigned from the Members page, not here.
+  const roles = assignableRoles(userRole, isSuperAdmin).filter((r) => r !== 'OWNER');
 
   const [departments, setDepartments] = useState([]);
   const [companyMembers, setCompanyMembers] = useState([]);
@@ -19,7 +22,8 @@ export default function Departments() {
 
   const [activeAddDeptId, setActiveAddDeptId] = useState(null);
   const [selectedUserId, setSelectedUserId] = useState('');
-  const [selectedUserRole, setSelectedUserRole] = useState('EMPLOYEE');
+  // '' keeps the member's current role.
+  const [selectedUserRole, setSelectedUserRole] = useState('');
 
   const [newDep, setNewDep] = useState({ name: '', description: '', managerId: '' });
   const [actionLoading, setActionLoading] = useState(false);
@@ -73,11 +77,11 @@ export default function Departments() {
     if (activeAddDeptId === deptId) {
       setActiveAddDeptId(null);
       setSelectedUserId('');
-      setSelectedUserRole('EMPLOYEE');
+      setSelectedUserRole('');
     } else {
       setActiveAddDeptId(deptId);
       setSelectedUserId('');
-      setSelectedUserRole('EMPLOYEE');
+      setSelectedUserRole('');
     }
   };
 
@@ -88,18 +92,18 @@ export default function Departments() {
     try {
       const res = await API.post(
         `/companies/${activeCompany.id}/departments/${deptId}/members`,
-        { userId: selectedUserId, role: selectedUserRole }
+        { userId: selectedUserId, role: selectedUserRole || undefined }
       );
       if (res.data.success) {
         toast.success('Member assigned to department!');
         setActiveAddDeptId(null);
         setSelectedUserId('');
-        setSelectedUserRole('EMPLOYEE');
+        setSelectedUserRole('');
         fetchData();
       }
     } catch (err) {
       console.error('Error assigning member:', err);
-      toast.error('Failed to assign member.');
+      toast.error(err.response?.data?.message || 'Failed to assign member.');
     } finally {
       setActionLoading(false);
     }
@@ -121,7 +125,7 @@ export default function Departments() {
       }
     } catch (err) {
       console.error('Error removing member:', err);
-      toast.error('Failed to remove member.');
+      toast.error(err.response?.data?.message || 'Failed to remove member.');
     }
   };
 
@@ -137,7 +141,7 @@ export default function Departments() {
       }
     } catch (err) {
       console.error('Error updating role:', err);
-      toast.error('Failed to update role.');
+      toast.error(err.response?.data?.message || 'Failed to update role.');
     }
   };
 
@@ -306,9 +310,8 @@ export default function Departments() {
                                     onChange={(e) => setSelectedUserRole(e.target.value)}
                                     className="ws-input w-full py-1.5 text-xs bg-white"
                                   >
-                                    <option value="EMPLOYEE">Employee</option>
-                                    <option value="MANAGER">Manager</option>
-                                    <option value="ADMIN">Admin</option>
+                                    <option value="">Keep current role</option>
+                                    {roles.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
                                   </select>
                                 </div>
 
@@ -475,15 +478,13 @@ export default function Departments() {
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    {canManageDepartments ? (
+                    {canManageDepartments && m.role !== 'OWNER' && (roles.includes('ADMIN') || m.role !== 'ADMIN') ? (
                       <select
                         value={m.role}
                         onChange={(e) => handleChangeRole(selectedDept.id, m.user_id, e.target.value)}
                         className="bg-white text-slate-800 border border-slate-200 text-[11px] font-bold rounded-lg px-2.5 py-1 outline-none"
                       >
-                        <option value="EMPLOYEE">Employee</option>
-                        <option value="MANAGER">Manager</option>
-                        <option value="ADMIN">Admin</option>
+                        {roles.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
                       </select>
                     ) : (
                       <span className="ws-badge ws-badge-gray text-[10px]">{m.role}</span>

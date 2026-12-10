@@ -4,6 +4,7 @@ import API from '../services/api';
 import { MessageSquare, Send, Hash, User, Smile, Users, ArrowLeft, CheckCheck, Check } from 'lucide-react';
 import { io } from 'socket.io-client';
 import toast from 'react-hot-toast';
+import { supabase } from '../lib/supabase';
 
 const EMOJI_OPTIONS = ['👍', '❤️', '🎉', '🔥', '🚀', '😂'];
 
@@ -173,17 +174,54 @@ export default function RealtimeChat() {
   /* ── Socket init ── */
   useEffect(() => {
     const backendUrl = import.meta.env.VITE_BACKEND_URL || window.location.origin;
-    const socketClient = io(backendUrl, { withCredentials: true, transports: ['websocket', 'polling'] });
+    const socketClient = io(backendUrl, {
+      withCredentials: true,
+      transports: ['websocket', 'polling'],
+      // Called on every (re)connect, so a refreshed token is always used.
+      auth: (cb) => {
+        supabase.auth.getSession()
+          .then(({ data }) => cb({ token: data.session?.access_token }))
+          .catch(() => cb({}));
+      },
+    });
+
+    // The server disconnects when a token expires; socket.io does not retry that itself.
+    socketClient.on('disconnect', (reason) => {
+      if (reason === 'io server disconnect') socketClient.connect();
+    });
+
+    // A handshake rejected as unauthorized is not retried either: refresh the
+    // session, then retry with backoff. Stops once there is no session to refresh.
+    let retryDelay = 1000;
+    let retryTimer = null;
+    socketClient.on('connect', () => { retryDelay = 1000; });
+    socketClient.on('connect_error', async (err) => {
+      if (err.message !== 'unauthorized') return; // other errors retry automatically
+      const { data } = await supabase.auth.refreshSession();
+      if (!data?.session) return;
+      retryTimer = setTimeout(() => socketClient.connect(), retryDelay);
+      retryDelay = Math.min(retryDelay * 2, 30000);
+    });
+
     setSocket(socketClient);
     socketRef.current = socketClient;
-    return () => socketClient.disconnect();
+    return () => {
+      clearTimeout(retryTimer);
+      socketClient.disconnect();
+    };
   }, []);
 
+  // Join rooms now, and again after every reconnect (rooms are lost on disconnect).
   useEffect(() => {
-    if (socket && user && activeCompany) {
-      socket.emit('user_online', { userId: user.id, companyId: activeCompany.id, username: user.name || user.username });
-    }
-  }, [socket, user, activeCompany]);
+    if (!socket || !user || !activeCompany) return undefined;
+    const join = () => {
+      socket.emit('user_online', { companyId: activeCompany.id });
+      if (activeChat) socket.emit('join_chat', activeChat.id);
+    };
+    join();
+    socket.on('connect', join);
+    return () => socket.off('connect', join);
+  }, [socket, user, activeCompany, activeChat]);
 
   /* ── Scroll to bottom ── */
   const scrollToBottom = useCallback((smooth = true) => {

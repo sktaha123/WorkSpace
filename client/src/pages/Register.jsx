@@ -54,6 +54,8 @@ export default function Register() {
             <AtSign className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text" required
+              pattern="[A-Za-z0-9_.]{3,24}"
+              title="3-24 letters, numbers, dots or underscores"
               value={formData.username}
               onChange={(e) => setFormData({ ...formData, username: e.target.value })}
               className="ws-input w-full pl-10"
