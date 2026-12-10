@@ -107,6 +107,31 @@ Migrations are applied from the **Supabase SQL editor by you** (recommended): yo
 
 ---
 
+## 5a. Stage A result (2026-12-10)
+
+Branch `phase-0-security`, 9 commits ahead of `main`, working tree clean.
+
+| Check | Result |
+|---|---|
+| Unit tests (`npm --prefix server test`) | 10 of 10 pass. They cover role rules and input handling only. |
+| All 32 server modules load with placeholder credentials | Pass |
+| `node --check server/src/server.js` | Pass |
+| Client production build | Pass |
+| Client lint | 0 errors, 80 warnings (almost all existed before; the unused `Modal` import in `Departments.jsx` is one of them) |
+
+**Not tested:** anything that talks to the database or to Supabase Auth, including every authorization path in the controllers, the socket handshake, and username login. Those are covered by the rehearsals (stage C) and the live tests T1-T21 (stage F).
+
+Differences from the diffs document: the diffs were applied as full rewrites of `company.controller.js`, `department.controller.js`, `chat.controller.js` and `verification.controller.js`, and `server.js`; the global error handler no longer returns raw error text for 5xx responses.
+
+Found, not changed (existing behaviour):
+
+- `TaskVerifications.jsx` sends `Reject` without a reason, but the server requires one, so rejecting a proof currently always fails with "A reason for rejection is required". Needs a reason prompt.
+- Completing all subtasks still skips the proof-of-work requirement.
+- `getCompanyDetails` returns the company `invite_code` to every member.
+- Removing `resolve-email` means any older cached frontend can no longer sign in by username; it must be reloaded.
+
+---
+
 ## 6. Execution checklist
 
 | # | Action | Who | Needs your approval first |
