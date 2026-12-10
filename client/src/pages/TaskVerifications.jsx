@@ -21,6 +21,8 @@ export default function TaskVerifications() {
   const [loading, setLoading] = useState(true);
   const [reviewingId, setReviewingId] = useState(null);
   const [selectedImage, setSelectedImage] = useState(null);
+  const [rejectTarget, setRejectTarget] = useState(null);
+  const [rejectReason, setRejectReason] = useState('');
 
   const fetchVerifications = useCallback(async () => {
     if (!activeCompany) return;
@@ -62,13 +64,18 @@ export default function TaskVerifications() {
     }
   };
 
-  const handleReview = async (taskId, action) => {
+  const handleReview = async (taskId, action, reason) => {
     setReviewingId(taskId);
     try {
-      const res = await API.post(`/companies/${activeCompany.id}/tasks/${taskId}/verify/review`, { action });
+      const res = await API.post(
+        `/companies/${activeCompany.id}/tasks/${taskId}/verify/review`,
+        action === 'REJECT' ? { action, reason } : { action },
+      );
       if (res.data.success) {
         toast.success(action === 'APPROVE' ? 'Task approved and completed!' : 'Task verification rejected.');
         setVerifications(prev => prev.filter(t => t.id !== taskId));
+        setRejectTarget(null);
+        setRejectReason('');
       }
     } catch (err) {
       console.error('Error reviewing task:', err);
@@ -203,7 +210,7 @@ export default function TaskVerifications() {
   ) : (
     <div className="flex items-center gap-2 pt-3 border-t border-slate-100 mt-auto">
       <button
-        onClick={() => handleReview(task.id, 'REJECT')}
+        onClick={() => { setRejectReason(''); setRejectTarget(task); }}
         disabled={isProcessing}
         className="flex-1 py-2 rounded-lg text-red-600 hover:bg-red-50 text-xs font-semibold transition flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
       >
@@ -227,6 +234,52 @@ export default function TaskVerifications() {
           </div>
         )}
       </div>
+
+      {/* Reject reason dialog: the server requires a reason, and the assignee sees it. */}
+      {rejectTarget && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40"
+          onClick={() => reviewingId ? null : setRejectTarget(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="reject-title"
+            className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 p-5 space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 id="reject-title" className="text-sm font-bold text-slate-900">Request revision</h3>
+            <p className="text-xs text-slate-500">
+              Tell the assignee what needs to change on &ldquo;{rejectTarget.title}&rdquo;. They will see this message.
+            </p>
+            <textarea
+              autoFocus
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              maxLength={500}
+              rows={4}
+              placeholder="Reason for rejection"
+              className="w-full rounded-lg border border-slate-200 p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-300"
+            />
+            <div className="flex items-center justify-end gap-2">
+              <button
+                onClick={() => setRejectTarget(null)}
+                disabled={Boolean(reviewingId)}
+                className="px-3 py-2 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => handleReview(rejectTarget.id, 'REJECT', rejectReason.trim())}
+                disabled={Boolean(reviewingId) || rejectReason.trim().length < 3}
+                className="px-3 py-2 rounded-lg text-xs font-bold text-white bg-red-600 hover:bg-red-700 disabled:opacity-50 cursor-pointer"
+              >
+                {reviewingId ? 'Rejecting...' : 'Reject task'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Fullscreen Image Preview Modal */}
       {selectedImage && (

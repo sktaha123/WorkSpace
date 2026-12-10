@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const { supabaseAdmin, createAuthClient } = require('../config/supabase');
 const { escapeLike, hasStar, safeFileName } = require('../utils/input');
+const { redactMemberships } = require('../utils/access');
 
 const findProfileByUsername = async (username) => {
   if (!username || username.length > 64 || hasStar(username)) return null;
@@ -120,7 +121,7 @@ exports.getProfile = async (req, res) => {
     res.status(200).json({
       success: true,
       user: { ...profile, email: req.user.email },
-      memberships: memberships || [],
+      memberships: redactMemberships(memberships),
     });
   } catch (error) {
     console.error('Get Profile Error:', error.message);

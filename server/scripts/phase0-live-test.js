@@ -431,6 +431,52 @@ async function runTests() {
     return bad.length ? bad.join(', ') : true;
   });
 
+  // --- Phase 1 bug fixes (P1-0)
+  await check('P1a', 'reject with a reason works end to end (status, verification_status, rejection_count)', async () => {
+    const r = await api(U.manager.token, 'POST', `/api/companies/${ids.A}/tasks/${ids.taskAdmin}/verify/review`, { action: 'REJECT', reason: 'Please redo the screenshot' });
+    if (r.status !== 200) return `reject ${r.status} ${JSON.stringify(r.body).slice(0, 140)}`;
+    const t = await must(supabaseAdmin.from('tasks').select('status,verification_status,rejection_count').eq('id', ids.taskAdmin).single());
+    return (t.status === 'IN_PROGRESS' && t.verification_status === 'REJECTED' && t.rejection_count === 1) ? true : `task ${JSON.stringify(t)}`;
+  });
+  await check('P1b', 'last subtask cannot push a proof-required task to review; a normal task still goes to review', async () => {
+    const bad = [];
+    const mkWithSub = async (title, requiresProof) => {
+      const t = await must(supabaseAdmin.from('tasks').insert({
+        company_id: ids.A, project_id: ids.project, title, status: 'IN_PROGRESS', assigned_to: U.emp1.id, created_by: U.manager.id,
+        permissions: { can_create_subtasks: true, can_mark_complete: true, requires_proof_of_work: requiresProof },
+      }).select('id').single());
+      const s = await must(supabaseAdmin.from('subtasks').insert({
+        task_id: t.id, company_id: ids.A, title: `${title} sub`, status: 'TODO', assigned_to: U.emp1.id, created_by: U.manager.id,
+      }).select('id').single());
+      return { task: t.id, sub: s.id };
+    };
+    const needs = await mkWithSub('P1 proof required', true);
+    const r1 = await api(U.emp1.token, 'PATCH', `/api/companies/${ids.A}/tasks/subtasks/${needs.sub}`, { status: 'COMPLETED' });
+    const t1 = await must(supabaseAdmin.from('tasks').select('status').eq('id', needs.task).single());
+    if (r1.status !== 200 || r1.body.requiresProof !== true || t1.status !== 'IN_PROGRESS') bad.push(`proof task: ${r1.status} requiresProof=${r1.body.requiresProof} status=${t1.status}`);
+    const plain = await mkWithSub('P1 no proof needed', false);
+    const r2 = await api(U.emp1.token, 'PATCH', `/api/companies/${ids.A}/tasks/subtasks/${plain.sub}`, { status: 'COMPLETED' });
+    const t2 = await must(supabaseAdmin.from('tasks').select('status').eq('id', plain.task).single());
+    if (r2.status !== 200 || t2.status !== 'REVIEW') bad.push(`plain task: ${r2.status} status=${t2.status}`);
+    return bad.length ? bad.join(', ') : true;
+  });
+  await check('P1c', 'invite_code is returned to Owners and Admins only', async () => {
+    const bad = [];
+    const hasCode = (c) => c && Object.prototype.hasOwnProperty.call(c, 'invite_code') && c.invite_code;
+    for (const [k, expected] of [['owner', true], ['admin', true], ['manager', false], ['emp1', false]]) {
+      const d = await api(U[k].token, 'GET', `/api/companies/${ids.A}`);
+      if (d.status !== 200) { bad.push(`${k} details:${d.status}`); continue; }
+      if (Boolean(hasCode(d.body.company)) !== expected) bad.push(`${k} details code=${Boolean(hasCode(d.body.company))}`);
+      const mine = await api(U[k].token, 'GET', '/api/companies/my-companies');
+      const co = (mine.body.memberships || []).find((m) => m.company_id === ids.A)?.companies;
+      if (Boolean(hasCode(co)) !== expected) bad.push(`${k} my-companies code=${Boolean(hasCode(co))}`);
+      const me = await api(U[k].token, 'GET', '/api/auth/profile');
+      const co2 = (me.body.memberships || []).find((m) => m.company_id === ids.A)?.companies;
+      if (me.status === 200 && Boolean(hasCode(co2)) !== expected) bad.push(`${k} profile code=${Boolean(hasCode(co2))}`);
+    }
+    return bad.length ? bad.join(', ') : true;
+  });
+
   // --- T19 verification, T18 super admin
   await check('T19', 'verification submit and approve; no identity fields; company becomes VERIFIED', async () => {
     const sub = await api(U.owner.token, 'POST', `/api/companies/${ids.A}/verification`, {

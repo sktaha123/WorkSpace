@@ -58,7 +58,20 @@ const areActiveMembers = async (companyId, userIds) => {
 const departmentInCompany = async (companyId, departmentId) =>
   Boolean(await findInCompany('departments', departmentId, companyId, 'id'));
 
+// The invite code lets anyone who has it request to join, so only Owners and Admins
+// receive it. Other members get the company without that field.
+const CODE_ROLES = ['OWNER', 'ADMIN'];
+const redactCompany = (company, role) => {
+  if (!company || CODE_ROLES.includes(role)) return company;
+  const { invite_code: _omit, ...rest } = company;
+  return rest;
+};
+const redactMemberships = (memberships) =>
+  (memberships || []).map((m) => (m.companies ? { ...m, companies: redactCompany(m.companies, m.role) } : m));
+
 module.exports = {
+  redactCompany,
+  redactMemberships,
   findInCompany,
   canAccessTask,
   requireTask,
