@@ -477,6 +477,73 @@ async function runTests() {
     return bad.length ? bad.join(', ') : true;
   });
 
+  // --- Phase 1 P1-1: task_comments and task_files (migration 07)
+  await check('P1d', 'task comments: create, limits, access, timeline, revision comment', async () => {
+    const bad = [];
+    const url = `/api/companies/${ids.A}/tasks/${ids.taskE2}/comments`;
+    const ok = await api(U.emp2.token, 'POST', url, { content: '  first comment  ' });
+    if (ok.status !== 201 || ok.body.comment?.content !== 'first comment') bad.push(`create:${ok.status} ${JSON.stringify(ok.body).slice(0, 100)}`);
+    if (ok.status === 201 && ok.body.comment?.profiles?.id !== U.emp2.id) bad.push('comment has no author profile');
+    for (const [label, content] of [['blank', '   '], ['missing', undefined], ['number', 5], ['5001', 'x'.repeat(5001)]]) {
+      const r = await api(U.emp2.token, 'POST', url, { content });
+      if (r.status !== 400) bad.push(`${label}:${r.status}`);
+    }
+    const max = await api(U.emp2.token, 'POST', url, { content: 'y'.repeat(5000) });
+    if (max.status !== 201) bad.push(`5000 chars:${max.status}`);
+    const other = await api(U.emp1.token, 'POST', url, { content: 'not my task' });
+    if (![403, 404].includes(other.status)) bad.push(`other employee:${other.status}`);
+    const out = await api(U.outsider.token, 'POST', url, { content: 'outsider' });
+    if (![403, 404].includes(out.status)) bad.push(`outsider:${out.status}`);
+    const mgr = await api(U.manager.token, 'POST', url, { content: 'manager note' });
+    if (mgr.status !== 201) bad.push(`manager:${mgr.status}`);
+    const tl = await api(U.emp2.token, 'GET', `/api/companies/${ids.A}/tasks/${ids.taskE2}/timeline`);
+    const texts = (tl.body.timeline?.comments || []).map((c) => c.content);
+    if (tl.status !== 200 || !texts.includes('first comment') || !texts.includes('manager note')) bad.push(`timeline:${tl.status} comments=${texts.length}`);
+    if (tl.body.timeline && !(tl.body.timeline.comments || []).every((c) => c.profiles?.name)) bad.push('timeline comment without author name');
+    const stored = await must(supabaseAdmin.from('task_comments').select('user_id').eq('task_id', ids.taskE2));
+    if (stored.length !== 3 || stored.some((r) => !r.user_id)) bad.push(`stored rows:${stored.length}`);
+    const longReject = await api(U.manager.token, 'POST', `/api/companies/${ids.A}/tasks/${ids.taskAdmin}/verify/review`, { action: 'REJECT', reason: 'r'.repeat(2001) });
+    if (longReject.status !== 400) bad.push(`2001-char reject reason:${longReject.status}`);
+    const rev = await must(supabaseAdmin.from('task_comments').select('content').eq('task_id', ids.taskAdmin).like('content', '%Revision Requested%'));
+    if (rev.length !== 1) bad.push(`revision comment rows:${rev.length} (P1a must have run)`);
+    return bad.length ? bad.join(', ') : true;
+  });
+  await check('P1e', 'task files: upload to private bucket, signed URL, listed in timeline, access and type limits', async () => {
+    const bad = [];
+    const PNG1 = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+    const form = (buf, type, name) => { const f = new FormData(); f.append('file', new Blob([buf], { type }), name); return f; };
+    const url = `/api/companies/${ids.A}/tasks/${ids.taskE2}/files`;
+    const up = await api(U.emp2.token, 'POST', url, undefined, form(PNG1, 'image/png', 'p1 attach.png'));
+    if (up.status !== 201) return `upload ${up.status} ${JSON.stringify(up.body).slice(0, 160)}`;
+    const file = up.body.file;
+    if (!file?.file_url?.includes('/object/sign/worksphere-private/')) bad.push('response has no signed private URL');
+    else {
+      const got = await fetch(file.file_url);
+      if (got.status !== 200) bad.push(`signed fetch ${got.status}`);
+    }
+    const row = await must(supabaseAdmin.from('task_files').select('*').eq('id', file.id).single());
+    if (!row.file_path.startsWith(`task/${ids.A}/${ids.taskE2}/`) || /^https?:/i.test(row.file_path)) bad.push(`db path ${row.file_path}`);
+    if (row.uploaded_by !== U.emp2.id || row.file_type !== 'image/png' || row.file_size !== PNG1.length) bad.push(`row ${JSON.stringify({ by: row.uploaded_by, type: row.file_type, size: row.file_size })}`);
+    const pub = await fetch(`${SUPABASE_URL}/storage/v1/object/public/worksphere-private/${row.file_path}`);
+    if (pub.status < 400) bad.push(`public URL answered ${pub.status}`);
+    const tl = await api(U.emp2.token, 'GET', `/api/companies/${ids.A}/tasks/${ids.taskE2}/timeline`);
+    const listed = (tl.body.timeline?.files || []).find((f) => f.id === file.id);
+    if (!listed || !listed.file_url?.includes('/object/sign/') || listed.uploader?.id !== U.emp2.id) bad.push('file missing or unsigned in timeline');
+    const none = await api(U.emp2.token, 'POST', url, undefined, new FormData());
+    if (none.status !== 400) bad.push(`no file:${none.status}`);
+    const html = await api(U.emp2.token, 'POST', url, undefined, form(Buffer.from('<script>1</script>'), 'text/html', 'x.html'));
+    if (html.status !== 415) bad.push(`html:${html.status}`);
+    const big = await api(U.emp2.token, 'POST', url, undefined, form(Buffer.alloc(11 * 1024 * 1024, 65), 'text/plain', 'big.txt'));
+    if (big.status !== 413) bad.push(`11MB:${big.status}`);
+    const other = await api(U.emp1.token, 'POST', url, undefined, form(PNG1, 'image/png', 'nope.png'));
+    if (![403, 404].includes(other.status)) bad.push(`other employee:${other.status}`);
+    const outTl = await api(U.outsider.token, 'GET', `/api/companies/${ids.A}/tasks/${ids.taskE2}/timeline`);
+    if (![403, 404].includes(outTl.status) || JSON.stringify(outTl.body).includes('worksphere-private')) bad.push(`outsider timeline:${outTl.status}`);
+    const after = await must(supabaseAdmin.from('task_files').select('id').eq('task_id', ids.taskE2));
+    if (after.length !== 1) bad.push(`rejected uploads left rows:${after.length}`);
+    return bad.length ? bad.join(', ') : true;
+  });
+
   // --- T19 verification, T18 super admin
   await check('T19', 'verification submit and approve; no identity fields; company becomes VERIFIED', async () => {
     const sub = await api(U.owner.token, 'POST', `/api/companies/${ids.A}/verification`, {
@@ -604,10 +671,11 @@ async function runTests() {
     }
     return bad.length ? bad.join(', ') : true;
   });
-  await check('ST6', 'task file endpoint is disabled (501) and stores nothing', async () => {
-    const f = new FormData(); f.append('file', new Blob([PNG], { type: 'image/png' }), 'p0.png');
-    const r = await api(U.emp1.token, 'POST', `/api/companies/${ids.A}/tasks/${ids.taskE1}/files`, undefined, f);
-    return r.status === 501 ? true : `status ${r.status}`;
+  await check('ST6', 'a submitted proof is also recorded in task_files with its private path', async () => {
+    if (!proofPath) return 'no proof path from ST1';
+    const rows = await must(supabaseAdmin.from('task_files').select('file_path,file_type,uploaded_by').eq('task_id', ids.taskE1));
+    const hit = rows.find((r) => r.file_path === proofPath);
+    return hit && hit.file_type === 'image/png' && hit.uploaded_by === U.emp1.id ? true : `rows ${JSON.stringify(rows)}`;
   });
 
   // --- T11 removal evicts sockets (destructive for the fixture, so near the end)

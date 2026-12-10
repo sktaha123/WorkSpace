@@ -2,10 +2,15 @@ const { supabaseAdmin } = require('../config/supabase');
 const { actorRole, isManager, canReviewOwn } = require('../utils/roles');
 const { findInCompany, canAccessTask, requireTask, areActiveMembers } = require('../utils/access');
 const { isHttpsUrl } = require('../utils/input');
-const { privatePath, uploadPrivate, signTaskProofs, stripProof } = require('../utils/storage');
+const { PRIVATE_BUCKET, privatePath, uploadPrivate, signPath, signMany, signTaskProofs, stripProof } = require('../utils/storage');
 
 const TASK_STATUSES = ['TODO', 'IN_PROGRESS', 'REVIEW', 'COMPLETED'];
 const SUBTASK_STATUSES = ['TODO', 'IN_PROGRESS', 'COMPLETED'];
+
+// Must match the CHECK constraint on task_comments.content (migration 07).
+const MAX_COMMENT_LENGTH = 5000;
+// The revision comment adds a short prefix to the rejection reason.
+const MAX_REJECT_REASON_LENGTH = 2000;
 
 // Notification recipients: active managers of this company only.
 const activeManagerIds = async (companyId) => {
@@ -385,10 +390,13 @@ exports.updateTaskStatus = async (req, res) => {
 exports.addTaskComment = async (req, res) => {
   try {
     const { taskId } = req.params;
-    const { content } = req.body;
+    const content = typeof req.body.content === 'string' ? req.body.content.trim() : '';
 
-    if (!content?.trim()) {
+    if (!content) {
       return res.status(400).json({ success: false, message: 'Comment content cannot be empty.' });
+    }
+    if (content.length > MAX_COMMENT_LENGTH) {
+      return res.status(400).json({ success: false, message: `Comments are limited to ${MAX_COMMENT_LENGTH} characters.` });
     }
     if (!(await requireTask(req, res, taskId))) return;
 
@@ -692,15 +700,39 @@ exports.deleteTask = async (req, res) => {
 exports.uploadTaskFile = async (req, res) => {
   try {
     const { taskId } = req.params;
+    if (!req.file) {
+      return res.status(400).json({ success: false, message: 'Please choose a file to upload.' });
+    }
     if (!(await requireTask(req, res, taskId))) return;
 
-    // The task_files table does not exist yet (Phase 1). Until it does, accepting
-    // an upload would store an orphan file and then fail, so refuse it.
-    return res.status(501).json({
-      success: false,
-      message: 'Task file attachments are not available yet.',
-    });
+    const path = await uploadPrivate(
+      privatePath('task', req.company.id, taskId, req.file.originalname),
+      req.file.buffer,
+      req.file.mimetype,
+    );
+
+    const { data: file, error } = await supabaseAdmin
+      .from('task_files')
+      .insert({
+        task_id: taskId,
+        file_name: String(req.file.originalname).slice(0, 255),
+        file_path: path,
+        file_type: req.file.mimetype,
+        file_size: req.file.size,
+        uploaded_by: req.user.id,
+      })
+      .select()
+      .single();
+
+    if (error) {
+      // Do not leave an object in the bucket that no row points to.
+      await supabaseAdmin.storage.from(PRIVATE_BUCKET).remove([path]);
+      throw error;
+    }
+
+    res.status(201).json({ success: true, file: { ...file, file_url: await signPath(file.file_path) } });
   } catch (error) {
+    console.error('Upload Task File Error:', error.message);
     res.status(500).json({ success: false, message: 'Error uploading file.' });
   }
 };
@@ -753,15 +785,17 @@ exports.submitTaskVerification = async (req, res) => {
 
     if (updateErr) throw updateErr;
 
-    // Also record file in task_files table for completeness
-    await supabaseAdmin.from('task_files').insert({
+    // Also record the file in task_files. The task already moved to REVIEW and the
+    // proof is on the task row, so a failure here is logged, not fatal.
+    const { error: fileErr } = await supabaseAdmin.from('task_files').insert({
       task_id: taskId,
-      file_name: req.file.originalname,
-      file_url: imageUrl,
+      file_name: String(req.file.originalname).slice(0, 255),
+      file_path: imageUrl,
       file_type: req.file.mimetype,
       file_size: req.file.size,
       uploaded_by: req.user.id,
     });
+    if (fileErr) console.error('Record proof file error:', fileErr.message);
 
     // Notify managers, admins, owners
     const managerIds = await activeManagerIds(req.company.id);
@@ -808,6 +842,9 @@ exports.reviewTaskVerification = async (req, res) => {
     }
     if (action === 'REJECT' && !reason?.trim()) {
       return res.status(400).json({ success: false, message: 'A reason for rejection is required.' });
+    }
+    if (action === 'REJECT' && reason.trim().length > MAX_REJECT_REASON_LENGTH) {
+      return res.status(400).json({ success: false, message: `The reason is limited to ${MAX_REJECT_REASON_LENGTH} characters.` });
     }
 
     const existingTask = await findInCompany('tasks', taskId, req.company.id);
@@ -857,11 +894,12 @@ exports.reviewTaskVerification = async (req, res) => {
         reason: reason.trim(),
       });
       // Also post as a system comment so the reason appears in the task timeline
-      await supabaseAdmin.from('task_comments').insert({
+      const { error: commentErr } = await supabaseAdmin.from('task_comments').insert({
         task_id: taskId,
         user_id: req.user.id,
         content: `🔄 **Revision Requested:** ${reason.trim()}`,
       });
+      if (commentErr) console.error('Revision comment error:', commentErr.message);
     }
 
     if (isApproved) {
@@ -990,7 +1028,7 @@ exports.getTaskTimeline = async (req, res) => {
     const { taskId } = req.params;
     if (!(await requireTask(req, res, taskId))) return;
 
-    const [{ data: proof }, { data: rejections }, { data: comments }] = await Promise.all([
+    const [proofRes, rejectionsRes, commentsRes, filesRes] = await Promise.all([
       supabaseAdmin.from('proof_of_work')
         .select('*, submitter:submitted_by(id, name, avatar_url)')
         .eq('task_id', taskId)
@@ -1004,11 +1042,28 @@ exports.getTaskTimeline = async (req, res) => {
         .eq('task_id', taskId)
         .order('created_at', { ascending: false })
         .limit(20),
+      supabaseAdmin.from('task_files')
+        .select('*, uploader:uploaded_by(id, name, avatar_url)')
+        .eq('task_id', taskId)
+        .order('uploaded_at', { ascending: false })
+        .limit(50),
     ]);
+
+    // A failed query must be an error, not an empty list that looks like "no data".
+    const failed = [proofRes, rejectionsRes, commentsRes, filesRes].find((r) => r.error);
+    if (failed) throw failed.error;
+
+    const urls = await signMany((filesRes.data || []).map((f) => f.file_path));
+    const files = (filesRes.data || []).map((f) => ({ ...f, file_url: urls[f.file_path] ?? null }));
 
     res.status(200).json({
       success: true,
-      timeline: { proof: proof || [], rejections: rejections || [], comments: comments || [] },
+      timeline: {
+        proof: proofRes.data || [],
+        rejections: rejectionsRes.data || [],
+        comments: commentsRes.data || [],
+        files,
+      },
     });
   } catch (error) {
     console.error('Get Task Timeline Error:', error.message);
