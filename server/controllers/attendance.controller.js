@@ -1,5 +1,6 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { actorRole, canReviewOwn } = require('../utils/roles');
+const { LEAVE_TYPES, normalizeEnum, upper } = require('../utils/enums');
 
 // --- ATTENDANCE ---
 
@@ -199,12 +200,17 @@ exports.applyLeave = async (req, res) => {
   try {
     const { leaveType, startDate, endDate, reason } = req.body;
 
+    const type = normalizeEnum(leaveType, LEAVE_TYPES, upper);
+    if (!type) {
+      return res.status(400).json({ success: false, message: `Leave type must be one of: ${LEAVE_TYPES.join(', ')}.` });
+    }
+
     const { data: leave, error } = await supabaseAdmin
       .from('leaves')
       .insert({
         company_id: req.company.id,
         user_id: req.user.id,
-        leave_type: leaveType,
+        leave_type: type,
         start_date: startDate,
         end_date: endDate,
         reason,
