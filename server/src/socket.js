@@ -1,0 +1,126 @@
+const { supabaseAdmin } = require('../config/supabase');
+const { isUuid } = require('../utils/input');
+const { isChatParticipant } = require('../utils/access');
+
+const onlineUsers = new Map(); // socketId -> { userId, companyId }
+
+const onlineIds = (companyId) => [...new Set(
+  [...onlineUsers.values()].filter((u) => u.companyId === companyId).map((u) => u.userId),
+)];
+
+const publishPresence = (io, companyId) =>
+  io.to(`company_${companyId}`).emit('presence_update', { onlineUserIds: onlineIds(companyId) });
+
+const canEnterCompany = async (user, companyId) => {
+  if (!isUuid(companyId)) return false;
+  const { data: company } = await supabaseAdmin
+    .from('companies').select('status').eq('id', companyId).maybeSingle();
+  if (!company) return false;
+  if (user.isSuperAdmin) return true;
+  if (company.status === 'SUSPENDED') return false;
+  const { data: member } = await supabaseAdmin
+    .from('company_members').select('status')
+    .eq('company_id', companyId).eq('user_id', user.userId).maybeSingle();
+  return member?.status === 'ACTIVE';
+};
+
+const canEnterChat = async (user, chatId) => {
+  if (!isUuid(chatId)) return false;
+  const { data: chat } = await supabaseAdmin.from('chats').select('*').eq('id', chatId).maybeSingle();
+  return Boolean(chat)
+    && isChatParticipant(chat, user.userId)
+    && canEnterCompany(user, chat.company_id);
+};
+
+// Wrap handlers so a failed lookup never becomes an unhandled rejection.
+const safe = (fn) => (...args) => Promise.resolve(fn(...args))
+  .catch((err) => console.error('Socket handler error:', err.message));
+
+const tokenExpiry = (token) => {
+  try {
+    // The signature was already verified by getUser; this only reads the expiry.
+    return JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString()).exp;
+  } catch {
+    return 0;
+  }
+};
+
+const initSocket = (io) => {
+  io.use(async (socket, next) => {
+    try {
+      const token = socket.handshake.auth?.token;
+      if (!token) return next(new Error('unauthorized'));
+      const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
+      if (error || !user) return next(new Error('unauthorized'));
+      const { data: profile } = await supabaseAdmin
+        .from('profiles').select('name, username, system_role').eq('id', user.id).maybeSingle();
+      socket.data = {
+        userId: user.id,
+        username: profile?.name || profile?.username || 'User',
+        isSuperAdmin: profile?.system_role === 'SUPER_ADMIN',
+        exp: tokenExpiry(token),
+      };
+      return next();
+    } catch (err) {
+      console.error('Socket auth error:', err.message);
+      return next(new Error('unauthorized'));
+    }
+  });
+
+  io.on('connection', (socket) => {
+    socket.join(`user_${socket.data.userId}`);
+    const expiry = setTimeout(
+      () => socket.disconnect(true),
+      Math.max(0, socket.data.exp * 1000 - Date.now()),
+    );
+
+    const enterCompany = safe(async (companyId) => {
+      if (!(await canEnterCompany(socket.data, companyId))) return;
+      for (const room of socket.rooms) {
+        if (room.startsWith('company_') && room !== `company_${companyId}`) socket.leave(room);
+      }
+      socket.join(`company_${companyId}`);
+      onlineUsers.set(socket.id, { userId: socket.data.userId, companyId });
+      publishPresence(io, companyId);
+    });
+
+    socket.on('user_online', (payload) => enterCompany(payload?.companyId));
+    socket.on('join_company', enterCompany);
+
+    socket.on('join_chat', safe(async (chatId) => {
+      if (await canEnterChat(socket.data, chatId)) socket.join(`chat_${chatId}`);
+    }));
+
+    const relay = (event) => (payload) => {
+      const chatId = payload?.chatId;
+      if (!socket.rooms.has(`chat_${chatId}`)) return;
+      socket.to(`chat_${chatId}`).emit(event, { chatId, username: socket.data.username });
+    };
+    socket.on('typing', relay('user_typing'));
+    socket.on('stop_typing', relay('user_stop_typing'));
+
+    socket.on('disconnect', () => {
+      clearTimeout(expiry);
+      const info = onlineUsers.get(socket.id);
+      if (!info) return;
+      onlineUsers.delete(socket.id);
+      publishPresence(io, info.companyId);
+    });
+  });
+};
+
+/** Remove a user from every room of a company after removal or deactivation. */
+const evictFromCompany = async (io, userId, companyId) => {
+  if (!io) return;
+  const { data: chats } = await supabaseAdmin.from('chats').select('id').eq('company_id', companyId);
+  io.in(`user_${userId}`).socketsLeave([
+    `company_${companyId}`,
+    ...(chats || []).map((c) => `chat_${c.id}`),
+  ]);
+  for (const [socketId, info] of onlineUsers) {
+    if (info.userId === userId && info.companyId === companyId) onlineUsers.delete(socketId);
+  }
+  publishPresence(io, companyId);
+};
+
+module.exports = { initSocket, evictFromCompany };

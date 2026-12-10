@@ -1,12 +1,16 @@
 const { supabaseAdmin } = require('../config/supabase');
+const { isHttpsUrl } = require('../utils/input');
 
-// POST /api/companies/:companyId/verification (Company Admin/Owner)
+// Identity numbers and ID document links are no longer collected or returned.
+const FIELDS = 'id, company_id, submitted_by, identity_holder_name, business_registration_number, company_document_link, additional_notes, status, rejection_reason, reviewed_by, reviewed_at, created_at, updated_at';
+
+// POST /api/companies/:companyId/verification (Owner / Admin)
+// The database trigger trg_sync_verification is the only writer of
+// companies.is_verified and companies.verification_status.
 exports.submitVerification = async (req, res) => {
   try {
     const {
       identityHolderName,
-      nationalIdLink,
-      aadhaarNumber,
       businessRegistrationNumber,
       companyDocumentLink,
       additionalNotes,
@@ -19,10 +23,14 @@ exports.submitVerification = async (req, res) => {
       });
     }
 
+    if (!isHttpsUrl(companyDocumentLink)) {
+      return res.status(400).json({ success: false, message: 'Document link must start with https://' });
+    }
+
     // Check if company already has a pending or approved verification
     const { data: existing } = await supabaseAdmin
       .from('company_verifications')
-      .select('*')
+      .select('id, status')
       .eq('company_id', req.company.id)
       .order('created_at', { ascending: false })
       .limit(1)
@@ -42,30 +50,21 @@ exports.submitVerification = async (req, res) => {
       });
     }
 
-    // Insert verification request
     const { data: verification, error } = await supabaseAdmin
       .from('company_verifications')
       .insert({
         company_id: req.company.id,
         submitted_by: req.user.id,
-        identity_holder_name: identityHolderName,
-        national_id_link: nationalIdLink || null,
-        aadhaar_number: aadhaarNumber || null,
-        business_registration_number: businessRegistrationNumber,
+        identity_holder_name: String(identityHolderName).trim().slice(0, 200),
+        business_registration_number: String(businessRegistrationNumber).trim().slice(0, 100),
         company_document_link: companyDocumentLink,
-        additional_notes: additionalNotes || null,
+        additional_notes: additionalNotes ? String(additionalNotes).slice(0, 2000) : null,
         status: 'PENDING',
       })
-      .select()
+      .select(FIELDS)
       .single();
 
     if (error) throw error;
-
-    // Update company verification_status
-    await supabaseAdmin
-      .from('companies')
-      .update({ verification_status: 'PENDING' })
-      .eq('id', req.company.id);
 
     // Notify Super Admins
     const { data: superAdmins } = await supabaseAdmin
@@ -100,12 +99,12 @@ exports.submitVerification = async (req, res) => {
   }
 };
 
-// GET /api/companies/:companyId/verification (Company Members)
+// GET /api/companies/:companyId/verification (Owner / Admin)
 exports.getCompanyVerificationStatus = async (req, res) => {
   try {
     const { data: verification, error } = await supabaseAdmin
       .from('company_verifications')
-      .select('*')
+      .select(FIELDS)
       .eq('company_id', req.company.id)
       .order('created_at', { ascending: false })
       .limit(1)
@@ -125,19 +124,14 @@ exports.getCompanyVerificationStatus = async (req, res) => {
   }
 };
 
-// GET /api/superadmin/verifications (Super Admin Only)
+// GET /api/superadmin/verifications (Super Admin only; enforced by the route)
 exports.getAllVerificationRequests = async (req, res) => {
   try {
-    const isSuperAdmin = req.user.system_role === 'SUPER_ADMIN' || req.user.email === 'shaikhtaha10102006@gmail.com';
-    if (!isSuperAdmin) {
-      return res.status(403).json({ success: false, message: 'Super Admin authorization required.' });
-    }
-
     const { status } = req.query;
 
     let query = supabaseAdmin
       .from('company_verifications')
-      .select('*, company:companies(id, name, logo, industry, address, unique_id)')
+      .select(`${FIELDS}, company:companies(id, name, logo, industry, address, unique_id)`)
       .order('created_at', { ascending: false });
 
     if (status) {
@@ -170,14 +164,9 @@ exports.getAllVerificationRequests = async (req, res) => {
   }
 };
 
-// PATCH /api/superadmin/verifications/:id/review (Super Admin Only)
+// PATCH /api/superadmin/verifications/:id/review (Super Admin only; enforced by the route)
 exports.reviewVerification = async (req, res) => {
   try {
-    const isSuperAdmin = req.user.system_role === 'SUPER_ADMIN' || req.user.email === 'shaikhtaha10102006@gmail.com';
-    if (!isSuperAdmin) {
-      return res.status(403).json({ success: false, message: 'Super Admin authorization required.' });
-    }
-
     const { id } = req.params;
     const { status, rejectionReason } = req.body; // APPROVED or REJECTED
 
@@ -189,37 +178,29 @@ exports.reviewVerification = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Please provide a rejection reason.' });
     }
 
+    // Only a pending request can be reviewed. The trigger then updates the company.
     const { data: verification, error } = await supabaseAdmin
       .from('company_verifications')
       .update({
         status,
-        rejection_reason: status === 'REJECTED' ? rejectionReason : null,
+        rejection_reason: status === 'REJECTED' ? rejectionReason.trim() : null,
         reviewed_by: req.user.id,
         reviewed_at: new Date().toISOString(),
       })
       .eq('id', id)
-      .select()
+      .eq('status', 'PENDING')
+      .select(FIELDS)
       .single();
 
     if (error || !verification) {
-      return res.status(404).json({ success: false, message: 'Verification application not found.' });
+      return res.status(404).json({ success: false, message: 'Pending verification application not found.' });
     }
 
-    // Update target company
     const isApproved = status === 'APPROVED';
-    await supabaseAdmin
-      .from('companies')
-      .update({
-        is_verified: isApproved,
-        verification_status: status,
-      })
-      .eq('id', verification.company_id);
-
-    // Notify applicant & company admins
     const notifTitle = isApproved ? 'Company verified' : 'Verification request rejected';
     const notifMsg = isApproved
       ? 'Your company business verification has been approved! Green verified badge activated.'
-      : `Your company verification request was rejected: ${rejectionReason}`;
+      : `Your company verification request was rejected: ${rejectionReason.trim()}`;
 
     await supabaseAdmin.from('notifications').insert({
       user_id: verification.submitted_by,

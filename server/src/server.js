@@ -8,6 +8,7 @@ const cookieParser = require('cookie-parser');
 require('dotenv').config();
 
 const { autoClosePreviousDayAttendance } = require('../controllers/attendance.controller');
+const { initSocket } = require('./socket');
 
 const app = express();
 const server = http.createServer(app);
@@ -20,6 +21,9 @@ const io = new Server(server, {
     credentials: true,
   },
 });
+
+// Number of reverse proxies in front of the API, so rate limiting sees real client IPs.
+if (process.env.TRUST_PROXY) app.set('trust proxy', Number(process.env.TRUST_PROXY));
 
 // Middleware
 app.use(helmet({ contentSecurityPolicy: false }));
@@ -38,61 +42,8 @@ app.use((req, res, next) => {
   next();
 });
 
-// Socket.IO Presence State Map: socketId -> { userId, companyId, username, status }
-const onlineUsers = new Map();
-
-const getOnlineUserIds = (companyId) => {
-  const userIds = new Set();
-  for (const info of onlineUsers.values()) {
-    if (info.companyId === companyId) {
-      userIds.add(info.userId);
-    }
-  }
-  return Array.from(userIds);
-};
-
-// Socket.IO event handlers
-io.on('connection', (socket) => {
-  console.log(`🔌 Socket connected: ${socket.id}`);
-
-  socket.on('user_online', ({ userId, companyId, username }) => {
-    if (!userId || !companyId) return;
-    onlineUsers.set(socket.id, { userId, companyId, username });
-    socket.join(`company_${companyId}`);
-
-    // Broadcast updated online list to company
-    const onlineIds = getOnlineUserIds(companyId);
-    io.to(`company_${companyId}`).emit('presence_update', { onlineUserIds: onlineIds });
-  });
-
-  socket.on('join_company', (companyId) => {
-    socket.join(`company_${companyId}`);
-    const onlineIds = getOnlineUserIds(companyId);
-    socket.emit('presence_update', { onlineUserIds: onlineIds });
-  });
-
-  socket.on('join_chat', (chatId) => {
-    socket.join(`chat_${chatId}`);
-  });
-
-  socket.on('typing', ({ chatId, username }) => {
-    socket.to(`chat_${chatId}`).emit('user_typing', { chatId, username });
-  });
-
-  socket.on('stop_typing', ({ chatId, username }) => {
-    socket.to(`chat_${chatId}`).emit('user_stop_typing', { chatId, username });
-  });
-
-  socket.on('disconnect', () => {
-    const userInfo = onlineUsers.get(socket.id);
-    if (userInfo) {
-      onlineUsers.delete(socket.id);
-      const onlineIds = getOnlineUserIds(userInfo.companyId);
-      io.to(`company_${userInfo.companyId}`).emit('presence_update', { onlineUserIds: onlineIds });
-    }
-    console.log(`❌ Socket disconnected: ${socket.id}`);
-  });
-});
+// Authenticated Socket.IO: JWT handshake, membership-checked rooms.
+initSocket(io);
 
 // Route Imports
 const authRoutes = require('../routes/auth.routes');
@@ -137,10 +88,16 @@ app.get('/api/health', (req, res) => {
 
 // Global error handler
 app.use((err, req, res, next) => {
+  if (err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(413).json({ success: false, message: 'File is too large.' });
+  }
+  if (err.name === 'MulterError') {
+    return res.status(400).json({ success: false, message: err.message });
+  }
   console.error('Unhandled Error:', err.message);
   res.status(err.status || 500).json({
     success: false,
-    message: err.message || 'Internal Server Error',
+    message: err.status && err.status < 500 ? err.message : 'Internal Server Error',
     ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
   });
 });

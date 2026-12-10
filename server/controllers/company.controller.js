@@ -1,8 +1,19 @@
 const { supabaseAdmin } = require('../config/supabase');
 const crypto = require('crypto');
+const {
+  COMPANY_ROLES, isOwnerOrAdmin, canAssign, canManage, roleChangeError,
+} = require('../utils/roles');
+const {
+  isUuid, escapeLike, hasStar, toSearchTerm, safeFileName,
+} = require('../utils/input');
+const { departmentInCompany } = require('../utils/access');
+const { evictFromCompany } = require('../src/socket');
 
 const generateCode = (prefix = 'WS') =>
   `${prefix}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+
+// Invitation columns that are safe to return to company managers (never the token).
+const INVITE_FIELDS = 'id, company_id, sender_id, recipient_user_id, recipient_username, role, department_id, status, expires_at, created_at, message';
 
 // POST /api/companies
 exports.createCompany = async (req, res) => {
@@ -20,7 +31,7 @@ exports.createCompany = async (req, res) => {
         return res.status(400).json({ success: false, message: 'Logo file size exceeds 500 KB limit.' });
       }
 
-      const fileName = `logos/${userId}_${Date.now()}_${req.file.originalname}`;
+      const fileName = `logos/${userId}_${Date.now()}_${safeFileName(req.file.originalname)}`;
       const { data, error } = await supabaseAdmin.storage
         .from('worksphere-files')
         .upload(fileName, req.file.buffer, { contentType: req.file.mimetype, upsert: true });
@@ -104,7 +115,7 @@ exports.updateCompanyProfile = async (req, res) => {
     } = req.body;
 
     // Check RBAC permission (OWNER or ADMIN)
-    if (!['OWNER', 'ADMIN'].includes(req.membership.role) && req.user.system_role !== 'SUPER_ADMIN') {
+    if (!isOwnerOrAdmin(req)) {
       return res.status(403).json({ success: false, message: 'Permission denied. Only company admins can update profile.' });
     }
 
@@ -134,7 +145,7 @@ exports.updateCompanyProfile = async (req, res) => {
         return res.status(400).json({ success: false, message: 'Logo file size exceeds 500 KB limit.' });
       }
 
-      const fileName = `logos/${req.company.id}_${Date.now()}_${req.file.originalname}`;
+      const fileName = `logos/${req.company.id}_${Date.now()}_${safeFileName(req.file.originalname)}`;
       const { error: uploadError } = await supabaseAdmin.storage
         .from('worksphere-files')
         .upload(fileName, req.file.buffer, { contentType: req.file.mimetype, upsert: true });
@@ -245,6 +256,10 @@ exports.toggleDirectoryVisibility = async (req, res) => {
     const { memberId } = req.params;
     const { directoryVisible } = req.body;
 
+    if (!isUuid(memberId)) {
+      return res.status(404).json({ success: false, message: 'Member not found.' });
+    }
+
     // Users can toggle their own visibility, or owners/admins can toggle
     const { data: member } = await supabaseAdmin
       .from('company_members')
@@ -258,9 +273,8 @@ exports.toggleDirectoryVisibility = async (req, res) => {
     }
 
     const isSelf = member.user_id === req.user.id;
-    const isAdmin = ['OWNER', 'ADMIN'].includes(req.membership.role);
 
-    if (!isSelf && !isAdmin) {
+    if (!isSelf && !isOwnerOrAdmin(req)) {
       return res.status(403).json({ success: false, message: 'Permission denied.' });
     }
 
@@ -280,11 +294,10 @@ exports.toggleDirectoryVisibility = async (req, res) => {
   }
 };
 
-// GET /api/companies/:companyId/search-users?query=
+// GET /api/companies/:companyId/search-users?query=   (Owner / Admin)
 exports.searchUsersToInvite = async (req, res) => {
   try {
-    const { query } = req.query;
-    const cleanQuery = query?.trim();
+    const cleanQuery = toSearchTerm(req.query.query);
     if (!cleanQuery) {
       return res.status(200).json({ success: true, users: [] });
     }
@@ -315,244 +328,260 @@ exports.searchUsersToInvite = async (req, res) => {
   }
 };
 
-// POST /api/companies/:companyId/invite
+// POST /api/companies/:companyId/invite   (Owner / Admin)
 exports.inviteUser = async (req, res) => {
+  const fail = (code, message) => res.status(code).json({ success: false, message });
   try {
-    const { recipientIdentifier, role = 'EMPLOYEE', departmentId, message } = req.body;
-    const cleanIdentifier = recipientIdentifier?.trim();
+    const { recipientIdentifier, role = 'EMPLOYEE', departmentId } = req.body;
+    const identifier = String(recipientIdentifier || '').trim();
+    const message = String(req.body.message || '').trim().slice(0, 500) || null;
 
-    if (!cleanIdentifier) {
-      return res.status(400).json({ success: false, message: 'Please provide a username or email.' });
+    if (!identifier) return fail(400, 'Please provide a username or email.');
+    if (!COMPANY_ROLES.includes(role)) return fail(400, 'Invalid role.');
+    if (!canAssign(req, role)) return fail(403, 'You cannot invite someone with that role.');
+    if (departmentId && !(await departmentInCompany(req.company.id, departmentId))) {
+      return fail(400, 'Department not found.');
     }
 
-    let targetUser = null;
-
-    const { data: profiles } = await supabaseAdmin
-      .from('profiles')
-      .select('id, name, username, avatar_url')
-      .or(`username.ilike.${cleanIdentifier},name.ilike.${cleanIdentifier}`);
-
-    if (profiles && profiles.length > 0) {
-      targetUser = profiles[0];
+    // Exact match only. Display names are never used to pick a recipient.
+    let query = supabaseAdmin.from('profiles').select('id, name, username');
+    if (identifier.includes('@')) {
+      const { data: userId, error } = await supabaseAdmin.rpc('find_user_id_by_email', { p_email: identifier });
+      if (error) throw error;
+      query = userId ? query.eq('id', userId) : null;
+    } else if (hasStar(identifier)) {
+      query = null;
     } else {
-      const { data: usersData } = await supabaseAdmin.auth.admin.listUsers();
-      const matchedUser = usersData?.users?.find(
-        u => u.email?.toLowerCase() === cleanIdentifier.toLowerCase()
-      );
-      if (matchedUser) {
-        targetUser = { id: matchedUser.id, name: matchedUser.email, username: matchedUser.email?.split('@')[0] };
-      }
+      query = query.ilike('username', escapeLike(identifier));
     }
+    const { data: matches, error: matchError } = query ? await query.limit(2) : { data: [] };
+    if (matchError) throw matchError;
+    if (matches.length !== 1) return fail(404, 'No registered user found with that username or email.');
+    const target = matches[0];
 
-    if (!targetUser) {
-      return res.status(404).json({
-        success: false,
-        message: 'No user found with that username or email. They must be registered first.',
-      });
-    }
-
-    const { data: existingMember } = await supabaseAdmin
+    const { data: member } = await supabaseAdmin
       .from('company_members')
       .select('id')
       .eq('company_id', req.company.id)
-      .eq('user_id', targetUser.id)
+      .eq('user_id', target.id)
       .eq('status', 'ACTIVE')
       .maybeSingle();
+    if (member) return fail(409, 'This user is already a member of this workspace.');
 
-    if (existingMember) {
-      return res.status(409).json({ success: false, message: 'This user is already a member of this workspace.' });
-    }
+    // Let an expired invite be replaced.
+    await supabaseAdmin
+      .from('invitations')
+      .update({ status: 'EXPIRED' })
+      .eq('company_id', req.company.id)
+      .eq('recipient_user_id', target.id)
+      .eq('status', 'PENDING')
+      .lte('expires_at', new Date().toISOString());
 
-    const { data: existingInvite } = await supabaseAdmin
+    const { data: pending } = await supabaseAdmin
       .from('invitations')
       .select('id')
       .eq('company_id', req.company.id)
-      .eq('recipient_user_id', targetUser.id)
+      .eq('recipient_user_id', target.id)
       .eq('status', 'PENDING')
-      .maybeSingle();
+      .limit(1);
+    if (pending?.length) return fail(409, 'An invite has already been sent to this user.');
 
-    if (existingInvite) {
-      return res.status(409).json({ success: false, message: 'An invite has already been sent to this user.' });
-    }
-
-    const token = crypto.randomBytes(20).toString('hex');
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
-
-    const invitePayload = {
-      company_id: req.company.id,
-      sender_id: req.user.id,
-      recipient_user_id: targetUser.id,
-      recipient_email: null,
-      recipient_username: targetUser.username,
-      role,
-      department_id: departmentId || null,
-      token,
-      status: 'PENDING',
-      expires_at: expiresAt,
-      message: message || null,
-    };
-
-    const { data: invitation, error: inviteError } = await supabaseAdmin
+    const token = crypto.randomBytes(32).toString('hex');
+    const { data: invitation, error: insertError } = await supabaseAdmin
       .from('invitations')
-      .insert(invitePayload)
+      .insert({
+        company_id: req.company.id,
+        sender_id: req.user.id,
+        recipient_user_id: target.id,
+        recipient_username: target.username,
+        role,
+        department_id: departmentId || null,
+        token,
+        status: 'PENDING',
+        expires_at: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(),
+        message,
+      })
+      .select(INVITE_FIELDS)
+      .single();
+    if (insertError) throw insertError;
+
+    const sender = req.user.name || req.user.username || 'Someone';
+    const { data: notification } = await supabaseAdmin
+      .from('notifications')
+      .insert({
+        user_id: target.id,
+        company_id: req.company.id,
+        title: `Workspace Invite: ${req.company.name}`,
+        message: `${sender} invited you to join ${req.company.name} as ${role}.${message ? ` Message: "${message}"` : ''}`,
+        type: 'COMPANY_INVITATION',
+        link: `/invites?token=${token}`, // only the recipient can read or use it
+        is_read: false,
+        related_entity_id: invitation.id,
+        entity_type: 'INVITATION',
+        meta: { invitationId: invitation.id, role },
+      })
       .select()
       .single();
-
-    if (inviteError) throw inviteError;
-
-    const { data: senderProfile } = await supabaseAdmin
-      .from('profiles')
-      .select('name, username')
-      .eq('id', req.user.id)
-      .single();
-
-    const senderName = senderProfile?.name || senderProfile?.username || 'Someone';
-
-    await supabaseAdmin.from('notifications').insert({
-      user_id: targetUser.id,
-      company_id: req.company.id,
-      title: `Workspace Invite: ${req.company.name}`,
-      message: message
-        ? `${senderName} invited you to join ${req.company.name} as ${role}. Message: "${message}"`
-        : `${senderName} invited you to join ${req.company.name} as ${role}.`,
-      type: 'COMPANY_INVITATION',
-      link: `/invites?token=${token}`,
-      is_read: false,
-      related_entity_id: invitation.id,
-      entity_type: 'INVITATION',
-      meta: JSON.stringify({ token, invitationId: invitation.id, role }),
-    });
+    req.io?.to(`user_${target.id}`).emit('notification', notification);
 
     return res.status(201).json({
       success: true,
-      message: `Invite sent to ${targetUser.name || cleanIdentifier}!`,
+      message: `Invite sent to ${target.name || target.username}!`,
       invitation,
     });
   } catch (error) {
     console.error('Invite Error:', error.message);
-    res.status(500).json({ success: false, message: error.message || 'Failed to send invite.' });
+    return fail(500, 'Failed to send invite.');
   }
+};
+
+const ACCEPT_ERRORS = {
+  INVALID: [404, 'Invitation invalid or already used.'],
+  NOT_RECIPIENT: [403, 'This invitation is not for you.'],
+  EXPIRED: [410, 'This invitation has expired.'],
+  COMPANY_UNAVAILABLE: [403, 'This workspace is not available.'],
+  SENDER_NOT_AUTHORIZED: [403, 'This invitation is no longer authorized. Ask for a new one.'],
 };
 
 // POST /api/companies/invitations/respond
 exports.respondToInvitation = async (req, res) => {
+  const fail = (code, message) => res.status(code).json({ success: false, message });
   try {
-    const { token, action } = req.body;
+    const token = String(req.body.token || '');
+    const { action } = req.body;
+    if (!token || !['ACCEPT', 'DECLINE', 'REJECT'].includes(action)) return fail(400, 'Invalid request.');
 
-    const { data: invitation, error } = await supabaseAdmin
+    const { data: invitation } = await supabaseAdmin
       .from('invitations')
-      .select('*, companies(name)')
+      .select('id, sender_id, company_id, recipient_user_id, companies(name)')
       .eq('token', token)
       .eq('status', 'PENDING')
       .maybeSingle();
+    if (!invitation) return fail(...ACCEPT_ERRORS.INVALID);
+    if (invitation.recipient_user_id !== req.user.id) return fail(...ACCEPT_ERRORS.NOT_RECIPIENT);
 
-    if (error || !invitation) {
-      return res.status(404).json({ success: false, message: 'Invitation invalid or expired.' });
-    }
-
-    if (invitation.recipient_user_id && invitation.recipient_user_id !== req.user.id) {
-      return res.status(403).json({ success: false, message: 'This invitation is not for you.' });
-    }
-
-    const { data: actingProfile } = await supabaseAdmin
-      .from('profiles')
-      .select('name, username')
-      .eq('id', req.user.id)
-      .maybeSingle();
-
-    const actingName = actingProfile?.name || actingProfile?.username || req.user.email?.split('@')[0] || 'A user';
-
-    if (action === 'DECLINE' || action === 'REJECT') {
-      await supabaseAdmin.from('invitations').update({ status: 'DECLINED' }).eq('id', invitation.id);
-
-      await supabaseAdmin.from('notifications').insert({
-        user_id: invitation.sender_id,
-        company_id: invitation.company_id,
-        title: 'Invite Declined',
-        message: `${actingName} declined your invitation to join ${invitation.companies?.name}.`,
-        type: 'INVITATION_REJECTED',
-        link: '/members',
-        is_read: false,
+    const accepting = action === 'ACCEPT';
+    if (accepting) {
+      // Atomic, and re-checks expiry, recipient and the sender's authority.
+      const { data: result, error } = await supabaseAdmin.rpc('accept_invitation', {
+        p_token: token,
+        p_user_id: req.user.id,
       });
-
-      return res.status(200).json({ success: true, message: 'Invitation declined.' });
+      if (error) throw error;
+      if (!['ACCEPTED', 'ALREADY_MEMBER'].includes(result)) {
+        return fail(...(ACCEPT_ERRORS[result] || ACCEPT_ERRORS.INVALID));
+      }
+    } else {
+      const { error } = await supabaseAdmin
+        .from('invitations')
+        .update({ status: 'DECLINED' })
+        .eq('id', invitation.id)
+        .eq('status', 'PENDING');
+      if (error) throw error;
     }
 
-    // Accept
-    await supabaseAdmin.from('invitations').update({ status: 'ACCEPTED' }).eq('id', invitation.id);
-
-    const { error: memberError } = await supabaseAdmin
-      .from('company_members')
-      .upsert({
-        company_id: invitation.company_id,
-        user_id: req.user.id,
-        role: invitation.role || 'EMPLOYEE',
-        department_id: invitation.department_id,
-        status: 'ACTIVE',
-      }, { onConflict: 'company_id,user_id' });
-
-    if (memberError) throw memberError;
-
+    const name = req.user.name || req.user.username || 'A user';
     await supabaseAdmin.from('notifications').insert({
       user_id: invitation.sender_id,
       company_id: invitation.company_id,
-      title: 'Invite Accepted',
-      message: `${actingName} accepted your invitation and joined ${invitation.companies?.name}.`,
-      type: 'INVITATION_ACCEPTED',
+      title: accepting ? 'Invite Accepted' : 'Invite Declined',
+      message: `${name} ${accepting ? 'accepted your invitation and joined' : 'declined your invitation to join'} ${invitation.companies?.name}.`,
+      type: accepting ? 'INVITATION_ACCEPTED' : 'INVITATION_REJECTED',
       link: '/members',
       is_read: false,
     });
 
-    res.status(200).json({ success: true, message: 'Successfully joined the company!' });
+    return res.status(200).json({
+      success: true,
+      message: accepting ? 'Successfully joined the company!' : 'Invitation declined.',
+    });
   } catch (error) {
     console.error('Respond Invitation Error:', error.message);
-    res.status(500).json({ success: false, message: 'Error processing invitation.' });
+    return fail(500, 'Error processing invitation.');
   }
 };
 
-// PUT /api/companies/:companyId/members/:memberId
+// PUT /api/companies/:companyId/members/:memberId   (Owner / Admin)
 exports.updateMemberRole = async (req, res) => {
+  const fail = (code, message) => res.status(code).json({ success: false, message });
   try {
     const { memberId } = req.params;
     const { role, status, departmentId } = req.body;
+    if (!isUuid(memberId)) return fail(404, 'Member not found.');
+
+    const { data: current } = await supabaseAdmin
+      .from('company_members')
+      .select('*')
+      .eq('id', memberId)
+      .eq('company_id', req.company.id)
+      .maybeSingle();
+    if (!current) return fail(404, 'Member not found.');
 
     const updates = {};
-    if (role) updates.role = role;
-    if (status) updates.status = status;
-    if (departmentId !== undefined) updates.department_id = departmentId;
+
+    if (role && role !== current.role) {
+      const problem = roleChangeError(req, current, role);
+      if (problem) return fail(403, problem);
+      updates.role = role;
+    }
+
+    if (status && status !== current.status) {
+      if (!['ACTIVE', 'INACTIVE'].includes(status)) return fail(400, 'Invalid status.');
+      if (!canManage(req, current) || current.user_id === req.user.id) {
+        return fail(403, 'You cannot change this member.');
+      }
+      updates.status = status;
+    }
+
+    if (departmentId !== undefined) {
+      if (departmentId && !(await departmentInCompany(req.company.id, departmentId))) {
+        return fail(400, 'Department not found.');
+      }
+      updates.department_id = departmentId || null;
+    }
+
+    if (!Object.keys(updates).length) {
+      return res.status(200).json({ success: true, message: 'No changes.', member: current });
+    }
 
     const { data: member, error } = await supabaseAdmin
       .from('company_members')
       .update(updates)
-      .eq('id', memberId)
-      .eq('company_id', req.company.id)
+      .eq('id', current.id)
       .select()
       .single();
-
     if (error) throw error;
 
-    if (role) {
+    if (updates.status === 'INACTIVE') {
+      await evictFromCompany(req.io, member.user_id, req.company.id);
+    }
+
+    if (updates.role) {
       await supabaseAdmin.from('notifications').insert({
         user_id: member.user_id,
         company_id: req.company.id,
-        title: 'Role Changed 🔄',
-        message: `Your role in ${req.company.name} was changed to ${role}.`,
+        title: 'Role Changed',
+        message: `Your role in ${req.company.name} was changed to ${updates.role}.`,
         type: 'ROLE_CHANGED',
         link: '/members',
         is_read: false,
       });
     }
 
-    res.status(200).json({ success: true, message: 'Member updated.', member });
+    return res.status(200).json({ success: true, message: 'Member updated.', member });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Failed to update member.' });
+    console.error('Update Member Error:', error.message);
+    return fail(500, 'Failed to update member.');
   }
 };
 
-// DELETE /api/companies/:companyId/members/:memberId
+// DELETE /api/companies/:companyId/members/:memberId   (Owner / Admin)
 exports.removeMember = async (req, res) => {
   try {
     const { memberId } = req.params;
+    if (!isUuid(memberId)) {
+      return res.status(404).json({ success: false, message: 'Member not found.' });
+    }
 
     const { data: members, error: fetchError } = await supabaseAdmin
       .from('company_members')
@@ -574,6 +603,10 @@ exports.removeMember = async (req, res) => {
       return res.status(400).json({ success: false, message: 'You cannot remove yourself.' });
     }
 
+    if (!canManage(req, memberToRemove)) {
+      return res.status(403).json({ success: false, message: 'You cannot remove this member.' });
+    }
+
     const { error: removeError } = await supabaseAdmin
       .from('company_members')
       .update({ status: 'INACTIVE' })
@@ -581,6 +614,8 @@ exports.removeMember = async (req, res) => {
       .eq('company_id', req.company.id);
 
     if (removeError) throw removeError;
+
+    await evictFromCompany(req.io, memberToRemove.user_id, req.company.id);
 
     await supabaseAdmin.from('notifications').insert({
       user_id: memberToRemove.user_id,
@@ -602,19 +637,29 @@ exports.removeMember = async (req, res) => {
   }
 };
 
-// GET /api/companies/:companyId/invitations
+// GET /api/companies/:companyId/invitations   (Owner / Admin / Manager, read only)
 exports.getPendingInvitations = async (req, res) => {
   try {
     const { data: invitations, error } = await supabaseAdmin
       .from('invitations')
-      .select('*, profiles!invitations_sender_id_fkey(name, username, avatar_url)')
+      .select(INVITE_FIELDS)
       .eq('company_id', req.company.id)
       .eq('status', 'PENDING')
+      .gt('expires_at', new Date().toISOString())
       .order('created_at', { ascending: false });
 
     if (error) throw error;
 
-    res.status(200).json({ success: true, invitations: invitations || [] });
+    const senderIds = [...new Set(invitations.map((i) => i.sender_id))];
+    const { data: senders } = senderIds.length
+      ? await supabaseAdmin.from('profiles').select('id, name, username, avatar_url').in('id', senderIds)
+      : { data: [] };
+    const byId = Object.fromEntries((senders || []).map((p) => [p.id, p]));
+
+    res.status(200).json({
+      success: true,
+      invitations: invitations.map((i) => ({ ...i, profiles: byId[i.sender_id] || null })),
+    });
   } catch (error) {
     console.error('Get Invitations Error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to fetch invitations.' });
@@ -624,42 +669,17 @@ exports.getPendingInvitations = async (req, res) => {
 // GET /api/companies/my-invites
 exports.getMyInvitations = async (req, res) => {
   try {
-    const { data: profile } = await supabaseAdmin
-      .from('profiles')
-      .select('username')
-      .eq('id', req.user.id)
-      .single();
-
-    let invitations = [];
-
     const { data, error } = await supabaseAdmin
       .from('invitations')
       .select('*, companies(name, id, unique_id)')
       .eq('recipient_user_id', req.user.id)
       .eq('status', 'PENDING')
+      .gt('expires_at', new Date().toISOString())
       .order('created_at', { ascending: false });
 
-    if (!error && data) {
-      invitations = data;
-    }
+    if (error) throw error;
 
-    if (profile?.username) {
-      const { data: usernameInvites } = await supabaseAdmin
-        .from('invitations')
-        .select('*, companies(name, id, unique_id)')
-        .eq('recipient_username', profile.username)
-        .eq('status', 'PENDING')
-        .order('created_at', { ascending: false });
-
-      if (usernameInvites) {
-        const existingIds = new Set(invitations.map(i => i.id));
-        for (const inv of usernameInvites) {
-          if (!existingIds.has(inv.id)) invitations.push(inv);
-        }
-      }
-    }
-
-    res.status(200).json({ success: true, invitations });
+    res.status(200).json({ success: true, invitations: data || [] });
   } catch (error) {
     console.error('Get My Invitations Error:', error.message);
     res.status(500).json({ success: false, invitations: [], message: 'Failed to fetch your invitations.' });
@@ -670,6 +690,10 @@ exports.getMyInvitations = async (req, res) => {
 exports.getPublicCompany = async (req, res) => {
   try {
     const { companyId } = req.params;
+
+    if (!isUuid(companyId)) {
+      return res.status(404).json({ success: false, message: 'Company not found.' });
+    }
 
     const { data: company, error } = await supabaseAdmin
       .from('companies')
@@ -714,8 +738,7 @@ exports.getPublicCompany = async (req, res) => {
 // GET /api/companies/search?q=  — global company search for Navbar
 exports.searchCompaniesGlobal = async (req, res) => {
   try {
-    const { q } = req.query;
-    const cleanQuery = q?.trim() || '';
+    const cleanQuery = toSearchTerm(req.query.q);
 
     if (!cleanQuery) {
       return res.status(200).json({ success: true, companies: [] });

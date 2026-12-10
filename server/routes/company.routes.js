@@ -3,11 +3,9 @@ const router = express.Router();
 const companyController = require('../controllers/company.controller');
 const { authenticateToken } = require('../middleware/auth.middleware');
 const { checkCompanyAccess, authorizeRoles } = require('../middleware/tenant.middleware');
-const multer = require('multer');
+const { logoUpload } = require('../middleware/upload.middleware');
 
-const upload = multer({ storage: multer.memoryStorage() });
-
-router.post('/', authenticateToken, upload.single('logo'), companyController.createCompany);
+router.post('/', authenticateToken, logoUpload.single('logo'), companyController.createCompany);
 router.get('/my-companies', authenticateToken, companyController.getUserCompanies);
 router.get('/my-invites', authenticateToken, companyController.getMyInvitations);
 router.post('/invitations/respond', authenticateToken, companyController.respondToInvitation);
@@ -27,7 +25,7 @@ router.put(
   authenticateToken,
   checkCompanyAccess,
   authorizeRoles('OWNER', 'ADMIN'),
-  upload.single('logo'),
+  logoUpload.single('logo'),
   companyController.updateCompanyProfile
 );
 
@@ -39,14 +37,15 @@ router.patch(
   companyController.toggleDirectoryVisibility
 );
 
-router.get('/:companyId/search-users', authenticateToken, checkCompanyAccess, companyController.searchUsersToInvite);
+// Approved B3: only Owners and Admins invite.
+router.get('/:companyId/search-users', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER', 'ADMIN'), companyController.searchUsersToInvite);
 router.get('/:companyId/invitations', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER', 'ADMIN', 'MANAGER'), companyController.getPendingInvitations);
 
 router.post(
   '/:companyId/invite',
   authenticateToken,
   checkCompanyAccess,
-  authorizeRoles('OWNER', 'ADMIN', 'MANAGER'),
+  authorizeRoles('OWNER', 'ADMIN'),
   companyController.inviteUser
 );
 
