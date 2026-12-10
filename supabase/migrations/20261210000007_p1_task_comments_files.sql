@@ -1,6 +1,7 @@
 -- ============================================================
 -- Phase 1 / 07: task_comments and task_files
--- STATUS: PROPOSED. Not applied. Part of docs/phase-1-plan.md (P1-1).
+-- STATUS: APPLIED to the live project on 2026-12-10 (rehearsal passed first, 7/7 checks;
+-- supabase/ops/verify_after_07.sql all OK). Part of docs/phase-1-plan.md (P1-1).
 --
 -- The server already reads and writes both tables, but neither exists in the
 -- live database: adding a task comment fails, the timeline's comment list is
