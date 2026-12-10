@@ -1,4 +1,21 @@
 const { supabaseAdmin } = require('../config/supabase');
+const { actorRole, isManager, canReviewOwn } = require('../utils/roles');
+const { findInCompany, canAccessTask, requireTask, areActiveMembers } = require('../utils/access');
+const { isHttpsUrl, safeFileName } = require('../utils/input');
+
+const TASK_STATUSES = ['TODO', 'IN_PROGRESS', 'REVIEW', 'COMPLETED'];
+const SUBTASK_STATUSES = ['TODO', 'IN_PROGRESS', 'COMPLETED'];
+
+// Notification recipients: active managers of this company only.
+const activeManagerIds = async (companyId) => {
+  const { data } = await supabaseAdmin
+    .from('company_members')
+    .select('user_id')
+    .eq('company_id', companyId)
+    .eq('status', 'ACTIVE')
+    .in('role', ['OWNER', 'ADMIN', 'MANAGER']);
+  return (data || []).map((m) => m.user_id);
+};
 
 exports.getTasks = async (req, res) => {
   try {
@@ -12,11 +29,11 @@ exports.getTasks = async (req, res) => {
 
     if (projectId) query = query.eq('project_id', projectId);
     if (status) query = query.eq('status', status);
-    if (assignedTo) query = query.eq('assigned_to', assignedTo);
-
-    // Employees only see their assigned tasks unless explicitly configured
-    if (req.membership.role === 'EMPLOYEE' && !assignedTo) {
+    // Employees only ever see their own tasks, whatever filter they send.
+    if (actorRole(req) === 'EMPLOYEE') {
       query = query.eq('assigned_to', req.user.id);
+    } else if (assignedTo) {
+      query = query.eq('assigned_to', assignedTo);
     }
 
     const { data: tasks, error } = await query;
@@ -128,6 +145,10 @@ exports.createTask = async (req, res) => {
       });
     }
 
+    if (!(await areActiveMembers(req.company.id, [assignedTo]))) {
+      return res.status(400).json({ success: false, message: 'Assignee must be an active member.' });
+    }
+
     // Verify project belongs to company
     const { data: project } = await supabaseAdmin
       .from('projects')
@@ -190,7 +211,7 @@ exports.createTask = async (req, res) => {
       .select()
       .single();
 
-    req.io?.to(`company_${req.company.id}`).emit('notification', notification);
+    req.io?.to(`user_${assignedTo}`).emit('notification', notification);
     req.io?.to(`company_${req.company.id}`).emit('task_created', task);
 
     res.status(201).json({ success: true, message: 'Task created successfully!', task });
@@ -205,50 +226,63 @@ exports.updateTaskStatus = async (req, res) => {
     const { taskId } = req.params;
     const { status, priority, assignedTo, checklists, title, description, deadline, permissions, effortPoints, dueDate } = req.body;
 
-    // Fetch task first to check RBAC permissions
-    const { data: existingTask } = await supabaseAdmin
-      .from('tasks')
-      .select('*')
-      .eq('id', taskId)
-      .eq('company_id', req.company.id)
-      .single();
+    // Only managers, the assignee and the creator can reach a task at all.
+    const existingTask = await requireTask(req, res, taskId);
+    if (!existingTask) return;
 
-    if (!existingTask) {
-      return res.status(404).json({ success: false, message: 'Task not found.' });
-    }
-
+    const manager = isManager(req);
     const isAssignee = existingTask.assigned_to === req.user.id;
     const isCreator = existingTask.created_by === req.user.id;
-    const isCompanyAdmin = ['OWNER', 'ADMIN', 'MANAGER'].includes(req.membership.role) || req.user.system_role === 'SUPER_ADMIN';
-
     const taskPerms = existingTask.permissions || {};
+    const deny = (message) => res.status(403).json({ success: false, message });
 
-    // Permission checks
+    if (status && !TASK_STATUSES.includes(status)) {
+      return res.status(400).json({ success: false, message: 'Invalid status.' });
+    }
+
+    // B5: completing your own work, as anything but an Owner, goes to review.
     let finalStatus = status;
-    if (!isCompanyAdmin && finalStatus === 'COMPLETED') {
+    if (finalStatus === 'COMPLETED' && (!manager || (isAssignee && !canReviewOwn(req)))) {
       finalStatus = 'REVIEW';
     }
 
-    if (!isCompanyAdmin && (finalStatus === 'REVIEW' || finalStatus === 'COMPLETED')) {
-      if (taskPerms.requires_proof_of_work && existingTask.verification_status !== 'APPROVED' && existingTask.verification_status !== 'PENDING') {
+    if (!manager) {
+      // "Changed" means present AND different, so unchanged form values are allowed.
+      const changes = (value, current) =>
+        value !== undefined && JSON.stringify(value) !== JSON.stringify(current);
+
+      if (changes(permissions, existingTask.permissions)
+          || changes(priority?.toLowerCase(), existingTask.priority)
+          || changes(deadline, existingTask.deadline)
+          || changes(dueDate, existingTask.due_date)
+          || changes(effortPoints, existingTask.effort_points)) {
+        return deny('Only managers can change those fields.');
+      }
+      if (changes(finalStatus, existingTask.status)
+          && !((isAssignee || isCreator) && taskPerms.can_mark_complete !== false)) {
+        return deny('You do not have permission to update task status.');
+      }
+      if ((changes(title, existingTask.title)
+          || changes(description, existingTask.description)
+          || changes(checklists, existingTask.checklists)) && !taskPerms.can_edit_task) {
+        return deny('You do not have permission to edit this task.');
+      }
+      if (changes(assignedTo, existingTask.assigned_to) && !taskPerms.can_reassign_task) {
+        return deny('You do not have permission to reassign this task.');
+      }
+      if (finalStatus === 'REVIEW' && taskPerms.requires_proof_of_work
+          && !['APPROVED', 'PENDING'].includes(existingTask.verification_status)) {
         return res.status(400).json({
           success: false,
           requiresProof: true,
-          message: 'Proof of work (image upload < 5MB) is required to submit this task for review.'
+          message: 'Proof of work (image upload < 5MB) is required to submit this task for review.',
         });
       }
     }
 
-    if (!isCompanyAdmin && !isCreator) {
-      if (finalStatus && finalStatus !== existingTask.status && !taskPerms.can_mark_complete && isAssignee) {
-        return res.status(403).json({ success: false, message: 'You do not have permission to update task status.' });
-      }
-      if ((title || description) && !taskPerms.can_edit_task) {
-        return res.status(403).json({ success: false, message: 'You do not have permission to edit this task.' });
-      }
-      if (assignedTo && assignedTo !== existingTask.assigned_to && !taskPerms.can_reassign_task) {
-        return res.status(403).json({ success: false, message: 'You do not have permission to reassign this task.' });
-      }
+    if (assignedTo && assignedTo !== existingTask.assigned_to
+        && !(await areActiveMembers(req.company.id, [assignedTo]))) {
+      return res.status(400).json({ success: false, message: 'Assignee must be an active member.' });
     }
 
     const now = new Date().toISOString();
@@ -302,17 +336,14 @@ exports.updateTaskStatus = async (req, res) => {
 
     // Trigger notification if status changed to REVIEW
     if (finalStatus === 'REVIEW' && existingTask.status !== 'REVIEW') {
-      const { data: admins } = await supabaseAdmin.from('company_members')
-        .select('user_id')
-        .eq('company_id', req.company.id)
-        .in('role', ['OWNER', 'ADMIN', 'MANAGER']);
+      const managerIds = await activeManagerIds(req.company.id);
 
-      if (admins && admins.length > 0) {
+      if (managerIds.length > 0) {
         const { data: comp } = await supabaseAdmin.from('companies').select('name').eq('id', req.company.id).single();
         const companyName = comp ? comp.name : 'your company';
 
-        const notifications = admins.map(admin => ({
-          user_id: admin.user_id,
+        const notifications = managerIds.map(managerId => ({
+          user_id: managerId,
           company_id: req.company.id,
           title: 'Task ready for review',
           message: `Task '${task.title}' from company '${companyName}' is ready for review.`,
@@ -357,6 +388,7 @@ exports.addTaskComment = async (req, res) => {
     if (!content?.trim()) {
       return res.status(400).json({ success: false, message: 'Comment content cannot be empty.' });
     }
+    if (!(await requireTask(req, res, taskId))) return;
 
     const { data: comment, error } = await supabaseAdmin
       .from('task_comments')
@@ -408,12 +440,14 @@ exports.createSubtask = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Subtask title is required.' });
     }
 
-    const { data: task } = await supabaseAdmin
-      .from('tasks')
-      .select('project_id')
-      .eq('id', taskId)
-      .eq('company_id', req.company.id)
-      .single();
+    const task = await requireTask(req, res, taskId);
+    if (!task) return;
+    if (!isManager(req) && task.permissions?.can_create_subtasks === false) {
+      return res.status(403).json({ success: false, message: 'You cannot add subtasks to this task.' });
+    }
+    if (assignedTo && !(await areActiveMembers(req.company.id, [assignedTo]))) {
+      return res.status(400).json({ success: false, message: 'Assignee must be an active member.' });
+    }
 
     const { data: subtask, error } = await supabaseAdmin
       .from('subtasks')
@@ -461,11 +495,17 @@ exports.updateSubtask = async (req, res) => {
     const { subtaskId } = req.params;
     const { status, title } = req.body;
 
-    const { data: existingSubtask } = await supabaseAdmin
-      .from('subtasks')
-      .select('task_id')
-      .eq('id', subtaskId)
-      .single();
+    // The subtask and its task must belong to this company, and the caller must
+    // be a manager, involved in the task, or the subtask's assignee.
+    const existingSubtask = await findInCompany('subtasks', subtaskId, req.company.id);
+    const parent = existingSubtask
+      && await findInCompany('tasks', existingSubtask.task_id, req.company.id);
+    if (!parent || !(canAccessTask(req, parent) || existingSubtask.assigned_to === req.user.id)) {
+      return res.status(404).json({ success: false, message: 'Subtask not found.' });
+    }
+    if (status && !SUBTASK_STATUSES.includes(status)) {
+      return res.status(400).json({ success: false, message: 'Invalid status.' });
+    }
 
     const updates = { updated_at: new Date().toISOString() };
     if (status) updates.status = status;
@@ -475,6 +515,7 @@ exports.updateSubtask = async (req, res) => {
       .from('subtasks')
       .update(updates)
       .eq('id', subtaskId)
+      .eq('company_id', req.company.id)
       .select()
       .single();
 
@@ -495,25 +536,24 @@ exports.updateSubtask = async (req, res) => {
           .eq('id', existingSubtask.task_id)
           .single();
 
-        const isCompanyAdmin = ['OWNER', 'ADMIN', 'MANAGER'].includes(req.membership.role) || req.user.system_role === 'SUPER_ADMIN';
-        const targetStatus = isCompanyAdmin ? 'COMPLETED' : 'REVIEW';
+        // B5: finishing your own work, as anything but an Owner, goes to review.
+        const completesDirectly = isManager(req)
+          && (parent.assigned_to !== req.user.id || canReviewOwn(req));
+        const targetStatus = completesDirectly ? 'COMPLETED' : 'REVIEW';
 
         if (allCompleted && parentTask?.status !== targetStatus && parentTask?.status !== 'COMPLETED') {
           await supabaseAdmin.from('tasks').update({ status: targetStatus, updated_at: new Date().toISOString() }).eq('id', parentTask.id);
           req.io?.to(`company_${req.company.id}`).emit('task_updated', { ...parentTask, status: targetStatus });
-          
-          if (targetStatus === 'REVIEW') {
-            const { data: admins } = await supabaseAdmin.from('company_members')
-              .select('user_id')
-              .eq('company_id', req.company.id)
-              .in('role', ['OWNER', 'ADMIN', 'MANAGER']);
 
-            if (admins && admins.length > 0) {
+          if (targetStatus === 'REVIEW') {
+            const managerIds = await activeManagerIds(req.company.id);
+
+            if (managerIds.length > 0) {
               const { data: comp } = await supabaseAdmin.from('companies').select('name').eq('id', req.company.id).single();
               const companyName = comp ? comp.name : 'your company';
 
-              const notifications = admins.map(admin => ({
-                user_id: admin.user_id,
+              const notifications = managerIds.map(managerId => ({
+                user_id: managerId,
                 company_id: req.company.id,
                 title: 'Task ready for review',
                 message: `Task '${parentTask.title}' from company '${companyName}' is ready for review.`,
@@ -564,7 +604,7 @@ exports.deleteSubtask = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Subtask not found.' });
     }
 
-    const isAdmin = ['OWNER', 'ADMIN', 'MANAGER'].includes(req.membership.role) || req.user.system_role === 'SUPER_ADMIN';
+    const isAdmin = isManager(req);
     const isCreator = subtask.created_by === req.user.id;
     const isAssignee = subtask.assigned_to === req.user.id;
 
@@ -636,8 +676,9 @@ exports.uploadTaskFile = async (req, res) => {
   try {
     const { taskId } = req.params;
     if (!req.file) return res.status(400).json({ success: false, message: 'No file uploaded.' });
+    if (!(await requireTask(req, res, taskId))) return;
 
-    const fileName = `tasks/${taskId}/${Date.now()}_${req.file.originalname}`;
+    const fileName = `tasks/${taskId}/${Date.now()}_${safeFileName(req.file.originalname)}`;
     const { error: uploadError } = await supabaseAdmin.storage
       .from('worksphere-files')
       .upload(fileName, req.file.buffer, { contentType: req.file.mimetype });
@@ -686,19 +727,11 @@ exports.submitTaskVerification = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Only image files (JPG, PNG, WebP, etc.) are allowed for proof of work.' });
     }
 
-    const { data: existingTask } = await supabaseAdmin
-      .from('tasks')
-      .select('*, projects(name)')
-      .eq('id', taskId)
-      .eq('company_id', req.company.id)
-      .single();
-
-    if (!existingTask) {
-      return res.status(404).json({ success: false, message: 'Task not found.' });
-    }
+    const existingTask = await requireTask(req, res, taskId);
+    if (!existingTask) return;
 
     // Upload to Supabase Storage
-    const fileName = `verifications/${taskId}/${Date.now()}_${req.file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+    const fileName = `verifications/${taskId}/${Date.now()}_${safeFileName(req.file.originalname)}`;
     const { error: uploadError } = await supabaseAdmin.storage
       .from('worksphere-files')
       .upload(fileName, req.file.buffer, { contentType: req.file.mimetype, upsert: true });
@@ -719,6 +752,7 @@ exports.submitTaskVerification = async (req, res) => {
         updated_at: new Date().toISOString(),
       })
       .eq('id', taskId)
+      .eq('company_id', req.company.id)
       .select('*, projects(id, name)')
       .single();
 
@@ -735,17 +769,14 @@ exports.submitTaskVerification = async (req, res) => {
     });
 
     // Notify managers, admins, owners
-    const { data: admins } = await supabaseAdmin.from('company_members')
-      .select('user_id')
-      .eq('company_id', req.company.id)
-      .in('role', ['OWNER', 'ADMIN', 'MANAGER']);
+    const managerIds = await activeManagerIds(req.company.id);
 
-    if (admins && admins.length > 0) {
+    if (managerIds.length > 0) {
       const { data: comp } = await supabaseAdmin.from('companies').select('name').eq('id', req.company.id).single();
       const companyName = comp ? comp.name : 'your company';
 
-      const notifications = admins.map(admin => ({
-        user_id: admin.user_id,
+      const notifications = managerIds.map(managerId => ({
+        user_id: managerId,
         company_id: req.company.id,
         title: 'Task verification submitted',
         message: `Proof of work submitted for task '${updatedTask.title}' in '${companyName}'.`,
@@ -783,15 +814,15 @@ exports.reviewTaskVerification = async (req, res) => {
       return res.status(400).json({ success: false, message: 'A reason for rejection is required.' });
     }
 
-    const { data: existingTask } = await supabaseAdmin
-      .from('tasks')
-      .select('*')
-      .eq('id', taskId)
-      .eq('company_id', req.company.id)
-      .single();
+    const existingTask = await findInCompany('tasks', taskId, req.company.id);
 
     if (!existingTask) {
       return res.status(404).json({ success: false, message: 'Task not found.' });
+    }
+
+    // B5: nobody reviews their own work, except an Owner.
+    if (existingTask.assigned_to === req.user.id && !canReviewOwn(req)) {
+      return res.status(403).json({ success: false, message: 'You cannot review your own work.' });
     }
 
     const isApproved = action === 'APPROVE';
@@ -816,6 +847,7 @@ exports.reviewTaskVerification = async (req, res) => {
       .from('tasks')
       .update(updatePayload)
       .eq('id', taskId)
+      .eq('company_id', req.company.id)
       .select('*, projects(id, name)')
       .single();
 
@@ -921,20 +953,18 @@ exports.submitProofOfWork = async (req, res) => {
     const { taskId } = req.params;
     const { notes, documentLinks, imageUrls } = req.body;
 
-    const { data: task } = await supabaseAdmin
-      .from('tasks')
-      .select('id, assigned_to, company_id')
-      .eq('id', taskId)
-      .eq('company_id', req.company.id)
-      .single();
-
-    if (!task) return res.status(404).json({ success: false, message: 'Task not found.' });
+    if (!(await requireTask(req, res, taskId))) return;
 
     const hasImage = Array.isArray(imageUrls) && imageUrls.length > 0;
     const hasLink = Array.isArray(documentLinks) && documentLinks.filter(l => l?.trim()).length > 0;
 
     if (!hasImage && !hasLink) {
       return res.status(400).json({ success: false, message: 'At least one image or document link is required.' });
+    }
+
+    const links = [...(documentLinks || []), ...(imageUrls || [])].filter(l => l?.trim());
+    if (!links.every(isHttpsUrl)) {
+      return res.status(400).json({ success: false, message: 'Links must start with https://' });
     }
 
     const { data: proof, error } = await supabaseAdmin
@@ -961,6 +991,7 @@ exports.submitProofOfWork = async (req, res) => {
 exports.getTaskTimeline = async (req, res) => {
   try {
     const { taskId } = req.params;
+    if (!(await requireTask(req, res, taskId))) return;
 
     const [{ data: proof }, { data: rejections }, { data: comments }] = await Promise.all([
       supabaseAdmin.from('proof_of_work')

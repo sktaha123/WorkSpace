@@ -1,4 +1,5 @@
 const { supabaseAdmin } = require('../config/supabase');
+const { actorRole, canReviewOwn } = require('../utils/roles');
 
 // --- ATTENDANCE ---
 
@@ -105,6 +106,9 @@ exports.getCompanyAttendance = async (req, res) => {
       .eq('company_id', req.company.id)
       .order('date', { ascending: false })
       .order('clock_in', { ascending: false });
+
+    // B7: employees see only their own attendance.
+    if (actorRole(req) === 'EMPLOYEE') query = query.eq('user_id', req.user.id);
 
     if (dateFrom && dateTo) {
       query = query.gte('date', dateFrom).lte('date', dateTo);
@@ -217,6 +221,7 @@ exports.applyLeave = async (req, res) => {
         .from('company_members')
         .select('user_id')
         .eq('company_id', req.company.id)
+        .eq('status', 'ACTIVE')
         .in('role', ['OWNER', 'ADMIN', 'MANAGER']),
       supabaseAdmin
         .from('profiles')
@@ -239,7 +244,7 @@ exports.applyLeave = async (req, res) => {
         .from('notifications')
         .insert(notifications)
         .select();
-      inserted?.forEach(n => req.io?.to(`company_${req.company.id}`).emit('notification', n));
+      inserted?.forEach(n => req.io?.to(`user_${n.user_id}`).emit('notification', n));
     }
 
     res.status(201).json({ success: true, message: 'Leave application submitted!', leave });
@@ -289,6 +294,27 @@ exports.reviewLeave = async (req, res) => {
     const { leaveId } = req.params;
     const { status, reviewerComment } = req.body;
 
+    if (!['APPROVED', 'REJECTED'].includes(status)) {
+      return res.status(400).json({ success: false, message: 'Invalid status.' });
+    }
+
+    const { data: existing } = await supabaseAdmin
+      .from('leaves')
+      .select('user_id, status')
+      .eq('id', leaveId)
+      .eq('company_id', req.company.id)
+      .maybeSingle();
+    if (!existing) {
+      return res.status(404).json({ success: false, message: 'Leave not found.' });
+    }
+    // B5: nobody approves their own leave, except an Owner.
+    if (existing.user_id === req.user.id && !canReviewOwn(req)) {
+      return res.status(403).json({ success: false, message: 'You cannot review your own leave.' });
+    }
+    if (existing.status !== 'PENDING') {
+      return res.status(409).json({ success: false, message: 'This leave has already been reviewed.' });
+    }
+
     const { data: leave, error } = await supabaseAdmin
       .from('leaves')
       .update({
@@ -318,7 +344,7 @@ exports.reviewLeave = async (req, res) => {
       .select()
       .single();
 
-    req.io?.to(`company_${req.company.id}`).emit('notification', notification);
+    req.io?.to(`user_${leave.user_id}`).emit('notification', notification);
 
     res.status(200).json({ success: true, message: `Leave ${status.toLowerCase()}.`, leave });
   } catch (error) {
