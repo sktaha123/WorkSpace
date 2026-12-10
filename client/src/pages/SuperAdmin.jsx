@@ -251,7 +251,6 @@ export default function SuperAdmin() {
 
                       <td className="p-4 font-mono text-xs font-bold text-slate-800">
                         {v.business_registration_number}
-                        {v.aadhaar_number && <span className="block text-[9px] text-slate-400">ID: {v.aadhaar_number}</span>}
                       </td>
 
                       <td className="p-4 space-y-1 text-xs">
@@ -264,17 +263,6 @@ export default function SuperAdmin() {
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                             Company Doc
-                          </a>
-                        )}
-                        {v.national_id_link && (
-                          <a
-                            href={v.national_id_link}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="text-blue-600 font-bold hover:underline flex items-center gap-1"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5" />
-                            National ID Link
                           </a>
                         )}
                       </td>

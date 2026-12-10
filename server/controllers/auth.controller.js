@@ -1,4 +1,61 @@
-const { supabaseAdmin } = require('../config/supabase');
+const crypto = require('crypto');
+const { supabaseAdmin, createAuthClient } = require('../config/supabase');
+const { escapeLike, hasStar, safeFileName } = require('../utils/input');
+
+const findProfileByUsername = async (username) => {
+  if (!username || username.length > 64 || hasStar(username)) return null;
+  const { data, error } = await supabaseAdmin
+    .from('profiles')
+    .select('id')
+    .ilike('username', escapeLike(username))
+    .limit(2);
+  if (error) throw error;
+  return data.length === 1 ? data[0] : null;
+};
+
+// POST /api/auth/login  (username sign-in; email sign-in stays in the browser)
+exports.loginWithUsername = async (req, res) => {
+  const invalid = () => res.status(401).json({ success: false, message: 'Invalid username or password.' });
+  try {
+    const username = String(req.body?.username || '').trim();
+    const password = String(req.body?.password || '');
+    if (!username || !password) return invalid();
+
+    const profile = await findProfileByUsername(username);
+    let email = null;
+    if (profile) {
+      const { data } = await supabaseAdmin.auth.admin.getUserById(profile.id);
+      email = data?.user?.email || null;
+    }
+
+    // Unknown usernames still attempt a sign-in, to keep timing similar.
+    const { data, error } = await createAuthClient().auth.signInWithPassword({
+      email: email || `unknown-${crypto.randomUUID()}@invalid.test`,
+      password,
+    });
+    if (error || !data.session) return invalid();
+
+    const { access_token, refresh_token } = data.session;
+    return res.json({ success: true, session: { access_token, refresh_token } });
+  } catch (err) {
+    console.error('Username login error:', err.message);
+    return res.status(500).json({ success: false, message: 'Sign-in failed.' });
+  }
+};
+
+// POST /api/auth/username-available
+exports.usernameAvailable = async (req, res) => {
+  try {
+    const username = String(req.body?.username || '').trim().toLowerCase();
+    if (!/^[a-z0-9_.]{3,24}$/.test(username)) {
+      return res.status(400).json({ success: false, message: 'Use 3-24 letters, numbers, dots or underscores.' });
+    }
+    return res.json({ success: true, available: !(await findProfileByUsername(username)) });
+  } catch (err) {
+    console.error('Username check error:', err.message);
+    return res.status(500).json({ success: false, message: 'Could not check username.' });
+  }
+};
 
 // GET /api/auth/profile
 exports.getProfile = async (req, res) => {
@@ -17,14 +74,15 @@ exports.getProfile = async (req, res) => {
 
       const { data: newProfile } = await supabaseAdmin
         .from('profiles')
+        // Never reset an existing row: a transient read error above must not
+        // overwrite a Super Admin's role.
         .upsert({
           id: req.user.id,
           name: fallbackName,
           username: fallbackUsername,
-          system_role: 'USER',
-        }, { onConflict: 'id' })
+        }, { onConflict: 'id', ignoreDuplicates: true })
         .select()
-        .single();
+        .maybeSingle();
 
       profile = newProfile || {
         id: req.user.id,
@@ -82,24 +140,6 @@ exports.getProfile = async (req, res) => {
   }
 };
 
-// POST /api/auth/resolve-email — Safely resolves a user's email for username-based login
-exports.resolveEmail = async (req, res) => {
-  try {
-    const { userId } = req.body;
-    if (!userId) return res.status(400).json({ success: false, message: 'userId is required.' });
-
-    const { data: { user }, error } = await supabaseAdmin.auth.admin.getUserById(userId);
-    if (error || !user) {
-      return res.status(404).json({ success: false, message: 'User not found.' });
-    }
-
-    res.status(200).json({ success: true, email: user.email });
-  } catch (error) {
-    console.error('Resolve Email Error:', error.message);
-    res.status(500).json({ success: false, message: 'Error resolving email.' });
-  }
-};
-
 // PUT /api/auth/profile
 exports.updateProfile = async (req, res) => {
   try {
@@ -114,7 +154,7 @@ exports.updateProfile = async (req, res) => {
 
     // Handle avatar upload to Supabase Storage
     if (req.file) {
-      const fileName = `avatars/${req.user.id}_${Date.now()}_${req.file.originalname}`;
+      const fileName = `avatars/${req.user.id}_${Date.now()}_${safeFileName(req.file.originalname)}`;
       const { data: uploadData, error: uploadError } = await supabaseAdmin.storage
         .from('worksphere-avatars')
         .upload(fileName, req.file.buffer, {

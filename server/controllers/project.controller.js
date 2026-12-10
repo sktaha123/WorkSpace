@@ -1,4 +1,6 @@
 const { supabaseAdmin } = require('../config/supabase');
+const { isManager } = require('../utils/roles');
+const { areActiveMembers } = require('../utils/access');
 
 exports.getProjects = async (req, res) => {
   try {
@@ -44,6 +46,11 @@ exports.createProject = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Project name is required.' });
     }
 
+    const requestedMembers = (Array.isArray(memberIds) ? memberIds : [memberIds]).filter(Boolean);
+    if (!(await areActiveMembers(req.company.id, requestedMembers))) {
+      return res.status(400).json({ success: false, message: 'Project members must belong to this workspace.' });
+    }
+
     const { data: project, error } = await supabaseAdmin
       .from('projects')
       .insert({
@@ -64,7 +71,7 @@ exports.createProject = async (req, res) => {
 
     // Safely assign members if project_members table exists
     try {
-      const allMembers = Array.isArray(memberIds) ? memberIds : [memberIds];
+      const allMembers = [...new Set(requestedMembers)];
       if (!allMembers.includes(req.user.id)) allMembers.push(req.user.id);
 
       const memberInserts = allMembers.map(userId => ({
@@ -111,8 +118,14 @@ exports.getProjectById = async (req, res) => {
       profiles?.forEach(p => { profilesMap[p.id] = p; });
     }
 
+    // B8: employees see task titles and status, but not proof material on others' tasks.
+    const PROOF_FIELDS = ['verification_image_url', 'verification_note'];
+    const redact = (t) => (isManager(req) || [t.assigned_to, t.created_by].includes(req.user.id)
+      ? t
+      : Object.fromEntries(Object.entries(t).filter(([key]) => !PROOF_FIELDS.includes(key))));
+
     const tasks = project.tasks?.map(t => ({
-      ...t,
+      ...redact(t),
       assignee: profilesMap[t.assigned_to] || null,
     })) || [];
 

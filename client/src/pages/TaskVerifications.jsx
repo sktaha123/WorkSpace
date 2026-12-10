@@ -16,7 +16,7 @@ const PRIORITY_STYLES = {
 };
 
 export default function TaskVerifications() {
-  const { activeCompany, userRole, isSuperAdmin } = useAuth();
+  const { activeCompany, userRole, isSuperAdmin, user } = useAuth();
   const [verifications, setVerifications] = useState([]);
   const [loading, setLoading] = useState(true);
   const [reviewingId, setReviewingId] = useState(null);
@@ -195,26 +195,32 @@ export default function TaskVerifications() {
     </div>
   )}
 
-  {/* Footer Action Buttons */}
-  <div className="flex items-center gap-2 pt-3 border-t border-slate-100 mt-auto">
-    <button
-      onClick={() => handleReview(task.id, 'REJECT')}
-      disabled={isProcessing}
-      className="flex-1 py-2 rounded-lg text-red-600 hover:bg-red-50 text-xs font-semibold transition flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
-    >
-      <X className="w-3.5 h-3.5" />
-      <span>Reject</span>
-    </button>
+  {/* Footer Action Buttons. Only an Owner may review their own work. */}
+  {task.assigned_to === user?.id && userRole !== 'OWNER' && !isSuperAdmin ? (
+    <p className="pt-3 border-t border-slate-100 mt-auto text-xs font-medium text-slate-500">
+      You cannot review your own work. Another manager will review it.
+    </p>
+  ) : (
+    <div className="flex items-center gap-2 pt-3 border-t border-slate-100 mt-auto">
+      <button
+        onClick={() => handleReview(task.id, 'REJECT')}
+        disabled={isProcessing}
+        className="flex-1 py-2 rounded-lg text-red-600 hover:bg-red-50 text-xs font-semibold transition flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+      >
+        <X className="w-3.5 h-3.5" />
+        <span>Reject</span>
+      </button>
 
-    <button
-      onClick={() => handleReview(task.id, 'APPROVE')}
-      disabled={isProcessing}
-      className="flex-1 py-2 rounded-lg bg-[#a3e635] hover:bg-[#8ee01a] text-slate-950 text-xs font-bold transition flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
-    >
-      <Check className="w-3.5 h-3.5" />
-      <span>{isProcessing ? 'Approving...' : 'Approve'}</span>
-    </button>
-  </div>
+      <button
+        onClick={() => handleReview(task.id, 'APPROVE')}
+        disabled={isProcessing}
+        className="flex-1 py-2 rounded-lg bg-[#a3e635] hover:bg-[#8ee01a] text-slate-950 text-xs font-bold transition flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+      >
+        <Check className="w-3.5 h-3.5" />
+        <span>{isProcessing ? 'Approving...' : 'Approve'}</span>
+      </button>
+    </div>
+  )}
 </div>
               );
             })}

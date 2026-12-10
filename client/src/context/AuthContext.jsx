@@ -113,11 +113,23 @@ export const AuthProvider = ({ children }) => {
   // Register with Supabase Auth + create profile row
   const register = async ({ name, username, email, password }) => {
     try {
+      const handle = username.trim().toLowerCase();
+      try {
+        const check = await API.post('/auth/username-available', { username: handle });
+        if (!check.data.available) {
+          toast.error('That username is taken.');
+          return false;
+        }
+      } catch (err) {
+        toast.error(err.response?.data?.message || 'Could not check that username.');
+        return false;
+      }
+
       const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
-          data: { name, username },
+          data: { name, username: handle },
         },
       });
 
@@ -126,24 +138,14 @@ export const AuthProvider = ({ children }) => {
         return false;
       }
 
-      // Insert or upsert profile record in public.profiles table
-      if (data.user) {
-        const { error: profileError } = await supabase.from('profiles').upsert({
-          id: data.user.id,
-          name,
-          username,
-          system_role: 'USER',
-        }, { onConflict: 'id' });
-
-        if (profileError) {
-          console.warn('Profile insert warning (handled):', profileError.message);
-        }
+      // The database trigger creates the profile row; the browser never writes it.
+      if (!data.session?.access_token) {
+        toast.success('Check your email to confirm your account.');
+        return false;
       }
 
       // Fetch profile and populate state
-      if (data.session?.access_token) {
-        await fetchProfile(data.session.access_token, data.user);
-      }
+      await fetchProfile(data.session.access_token, data.user);
 
       toast.success('Account created successfully!');
       return true;
@@ -159,30 +161,19 @@ export const AuthProvider = ({ children }) => {
     try {
       let email = emailOrUsername.trim();
 
-      // Auto-detect: if no '@', treat as username and resolve to email
+      // No '@': treat as a username. The server signs in on our behalf, so the
+      // account's email address is never sent to the browser.
       if (!email.includes('@')) {
-        const { data: profile, error: profileErr } = await supabase
-          .from('profiles')
-          .select('id, username')
-          .eq('username', email)
-          .maybeSingle();
-
-        if (profileErr || !profile) {
-          toast.error('Username not found. Please check your username or use your email.');
-          return false;
-        }
-
-        // Resolve user email from Supabase auth via backend
         try {
-          const res = await API.post('/auth/resolve-email', { userId: profile.id });
-          if (res.data?.email) {
-            email = res.data.email;
-          } else {
-            toast.error('Could not resolve account. Please use your email to sign in.');
-            return false;
-          }
-        } catch {
-          toast.error('Could not resolve account. Please use your email to sign in.');
+          const res = await API.post('/auth/login', { username: email, password });
+          const { data: sessionData, error: sessionError } = await supabase.auth.setSession(res.data.session);
+          if (sessionError) throw sessionError;
+
+          await fetchProfile(sessionData.session.access_token, sessionData.user);
+          toast.success('Welcome back!');
+          return true;
+        } catch (err) {
+          toast.error(err.response?.data?.message || 'Sign-in failed. Please try again.');
           return false;
         }
       }
@@ -277,7 +268,8 @@ export const AuthProvider = ({ children }) => {
     ? (companies.find(m => m.companies?.id === activeCompany.id)?.role ?? null)
     : null;
 
-  const isSuperAdmin = user?.system_role === 'SUPER_ADMIN' || user?.email === 'shaikhtaha10102006@gmail.com';
+  // Platform role from the database, set only on the server side.
+  const isSuperAdmin = user?.system_role === 'SUPER_ADMIN';
 
   // Manual refresh of unread notification count (called by NotificationCenter)
   const refreshNotifCount = async () => {

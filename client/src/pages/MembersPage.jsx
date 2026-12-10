@@ -8,6 +8,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { TableSkeleton } from '../components/SkeletonLoader';
+import { assignableRoles, roleLabel, OWNER_WARNING } from '../utils/roles';
 
 const ROLE_COLORS = {
   OWNER: 'ws-badge ws-badge-neon',
@@ -35,9 +36,10 @@ const getHandle = (person, fallback = 'user') => {
 };
 
 export default function MembersPage() {
-  const { activeCompany, user } = useAuth();
+  const { activeCompany, user, userRole, isSuperAdmin } = useAuth();
   const { canManageMembers, canInviteMembers } = usePermissions();
   const navigate = useNavigate();
+  const roles = assignableRoles(userRole, isSuperAdmin);
 
   const [members, setMembers] = useState([]);
   const [pendingInvites, setPendingInvites] = useState([]);
@@ -135,6 +137,7 @@ export default function MembersPage() {
 
   const handleSendAllInvites = async () => {
     if (inviteQueue.length === 0) return;
+    if (inviteQueue.some(q => q.role === 'OWNER') && !window.confirm(OWNER_WARNING)) return;
     setSendingInvites(true);
     let sent = 0;
     for (const { user: u, role } of inviteQueue) {
@@ -157,6 +160,7 @@ export default function MembersPage() {
   };
 
   const handleRoleChange = async (memberId, newRole) => {
+    if (newRole === 'OWNER' && !window.confirm(OWNER_WARNING)) return;
     try {
       const res = await API.put(`/companies/${activeCompany.id}/members/${memberId}`, { role: newRole });
       if (res.data.success) {
@@ -164,7 +168,7 @@ export default function MembersPage() {
         setMembers(prev => prev.map(m => m.id === memberId ? { ...m, role: newRole } : m));
       }
     } catch (err) {
-      toast.error('Failed to update member role.');
+      toast.error(err.response?.data?.message || 'Failed to update member role.');
     }
   };
 
@@ -326,9 +330,7 @@ export default function MembersPage() {
                       onChange={e => updateQueueRole(u.id, e.target.value)}
                       className="text-[11px] font-bold bg-white border border-slate-200 rounded-lg px-2 py-1 cursor-pointer shrink-0"
                     >
-                      <option value="EMPLOYEE">Employee</option>
-                      <option value="MANAGER">Manager</option>
-                      <option value="ADMIN">Admin</option>
+                      {roles.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
                     </select>
                     <button onClick={() => removeFromQueue(u.id)} className="p-1 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500 transition shrink-0">
                       <X className="w-3.5 h-3.5" />
@@ -428,15 +430,13 @@ export default function MembersPage() {
                       </td>
 
                       <td className="p-4">
-                        {canManageMembers && !isOwner && !isSelf ? (
+                        {canManageMembers && !isOwner && !isSelf && (roles.includes('ADMIN') || m.role !== 'ADMIN') ? (
                           <select
                             value={m.role}
                             onChange={e => handleRoleChange(m.id, e.target.value)}
                             className="text-xs font-extrabold bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 cursor-pointer"
                           >
-                            <option value="ADMIN">ADMIN</option>
-                            <option value="MANAGER">MANAGER</option>
-                            <option value="EMPLOYEE">EMPLOYEE</option>
+                            {roles.map((r) => <option key={r} value={r}>{r}</option>)}
                           </select>
                         ) : (
                           <span className={ROLE_COLORS[m.role] || 'ws-badge'}>{m.role}</span>

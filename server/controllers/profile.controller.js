@@ -1,55 +1,20 @@
-const { supabaseAdmin } = require('../config/supabase');
+const { supabaseAdmin, createUserClient } = require('../config/supabase');
+const { escapeLike, hasStar } = require('../utils/input');
 
 // GET /api/users/search?q=
+// Runs as the signed-in user: the SQL function reads auth.uid() from the token
+// and takes no caller-supplied identity.
 exports.searchUsersGlobal = async (req, res) => {
   try {
-    const { q } = req.query;
-    const cleanQuery = q?.trim() || '';
+    const term = String(req.query.q || '').trim();
 
-    if (!cleanQuery) {
+    if (term.length < 2) {
       return res.status(200).json({ success: true, users: [] });
     }
 
-    // Call RPC function search_users_global or query directly with privacy rules
-    const { data: users, error } = await supabaseAdmin.rpc('search_users_global', {
-      search_query: cleanQuery,
-      requesting_user_id: req.user.id,
-    });
-
-    if (error) {
-      // Fallback if RPC fails or not created yet
-      const { data: profiles, error: profileErr } = await supabaseAdmin
-        .from('profiles')
-        .select('id, name, username, bio, avatar_url, is_public, followers_count, following_count')
-        .neq('id', req.user.id)
-        .or(`username.ilike.%${cleanQuery}%,name.ilike.%${cleanQuery}%`)
-        .limit(20);
-
-      if (profileErr) throw profileErr;
-
-      // Get follow statuses for current user
-      const targetIds = profiles.map(p => p.id);
-      let statusMap = {};
-      if (targetIds.length > 0) {
-        const { data: connections } = await supabaseAdmin
-          .from('profile_connections')
-          .select('recipient_id, status')
-          .eq('requester_id', req.user.id)
-          .in('recipient_id', targetIds);
-
-        connections?.forEach(c => {
-          statusMap[c.recipient_id] = c.status;
-        });
-      }
-
-      const formatted = profiles.map(p => ({
-        ...p,
-        bio: p.is_public ? p.bio : null,
-        connection_status: statusMap[p.id] || 'NONE',
-      }));
-
-      return res.status(200).json({ success: true, users: formatted });
-    }
+    const { data: users, error } = await createUserClient(req.accessToken)
+      .rpc('search_users', { search_query: term });
+    if (error) throw error;
 
     res.status(200).json({ success: true, users: users || [] });
   } catch (error) {
@@ -64,11 +29,15 @@ exports.getUserProfile = async (req, res) => {
     const { username } = req.params;
     const cleanUsername = username?.trim() || '';
 
-    // Search case-insensitively
+    if (!cleanUsername || hasStar(cleanUsername)) {
+      return res.status(404).json({ success: false, message: 'User not found.' });
+    }
+
+    // Search case-insensitively, exact match
     const { data: profile, error } = await supabaseAdmin
       .from('profiles')
       .select('*')
-      .ilike('username', cleanUsername)
+      .ilike('username', escapeLike(cleanUsername))
       .limit(1)
       .maybeSingle();
 

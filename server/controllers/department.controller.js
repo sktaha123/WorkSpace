@@ -1,4 +1,40 @@
 const { supabaseAdmin } = require('../config/supabase');
+const { isOwnerOrAdmin, roleChangeError } = require('../utils/roles');
+const { areActiveMembers, departmentInCompany } = require('../utils/access');
+const { isUuid } = require('../utils/input');
+
+// Profile fields safe to show to other members. Never phone, resume or settings.
+const PUBLIC_PROFILE = 'id, name, username, avatar_url, skills';
+
+const getMember = async (companyId, userId) => {
+  if (!isUuid(userId)) return null;
+  const { data } = await supabaseAdmin
+    .from('company_members')
+    .select('*')
+    .eq('company_id', companyId)
+    .eq('user_id', userId)
+    .eq('status', 'ACTIVE')
+    .maybeSingle();
+  return data;
+};
+
+/**
+ * B4: Managers may only move Employees, and only within departments they manage.
+ * Returns an error message, or null when the move is allowed.
+ */
+const moveError = async (req, departmentId, member) => {
+  if (isOwnerOrAdmin(req)) return null;
+  const { data: dept } = await supabaseAdmin
+    .from('departments')
+    .select('manager_id')
+    .eq('id', departmentId)
+    .eq('company_id', req.company.id)
+    .maybeSingle();
+  if (dept?.manager_id !== req.user.id || member.role !== 'EMPLOYEE') {
+    return 'Managers can only move Employees within their own departments.';
+  }
+  return null;
+};
 
 exports.getDepartments = async (req, res) => {
   try {
@@ -23,7 +59,7 @@ exports.getDepartments = async (req, res) => {
     if (userIds.length > 0) {
       const { data: profiles } = await supabaseAdmin
         .from('profiles')
-        .select('*')
+        .select(PUBLIC_PROFILE)
         .in('id', userIds);
       profiles?.forEach(p => { profilesMap[p.id] = p; });
     }
@@ -35,7 +71,7 @@ exports.getDepartments = async (req, res) => {
 
     const result = (departments || []).map(d => {
       const deptMembers = membersWithProfiles.filter(m => m.department_id === d.id);
-      const manager = deptMembers.find(m => m.user_id === d.manager_id)?.profiles || 
+      const manager = deptMembers.find(m => m.user_id === d.manager_id)?.profiles ||
                       membersWithProfiles.find(m => m.user_id === d.manager_id)?.profiles || null;
 
       return {
@@ -66,6 +102,10 @@ exports.createDepartment = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Department name is required.' });
     }
 
+    if (managerId && !(await areActiveMembers(req.company.id, [managerId]))) {
+      return res.status(400).json({ success: false, message: 'Manager must be an active member.' });
+    }
+
     const { data: department, error } = await supabaseAdmin
       .from('departments')
       .insert({ company_id: req.company.id, name: name.trim(), description: description?.trim() || null, manager_id: managerId || null })
@@ -74,13 +114,18 @@ exports.createDepartment = async (req, res) => {
 
     if (error) throw error;
 
-    // Update manager's role & department in company_members if provided
     if (managerId) {
-      await supabaseAdmin
-        .from('company_members')
-        .update({ role: 'MANAGER', department_id: department.id })
+      const members = () => supabaseAdmin.from('company_members');
+      await members()
+        .update({ department_id: department.id })
         .eq('company_id', req.company.id)
         .eq('user_id', managerId);
+      // Promote Employees only. Never demote an Owner or Admin.
+      await members()
+        .update({ role: 'MANAGER' })
+        .eq('company_id', req.company.id)
+        .eq('user_id', managerId)
+        .eq('role', 'EMPLOYEE');
     }
 
     res.status(201).json({ success: true, message: 'Department created!', department });
@@ -99,25 +144,37 @@ exports.assignMember = async (req, res) => {
       return res.status(400).json({ success: false, message: 'User ID is required.' });
     }
 
+    if (!(await departmentInCompany(req.company.id, departmentId))) {
+      return res.status(404).json({ success: false, message: 'Department not found.' });
+    }
+
+    const current = await getMember(req.company.id, userId);
+    if (!current) {
+      return res.status(404).json({ success: false, message: 'Member not found.' });
+    }
+
+    const blocked = await moveError(req, departmentId, current);
+    if (blocked) return res.status(403).json({ success: false, message: blocked });
+
     const updates = { department_id: departmentId };
-    if (role && ['EMPLOYEE', 'MANAGER', 'ADMIN'].includes(role)) {
+    if (role && role !== current.role) {
+      const problem = roleChangeError(req, current, role);
+      if (problem) return res.status(403).json({ success: false, message: problem });
       updates.role = role;
     }
 
     const { data: member, error } = await supabaseAdmin
       .from('company_members')
       .update(updates)
-      .eq('company_id', req.company.id)
-      .eq('user_id', userId)
+      .eq('id', current.id)
       .select()
       .single();
 
     if (error) throw error;
 
-    // Fetch user profile
     const { data: profile } = await supabaseAdmin
       .from('profiles')
-      .select('*')
+      .select(PUBLIC_PROFILE)
       .eq('id', userId)
       .single();
 
@@ -136,12 +193,18 @@ exports.removeMember = async (req, res) => {
   try {
     const { departmentId, userId } = req.params;
 
+    const current = await getMember(req.company.id, userId);
+    if (!current || current.department_id !== departmentId) {
+      return res.status(404).json({ success: false, message: 'Member not found in this department.' });
+    }
+
+    const blocked = await moveError(req, departmentId, current);
+    if (blocked) return res.status(403).json({ success: false, message: blocked });
+
     const { data: member, error } = await supabaseAdmin
       .from('company_members')
       .update({ department_id: null })
-      .eq('company_id', req.company.id)
-      .eq('department_id', departmentId)
-      .eq('user_id', userId)
+      .eq('id', current.id)
       .select()
       .single();
 
@@ -159,15 +222,18 @@ exports.updateMemberRole = async (req, res) => {
     const { userId } = req.params;
     const { role } = req.body;
 
-    if (!role || !['EMPLOYEE', 'MANAGER', 'ADMIN'].includes(role)) {
-      return res.status(400).json({ success: false, message: 'Valid role (EMPLOYEE, MANAGER, ADMIN) is required.' });
+    const current = await getMember(req.company.id, userId);
+    if (!current) {
+      return res.status(404).json({ success: false, message: 'Member not found.' });
     }
+
+    const problem = roleChangeError(req, current, role);
+    if (problem) return res.status(403).json({ success: false, message: problem });
 
     const { data: member, error } = await supabaseAdmin
       .from('company_members')
       .update({ role })
-      .eq('company_id', req.company.id)
-      .eq('user_id', userId)
+      .eq('id', current.id)
       .select()
       .single();
 
@@ -175,7 +241,7 @@ exports.updateMemberRole = async (req, res) => {
 
     const { data: profile } = await supabaseAdmin
       .from('profiles')
-      .select('*')
+      .select(PUBLIC_PROFILE)
       .eq('id', userId)
       .single();
 

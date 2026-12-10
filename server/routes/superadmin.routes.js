@@ -2,13 +2,15 @@ const express = require('express');
 const router = express.Router();
 const superAdminController = require('../controllers/superadmin.controller');
 const verificationController = require('../controllers/verification.controller');
-const { authenticateToken } = require('../middleware/auth.middleware');
+const { authenticateToken, requireSuperAdmin } = require('../middleware/auth.middleware');
 
-router.get('/companies', authenticateToken, superAdminController.getAllCompanies);
-router.patch('/companies/:companyId/status', authenticateToken, superAdminController.toggleCompanyStatus);
+router.use(authenticateToken, requireSuperAdmin);
+
+router.get('/companies', superAdminController.getAllCompanies);
+router.patch('/companies/:companyId/status', superAdminController.toggleCompanyStatus);
 
 // Company verification management
-router.get('/verifications', authenticateToken, verificationController.getAllVerificationRequests);
-router.patch('/verifications/:id/review', authenticateToken, verificationController.reviewVerification);
+router.get('/verifications', verificationController.getAllVerificationRequests);
+router.patch('/verifications/:id/review', verificationController.reviewVerification);
 
 module.exports = router;

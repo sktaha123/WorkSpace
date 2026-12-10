@@ -73,8 +73,6 @@ export default function CompanyVerification() {
 
   const [formData, setFormData] = useState({
     identityHolderName: '',
-    nationalIdLink: '',
-    aadhaarNumber: '',
     businessRegistrationNumber: '',
     companyDocumentLink: '',
     additionalNotes: '',
@@ -94,6 +92,8 @@ export default function CompanyVerification() {
         setStatusData(res.data);
       }
     } catch (err) {
+      // Only Owners and Admins may view verification details.
+      if (err.response?.status === 403) setStatusData(null);
       console.error('Fetch verification status error:', err);
     } finally {
       setLoading(false);
@@ -242,32 +242,6 @@ export default function CompanyVerification() {
               </SettingsRow>
 
               <SettingsRow
-                label="National ID Document Link"
-                description="Accessible cloud link (Google Drive, Dropbox, OneDrive)"
-                htmlFor="national-id-link"
-              >
-                <input
-                  id="national-id-link"
-                  type="url"
-                  value={formData.nationalIdLink}
-                  onChange={e => setFormData({ ...formData, nationalIdLink: e.target.value })}
-                  placeholder="https://drive.google.com/file/d/..."
-                  className="ws-input max-w-md"
-                />
-              </SettingsRow>
-
-              <SettingsRow label="Aadhaar Number / Tax ID" description="Optional" htmlFor="aadhaar-number">
-                <input
-                  id="aadhaar-number"
-                  type="text"
-                  value={formData.aadhaarNumber}
-                  onChange={e => setFormData({ ...formData, aadhaarNumber: e.target.value })}
-                  placeholder="XXXX-XXXX-XXXX"
-                  className="ws-input max-w-md"
-                />
-              </SettingsRow>
-
-              <SettingsRow
                 label="Company Registration Document Link"
                 description="Incorporation Certificate or Business License"
                 htmlFor="company-document-link"
@@ -297,7 +271,7 @@ export default function CompanyVerification() {
               <SettingsRow label="Document Handling" description="How submitted links are stored and accessed">
                 <div className="flex items-center gap-2 text-xs font-semibold text-amber-900">
                   <Lock className="w-4 h-4 text-amber-600 shrink-0" />
-                  <span>Document links only. No raw files are stored on WorkSphere servers. Access is restricted to Super Admin only.</span>
+                  <span>Document links only. No raw files are stored on WorkSphere servers, and no personal ID numbers are collected. Your application is visible to your company's Owners and Admins and to Super Admin.</span>
                 </div>
               </SettingsRow>
             </Section>
