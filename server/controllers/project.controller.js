@@ -1,6 +1,7 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { isManager } = require('../utils/roles');
 const { areActiveMembers } = require('../utils/access');
+const { signTaskProofs } = require('../utils/storage');
 
 exports.getProjects = async (req, res) => {
   try {
@@ -124,10 +125,11 @@ exports.getProjectById = async (req, res) => {
       ? t
       : Object.fromEntries(Object.entries(t).filter(([key]) => !PROOF_FIELDS.includes(key))));
 
-    const tasks = project.tasks?.map(t => ({
+    // Redact first, then sign whatever proof material is left.
+    const tasks = await signTaskProofs((project.tasks || []).map(t => ({
       ...redact(t),
       assignee: profilesMap[t.assigned_to] || null,
-    })) || [];
+    })));
 
     const calculatedProgress = project.progress || 0;
 

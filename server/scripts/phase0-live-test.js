@@ -191,9 +191,9 @@ async function runTests() {
     const role = await dbRole(U.emp1.id);
     return (r.status >= 400 && role === 'USER') ? true : `status ${r.status} role now ${role} ${r.text.slice(0, 120)}`;
   });
-  await check('T1b', 'client can still update own name (old client compat, until 03)', async () => {
+  await check('T1b', 'client cannot update own profile directly (after 03; edits go through the API)', async () => {
     const r = await rest(U.emp1.token, 'PATCH', `profiles?id=eq.${U.emp1.id}`, { name: 'P0 emp1 renamed' });
-    return (r.status === 204 || r.status === 200) ? true : `status ${r.status} ${r.text.slice(0, 120)}`;
+    return r.status >= 400 ? true : `status ${r.status} ${r.text.slice(0, 120)}`;
   });
   await check('T2', 'client inserts rejected (invitations, project_members, notifications, attendance)', async () => {
     const bad = [];
@@ -219,9 +219,9 @@ async function runTests() {
     const r = await rest(null, 'GET', 'profiles?select=phone&limit=1');
     return r.status >= 400 ? true : `status ${r.status} ${r.text.slice(0, 100)}`;
   });
-  await check('T4b', 'anon can still read id,username (temporary, until 03)', async () => {
+  await check('T4b', 'anon cannot read profiles at all (after 03)', async () => {
     const r = await rest(null, 'GET', 'profiles?select=id,username&limit=1');
-    return r.status === 200 ? true : `status ${r.status} ${r.text.slice(0, 100)}`;
+    return r.status >= 400 ? true : `status ${r.status} ${r.text.slice(0, 100)}`;
   });
   await check('T4c', 'client cannot call server-only functions', async () => {
     const r1 = await rest(U.emp1.token, 'POST', 'rpc/accept_invitation', { p_token: 'x', p_user_id: U.emp1.id });
@@ -289,7 +289,7 @@ async function runTests() {
     for (const s of [out.socket, mem.socket]) {
       s.emit('join_company', ids.A); s.emit('user_online', { companyId: ids.A }); s.emit('join_chat', ids.chatA); s.emit('join_chat', ids.dm);
     }
-    await sleep(800);
+    await sleep(2500); // each join_* runs a remote DB check; give them time to finish
     const post1 = await api(U.owner.token, 'POST', `/api/companies/${ids.A}/communication/chats/${ids.chatA}/messages`, { content: 'p0 broadcast' });
     const post2 = await api(U.emp2.token, 'POST', `/api/companies/${ids.A}/communication/chats/${ids.dm}/messages`, { content: 'p0 dm broadcast' });
     await sleep(1200);
@@ -305,7 +305,7 @@ async function runTests() {
     if (m.error) return m.error;
     const got = collect(m.socket, 'new_message');
     m.socket.emit('join_company', ids.A); m.socket.emit('join_chat', ids.dm);
-    await sleep(700);
+    await sleep(2000);
     await api(U.emp1.token, 'POST', `/api/companies/${ids.A}/communication/chats/${ids.dm}/messages`, { content: 'p0 dm two' });
     await sleep(900);
     m.socket.close();
@@ -440,8 +440,8 @@ async function runTests() {
     if (sub.status !== 201) return `submit ${sub.status} ${JSON.stringify(sub.body).slice(0, 140)}`;
     const text = JSON.stringify(sub.body).toLowerCase();
     if (text.includes('aadhaar') || text.includes('national_id')) return 'identity field in response';
-    const row = await must(supabaseAdmin.from('company_verifications').select('id,aadhaar_number,national_id_link').eq('company_id', ids.A).single());
-    if (row.aadhaar_number || row.national_id_link) return 'identity values were stored';
+    const row = await must(supabaseAdmin.from('company_verifications').select('*').eq('company_id', ids.A).single());
+    if ('aadhaar_number' in row || 'national_id_link' in row) return 'identity columns still exist';
     const emp = await api(U.emp1.token, 'GET', `/api/companies/${ids.A}/verification`);
     if (emp.status !== 403) return `employee reads verification:${emp.status}`;
     const non = await api(U.owner.token, 'PATCH', `/api/superadmin/verifications/${row.id}/review`, { status: 'APPROVED' });
@@ -478,6 +478,90 @@ async function runTests() {
     const svg = await api(U.owner.token, 'PUT', '/api/auth/profile', undefined, f);
     if (svg.status !== 415) bad.push(`svg:${svg.status}`);
     return bad.length ? bad.join(', ') : true;
+  });
+
+  // --- ST1..ST6 private storage (needs migration 06 applied and the new server code)
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+  const png = (name) => { const f = new FormData(); f.append('content', 'p0 file'); f.append('note', 'p0 note'); f.append('file', new Blob([PNG], { type: 'image/png' }), name); return f; };
+  let proofPath = null;
+  await check('ST1', 'proof upload: path stored, signed URL works, socket broadcast carries no proof fields', async () => {
+    const bad = [];
+    const spy = await connectSocket(U.emp2.token);
+    if (spy.error) return spy.error;
+    const seen = collect(spy.socket, 'task_updated');
+    spy.socket.emit('join_company', ids.A);
+    await sleep(1000);
+    const r = await api(U.emp1.token, 'POST', `/api/companies/${ids.A}/tasks/${ids.taskE1}/verify`, undefined, png('p0 proof.png'));
+    if (r.status !== 200) { spy.socket.close(); return `submit ${r.status} ${JSON.stringify(r.body).slice(0, 160)}`; }
+    const url = r.body.task?.verification_image_url;
+    if (!url || !url.includes('/object/sign/worksphere-private/')) bad.push(`not a signed private URL: ${String(url).slice(0, 80)}`);
+    else {
+      const img = await fetch(url);
+      if (img.status !== 200 || !(img.headers.get('content-type') || '').startsWith('image/')) bad.push(`signed fetch ${img.status}`);
+    }
+    const row = await must(supabaseAdmin.from('tasks').select('verification_image_url').eq('id', ids.taskE1).single());
+    proofPath = row.verification_image_url;
+    if (!proofPath || /^https?:/i.test(proofPath) || !proofPath.startsWith(`proof/${ids.A}/${ids.taskE1}/`)) bad.push(`db value ${proofPath}`);
+    await sleep(1200);
+    spy.socket.close();
+    const dump = JSON.stringify(seen);
+    if (!seen.length) bad.push('no task_updated event received');
+    if (dump.includes('verification_image_url') || dump.includes('verification_note') || dump.includes('worksphere-private')) bad.push('proof material in broadcast');
+    return bad.length ? bad.join(', ') : true;
+  });
+  await check('ST2', 'private bucket: public URL form does not serve the object', async () => {
+    if (!proofPath) return 'no proof path from ST1';
+    const r = await fetch(`${SUPABASE_URL}/storage/v1/object/public/worksphere-private/${proofPath}`);
+    return r.status >= 400 ? true : `public URL answered ${r.status}`;
+  });
+  await check('ST3', 'outsider and other-company owner get no proof URL', async () => {
+    const bad = [];
+    for (const k of ['outsider']) {
+      const r = await api(U[k].token, 'GET', `/api/companies/${ids.A}/tasks/${ids.taskE1}/timeline`);
+      if (![403, 404].includes(r.status) || JSON.stringify(r.body).includes('worksphere-private')) bad.push(`${k}:${r.status}`);
+    }
+    const b = await api(U.owner.token, 'GET', `/api/companies/${ids.B}/tasks`);
+    if (JSON.stringify(b.body).includes(proofPath || 'no-path')) bad.push(`owner via company B:${b.status}`);
+    return bad.length ? bad.join(', ') : true;
+  });
+  await check('ST4', 'B8: another employee never sees proof fields (task list, project detail)', async () => {
+    const bad = [];
+    const list = await api(U.emp2.token, 'GET', `/api/companies/${ids.A}/tasks`);
+    if (JSON.stringify(list.body).includes('worksphere-private')) bad.push('task list leaks proof');
+    const t = await must(supabaseAdmin.from('tasks').select('project_id').eq('id', ids.taskE1).single());
+    if (t.project_id) {
+      const pd = await api(U.emp2.token, 'GET', `/api/companies/${ids.A}/projects/${t.project_id}`);
+      const others = (pd.body.project?.tasks || []).filter((x) => x.assigned_to !== U.emp2.id && x.created_by !== U.emp2.id);
+      const leaky = others.filter((x) => 'verification_image_url' in x || 'verification_note' in x);
+      if (pd.status !== 200 || !others.length) bad.push(`project detail check not exercised (${pd.status}, ${others.length} foreign tasks)`);
+      if (leaky.length || JSON.stringify(pd.body).includes('worksphere-private')) bad.push(`project detail leaks proof on ${leaky.length} tasks`);
+    }
+    const mgr = await api(U.manager.token, 'GET', `/api/companies/${ids.A}/tasks`);
+    const mine = (mgr.body.tasks || []).find((x) => x.id === ids.taskE1);
+    if (!mine?.verification_image_url?.includes('/object/sign/')) bad.push('manager does not get a signed URL');
+    return bad.length ? bad.join(', ') : true;
+  });
+  await check('ST5', 'DM attachment: participants get a signed URL, others get 404', async () => {
+    const bad = [];
+    const send = await api(U.emp1.token, 'POST', `/api/companies/${ids.A}/communication/chats/${ids.dm}/messages`, undefined, png('p0 dm.png'));
+    if (![200, 201].includes(send.status)) return `send ${send.status} ${JSON.stringify(send.body).slice(0, 140)}`;
+    const u1 = send.body.message?.file_url;
+    if (!u1 || !u1.includes('/object/sign/worksphere-private/')) bad.push(`sender url ${String(u1).slice(0, 60)}`);
+    const read = await api(U.emp2.token, 'GET', `/api/companies/${ids.A}/communication/chats/${ids.dm}/messages`);
+    const m = (read.body.messages || []).find((x) => x.file_url);
+    if (!m || !m.file_url.includes('/object/sign/')) bad.push('participant 2 gets no signed URL');
+    else { const img = await fetch(m.file_url); if (img.status !== 200) bad.push(`signed fetch ${img.status}`); }
+    for (const k of ['manager', 'sadmin']) {
+      const r = await api(U[k].token, 'GET', `/api/companies/${ids.A}/communication/chats/${ids.dm}/messages`);
+      // T18 may already have switched the Super Admin flag off (403); either way no access.
+      if (![403, 404].includes(r.status) || JSON.stringify(r.body).includes('/object/sign/')) bad.push(`${k}:${r.status}`);
+    }
+    return bad.length ? bad.join(', ') : true;
+  });
+  await check('ST6', 'task file endpoint is disabled (501) and stores nothing', async () => {
+    const f = new FormData(); f.append('file', new Blob([PNG], { type: 'image/png' }), 'p0.png');
+    const r = await api(U.emp1.token, 'POST', `/api/companies/${ids.A}/tasks/${ids.taskE1}/files`, undefined, f);
+    return r.status === 501 ? true : `status ${r.status}`;
   });
 
   // --- T11 removal evicts sockets (destructive for the fixture, so near the end)
@@ -527,6 +611,20 @@ async function cleanup() {
   const run = async (label, p) => { try { const { error } = await p; if (error) errs.push(`${label}: ${error.message}`); } catch (e) { errs.push(`${label}: ${e.message}`); } };
   const cids = [ids.A, ids.B].filter(Boolean);
   const uids = Object.values(users).map((u) => u.id);
+  // Private-bucket objects created by this run live under <kind>/<companyId>/<ownerId>/.
+  for (const kind of ['proof', 'chat', 'task']) {
+    for (const cid of cids) {
+      try {
+        const bucket = supabaseAdmin.storage.from('worksphere-private');
+        const { data: owners } = await bucket.list(`${kind}/${cid}`);
+        for (const o of owners || []) {
+          const { data: files } = await bucket.list(`${kind}/${cid}/${o.name}`);
+          const paths = (files || []).map((f) => `${kind}/${cid}/${o.name}/${f.name}`);
+          if (paths.length) await bucket.remove(paths);
+        }
+      } catch (e) { errs.push(`storage cleanup ${kind}: ${e.message}`); }
+    }
+  }
   const sel = async (table, col, vals) => (vals.length ? ((await supabaseAdmin.from(table).select('id').in(col, vals)).data || []).map((r) => r.id) : []);
   const chatIds = await sel('chats', 'company_id', cids);
   const taskIds = await sel('tasks', 'company_id', cids);

@@ -1,7 +1,8 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { actorRole, isManager, canReviewOwn } = require('../utils/roles');
 const { findInCompany, canAccessTask, requireTask, areActiveMembers } = require('../utils/access');
-const { isHttpsUrl, safeFileName } = require('../utils/input');
+const { isHttpsUrl } = require('../utils/input');
+const { privatePath, uploadPrivate, signTaskProofs, stripProof } = require('../utils/storage');
 
 const TASK_STATUSES = ['TODO', 'IN_PROGRESS', 'REVIEW', 'COMPLETED'];
 const SUBTASK_STATUSES = ['TODO', 'IN_PROGRESS', 'COMPLETED'];
@@ -60,7 +61,7 @@ exports.getTasks = async (req, res) => {
       creator: profilesMap[t.created_by] || null,
     }));
 
-    res.status(200).json({ success: true, tasks: result });
+    res.status(200).json({ success: true, tasks: await signTaskProofs(result) });
   } catch (error) {
     console.error('Get Tasks Error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to fetch tasks.' });
@@ -212,7 +213,7 @@ exports.createTask = async (req, res) => {
       .single();
 
     req.io?.to(`user_${assignedTo}`).emit('notification', notification);
-    req.io?.to(`company_${req.company.id}`).emit('task_created', task);
+    req.io?.to(`company_${req.company.id}`).emit('task_created', stripProof(task));
 
     res.status(201).json({ success: true, message: 'Task created successfully!', task });
   } catch (error) {
@@ -372,8 +373,9 @@ exports.updateTaskStatus = async (req, res) => {
       });
     }
 
-    req.io?.to(`company_${req.company.id}`).emit('task_updated', task);
-    res.status(200).json({ success: true, message: 'Task updated.', task });
+    req.io?.to(`company_${req.company.id}`).emit('task_updated', stripProof(task));
+    const [signedTask] = await signTaskProofs([task]);
+    res.status(200).json({ success: true, message: 'Task updated.', task: signedTask });
   } catch (error) {
     console.error('Update Task Error:', error.message);
     res.status(500).json({ success: false, message: 'Error updating task.' });
@@ -675,33 +677,14 @@ exports.deleteTask = async (req, res) => {
 exports.uploadTaskFile = async (req, res) => {
   try {
     const { taskId } = req.params;
-    if (!req.file) return res.status(400).json({ success: false, message: 'No file uploaded.' });
     if (!(await requireTask(req, res, taskId))) return;
 
-    const fileName = `tasks/${taskId}/${Date.now()}_${safeFileName(req.file.originalname)}`;
-    const { error: uploadError } = await supabaseAdmin.storage
-      .from('worksphere-files')
-      .upload(fileName, req.file.buffer, { contentType: req.file.mimetype });
-
-    if (uploadError) throw uploadError;
-
-    const { data: pub } = supabaseAdmin.storage.from('worksphere-files').getPublicUrl(fileName);
-
-    const { data: taskFile, error } = await supabaseAdmin
-      .from('task_files')
-      .insert({
-        task_id: taskId,
-        file_name: req.file.originalname,
-        file_url: pub.publicUrl,
-        file_type: req.file.mimetype,
-        file_size: req.file.size,
-        uploaded_by: req.user.id,
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-    res.status(201).json({ success: true, message: 'File uploaded!', file: taskFile });
+    // The task_files table does not exist yet (Phase 1). Until it does, accepting
+    // an upload would store an orphan file and then fail, so refuse it.
+    return res.status(501).json({
+      success: false,
+      message: 'Task file attachments are not available yet.',
+    });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Error uploading file.' });
   }
@@ -730,16 +713,13 @@ exports.submitTaskVerification = async (req, res) => {
     const existingTask = await requireTask(req, res, taskId);
     if (!existingTask) return;
 
-    // Upload to Supabase Storage
-    const fileName = `verifications/${taskId}/${Date.now()}_${safeFileName(req.file.originalname)}`;
-    const { error: uploadError } = await supabaseAdmin.storage
-      .from('worksphere-files')
-      .upload(fileName, req.file.buffer, { contentType: req.file.mimetype, upsert: true });
-
-    if (uploadError) throw uploadError;
-
-    const { data: pub } = supabaseAdmin.storage.from('worksphere-files').getPublicUrl(fileName);
-    const imageUrl = pub.publicUrl;
+    // Upload to the PRIVATE bucket. The database stores the path; readers get a
+    // short-lived signed URL after the usual access checks.
+    const imageUrl = await uploadPrivate(
+      privatePath('proof', req.company.id, taskId, req.file.originalname),
+      req.file.buffer,
+      req.file.mimetype,
+    );
 
     // Update task status to REVIEW and record verification info
     const { data: updatedTask, error: updateErr } = await supabaseAdmin
@@ -789,12 +769,13 @@ exports.submitTaskVerification = async (req, res) => {
       await supabaseAdmin.from('notifications').insert(notifications);
     }
 
-    req.io?.to(`company_${req.company.id}`).emit('task_updated', updatedTask);
+    req.io?.to(`company_${req.company.id}`).emit('task_updated', stripProof(updatedTask));
 
+    const [signedTask] = await signTaskProofs([updatedTask]);
     res.status(200).json({
       success: true,
       message: 'Proof of work submitted successfully! Task moved to Under Review.',
-      task: updatedTask,
+      task: signedTask,
     });
   } catch (error) {
     console.error('Submit Task Verification Error:', error.message);
@@ -897,12 +878,13 @@ exports.reviewTaskVerification = async (req, res) => {
       });
     }
 
-    req.io?.to(`company_${req.company.id}`).emit('task_updated', task);
+    req.io?.to(`company_${req.company.id}`).emit('task_updated', stripProof(task));
 
+    const [signedTask] = await signTaskProofs([task]);
     res.status(200).json({
       success: true,
       message: isApproved ? 'Task approved and marked as completed!' : 'Task revision requested.',
-      task,
+      task: signedTask,
     });
   } catch (error) {
     console.error('Review Task Verification Error:', error.message);
@@ -941,7 +923,7 @@ exports.getPendingVerifications = async (req, res) => {
       creator: profilesMap[t.created_by] || null,
     }));
 
-    res.status(200).json({ success: true, verifications: result });
+    res.status(200).json({ success: true, verifications: await signTaskProofs(result) });
   } catch (error) {
     console.error('Get Pending Verifications Error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to fetch pending verifications.' });
