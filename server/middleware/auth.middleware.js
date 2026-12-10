@@ -1,10 +1,10 @@
 const { supabaseAdmin } = require('../config/supabase');
 
-const SUPER_ADMIN_EMAILS = ['shaikhtaha10102006@gmail.com'];
-
 /**
- * Verifies the Supabase JWT from Authorization header
- * and attaches the authenticated user to req.user
+ * Verifies the Supabase JWT from the Authorization header
+ * and attaches the authenticated user to req.user.
+ * Super Admin is a platform role stored in profiles.system_role;
+ * clients cannot change it (see supabase/migrations).
  */
 const authenticateToken = async (req, res, next) => {
   try {
@@ -37,14 +37,13 @@ const authenticateToken = async (req, res, next) => {
       .eq('id', user.id)
       .maybeSingle();
 
-    const isSuperAdminEmail = SUPER_ADMIN_EMAILS.includes(user.email?.toLowerCase());
-
+    req.accessToken = token;
     req.user = {
       id: user.id,
       email: user.email,
       user_metadata: user.user_metadata || {},
       ...profile,
-      system_role: isSuperAdminEmail ? 'SUPER_ADMIN' : (profile?.system_role || 'USER'),
+      system_role: profile?.system_role === 'SUPER_ADMIN' ? 'SUPER_ADMIN' : 'USER',
     };
 
     next();
@@ -54,4 +53,10 @@ const authenticateToken = async (req, res, next) => {
   }
 };
 
-module.exports = { authenticateToken, SUPER_ADMIN_EMAILS };
+const requireSuperAdmin = (req, res, next) => (
+  req.user?.system_role === 'SUPER_ADMIN'
+    ? next()
+    : res.status(403).json({ success: false, message: 'Super Admin access required.' })
+);
+
+module.exports = { authenticateToken, requireSuperAdmin };

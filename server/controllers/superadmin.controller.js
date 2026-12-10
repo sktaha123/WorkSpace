@@ -1,15 +1,9 @@
 const { supabaseAdmin } = require('../config/supabase');
 
-const isSuperAdminUser = (user) => {
-  return user && (user.system_role === 'SUPER_ADMIN' || user.email === 'shaikhtaha10102006@gmail.com');
-};
+// Access is enforced by requireSuperAdmin in superadmin.routes.js.
 
 exports.getAllCompanies = async (req, res) => {
   try {
-    if (!isSuperAdminUser(req.user)) {
-      return res.status(403).json({ success: false, message: 'Super Admin access required.' });
-    }
-
     const { data: companies, error } = await supabaseAdmin
       .from('companies')
       .select('*, company_members(id)');
@@ -69,12 +63,12 @@ exports.getAllCompanies = async (req, res) => {
 
 exports.toggleCompanyStatus = async (req, res) => {
   try {
-    if (!isSuperAdminUser(req.user)) {
-      return res.status(403).json({ success: false, message: 'Super Admin access required.' });
-    }
-
     const { companyId } = req.params;
     const { status } = req.body;
+
+    if (!['ACTIVE', 'SUSPENDED'].includes(status)) {
+      return res.status(400).json({ success: false, message: 'Invalid status.' });
+    }
 
     const { data: company, error } = await supabaseAdmin
       .from('companies')
