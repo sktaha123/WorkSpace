@@ -7,6 +7,7 @@ const {
   isUuid, escapeLike, hasStar, toSearchTerm, safeFileName,
 } = require('../utils/input');
 const { departmentInCompany, redactCompany, redactMemberships } = require('../utils/access');
+const { COMPANY_TYPES, normalizeEnum, upper } = require('../utils/enums');
 const { evictFromCompany } = require('../src/socket');
 
 const generateCode = (prefix = 'WS') =>
@@ -23,6 +24,10 @@ exports.createCompany = async (req, res) => {
 
     if (!name?.trim()) {
       return res.status(400).json({ success: false, message: 'Company name is required.' });
+    }
+    const type = companyType ? normalizeEnum(companyType, COMPANY_TYPES, upper) : 'OFFICE';
+    if (!type) {
+      return res.status(400).json({ success: false, message: `Company type must be one of: ${COMPANY_TYPES.join(', ')}.` });
     }
 
     let logoUrl = null;
@@ -50,7 +55,7 @@ exports.createCompany = async (req, res) => {
         website,
         industry,
         logo: logoUrl,
-        company_type: companyType || 'OFFICE',
+        company_type: type,
         email,
         phone,
         address,
@@ -121,11 +126,16 @@ exports.updateCompanyProfile = async (req, res) => {
 
     const updates = { updated_at: new Date().toISOString() };
 
+    const newType = companyType ? normalizeEnum(companyType, COMPANY_TYPES, upper) : undefined;
+    if (companyType && !newType) {
+      return res.status(400).json({ success: false, message: `Company type must be one of: ${COMPANY_TYPES.join(', ')}.` });
+    }
+
     if (name) updates.name = name;
     if (description !== undefined) updates.description = description;
     if (website !== undefined) updates.website = website;
     if (industry !== undefined) updates.industry = industry;
-    if (companyType) updates.company_type = companyType;
+    if (newType) updates.company_type = newType;
     if (email !== undefined) updates.email = email;
     if (phone !== undefined) updates.phone = phone;
     if (address !== undefined) updates.address = address;

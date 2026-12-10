@@ -73,6 +73,13 @@ out('rehearse_07.sql',
   header('migration 07 (task_comments and task_files)', 'migration 07, then assertions C1-C7').replace('Phase 0 rehearsal', 'Phase 1 rehearsal') +
   wrap([m07, '-- ===== assertions 07 =====', a07]));
 
+// Migration 08 depends on the live schema after 07, so it is rehearsed on its own too.
+const m08 = body('migrations/20261210000008_p1_constraints_and_fks.sql');
+const a08 = read('ops/assert_08.sql').trim();
+out('rehearse_08.sql',
+  header('migration 08 (constraints and foreign keys)', 'migration 08, then assertions D1-D7').replace('Phase 0 rehearsal', 'Phase 1 rehearsal') +
+  wrap([m08, '-- ===== assertions 08 =====', a08]));
+
 out('rehearse_01.sql',
   header('migration 01 (emergency lockdown)', 'migration 01, then assertions A1-A8') +
   wrap([m01, '-- ===== assertions 01 =====', a01]));

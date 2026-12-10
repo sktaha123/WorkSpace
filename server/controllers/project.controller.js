@@ -2,6 +2,7 @@ const { supabaseAdmin } = require('../config/supabase');
 const { isManager } = require('../utils/roles');
 const { areActiveMembers } = require('../utils/access');
 const { signTaskProofs } = require('../utils/storage');
+const { PROJECT_PRIORITIES, normalizeEnum, upper } = require('../utils/enums');
 
 exports.getProjects = async (req, res) => {
   try {
@@ -46,6 +47,10 @@ exports.createProject = async (req, res) => {
     if (!name?.trim()) {
       return res.status(400).json({ success: false, message: 'Project name is required.' });
     }
+    const projectPriority = priority ? normalizeEnum(priority, PROJECT_PRIORITIES, upper) : 'MEDIUM';
+    if (!projectPriority) {
+      return res.status(400).json({ success: false, message: `Priority must be one of: ${PROJECT_PRIORITIES.join(', ')}.` });
+    }
 
     const requestedMembers = (Array.isArray(memberIds) ? memberIds : [memberIds]).filter(Boolean);
     if (!(await areActiveMembers(req.company.id, requestedMembers))) {
@@ -58,7 +63,7 @@ exports.createProject = async (req, res) => {
         company_id: req.company.id,
         name: name.trim(),
         description: description || '',
-        priority: priority || 'MEDIUM',
+        priority: projectPriority,
         due_date: due_date || deadline || null,
         budget: budget !== undefined && budget !== '' ? Number(budget) : 0,
         created_by: req.user.id,

@@ -544,6 +544,44 @@ async function runTests() {
     return bad.length ? bad.join(', ') : true;
   });
 
+  // --- Phase 1 P1-2: values the database will constrain are validated by the API first
+  await check('P1f', 'priority, status, leave type and company type: bad values get 400, good ones are stored canonically', async () => {
+    const bad = [];
+    const base = `/api/companies/${ids.A}`;
+    const mkTask = (extra) => api(U.manager.token, 'POST', `${base}/tasks`, {
+      projectId: ids.project, assignedTo: U.emp1.id, title: `P1f ${tag}`, ...extra,
+    });
+    for (const [label, extra] of [['priority URGENT', { priority: 'URGENT' }], ['priority number', { priority: 5 }], ['status DONE', { status: 'DONE' }]]) {
+      const r = await mkTask(extra);
+      if (r.status !== 400) bad.push(`task ${label}:${r.status}`);
+    }
+    const good = await mkTask({ priority: 'HIGH' });
+    if (good.status !== 201 || good.body.task?.priority !== 'high') bad.push(`task HIGH:${good.status} ${good.body.task?.priority}`);
+    const dflt = await mkTask({});
+    if (dflt.status !== 201 || dflt.body.task?.priority !== 'medium' || dflt.body.task?.status !== 'TODO') bad.push(`task defaults:${dflt.status}`);
+    const upd = await api(U.manager.token, 'PATCH', `${base}/tasks/${ids.taskE1}/status`, { priority: 'urgent' });
+    if (upd.status !== 400) bad.push(`task update priority urgent:${upd.status}`);
+
+    const pbad = await api(U.manager.token, 'POST', `${base}/projects`, { name: `P1f bad ${tag}`, priority: 'URGENT' });
+    if (pbad.status !== 400) bad.push(`project URGENT:${pbad.status}`);
+    const pgood = await api(U.manager.token, 'POST', `${base}/projects`, { name: `P1f good ${tag}`, priority: 'high' });
+    if (pgood.status !== 201 || pgood.body.project?.priority !== 'HIGH') bad.push(`project high:${pgood.status} ${pgood.body.project?.priority}`);
+
+    const lbad = await api(U.emp1.token, 'POST', `${base}/attendance/leaves`, { leaveType: 'HOLIDAY', startDate: '2030-02-01', endDate: '2030-02-02', reason: 'p1f' });
+    if (lbad.status !== 400) bad.push(`leave HOLIDAY:${lbad.status}`);
+    const lmissing = await api(U.emp1.token, 'POST', `${base}/attendance/leaves`, { startDate: '2030-02-01', endDate: '2030-02-02', reason: 'p1f' });
+    if (lmissing.status !== 400) bad.push(`leave without type:${lmissing.status}`);
+    const lgood = await api(U.emp1.token, 'POST', `${base}/attendance/leaves`, { leaveType: 'sick', startDate: '2030-02-01', endDate: '2030-02-02', reason: 'p1f' });
+    if (lgood.status !== 201 || lgood.body.leave?.leave_type !== 'SICK') bad.push(`leave sick:${lgood.status} ${lgood.body.leave?.leave_type}`);
+
+    const cbad = await api(U.owner.token, 'PUT', `${base}/profile`, { companyType: 'SPACESHIP' });
+    if (cbad.status !== 400) bad.push(`company SPACESHIP:${cbad.status}`);
+    const cgood = await api(U.owner.token, 'PUT', `${base}/profile`, { companyType: 'hybrid' });
+    const row = await must(supabaseAdmin.from('companies').select('company_type').eq('id', ids.A).single());
+    if (cgood.status !== 200 || row.company_type !== 'HYBRID') bad.push(`company hybrid:${cgood.status} ${row.company_type}`);
+    return bad.length ? bad.join(', ') : true;
+  });
+
   // --- T19 verification, T18 super admin
   await check('T19', 'verification submit and approve; no identity fields; company becomes VERIFIED', async () => {
     const sub = await api(U.owner.token, 'POST', `/api/companies/${ids.A}/verification`, {

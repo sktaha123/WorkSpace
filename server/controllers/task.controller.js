@@ -4,8 +4,7 @@ const { findInCompany, canAccessTask, requireTask, areActiveMembers } = require(
 const { isHttpsUrl } = require('../utils/input');
 const { PRIVATE_BUCKET, privatePath, uploadPrivate, signPath, signMany, signTaskProofs, stripProof } = require('../utils/storage');
 
-const TASK_STATUSES = ['TODO', 'IN_PROGRESS', 'REVIEW', 'COMPLETED'];
-const SUBTASK_STATUSES = ['TODO', 'IN_PROGRESS', 'COMPLETED'];
+const { TASK_STATUSES, SUBTASK_STATUSES, TASK_PRIORITIES, lower, normalizeEnum } = require('../utils/enums');
 
 // Must match the CHECK constraint on task_comments.content (migration 07).
 const MAX_COMMENT_LENGTH = 5000;
@@ -151,6 +150,14 @@ exports.createTask = async (req, res) => {
       });
     }
 
+    if (status && !TASK_STATUSES.includes(status)) {
+      return res.status(400).json({ success: false, message: 'Invalid status.' });
+    }
+    const taskPriority = priority ? normalizeEnum(priority, TASK_PRIORITIES, lower) : 'medium';
+    if (!taskPriority) {
+      return res.status(400).json({ success: false, message: `Priority must be one of: ${TASK_PRIORITIES.join(', ')}.` });
+    }
+
     if (!(await areActiveMembers(req.company.id, [assignedTo]))) {
       return res.status(400).json({ success: false, message: 'Assignee must be an active member.' });
     }
@@ -184,7 +191,7 @@ exports.createTask = async (req, res) => {
         title,
         description,
         status: status || 'TODO',
-        priority: priority ? priority.toLowerCase() : 'medium',
+        priority: taskPriority,
         deadline: deadline || null,
         due_date: dueDate || null,
         effort_points: effortPoints || 1,
@@ -245,6 +252,10 @@ exports.updateTaskStatus = async (req, res) => {
     if (status && !TASK_STATUSES.includes(status)) {
       return res.status(400).json({ success: false, message: 'Invalid status.' });
     }
+    const newPriority = priority ? normalizeEnum(priority, TASK_PRIORITIES, lower) : undefined;
+    if (priority && !newPriority) {
+      return res.status(400).json({ success: false, message: `Priority must be one of: ${TASK_PRIORITIES.join(', ')}.` });
+    }
 
     // B5: completing your own work, as anything but an Owner, goes to review.
     let finalStatus = status;
@@ -258,7 +269,7 @@ exports.updateTaskStatus = async (req, res) => {
         value !== undefined && JSON.stringify(value) !== JSON.stringify(current);
 
       if (changes(permissions, existingTask.permissions)
-          || changes(priority?.toLowerCase(), existingTask.priority)
+          || changes(newPriority, existingTask.priority)
           || changes(deadline, existingTask.deadline)
           || changes(dueDate, existingTask.due_date)
           || changes(effortPoints, existingTask.effort_points)) {
@@ -294,7 +305,7 @@ exports.updateTaskStatus = async (req, res) => {
     const now = new Date().toISOString();
     const updates = { updated_at: now };
     if (finalStatus) updates.status = finalStatus;
-    if (priority) updates.priority = priority.toLowerCase();
+    if (newPriority) updates.priority = newPriority;
     if (title) updates.title = title;
     if (description !== undefined) updates.description = description;
     if (deadline !== undefined) updates.deadline = deadline;
