@@ -26,4 +26,16 @@ const supabaseAnon = createClient(supabaseUrl, supabaseAnonKey, {
   },
 });
 
-module.exports = { supabaseAdmin, supabaseAnon };
+const noSession = { autoRefreshToken: false, persistSession: false };
+
+// A fresh client per sign-in, so no session is ever shared between requests.
+// Never call sign-in methods on supabaseAdmin.
+const createAuthClient = () => createClient(supabaseUrl, supabaseAnonKey, { auth: noSession });
+
+// Acts as the calling user, so auth.uid() works inside SQL functions.
+const createUserClient = (accessToken) => createClient(supabaseUrl, supabaseAnonKey, {
+  auth: noSession,
+  global: { headers: { Authorization: `Bearer ${accessToken}` } },
+});
+
+module.exports = { supabaseAdmin, supabaseAnon, createAuthClient, createUserClient };
