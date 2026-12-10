@@ -523,6 +523,7 @@ exports.updateSubtask = async (req, res) => {
 
     if (error) throw error;
 
+    let proofStillRequired = false;
     if (existingSubtask?.task_id) {
       // Auto-complete logic for parent task
       if (status) {
@@ -543,7 +544,14 @@ exports.updateSubtask = async (req, res) => {
           && (parent.assigned_to !== req.user.id || canReviewOwn(req));
         const targetStatus = completesDirectly ? 'COMPLETED' : 'REVIEW';
 
-        if (allCompleted && parentTask?.status !== targetStatus && parentTask?.status !== 'COMPLETED') {
+        // Same rule as updateTaskStatus: a task that requires proof of work cannot reach
+        // review through its subtasks. The assignee must submit proof first.
+        proofStillRequired = targetStatus === 'REVIEW'
+          && Boolean(parent.permissions?.requires_proof_of_work)
+          && !['APPROVED', 'PENDING'].includes(parent.verification_status);
+
+        if (allCompleted && !proofStillRequired
+            && parentTask?.status !== targetStatus && parentTask?.status !== 'COMPLETED') {
           await supabaseAdmin.from('tasks').update({ status: targetStatus, updated_at: new Date().toISOString() }).eq('id', parentTask.id);
           req.io?.to(`company_${req.company.id}`).emit('task_updated', { ...parentTask, status: targetStatus });
 
@@ -585,7 +593,14 @@ exports.updateSubtask = async (req, res) => {
       }
     }
 
-    res.status(200).json({ success: true, message: 'Subtask updated.', subtask });
+    res.status(200).json({
+      success: true,
+      message: proofStillRequired
+        ? 'Subtask updated. Submit proof of work to send the task for review.'
+        : 'Subtask updated.',
+      subtask,
+      requiresProof: proofStillRequired,
+    });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Error updating subtask.' });
   }

@@ -1,12 +1,12 @@
 const { supabaseAdmin } = require('../config/supabase');
 const crypto = require('crypto');
 const {
-  COMPANY_ROLES, isOwnerOrAdmin, canAssign, canManage, roleChangeError,
+  COMPANY_ROLES, isOwnerOrAdmin, canAssign, canManage, roleChangeError, actorRole,
 } = require('../utils/roles');
 const {
   isUuid, escapeLike, hasStar, toSearchTerm, safeFileName,
 } = require('../utils/input');
-const { departmentInCompany } = require('../utils/access');
+const { departmentInCompany, redactCompany, redactMemberships } = require('../utils/access');
 const { evictFromCompany } = require('../src/socket');
 
 const generateCode = (prefix = 'WS') =>
@@ -182,7 +182,7 @@ exports.getUserCompanies = async (req, res) => {
       .eq('status', 'ACTIVE');
 
     if (error) throw error;
-    res.status(200).json({ success: true, memberships });
+    res.status(200).json({ success: true, memberships: redactMemberships(memberships) });
   } catch (error) {
     res.status(500).json({ success: false, message: 'Failed to fetch companies.' });
   }
@@ -238,7 +238,7 @@ exports.getCompanyDetails = async (req, res) => {
     res.status(200).json({
       success: true,
       company: {
-        ...company,
+        ...redactCompany(company, actorRole(req)),
         company_members: companyMembers,
       },
       membersCount: companyMembers.length,
