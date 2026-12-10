@@ -65,6 +65,14 @@ const out = (name, text) => {
   console.log(name, Buffer.byteLength(text), 'bytes');
 };
 
+// Phase 1: migration 07 depends only on objects that already exist live (tasks, profiles,
+// private.can_access_task, private.reject_client_writes), so it is rehearsed on its own.
+const m07 = body('migrations/20261210000007_p1_task_comments_files.sql');
+const a07 = read('ops/assert_07.sql').trim();
+out('rehearse_07.sql',
+  header('migration 07 (task_comments and task_files)', 'migration 07, then assertions C1-C7').replace('Phase 0 rehearsal', 'Phase 1 rehearsal') +
+  wrap([m07, '-- ===== assertions 07 =====', a07]));
+
 out('rehearse_01.sql',
   header('migration 01 (emergency lockdown)', 'migration 01, then assertions A1-A8') +
   wrap([m01, '-- ===== assertions 01 =====', a01]));
