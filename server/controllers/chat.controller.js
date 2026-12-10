@@ -1,6 +1,7 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { requireChat, isChatParticipant, areActiveMembers } = require('../utils/access');
-const { isUuid, safeFileName } = require('../utils/input');
+const { isUuid } = require('../utils/input');
+const { privatePath, uploadPrivate, signMessageFiles } = require('../utils/storage');
 
 // A direct chat is shown to each side under the OTHER person's name. Setting
 // recipient_user_id to the other person keeps the current client matching.
@@ -119,11 +120,11 @@ exports.getChatMessages = async (req, res) => {
       profiles?.forEach(p => { profilesMap[p.id] = p; });
     }
 
-    const result = messages.map(m => ({
+    const result = await signMessageFiles(messages.map(m => ({
       ...m,
       reactions: m.reactions || [],
       sender: profilesMap[m.sender_id] || { id: m.sender_id, name: 'User', username: 'user' },
-    }));
+    })));
 
     res.status(200).json({ success: true, messages: result });
   } catch (error) {
@@ -142,20 +143,18 @@ exports.sendMessage = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Message cannot be empty.' });
     }
 
+    // The attachment goes to the PRIVATE bucket; the message stores only the path.
+    // A failed upload fails the request instead of silently dropping the file.
     let fileUrl = null;
     let fileName = null;
 
     if (req.file) {
-      const storagePath = `chat/${chatId}/${Date.now()}_${safeFileName(req.file.originalname)}`;
-      const { error: uploadError } = await supabaseAdmin.storage
-        .from('worksphere-files')
-        .upload(storagePath, req.file.buffer, { contentType: req.file.mimetype });
-
-      if (!uploadError) {
-        const { data: pub } = supabaseAdmin.storage.from('worksphere-files').getPublicUrl(storagePath);
-        fileUrl = pub.publicUrl;
-        fileName = req.file.originalname;
-      }
+      fileUrl = await uploadPrivate(
+        privatePath('chat', req.company.id, chatId, req.file.originalname),
+        req.file.buffer,
+        req.file.mimetype,
+      );
+      fileName = req.file.originalname;
     }
 
     const { data: message, error } = await supabaseAdmin
@@ -179,11 +178,13 @@ exports.sendMessage = async (req, res) => {
       .eq('id', req.user.id)
       .single();
 
-    const fullMessage = {
+    // Everyone in this chat room is already authorised to read it, so the
+    // signed URL can travel with the broadcast.
+    const [fullMessage] = await signMessageFiles([{
       ...message,
       reactions: [],
       sender: senderProfile || { id: req.user.id, name: req.user.email?.split('@')[0], username: 'user' },
-    };
+    }]);
 
     req.io?.to(`chat_${chatId}`).emit('new_message', fullMessage);
     res.status(201).json({ success: true, message: fullMessage });
