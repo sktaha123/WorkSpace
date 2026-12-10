@@ -1,6 +1,10 @@
 # Phase 0 / Storage: private buckets and signed URLs
 
-Status: DRAFT for approval. Nothing in this plan has been executed or changed.
+Status: COMPLETE (2026-12-10). S0 plan approved; S1 migration 06 applied; S2 code merged (PR #2,
+commit 624b3e3); S3 moved 2 proof images (script `server/scripts/migrate-proofs-to-private.js`);
+S4 deleted the 2 public originals (script `server/scripts/delete-legacy-proofs.js`, which checks the
+private copy's size and readability first). Final state: avatars 3 and logos 6 in the public buckets,
+2 proofs in `worksphere-private`. Not verified: proof images loading in the deployed browser UI.
 Date: 2026-12-10. Builds on decision B13 (approved 2026-12-08): avatars and logos stay
 public until Phase 2; work files move to a private bucket before real data.
 
