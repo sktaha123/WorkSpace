@@ -10,6 +10,10 @@
 -- new copy of them is made. A restore therefore cannot bring them
 -- back, which is the intended outcome.
 --
+-- It also leaves out secret-like values: invitations.token and
+-- companies.invite_code (join credentials). After a restore, expired
+-- invitations must be re-sent and the invite code regenerated.
+--
 -- It also leaves out auth.users (no Phase 0 migration touches the
 -- auth schema) and storage objects (Phase 0 does not touch them
 -- until the private-bucket step).
@@ -40,11 +44,11 @@ select jsonb_pretty(jsonb_build_object(
   'activity_logs',         (select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) from public.activity_logs t),
   'attendance',            (select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) from public.attendance t),
   'chats',                 (select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) from public.chats t),
-  'companies',             (select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) from public.companies t),
+  'companies',             (select coalesce(jsonb_agg(to_jsonb(t) - 'invite_code'), '[]'::jsonb) from public.companies t),
   'company_members',       (select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) from public.company_members t),
   'company_verifications', (select coalesce(jsonb_agg(to_jsonb(t) - 'aadhaar_number' - 'national_id_link'), '[]'::jsonb) from public.company_verifications t),
   'departments',           (select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) from public.departments t),
-  'invitations',           (select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) from public.invitations t),
+  'invitations',           (select coalesce(jsonb_agg(to_jsonb(t) - 'token'), '[]'::jsonb) from public.invitations t),
   'leaves',                (select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) from public.leaves t),
   'messages',              (select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) from public.messages t),
   'notifications',         (select coalesce(jsonb_agg(to_jsonb(t)), '[]'::jsonb) from public.notifications t),
