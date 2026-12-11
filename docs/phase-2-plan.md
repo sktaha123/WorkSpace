@@ -1,6 +1,6 @@
 # Phase 2: hardening for the first real customer
 
-Status: IN PROGRESS (2026-12-11). Decisions D1 to D6 were approved as recommended. **P2-0 (dependencies, PR #10) and P2-1 (server hardening, PR #11) are done and merged.** P2-2 to P2-6 are not started. The sections below are the plan as drafted; the stage table is unchanged.
+Status: IN PROGRESS (2026-12-11). Decisions D1 to D6 were approved as recommended. **Done and merged:** P2-0 dependencies (PR #10), P2-1 server hardening (PR #11), P2-4 foreign-key indexes (PR #14, migration 12), P2-5 CI (PR #13), P2-6 auth and email checklist (PR #15, `docs/phase-2-auth-email.md`). **P2-2 staging is dropped**: the free plan allows no second project, and the rolled-back rehearsal plus the live test cover most of its purpose. **P2-3** is replaced by the scripts and procedure in `docs/backup-and-restore.md` (restore into a real project is untested). The sections below are the plan as drafted.
 Facts below were read from the live project (read-only), the repo on `main` and `npm audit`. Items marked
 **Assumption** or **Not verified** could not be checked from here.
 
