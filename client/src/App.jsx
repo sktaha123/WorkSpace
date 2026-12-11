@@ -15,6 +15,8 @@ const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Projects = lazy(() => import('./pages/Projects'));
 const ProjectDetail = lazy(() => import('./pages/ProjectDetail'));
+const Okrs = lazy(() => import('./pages/Okrs'));
+const ObjectiveDetail = lazy(() => import('./pages/ObjectiveDetail'));
 const Tasks = lazy(() => import('./pages/Tasks'));
 const Departments = lazy(() => import('./pages/Departments'));
 const AttendancePage = lazy(() => import('./pages/AttendancePage'));
@@ -82,6 +84,8 @@ export default function App() {
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/projects" element={<Projects />} />
               <Route path="/projects/:projectId" element={<ProjectDetail />} />
+              <Route path="/okrs" element={<Okrs />} />
+              <Route path="/okrs/:objectiveId" element={<ObjectiveDetail />} />
               <Route path="/tasks" element={<Tasks />} />
               <Route path="/verifications" element={<TaskVerifications />} />
               <Route path="/departments" element={<Departments />} />
