@@ -182,7 +182,8 @@ exports.autoClosePreviousDayAttendance = async () => {
           duration_minutes: durationMinutes,
           auto_closed: true,
         })
-        .eq('id', log.id);
+        .eq('id', log.id)
+        .is('clock_out', null);
 
       closedCount++;
     }
