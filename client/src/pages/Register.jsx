@@ -87,13 +87,14 @@ export default function Register() {
           <div className="relative">
             <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
-              type="password" required minLength={6}
+              type="password" required minLength={8} autoComplete="new-password"
               value={formData.password}
               onChange={(e) => setFormData({ ...formData, password: e.target.value })}
               className="ws-input w-full pl-10"
               placeholder="••••••••"
             />
           </div>
+          <p className="text-slate-500 mt-1">Use at least 8 characters.</p>
         </div>
 
         <button
