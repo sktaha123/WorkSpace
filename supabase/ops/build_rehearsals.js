@@ -101,6 +101,13 @@ out('rehearse_12.sql',
   header('migration 12 (foreign-key indexes)', 'migration 12, then assertions G1-G5').replace('Phase 0 rehearsal', 'Phase 2 rehearsal') +
   wrap([m12, '-- ===== assertions 12 =====', a12]));
 
+// Migration 13 (OKR cycles and objectives) is rehearsed on its own, on the live schema after 12.
+const m13 = body('migrations/20261211000013_p3_okr_cycles_objectives.sql');
+const a13 = read('ops/assert_13.sql').trim();
+out('rehearse_13.sql',
+  header('migration 13 (OKR cycles and objectives)', 'migration 13, then assertions H1-H6').replace('Phase 0 rehearsal', 'Phase 3 rehearsal') +
+  wrap([m13, '-- ===== assertions 13 =====', a13]));
+
 out('rehearse_01.sql',
   header('migration 01 (emergency lockdown)', 'migration 01, then assertions A1-A8') +
   wrap([m01, '-- ===== assertions 01 =====', a01]));
