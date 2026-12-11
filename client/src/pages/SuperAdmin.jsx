@@ -7,8 +7,11 @@ import {
 import toast from 'react-hot-toast';
 import { TableSkeleton } from '../components/SkeletonLoader';
 import Modal from '../components/Modal';
+import AccessRestricted from '../components/AccessRestricted';
+import { useAuth } from '../context/AuthContext';
 
 export default function SuperAdmin() {
+  const { isSuperAdmin } = useAuth();
   const [activeTab, setActiveTab] = useState('companies');
   const [companies, setCompanies] = useState([]);
   const [verifications, setVerifications] = useState([]);
@@ -44,8 +47,8 @@ export default function SuperAdmin() {
   }, []);
 
   useEffect(() => {
-    fetchGlobalData();
-  }, [fetchGlobalData]);
+    if (isSuperAdmin) fetchGlobalData();
+  }, [fetchGlobalData, isSuperAdmin]);
 
   const handleToggleStatus = async (companyId, currentStatus) => {
     const nextStatus = currentStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
@@ -82,6 +85,10 @@ export default function SuperAdmin() {
       setSubmittingReview(false);
     }
   };
+
+  if (!isSuperAdmin) {
+    return <AccessRestricted message="The Super Admin panel is for platform administrators only." />;
+  }
 
   if (loading) {
     return <TableSkeleton rows={6} />;

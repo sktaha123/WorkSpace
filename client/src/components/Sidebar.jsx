@@ -49,7 +49,7 @@ const NAV_GROUPS = [
     key: 'company',
     items: [
       { label: 'Company Profile', path: '/company-profile', icon: BadgeCheck },
-      { label: 'Verification', path: '/company-verification', icon: ShieldCheck, badge: 'verify', tourClass: 'tour-verify' },
+      { label: 'Verification', path: '/company-verification', icon: ShieldCheck, badge: 'verify', tourClass: 'tour-verify', roles: ['OWNER'] },
       { label: 'Notifications', path: '/notifications', icon: Bell, badge: 'notifications' },
     ],
   },

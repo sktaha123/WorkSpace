@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';
+import AccessRestricted from '../components/AccessRestricted';
 
 const PRIORITY_STYLES = {
   CRITICAL: 'bg-red-100 text-red-700 border border-red-200',
@@ -88,15 +89,7 @@ export default function TaskVerifications() {
   const isManagerOrAdmin = ['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '') || isSuperAdmin;
 
   if (!isManagerOrAdmin) {
-    return (
-      <div className="max-w-4xl mx-auto py-12 text-center space-y-4">
-        <ShieldCheck className="w-12 h-12 text-slate-300 mx-auto" />
-        <h2 className="text-lg font-bold text-slate-800">Access Restricted</h2>
-        <p className="text-xs text-slate-500 max-w-sm mx-auto">
-          Only Managers, Admins, and Owners have permission to review task verifications.
-        </p>
-      </div>
-    );
+    return <AccessRestricted message="Only Managers, Admins and Owners can review task verifications." />;
   }
 
   return (

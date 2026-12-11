@@ -113,6 +113,7 @@ export default function Navbar({ onMobileMenuToggle }) {
               onChange={e => handleSearchChange(e.target.value)}
               onFocus={() => userQuery.trim() && setIsSearchOpen(true)}
               placeholder="Search users and companies..."
+              aria-label="Search users and companies"
               className="bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 w-full text-xs font-medium"
             />
             <button

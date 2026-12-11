@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';
+import AccessRestricted from '../components/AccessRestricted';
+import { usePermissions } from '../hooks/usePermissions';
 
 // Settings-style row: label + helper text on the left, control on the right.
 // Stacks to a single column on mobile, splits 4/8 from md upward.
@@ -54,6 +56,7 @@ const STATUS_BADGE = {
 
 export default function CompanyVerification() {
   const { activeCompany, user, companies } = useAuth();
+  const { canSubmitVerification } = usePermissions();
   const [statusData, setStatusData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -132,6 +135,10 @@ export default function CompanyVerification() {
     }
   };
 
+  if (!canSubmitVerification) {
+    return <AccessRestricted message="Only the company Owner can submit and track verification." />;
+  }
+
   if (loading) {
     return <CardSkeleton count={2} />;
   }
@@ -199,6 +206,7 @@ export default function CompanyVerification() {
                 <div className="w-full max-w-md">
                   {ownCompanies.length > 0 ? (
                     <select
+                      aria-label="Company to verify"
                       value={selectedCompany?.id || ''}
                       onChange={(e) => setSelectedCompanyId(e.target.value)}
                       className="ws-input"

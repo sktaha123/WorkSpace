@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { useConfirm } from '../context/confirmStore';
 import { TableSkeleton } from '../components/SkeletonLoader';
 import { assignableRoles, roleLabel, OWNER_WARNING } from '../utils/roles';
 
@@ -36,6 +37,7 @@ const getHandle = (person, fallback = 'user') => {
 };
 
 export default function MembersPage() {
+  const confirm = useConfirm();
   const { activeCompany, user, userRole, isSuperAdmin } = useAuth();
   const { canManageMembers, canInviteMembers } = usePermissions();
   const navigate = useNavigate();
@@ -137,7 +139,7 @@ export default function MembersPage() {
 
   const handleSendAllInvites = async () => {
     if (inviteQueue.length === 0) return;
-    if (inviteQueue.some(q => q.role === 'OWNER') && !window.confirm(OWNER_WARNING)) return;
+    if (inviteQueue.some(q => q.role === 'OWNER') && !(await confirm({ title: 'Invite an Owner?', message: OWNER_WARNING, confirmLabel: 'Continue', tone: 'danger' }))) return;
     setSendingInvites(true);
     let sent = 0;
     for (const { user: u, role } of inviteQueue) {
@@ -160,7 +162,7 @@ export default function MembersPage() {
   };
 
   const handleRoleChange = async (memberId, newRole) => {
-    if (newRole === 'OWNER' && !window.confirm(OWNER_WARNING)) return;
+    if (newRole === 'OWNER' && !(await confirm({ title: 'Make this member an Owner?', message: OWNER_WARNING, confirmLabel: 'Make Owner', tone: 'danger' }))) return;
     try {
       const res = await API.put(`/companies/${activeCompany.id}/members/${memberId}`, { role: newRole });
       if (res.data.success) {
@@ -326,6 +328,7 @@ export default function MembersPage() {
                     </div>
                     {/* Role selector per user */}
                     <select
+                      aria-label={`Role for ${getDisplayName(u)}`}
                       value={role}
                       onChange={e => updateQueueRole(u.id, e.target.value)}
                       className="text-[11px] font-bold bg-white border border-slate-200 rounded-lg px-2 py-1 cursor-pointer shrink-0"
@@ -364,12 +367,14 @@ export default function MembersPage() {
               value={memberSearchQuery}
               onChange={e => setMemberSearchQuery(e.target.value)}
               placeholder="Search members by name, username..."
+              aria-label="Search members"
               className="ws-input !pl-10 py-2 text-xs"
             />
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <Filter className="w-4 h-4 text-slate-400 shrink-0" />
             <select
+              aria-label="Filter by role"
               value={roleFilter}
               onChange={e => setRoleFilter(e.target.value)}
               className="ws-input py-2 text-xs font-bold shrink-0 max-w-[160px]"
@@ -432,6 +437,7 @@ export default function MembersPage() {
                       <td className="p-4">
                         {canManageMembers && !isOwner && !isSelf && (roles.includes('ADMIN') || m.role !== 'ADMIN') ? (
                           <select
+                            aria-label={`Role of ${getDisplayName(p, 'member')}`}
                             value={m.role}
                             onChange={e => handleRoleChange(m.id, e.target.value)}
                             className="text-xs font-extrabold bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 cursor-pointer"

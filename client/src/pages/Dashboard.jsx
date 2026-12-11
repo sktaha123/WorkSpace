@@ -479,6 +479,7 @@ export default function Dashboard() {
           <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto sm:order-1">
             <div className="relative">
               <select
+                aria-label="Time range"
                 value={graphFilter}
                 onChange={e => setGraphFilter(e.target.value)}
                 className="w-full appearance-none pl-3 pr-7 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-white text-slate-800 border border-slate-200/90 shadow-2xs cursor-pointer focus:outline-none focus:border-slate-400 transition"
@@ -491,6 +492,7 @@ export default function Dashboard() {
             {isAdmin && (
               <div className="relative">
                 <select
+                  aria-label="Project"
                   value={selectedProject}
                   onChange={e => setSelectedProject(e.target.value)}
                   className="w-full appearance-none pl-3 pr-7 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-900 text-white border border-slate-800 shadow-2xs cursor-pointer focus:outline-none transition"

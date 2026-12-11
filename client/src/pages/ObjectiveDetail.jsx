@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { useConfirm } from '../context/confirmStore';
 import { ArrowLeft, Plus, ChevronDown, ChevronRight, Pencil, Archive, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
@@ -18,6 +19,7 @@ import { PageSkeleton } from '../components/SkeletonLoader';
 const MAX_KEY_RESULTS = 10;
 
 export default function ObjectiveDetail() {
+  const confirm = useConfirm();
   const { objectiveId } = useParams();
   const navigate = useNavigate();
   const { user, activeCompany } = useAuth();
@@ -73,7 +75,7 @@ export default function ObjectiveDetail() {
   };
 
   const archive = async () => {
-    if (!window.confirm('Archive this objective? It becomes read-only and can be restored later.')) return;
+    if (!(await confirm({ title: 'Archive this objective?', message: 'It becomes read-only and can be restored later.', confirmLabel: 'Archive' }))) return;
     try { await okrApi.archiveObjective(companyId, objective.id); toast.success('Objective archived.'); await load(); }
     catch (err) { toast.error(errorMessage(err, 'Could not archive.')); }
   };
@@ -82,12 +84,12 @@ export default function ObjectiveDetail() {
     catch (err) { toast.error(errorMessage(err, 'Could not restore.')); }
   };
   const remove = async () => {
-    if (!window.confirm('Delete this draft objective? This cannot be undone.')) return;
+    if (!(await confirm({ title: 'Delete this draft objective?', message: 'This cannot be undone.', confirmLabel: 'Delete', tone: 'danger' }))) return;
     try { await okrApi.deleteObjective(companyId, objective.id); toast.success('Objective deleted.'); navigate('/okrs'); }
     catch (err) { toast.error(errorMessage(err, 'Could not delete.')); }
   };
   const removeKr = async (kr) => {
-    if (!window.confirm(`Delete the key result "${kr.title}"? This cannot be undone.`)) return;
+    if (!(await confirm({ title: 'Delete this key result?', message: `"${kr.title}" will be deleted. This cannot be undone.`, confirmLabel: 'Delete', tone: 'danger' }))) return;
     try { await okrApi.deleteKeyResult(companyId, kr.id); toast.success('Key result deleted.'); await load(); }
     catch (err) { toast.error(errorMessage(err, 'Could not delete.')); }
   };

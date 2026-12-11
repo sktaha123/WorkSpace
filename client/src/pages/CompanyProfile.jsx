@@ -95,7 +95,8 @@ function SectionCard({ icon: Icon, title, subtitle, children }) {
 
 export default function CompanyProfile() {
   const { activeCompany, user, updateActiveCompany, refreshProfile } = useAuth();
-  const { canManage } = usePermissions();
+  // Owners and Admins edit the profile; the server enforces the same rule. Everyone else sees it read-only.
+  const { canEditCompanyProfile: canManage } = usePermissions();
 
   const [companyDetails, setCompanyDetails] = useState(null);
   const [loading, setLoading] = useState(true);
