@@ -80,6 +80,20 @@ out('rehearse_08.sql',
   header('migration 08 (constraints and foreign keys)', 'migration 08, then assertions D1-D7').replace('Phase 0 rehearsal', 'Phase 1 rehearsal') +
   wrap([m08, '-- ===== assertions 08 =====', a08]));
 
+// Migration 10 (updated_at triggers) also rehearses the lesson from 08: column defaults vs CHECKs.
+const m10 = body('migrations/20261210000010_p1_updated_at_triggers.sql');
+const a10 = read('ops/assert_10.sql').trim();
+out('rehearse_10.sql',
+  header('migration 10 (updated_at triggers)', 'migration 10, then assertions E1-E5').replace('Phase 0 rehearsal', 'Phase 1 rehearsal') +
+  wrap([m10, '-- ===== assertions 10 =====', a10]));
+
+// Migration 11 (single project-progress formula) is rehearsed on its own, on the live schema after 10.
+const m11 = body('migrations/20261210000011_p1_project_progress.sql');
+const a11 = read('ops/assert_11.sql').trim();
+out('rehearse_11.sql',
+  header('migration 11 (project progress)', 'migration 11, then assertions F1-F5').replace('Phase 0 rehearsal', 'Phase 1 rehearsal') +
+  wrap([m11, '-- ===== assertions 11 =====', a11]));
+
 out('rehearse_01.sql',
   header('migration 01 (emergency lockdown)', 'migration 01, then assertions A1-A8') +
   wrap([m01, '-- ===== assertions 01 =====', a01]));
