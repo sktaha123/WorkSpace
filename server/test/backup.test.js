@@ -41,7 +41,8 @@ test('restore order puts parents before children', () => {
 
 test('safeOutputDir refuses the repo, OneDrive and non-empty folders; accepts a fresh folder', () => {
   assert.throws(() => safeOutputDir(path.join(repoRoot, 'backups')), /inside the repository/);
-  assert.throws(() => safeOutputDir('C:\\Users\\someone\\OneDrive\\Desktop\\bk'), /OneDrive/);
+  // built from the temp folder so it is an absolute path on Windows and Linux alike
+  assert.throws(() => safeOutputDir(path.join(os.tmpdir(), 'OneDrive', 'bk')), /OneDrive/);
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ws-backup-test-'));
   try {
     assert.equal(safeOutputDir(path.join(tmp, 'new')), path.join(tmp, 'new'));
