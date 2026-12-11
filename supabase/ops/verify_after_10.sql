@@ -18,7 +18,7 @@ union all
 select 'function has an empty search_path',
        case when exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                          where n.nspname = 'private' and p.proname = 'set_updated_at'
-                           and p.proconfig @> array['search_path='])
+                           and p.proconfig @> array['search_path=""'])
             then 'OK' else 'CHECK' end
 union all
 select 'row counts unchanged (tasks 18, projects 4, profiles 8)',
