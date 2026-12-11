@@ -1,0 +1,79 @@
+// Shared pieces for the backup, verify and restore scripts. No network, no secrets: safe to unit test.
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const crypto = require('crypto');
+
+// Every table in the public schema, in an order where parents come before children
+// (restore uses this order; backup does not care). test/backup.test.js fails if a migration
+// creates a table that is missing here, so a new table cannot silently go unbacked.
+const TABLES = [
+  'profiles', 'companies', 'company_verifications', 'departments', 'company_members', 'invitations',
+  'projects', 'project_members', 'tasks', 'subtasks', 'proof_of_work', 'task_rejections',
+  'task_comments', 'task_files', 'leaves', 'attendance', 'chats', 'messages', 'notifications',
+  'activity_logs', 'profile_connections',
+];
+
+const BUCKETS = ['worksphere-avatars', 'worksphere-files', 'worksphere-private'];
+
+// Foreign keys that the verify step checks inside a dump: [table, column, parentTable].
+// Parent ids are compared to the parent's `id`. User columns point at profiles (profiles.id = auth.users.id).
+const REFERENCES = [
+  ['company_verifications', 'company_id', 'companies'],
+  ['departments', 'company_id', 'companies'],
+  ['company_members', 'company_id', 'companies'],
+  ['company_members', 'user_id', 'profiles'],
+  ['invitations', 'company_id', 'companies'],
+  ['projects', 'company_id', 'companies'],
+  ['project_members', 'project_id', 'projects'],
+  ['project_members', 'user_id', 'profiles'],
+  ['tasks', 'company_id', 'companies'],
+  ['tasks', 'project_id', 'projects'],
+  ['tasks', 'parent_task_id', 'tasks'],
+  ['subtasks', 'task_id', 'tasks'],
+  ['subtasks', 'company_id', 'companies'],
+  ['proof_of_work', 'task_id', 'tasks'],
+  ['task_rejections', 'task_id', 'tasks'],
+  ['task_comments', 'task_id', 'tasks'],
+  ['task_files', 'task_id', 'tasks'],
+  ['leaves', 'company_id', 'companies'],
+  ['leaves', 'user_id', 'profiles'],
+  ['attendance', 'company_id', 'companies'],
+  ['attendance', 'user_id', 'profiles'],
+  ['chats', 'company_id', 'companies'],
+  ['messages', 'chat_id', 'chats'],
+  ['notifications', 'user_id', 'profiles'],
+  ['activity_logs', 'company_id', 'companies'],
+];
+
+const repoRoot = path.resolve(__dirname, '..', '..');
+
+const pad = (n) => String(n).padStart(2, '0');
+const stamp = (d = new Date()) =>
+  `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}`;
+
+const defaultRoot = () =>
+  process.env.WORKSPHERE_BACKUP_ROOT || (process.platform === 'win32' ? 'C:\\WorkSphereBackups' : path.join(os.homedir(), 'WorkSphereBackups'));
+
+/**
+ * Returns the absolute output directory or throws. A backup holds personal data and storage files,
+ * so it must never land inside the repository (it could be committed) or inside OneDrive (it would
+ * sync to the cloud), and it must never overwrite an earlier backup.
+ */
+function safeOutputDir(requested, now = new Date()) {
+  const dir = path.resolve(requested || path.join(defaultRoot(), stamp(now)));
+  const rel = path.relative(repoRoot, dir);
+  if (!rel.startsWith('..') && !path.isAbsolute(rel)) throw new Error('Refusing to write a backup inside the repository.');
+  if (/onedrive/i.test(dir)) throw new Error('Refusing to write a backup inside OneDrive (it would sync to the cloud).');
+  if (fs.existsSync(dir) && fs.readdirSync(dir).length > 0) throw new Error(`Refusing to write into a non-empty folder: ${dir}`);
+  return dir;
+}
+
+const sha256 = (buffer) => crypto.createHash('sha256').update(buffer).digest('hex');
+
+/** The project reference in a Supabase URL, e.g. https://abcd.supabase.co gives "abcd". */
+const projectRef = (url) => {
+  try { return new URL(url).hostname.split('.')[0]; } catch { return null; }
+};
+
+module.exports = { TABLES, BUCKETS, REFERENCES, repoRoot, stamp, safeOutputDir, sha256, projectRef };
