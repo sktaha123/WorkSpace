@@ -38,8 +38,7 @@ export default function ObjectiveDetail() {
   const load = useCallback(async () => {
     if (!companyId) return;
     try {
-      const res = await okrApi.getObjective(companyId, objectiveId);
-      const cycles = await okrApi.listCycles(companyId);
+      const [res, cycles] = await Promise.all([okrApi.getObjective(companyId, objectiveId), okrApi.listCycles(companyId)]);
       setObjective(res.objective);
       setCycle((cycles.cycles || []).find((c) => c.id === res.objective.cycle_id) || null);
       setState({ loading: false, error: null, notFound: false });
@@ -227,7 +226,7 @@ export default function ObjectiveDetail() {
                       <div className="mt-2 max-w-md"><ProgressBar value={pct} thin label={`Progress of ${k.title}`} /></div>
                     </div>
                     <div className="flex items-center gap-3 shrink-0 flex-wrap">
-                      <div className="text-right">
+                      <div className="text-left md:text-right">
                         <p className="text-xs font-extrabold text-slate-800">
                           {formatValue(k, k.current_value)} <span className="text-slate-400 font-bold">/ {formatValue(k, k.target_value)}</span>
                         </p>
@@ -235,7 +234,7 @@ export default function ObjectiveDetail() {
                           {formatPct(pct)}{showRaw ? ` (${formatPct(raw)} raw)` : ''}
                         </p>
                       </div>
-                      {k.canCheckin && !isArchived && (
+                      {k.canCheckin && !isArchived && !locked && (
                         <button type="button" className="ws-btn-primary" onClick={() => setCheckinFor(k)}>Check in</button>
                       )}
                       {canEditStructure && (

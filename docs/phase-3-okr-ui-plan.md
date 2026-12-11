@@ -1,6 +1,6 @@
 # Phase 3, stage P3-4: OKR screens, plan
 
-Status: PLAN for approval. No client code written yet. The API it uses is merged and documented in `docs/phase-3-okr-api.md`.
+Status: APPROVED and BUILT (see "Built and verified" at the end). The API it uses is merged and documented in `docs/phase-3-okr-api.md`.
 
 ## Existing client, verified
 
@@ -54,3 +54,13 @@ Status: PLAN for approval. No client code written yet. The API it uses is merged
 | P3-5 | Optional display links from key results to projects and tasks, polish |
 
 One branch and one PR for P3-4 (reviewable in these three commits), merged after your approval.
+
+## Built and verified
+
+Built as planned in one branch (`phase-3-okr-ui`): `/okrs` (cycle selector, All objectives and My OKRs, level filters, cycle manager), `/okrs/:objectiveId` (progress against elapsed time, key results, check-in modal and history, edit, archive, restore, delete, child objectives), forms for cycle, objective and key result. No new dependencies. The client never decides access: it hides controls from `permissions.canManage`, each key result's `canCheckin` and the cycle status, and shows the server's message on a refusal.
+
+Checked on 2026-12-11 with `npm run lint` (no findings in the new files), `npm run build`, and a browser pass against the live project with throwaway accounts (Owner, Manager, Employee in one `P0 UI TEST` company, removed afterwards; baseline counts confirmed). Exercised: list and grouping, progress arithmetic (47.5% and 55% match the weighted formula), check-in with history, add key result, create department and individual objectives, My OKRs, closed-cycle banner and read-only behaviour, Employee restrictions (no manage buttons, check-in only on own key results, individual level only), Employee create and delete of an own draft, edit with manual health override, archive and restore, create and close a cycle, not-found page, mobile width (no horizontal overflow).
+
+Bugs found by that pass and fixed before this commit: a flash of "No OKR cycle yet" before cycles loaded; "No owner" on My OKRs cards; Check in offered to non-Owners in a closed cycle; health badge wrapping onto two lines; stale parent after changing level in the create form.
+
+Not covered: the Manager role in the browser (only the Owner and Employee were driven; the Manager rules are covered by the API tests O1 to O9), automated UI tests (the client has no test runner), a real phone, keyboard-only and screen-reader passes, and the in-app notification link (the API creates it and the route exists, but I did not trigger a real health change through the UI).

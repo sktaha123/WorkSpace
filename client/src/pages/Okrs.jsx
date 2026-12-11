@@ -27,6 +27,7 @@ export default function Okrs() {
   const [mine, setMine] = useState({ objectives: [], keyResults: [] });
   const [truncated, setTruncated] = useState(false);
   const [state, setState] = useState({ loading: true, error: null });
+  const [cyclesLoaded, setCyclesLoaded] = useState(false);
   const [showCycles, setShowCycles] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [checkinFor, setCheckinFor] = useState(null);
@@ -59,11 +60,14 @@ export default function Okrs() {
   }, [companyId, cycleId, view]);
 
   // Load cycles first (and again after a company switch), then the content for the chosen cycle.
+  // `cyclesLoaded` keeps the "no cycle yet" empty state from flashing before the cycles arrive.
   const loadAll = useCallback(async () => {
     if (!companyId) return;
+    setCyclesLoaded(false);
     setState({ loading: true, error: null });
     try {
       await loadCycles();
+      setCyclesLoaded(true);
     } catch (err) {
       setState({ loading: false, error: errorMessage(err, 'Could not load OKR cycles.') });
     }
@@ -72,8 +76,9 @@ export default function Okrs() {
   useEffect(() => { loadAll(); }, [loadAll]);
 
   useEffect(() => {
-    if (!companyId || cycles.length === 0) {
-      if (companyId && cycles.length === 0) setState((s) => (s.error ? s : { loading: false, error: null }));
+    if (!companyId || !cyclesLoaded) return undefined;
+    if (!cycleId) {
+      setState({ loading: false, error: null });
       return undefined;
     }
     let cancelled = false;
@@ -82,7 +87,7 @@ export default function Okrs() {
       .then(() => { if (!cancelled) setState({ loading: false, error: null }); })
       .catch((err) => { if (!cancelled) setState({ loading: false, error: errorMessage(err, 'Could not load objectives.') }); });
     return () => { cancelled = true; };
-  }, [companyId, cycles, loadContent]);
+  }, [companyId, cyclesLoaded, cycleId, loadContent]);
 
   const reload = async () => {
     try {
@@ -257,7 +262,8 @@ function MineView({ mine, canCheckin, canCreate, onCheckin, onNew }) {
             Objectives I own <span className="text-slate-400 font-bold">{mine.objectives.length}</span>
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-            {mine.objectives.map((o) => <ObjectiveCard key={o.id} objective={o} />)}
+            {/* /me returns only the caller's own objectives and no owner profile, so label them "You". */}
+            {mine.objectives.map((o) => <ObjectiveCard key={o.id} objective={{ ...o, owner: { name: 'You' } }} />)}
           </div>
         </section>
       )}

@@ -26,6 +26,8 @@ export default function ObjectiveFormModal({
   // allowedLevels derives from role, which does not change while the modal is open
   }, [isOpen, objective]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Convenience only (the server decides): an Employee can only own their own objectives.
+  const ownerChoices = role === 'EMPLOYEE' ? members.filter((m) => m.id === currentUserId) : members;
   const level = editing ? objective.level : form.level;
   const parents = candidateParents.filter((o) => o.id !== objective?.id && RANK[o.level] < RANK[level] && o.status !== 'ARCHIVED');
 
@@ -56,6 +58,8 @@ export default function ObjectiveFormModal({
   };
 
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+  // A different level offers different parents, so a parent chosen earlier may no longer be valid.
+  const setLevel = (e) => setForm({ ...form, level: e.target.value, parent_id: '', department_id: '' });
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={editing ? 'Edit objective' : 'New objective'} maxWidth="max-w-xl">
@@ -63,7 +67,7 @@ export default function ObjectiveFormModal({
         {!editing && (
           <div>
             <label htmlFor="obj-level" className="block text-xs font-bold text-slate-600 mb-1.5">Level</label>
-            <select id="obj-level" className="ws-input w-full" value={form.level || ''} onChange={set('level')}>
+            <select id="obj-level" className="ws-input w-full" value={form.level || ''} onChange={setLevel}>
               {LEVELS.filter((l) => allowedLevels.includes(l)).map((l) => <option key={l} value={l}>{LEVEL_LABELS[l]}</option>)}
             </select>
           </div>
@@ -89,7 +93,8 @@ export default function ObjectiveFormModal({
           <div>
             <label htmlFor="obj-owner" className="block text-xs font-bold text-slate-600 mb-1.5">Owner</label>
             <select id="obj-owner" className="ws-input w-full" value={form.owner_id || ''} onChange={set('owner_id')}>
-              {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
+              {ownerChoices.length === 0 && form.owner_id && <option value={form.owner_id}>Loading...</option>}
+              {ownerChoices.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
           </div>
           <div>
