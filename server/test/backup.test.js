@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { TABLES, BUCKETS, REFERENCES, safeOutputDir, sha256, projectRef, repoRoot } = require('../scripts/backup-lib');
 const { verifyDump } = require('../scripts/verify-backup');
-const { restore, orderTasks, chunk } = require('../scripts/restore');
+const { restore, orderTasks, orderByParent, chunk } = require('../scripts/restore');
 
 test('TABLES lists every table the schema creates (a new table must be added to the backup)', () => {
   const sqlDir = path.join(repoRoot, 'supabase');
@@ -179,6 +179,8 @@ test('orderTasks and chunk behave', () => {
   const rows = [{ id: 'c', parent_task_id: 'b' }, { id: 'b', parent_task_id: 'a' }, { id: 'a', parent_task_id: null }, { id: 'x', parent_task_id: 'missing' }];
   const ids = orderTasks(rows).map((r) => r.id);
   assert.ok(ids.indexOf('a') < ids.indexOf('b') && ids.indexOf('b') < ids.indexOf('c'));
+  const objs = orderByParent([{ id: 'i', parent_id: 'd' }, { id: 'd', parent_id: 'c' }, { id: 'c', parent_id: null }], 'parent_id').map((r) => r.id);
+  assert.deepEqual(objs, ['c', 'd', 'i']);
   assert.deepEqual(chunk([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]);
   assert.deepEqual(chunk([], 2), []);
 });

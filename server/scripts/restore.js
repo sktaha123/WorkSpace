@@ -20,16 +20,20 @@ const { TABLES, BUCKETS, projectRef } = require('./backup-lib');
 const BATCH = 200;
 const chunk = (arr, n) => Array.from({ length: Math.ceil(arr.length / n) }, (_, i) => arr.slice(i * n, i * n + n));
 
-/** Tasks can point at a parent task, so parents must be written before their children. */
-function orderTasks(rows) {
+/** Rows that point at a parent row in the same table must be written after their parent. */
+function orderByParent(rows, key) {
   const byId = new Map(rows.map((r) => [r.id, r]));
   const depth = (r, seen = new Set()) => {
-    if (!r.parent_task_id || !byId.has(r.parent_task_id) || seen.has(r.id)) return 0;
+    if (!r[key] || !byId.has(r[key]) || seen.has(r.id)) return 0;
     seen.add(r.id);
-    return 1 + depth(byId.get(r.parent_task_id), seen);
+    return 1 + depth(byId.get(r[key]), seen);
   };
   return [...rows].sort((a, b) => depth(a) - depth(b));
 }
+const orderTasks = (rows) => orderByParent(rows, 'parent_task_id');
+
+// Tables whose rows reference their own table (parent first).
+const SELF_REFERENCE = { tasks: 'parent_task_id', objectives: 'parent_id' };
 
 /**
  * client: a Supabase service-role client (or a fake with the same methods, for tests).
@@ -67,7 +71,7 @@ async function restore({ client, dump, accounts, readFile, storageManifest, exec
   const written = {};
   for (const t of TABLES) {
     let rows = dump.tables[t] || [];
-    if (t === 'tasks') rows = orderTasks(rows);
+    if (SELF_REFERENCE[t]) rows = orderByParent(rows, SELF_REFERENCE[t]);
     for (const part of chunk(rows, BATCH)) {
       const { error } = await client.from(t).upsert(part, { onConflict: 'id' });
       if (error) throw new Error(`restoring ${t}: ${error.message}`);
@@ -126,4 +130,4 @@ async function main() {
 }
 
 if (require.main === module) main().catch((e) => { console.error('RESTORE FAILED:', e.message); process.exit(1); });
-module.exports = { restore, orderTasks, chunk };
+module.exports = { restore, orderTasks, orderByParent, chunk };
