@@ -1,6 +1,6 @@
 # Phase 3, stage P3-5: polish and docs, plan
 
-Status: PLAN for approval. No code written for this stage yet. Everything below was checked against `main` at commit 40cd6d7 (P3-1 to P3-4 merged).
+Status: APPROVED. P3-5a BUILT (see "P3-5a outcome" at the end); P3-5b not started. Everything below was checked against `main` at commit 40cd6d7 (P3-1 to P3-4 merged).
 
 ## What the earlier plan promised for P3-5
 
@@ -43,3 +43,13 @@ One branch and one PR per stage, as before. No database migration in either stag
 ## Next step
 
 Approve this plan (and answer decision 1), or change any item. Then P3-5a starts on branch `phase-3-okr-polish`.
+
+## P3-5a outcome
+
+Built on branch `phase-3-okr-polish`: tour step and command palette entry for OKRs, a dashboard "OKRs" card (company health counts, my active objectives, count of my key results that need an update), and the stale indicator ("Last check-in N days ago", "Needs update" after 14 days) on objective detail and My OKRs. The server returns `last_checkin_at` per key result in `GET /objectives/:id` and `GET /me`.
+
+One deviation from the plan above: it said "one grouped query". The data layer cannot group, so the server runs one indexed lookup per key result in small parallel batches (at most 10 key results per objective).
+
+A key result needs an update only when it is open work in a live objective: cycle active, objective active (not draft or archived), progress below 100%, and the last check-in (or its creation, if it has none) 14 or more days ago.
+
+Checked: `npm test` 60/60; full live test 49/49 with three new assertions on `last_checkin_at` (detail, no check-ins, `/me`); lint (no findings in the new code) and build; browser pass with throwaway accounts (removed afterwards, baseline confirmed): dashboard card as Owner and Employee, tour step and highlight, command palette navigation, stale and fresh and never-checked states, the badge clearing after a check-in, mobile width without overflow. Not re-verified in the browser: the dashboard card's grammar fix for "1 of your key results needs an update" (no stale key result was left to show it), and the Manager role (P3-5b).

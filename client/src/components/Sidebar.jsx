@@ -27,7 +27,7 @@ const NAV_GROUPS = [
     key: 'dashboards',
     items: [
       { label: 'Overview', path: '/dashboard', icon: LayoutDashboard },
-      { label: 'OKRs', path: '/okrs', icon: Target },
+      { label: 'OKRs', path: '/okrs', icon: Target, tourClass: 'tour-okrs' },
       { label: 'Projects', path: '/projects', icon: FolderKanban, tourClass: 'tour-projects' },
       { label: 'Tasks Board', path: '/tasks', icon: CheckSquare, tourClass: 'tour-tasks' },
       { label: 'Task Verifications', path: '/verifications', icon: ShieldCheck, roles: ['OWNER', 'ADMIN', 'MANAGER'] },

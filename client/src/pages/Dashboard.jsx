@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
+import OkrSummaryCard from '../components/okr/OkrSummaryCard';
 import {
   ShieldCheck, Calendar, ChevronDown, TrendingUp, Clock, Award,
   AlertTriangle, ArrowUpDown, Download, Zap, Target, Activity, BarChart2
@@ -641,6 +642,8 @@ export default function Dashboard() {
                   )}
                 </div>
               </div>
+
+              <OkrSummaryCard />
 
               {/* Leaderboard Section */}
               {(rawChartData.productivity?.length ?? 0) > 0 && (
