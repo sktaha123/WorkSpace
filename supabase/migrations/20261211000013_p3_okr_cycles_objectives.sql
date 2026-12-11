@@ -1,6 +1,7 @@
 -- ============================================================
 -- Phase 3 / 13: OKR cycles and objectives (stage P3-1, docs/phase-3-plan.md)
--- STATUS: NOT APPLIED. Written for review. Apply only when the owner names this file.
+-- STATUS: APPLIED to the live project 2026-12-11 (recorded in Supabase history as p3_okr_cycles_objectives;
+-- rehearsal passed first, 6 checks; supabase/ops/verify_after_13.sql all OK; live test 40/40).
 --
 -- Adds two EMPTY tables. It changes no existing table, function, policy or row.
 --   public.okr_cycles  a dated period per company ("2027 Q1"); can be closed

@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { TABLES, BUCKETS, REFERENCES, safeOutputDir, sha256, projectRef, repoRoot } = require('../scripts/backup-lib');
+const { TABLES, BUCKETS, REFERENCES, isMissingTable, safeOutputDir, sha256, projectRef, repoRoot } = require('../scripts/backup-lib');
 const { verifyDump } = require('../scripts/verify-backup');
 const { restore, orderTasks, orderByParent, chunk } = require('../scripts/restore');
 
@@ -183,4 +183,22 @@ test('orderTasks and chunk behave', () => {
   assert.deepEqual(objs, ['c', 'd', 'i']);
   assert.deepEqual(chunk([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]);
   assert.deepEqual(chunk([], 2), []);
+});
+
+test('only the table-not-found error is tolerated by the backup', () => {
+  assert.equal(isMissingTable({ code: 'PGRST205', message: "Could not find the table 'public.x' in the schema cache" }), true);
+  assert.equal(isMissingTable({ code: '42501', message: 'permission denied' }), false);
+  assert.equal(isMissingTable({ message: 'fetch failed' }), false);
+  assert.equal(isMissingTable(null), false);
+});
+
+test('verify reports tables that were not in the database when the backup was taken', () => {
+  const dump = { tables: emptyTables() };
+  const m = { ...manifestFor(dump), missing_tables: ['objectives'] };
+  const r = verifyDump({ dump, manifest: m, readFile: reader({}) });
+  const entry = r.checks.find((c) => c.name.includes('not yet in the database'));
+  assert.ok(entry && entry.ok, 'listed and ok when recorded as empty');
+  dump.tables.objectives = [{ id: 'o1' }];
+  const bad = verifyDump({ dump, manifest: { ...manifestFor(dump), missing_tables: ['objectives'] }, readFile: reader({}) });
+  assert.ok(bad.checks.find((c) => c.name.includes('not yet in the database') && !c.ok), 'a table marked missing must be empty');
 });

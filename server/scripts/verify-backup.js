@@ -4,7 +4,7 @@
 // Exit code 0 = every check passed, 1 = at least one failed.
 const fs = require('fs');
 const path = require('path');
-const { TABLES, REFERENCES, sha256 } = require('./backup-lib');
+const { TABLES, REFERENCES, isMissingTable, sha256 } = require('./backup-lib');
 
 /** Pure function so it can be unit tested. Returns { checks: [{name, ok, detail}] }. */
 function verifyDump({ dump, manifest, readFile, accounts }) {
@@ -23,6 +23,8 @@ function verifyDump({ dump, manifest, readFile, accounts }) {
     }).map(([rel]) => rel);
     add(`every file matches its checksum (${Object.keys(manifest.sha256 || {}).length} files)`, hashBad.length === 0, hashBad.slice(0, 5).join(', '));
     add('no storage download failed when the backup was taken', manifest.storage_failed === 0, String(manifest.storage_failed));
+    const absent = manifest.missing_tables || [];
+    if (absent.length > 0) add(`tables not yet in the database when this backup was taken: ${absent.join(', ')}`, absent.every((t) => dump.tables?.[t]?.length === 0), 'recorded as empty');
   } else {
     add('manifest present (older backups have none: checksums skipped)', true, 'skipped');
   }
@@ -54,7 +56,8 @@ async function main() {
 
   const dump = json('data.json');
   if (!dump) { console.error('data.json not found or unreadable in', dir); process.exit(1); }
-  const { checks } = verifyDump({ dump, manifest: json('backup_manifest.json'), readFile, accounts: json('auth_users.json') });
+  const manifest = json('backup_manifest.json');
+  const { checks } = verifyDump({ dump, manifest, readFile, accounts: json('auth_users.json') });
 
   if (process.argv.includes('--live')) {
     require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
@@ -62,6 +65,7 @@ async function main() {
     const drift = [];
     for (const t of TABLES) {
       const { count, error } = await supabaseAdmin.from(t).select('*', { count: 'exact', head: true });
+      if (error && isMissingTable(error) && (manifest?.missing_tables || []).includes(t)) continue; // absent then, absent now
       if (error) { drift.push(`${t}: ${error.message}`); continue; }
       if (count !== dump.tables[t].length) drift.push(`${t}: backup ${dump.tables[t].length}, live ${count}`);
     }

@@ -10,7 +10,7 @@
 require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') });
 const fs = require('fs');
 const path = require('path');
-const { TABLES, BUCKETS, safeOutputDir, sha256, projectRef } = require('./backup-lib');
+const { TABLES, BUCKETS, isMissingTable, safeOutputDir, sha256, projectRef } = require('./backup-lib');
 
 const PAGE = 1000;
 
@@ -23,6 +23,7 @@ async function main() {
     const rows = [];
     for (let from = 0; ; from += PAGE) {
       const { data, error } = await supabaseAdmin.from(table).select('*').order('id', { ascending: true, nullsFirst: true }).range(from, from + PAGE - 1);
+      if (isMissingTable(error)) return null; // table not in the live project yet
       if (error) throw new Error(`${table}: ${error.message}`);
       rows.push(...data);
       if (data.length < PAGE) break;
@@ -47,10 +48,15 @@ async function main() {
 
   const tables = {};
   const counts = {};
+  const missingTables = [];
   for (const t of TABLES) {
     // Tables without an `id` column (none today) would fail the ordered select; surface it loudly.
-    tables[t] = await fetchAll(t);
+    const rows = await fetchAll(t);
+    if (rows === null) { missingTables.push(t); tables[t] = []; } else tables[t] = rows;
     counts[t] = tables[t].length;
+  }
+  if (missingTables.length > 0) {
+    console.error(`WARNING: not in the live database yet (recorded as empty in the manifest): ${missingTables.join(', ')}`);
   }
   const dataFile = JSON.stringify({ exported_at: new Date().toISOString(), tables }, null, 2);
   fs.writeFileSync(path.join(out, 'data.json'), dataFile);
@@ -95,6 +101,7 @@ async function main() {
     created_at: new Date().toISOString(),
     project_ref: projectRef(process.env.SUPABASE_URL),
     table_counts: counts,
+    missing_tables: missingTables,
     storage_counts: Object.fromEntries(Object.entries(storage).map(([k, v]) => [k, v.length])),
     storage_downloaded: downloaded,
     storage_failed: failed,
