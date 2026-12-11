@@ -4,8 +4,9 @@ const companyController = require('../controllers/company.controller');
 const { authenticateToken } = require('../middleware/auth.middleware');
 const { checkCompanyAccess, authorizeRoles } = require('../middleware/tenant.middleware');
 const { logoUpload } = require('../middleware/upload.middleware');
+const { uploadLimiter } = require('../middleware/rate-limit.middleware');
 
-router.post('/', authenticateToken, logoUpload.single('logo'), companyController.createCompany);
+router.post('/', authenticateToken, uploadLimiter, logoUpload.single('logo'), companyController.createCompany);
 router.get('/my-companies', authenticateToken, companyController.getUserCompanies);
 router.get('/my-invites', authenticateToken, companyController.getMyInvitations);
 router.post('/invitations/respond', authenticateToken, companyController.respondToInvitation);
@@ -25,7 +26,7 @@ router.put(
   authenticateToken,
   checkCompanyAccess,
   authorizeRoles('OWNER', 'ADMIN'),
-  logoUpload.single('logo'),
+  uploadLimiter, logoUpload.single('logo'),
   companyController.updateCompanyProfile
 );
 
