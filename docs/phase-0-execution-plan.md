@@ -1,6 +1,6 @@
 # Phase 0 execution plan (single Supabase project)
 
-**Status:** revised 2026-12-10. **Awaiting your approval.** No SQL has been run, nothing has been applied to Supabase, no application code has changed.
+**Status:** COMPLETE (2026-12-11). Executed stage by stage with the gates below; the final state is in [../supabase/baseline_after_phase1.sql](../supabase/baseline_after_phase1.sql). The text below is the plan as approved on 2026-12-10 and is kept for the record.
 
 This document **replaces** sections 1.2 (dev project and `pg_dump`), 1.3 and 5 of [phase-0-plan.md](phase-0-plan.md). Business decisions, migration contents and code diffs there still stand.
 
