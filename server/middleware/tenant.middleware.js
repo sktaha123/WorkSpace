@@ -15,36 +15,36 @@ const checkCompanyAccess = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Company ID is required.' });
     }
 
-    // Fetch company
-    const { data: company, error: companyError } = await supabaseAdmin
-      .from('companies')
-      .select('*')
-      .eq('id', companyId)
-      .single();
+    const isSuperAdmin = req.user.system_role === 'SUPER_ADMIN';
+
+    // The company and the membership do not depend on each other, so read them together.
+    // The checks below still run in the same order as before: company first, then membership.
+    const [
+      { data: company, error: companyError },
+      { data: membership, error: memberError },
+    ] = await Promise.all([
+      supabaseAdmin.from('companies').select('*').eq('id', companyId).single(),
+      isSuperAdmin
+        ? Promise.resolve({})
+        : supabaseAdmin.from('company_members').select('*').eq('company_id', companyId).eq('user_id', req.user.id).single(),
+    ]);
 
     if (companyError || !company) {
       return res.status(404).json({ success: false, message: 'Company not found.' });
     }
 
-    if (company.status === 'SUSPENDED' && req.user.system_role !== 'SUPER_ADMIN') {
+    if (company.status === 'SUSPENDED' && !isSuperAdmin) {
       return res.status(403).json({ success: false, message: 'This company has been suspended.' });
     }
 
     // Super Admin bypass
-    if (req.user.system_role === 'SUPER_ADMIN') {
+    if (isSuperAdmin) {
       req.company = company;
       req.membership = { role: 'OWNER', status: 'ACTIVE' };
       return next();
     }
 
     // Check active membership
-    const { data: membership, error: memberError } = await supabaseAdmin
-      .from('company_members')
-      .select('*')
-      .eq('company_id', companyId)
-      .eq('user_id', req.user.id)
-      .single();
-
     if (memberError || !membership || membership.status !== 'ACTIVE') {
       return res.status(403).json({
         success: false,
