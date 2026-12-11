@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Navigate } from 'react-router-dom';
+import { Navigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import worksphereLogo from '../assets/worksphere2.png'; // Adjust relative path if needed based on component depth
 
@@ -169,11 +169,22 @@ export default function AuthLayout() {
                   type="password"
                   name="password"
                   required
+                  minLength={isSignUp ? 8 : undefined}
+                  autoComplete={isSignUp ? 'new-password' : 'current-password'}
                   value={formData.password}
                   onChange={handleChange}
                   placeholder="••••••••"
                   className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#a3e635] bg-white text-slate-900"
                 />
+                {isSignUp ? (
+                  <p className="text-xs text-slate-500 mt-1">Use at least 8 characters.</p>
+                ) : (
+                  <div className="text-right mt-1">
+                    <Link to="/forgot-password" className="text-xs text-slate-600 font-bold hover:text-slate-900 hover:underline">
+                      Forgot password?
+                    </Link>
+                  </div>
+                )}
               </div>
 
               <button
