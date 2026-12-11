@@ -12,6 +12,7 @@ const TABLES = [
   'projects', 'project_members', 'tasks', 'subtasks', 'proof_of_work', 'task_rejections',
   'task_comments', 'task_files', 'leaves', 'attendance', 'chats', 'messages', 'notifications',
   'activity_logs', 'profile_connections', 'okr_cycles', 'objectives',
+  'key_results', 'okr_checkins',
 ];
 
 const BUCKETS = ['worksphere-avatars', 'worksphere-files', 'worksphere-private'];
@@ -49,6 +50,10 @@ const REFERENCES = [
   ['objectives', 'cycle_id', 'okr_cycles'],
   ['objectives', 'department_id', 'departments'],
   ['objectives', 'parent_id', 'objectives'],
+  ['key_results', 'company_id', 'companies'],
+  ['key_results', 'objective_id', 'objectives'],
+  ['okr_checkins', 'company_id', 'companies'],
+  ['okr_checkins', 'key_result_id', 'key_results'],
 ];
 
 /**

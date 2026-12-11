@@ -108,6 +108,13 @@ out('rehearse_13.sql',
   header('migration 13 (OKR cycles and objectives)', 'migration 13, then assertions H1-H6').replace('Phase 0 rehearsal', 'Phase 3 rehearsal') +
   wrap([m13, '-- ===== assertions 13 =====', a13]));
 
+// Migration 14 (OKR key results, check-ins, progress views) is rehearsed on its own, after 13.
+const m14 = body('migrations/20261211000014_p3_okr_key_results_checkins.sql');
+const a14 = read('ops/assert_14.sql').trim();
+out('rehearse_14.sql',
+  header('migration 14 (OKR key results, check-ins and progress)', 'migration 14, then assertions I1-I6').replace('Phase 0 rehearsal', 'Phase 3 rehearsal') +
+  wrap([m14, '-- ===== assertions 14 =====', a14]));
+
 out('rehearse_01.sql',
   header('migration 01 (emergency lockdown)', 'migration 01, then assertions A1-A8') +
   wrap([m01, '-- ===== assertions 01 =====', a01]));
