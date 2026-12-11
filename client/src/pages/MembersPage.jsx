@@ -3,7 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import {
-  Trash2, Send, Users, Search, Filter, Circle, UserPlus, X, ChevronDown, ExternalLink
+  Trash2, Send, Users, Search, Filter, Circle, UserPlus, X, ExternalLink
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';

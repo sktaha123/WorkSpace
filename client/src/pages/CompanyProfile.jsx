@@ -3,11 +3,11 @@ import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import {
-  Building2, Save, MapPin, Globe, Mail, Phone, Users, Shield,
-  Link as LinkIcon, Camera, Eye, EyeOff, Check, AlertCircle, ShieldCheck
+  Building2, Save, MapPin, Globe, Mail, Users, Shield,
+  Camera, Eye, EyeOff, AlertCircle, ShieldCheck
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { TileLayer, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { CardSkeleton } from '../components/SkeletonLoader';

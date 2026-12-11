@@ -6,7 +6,6 @@ import { Building, Plus, Users, UserPlus, UserMinus, Crown,ArrowLeft, X, Check }
 import toast from 'react-hot-toast';
 import { useConfirm } from '../context/confirmStore';
 import { CardSkeleton } from '../components/SkeletonLoader';
-import Modal from '../components/Modal';
 import { assignableRoles, roleLabel } from '../utils/roles';
 
 export default function Departments() {

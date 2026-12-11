@@ -2,8 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
 import {
-  ShieldCheck, Check, X, FileImage, User, Calendar, FolderKanban,
-  ExternalLink, MessageSquare, AlertCircle, RefreshCw, Download
+  ShieldCheck, Check, X, FileImage, Calendar, ExternalLink, AlertCircle, RefreshCw, Download
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';
@@ -25,8 +24,11 @@ export default function TaskVerifications() {
   const [rejectTarget, setRejectTarget] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
 
+  const canReview = ['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '') || isSuperAdmin;
+
   const fetchVerifications = useCallback(async () => {
-    if (!activeCompany) return;
+    // Employees get the Access restricted screen and never call the endpoint (it would answer 403).
+    if (!activeCompany || !canReview) { setLoading(false); return; }
     try {
       setLoading(true);
       const res = await API.get(`/companies/${activeCompany.id}/tasks/verifications/pending`);
@@ -39,7 +41,7 @@ export default function TaskVerifications() {
     } finally {
       setLoading(false);
     }
-  }, [activeCompany]);
+  }, [activeCompany, canReview]);
 
   useEffect(() => {
     fetchVerifications();

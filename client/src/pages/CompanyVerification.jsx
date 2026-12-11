@@ -88,7 +88,8 @@ export default function CompanyVerification() {
   }, [ownCompanies, selectedCompanyId]);
 
   const fetchStatus = useCallback(async () => {
-    if (!selectedCompany) return;
+    // Only the Owner can view or submit verification; others never call the endpoint (it would answer 403).
+    if (!selectedCompany || !canSubmitVerification) { setLoading(false); return; }
     try {
       const res = await API.get(`/companies/${selectedCompany.id}/verification`);
       if (res.data.success) {
@@ -101,7 +102,7 @@ export default function CompanyVerification() {
     } finally {
       setLoading(false);
     }
-  }, [selectedCompany]);
+  }, [selectedCompany, canSubmitVerification]);
 
   useEffect(() => {
     setLoading(true);

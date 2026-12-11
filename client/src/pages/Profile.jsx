@@ -3,8 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import {
-  User, Save, Mail, Phone, Tag, FileText, Camera, Shield,
-  Building, Trash2, Upload, Lock, Eye, EyeOff, UserCheck, Check, X, Clock
+  User, Save, Phone, FileText, Camera, Building, Trash2, Lock, EyeOff, Check, X, Clock
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
