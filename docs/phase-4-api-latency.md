@@ -47,3 +47,20 @@ Run the probe and the in-browser page timings before and after on the same machi
 ## What is not done
 
 No timing was taken inside the running server (there is no per-step timing in its logs; the access log only records total time per request, and I could not read your server console). Adding a per-step timing line in development would give exact numbers if you want them.
+
+## Result of fix 1 (built on branch `phase-4-api-latency`)
+
+What changed: `server/middleware/auth.middleware.js` starts the profile read while Supabase verifies the token. It reads the id from the token's unverified payload only as a hint, and uses the early result only if that id equals the id Supabase confirms; otherwise it fetches the profile again. `server/middleware/tenant.middleware.js` reads the company and the membership together (the membership read is skipped for a Super Admin, as before). The checks run in the same order with the same responses. A chain of four sequential calls became two steps.
+
+Not done, on purpose: narrowing `select('*')` to named columns. `req.user` is returned whole by some routes and `req.company` and `req.membership` are read in many controllers, so a column list could silently drop a field. The saving would be payload size only.
+
+Measured on the same machine against the same throwaway company, three runs each, a local server started from each version, single request repeated 20 times, and a "page" of 7 parallel requests repeated 6 times:
+
+| | Single request, median | Page of 7, median |
+|---|---|---|
+| Before | 876, 927, 1114 ms | 1405, 1685, 1984 ms |
+| After | 511, 414, 399 ms | 639, 573, 495 ms |
+
+About 2.2 times faster for one request and 3 times for a page. The occasional 3 s spikes remain (max of the page runs: 3.1 to 3.3 s after, 3.6 to 5.8 s before). This was measured against the local server and the remote database; production has the extra Render to Supabase distance described above, where each saved round trip is worth more.
+
+Checks: 12 new tests in `server/test/access-middleware.test.js` (four fail against the old middleware, so they detect the change); all 72 server tests pass; the full live test passes 49 of 49 with clean-up confirmed.
