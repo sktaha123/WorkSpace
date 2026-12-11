@@ -51,6 +51,13 @@ const REFERENCES = [
   ['objectives', 'parent_id', 'objectives'],
 ];
 
+/**
+ * True only for PostgREST "table not found in the schema cache" (PGRST205). A migration is normally
+ * merged before it is applied, so the table list can name a table the live project does not have yet.
+ * Any other error (network, permission, bad column) must still fail the backup.
+ */
+const isMissingTable = (error) => Boolean(error) && error.code === 'PGRST205';
+
 const repoRoot = path.resolve(__dirname, '..', '..');
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -81,4 +88,4 @@ const projectRef = (url) => {
   try { return new URL(url).hostname.split('.')[0]; } catch { return null; }
 };
 
-module.exports = { TABLES, BUCKETS, REFERENCES, repoRoot, stamp, safeOutputDir, sha256, projectRef };
+module.exports = { TABLES, BUCKETS, REFERENCES, isMissingTable, repoRoot, stamp, safeOutputDir, sha256, projectRef };

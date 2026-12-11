@@ -31,6 +31,9 @@ npm run backup:verify -- "C:\WorkSphereBackups\<the folder it printed>" --live
 - The default folder is `C:\WorkSphereBackups\<date_time>`. It is created new each time and never overwrites a previous backup.
 - It prints counts only. It never prints rows or keys.
 - `backup:verify` checks every table is present, counts match the manifest, every file matches its checksum, every foreign key points at a row inside the backup, and every profile has an account. `--live` also compares the counts with the live project right now.
+
+- A migration is merged before it is applied, so the table list can name a table the live project does not have yet. The backup tolerates exactly that case (PostgREST error `PGRST205`): the table is stored as empty, listed under `missing_tables` in `backup_manifest.json`, and a warning is printed. Verify shows it as its own line and, with `--live`, accepts the table being absent. Any other error still fails the backup.
+
 - Exit code 0 means every check passed. Do not trust a backup that was not verified.
 
 **How often:** weekly while the project is small, and always before a migration or a risky change. Set a recurring reminder; nothing runs on its own.
