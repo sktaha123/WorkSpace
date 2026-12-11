@@ -218,7 +218,7 @@ export default function MembersPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
         <div className="min-w-0">
           <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2 sm:gap-2.5">
-            <Users className="w-6 h-6 sm:w-7 sm:h-7 text-[#3f6212] shrink-0" />
+            <Users className="w-6 h-6 sm:w-7 sm:h-7 text-brand-ink shrink-0" />
             <span className="truncate">Team Members</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
@@ -245,7 +245,7 @@ export default function MembersPage() {
 
       {/* ── Vercel-style Invite Panel ── */}
       {showInvitePanel && (
-        <div className="ws-card p-5 sm:p-6 space-y-5 animate-slide-down border-2 border-[#a3e635]/40">
+        <div className="ws-card p-5 sm:p-6 space-y-5 animate-slide-down border-2 border-brand/40">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-sm font-extrabold text-slate-900">Add Members</h2>
@@ -297,7 +297,7 @@ export default function MembersPage() {
                 <button
                   type="button"
                   onClick={() => addToQueue(u)}
-                  className="text-[10px] font-extrabold text-[#3f6212] bg-[#a3e635]/20 hover:bg-[#a3e635]/40 px-3 py-1 rounded-full transition shrink-0"
+                  className="text-[10px] font-extrabold text-brand-ink bg-brand/20 hover:bg-brand/40 px-3 py-1 rounded-full transition shrink-0"
                 >
                   + Invite
                 </button>
@@ -446,7 +446,7 @@ export default function MembersPage() {
                       <td className="p-4">
                         {isClockedInToday ? (
                           <span className="ws-badge ws-badge-neon text-[10px] flex items-center gap-1.5 w-fit">
-                            <span className="w-2 h-2 rounded-full bg-[#3f6212] animate-pulse" />
+                            <span className="w-2 h-2 rounded-full bg-brand-ink animate-pulse" />
                             Present ({clockInTimeStr})
                           </span>
                         ) : att?.clock_out ? (

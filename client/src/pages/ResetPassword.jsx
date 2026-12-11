@@ -58,7 +58,7 @@ export default function ResetPassword() {
     return (
       <AuthShell title="Checking your link">
         <div className="flex justify-center py-4" role="status" aria-label="Checking your link">
-          <div className="w-6 h-6 border-4 border-[#a3e635] border-t-transparent rounded-full animate-spin" />
+          <div className="w-6 h-6 border-4 border-brand border-t-transparent rounded-full animate-spin" />
         </div>
       </AuthShell>
     );

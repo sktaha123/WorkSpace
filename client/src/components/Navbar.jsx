@@ -245,7 +245,7 @@ export default function Navbar({ onMobileMenuToggle }) {
           {/* User Avatar */}
           <div
             onClick={() => navigate('/profile')}
-            className="w-8 h-8 rounded-full bg-slate-900 flex items-center justify-center font-bold text-xs text-white cursor-pointer hover:ring-2 hover:ring-[#a3e635] transition-all overflow-hidden shrink-0"
+            className="w-8 h-8 rounded-full bg-slate-900 flex items-center justify-center font-bold text-xs text-white cursor-pointer hover:ring-2 hover:ring-brand transition-all overflow-hidden shrink-0"
             title="Profile"
           >
             {user?.avatar_url ? (

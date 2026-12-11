@@ -101,11 +101,11 @@ export default function ProjectDetail() {
         <div className="space-y-2 pt-2 border-t border-slate-100">
           <div className="flex items-center justify-between text-xs font-extrabold">
             <span className="text-slate-700">Project Completion Progress</span>
-            <span className="text-[#3f6212] font-black text-sm">{completionPercentage}%</span>
+            <span className="text-brand-ink font-black text-sm">{completionPercentage}%</span>
           </div>
           <div className="w-full h-3 rounded-full bg-slate-100 overflow-hidden p-0.5 border border-slate-200">
             <div
-              className="h-full rounded-full bg-[#a3e635] transition-all duration-500 ease-out shadow-xs"
+              className="h-full rounded-full bg-brand transition-all duration-500 ease-out shadow-xs"
               style={{ width: `${completionPercentage}%` }}
             />
           </div>
@@ -136,7 +136,7 @@ export default function ProjectDetail() {
       <div className="ws-card overflow-hidden">
         <div className="p-4 border-b border-slate-100 flex items-center justify-between">
           <h2 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-            <CheckSquare className="w-4 h-4 text-[#3f6212]" />
+            <CheckSquare className="w-4 h-4 text-brand-ink" />
             <span>Tasks Belonging to {project.name}</span>
           </h2>
         </div>

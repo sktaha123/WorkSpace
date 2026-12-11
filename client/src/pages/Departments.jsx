@@ -162,7 +162,7 @@ export default function Departments() {
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-                <Building className="w-7 h-7 text-[#3f6212] shrink-0" />
+                <Building className="w-7 h-7 text-brand-ink shrink-0" />
                 <span>Departments</span>
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
@@ -207,7 +207,7 @@ export default function Departments() {
                             {dep.description || 'No description provided.'}
                           </p>
                         </div>
-                        <div className="w-9 h-9 rounded-2xl bg-[#a3e635]/20 text-[#3f6212] flex items-center justify-center font-bold shrink-0">
+                        <div className="w-9 h-9 rounded-2xl bg-brand/20 text-brand-ink flex items-center justify-center font-bold shrink-0">
                           <Building className="w-4.5 h-4.5" />
                         </div>
                       </div>
@@ -249,7 +249,7 @@ export default function Departments() {
 
                           <button
                             onClick={() => setSelectedDept(dep)}
-                            className="text-[11px] font-bold text-[#3f6212] hover:underline"
+                            className="text-[11px] font-bold text-brand-ink hover:underline"
                           >
                             View Members
                           </button>

@@ -17,7 +17,7 @@ const LEAVE_TYPE_LABELS = {
 const STATUS_CONFIG = {
   APPROVED: { cls: 'ws-badge ws-badge-green', label: 'Approved', borderCls: 'border-l-emerald-500' },
   REJECTED: { cls: 'ws-badge ws-badge-red', label: 'Rejected', borderCls: 'border-l-red-500' },
-  PENDING:  { cls: 'ws-badge ws-badge-neon', label: 'Pending',  borderCls: 'border-l-[#a3e635]' },
+  PENDING:  { cls: 'ws-badge ws-badge-neon', label: 'Pending',  borderCls: 'border-l-brand' },
 };
 
 const EMPTY_LEAVE = { leaveType: 'CASUAL', startDate: '', endDate: '', reason: '' };
@@ -122,7 +122,7 @@ export default function LeavesPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <CalendarDays className="w-7 h-7 text-[#3f6212] shrink-0" />
+            <CalendarDays className="w-7 h-7 text-brand-ink shrink-0" />
             <span>Leave Applications</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
@@ -145,7 +145,7 @@ export default function LeavesPage() {
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {[
             { label: 'Total Requests', value: displayedLeaves.length, cls: 'bg-slate-100 text-slate-700' },
-            { label: 'Pending', value: displayedLeaves.filter(l => l.status === 'PENDING').length, cls: 'bg-[#a3e635]/20 text-[#3f6212]' },
+            { label: 'Pending', value: displayedLeaves.filter(l => l.status === 'PENDING').length, cls: 'bg-brand/20 text-brand-ink' },
             { label: 'Approved', value: displayedLeaves.filter(l => l.status === 'APPROVED').length, cls: 'bg-emerald-100 text-emerald-700' },
           ].map(stat => (
             <div key={stat.label} className={`ws-card p-4 flex items-center gap-3 ${stat.cls}`}>
@@ -200,7 +200,7 @@ export default function LeavesPage() {
                         {emp.name || 'Employee'}
                       </span>
                       {isOwnLeave && (
-                        <span className="text-[9px] bg-[#a3e635]/20 text-[#3f6212] font-bold px-1.5 py-0.5 rounded-full">
+                        <span className="text-[9px] bg-brand/20 text-brand-ink font-bold px-1.5 py-0.5 rounded-full">
                           You
                         </span>
                       )}

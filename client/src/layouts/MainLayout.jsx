@@ -41,7 +41,7 @@ export default function MainLayout() {
             {[0, 1, 2].map(i => (
               <span
                 key={i}
-                className="w-2 h-2 rounded-full bg-[#a3e635] animate-pulse"
+                className="w-2 h-2 rounded-full bg-brand animate-pulse"
                 style={{ animationDelay: `${i * 0.2}s` }}
               />
             ))}
@@ -57,7 +57,7 @@ export default function MainLayout() {
 
   return (
     <TourProvider openMobileMenu={openMobileMenu}>
-    <div className="fixed inset-0 w-screen h-dvh bg-[#f4f5f8] text-slate-900 flex flex-col antialiased selection:bg-[#a3e635] selection:text-slate-950 overflow-hidden">
+    <div className="fixed inset-0 w-screen h-dvh bg-[#f4f5f8] text-slate-900 flex flex-col antialiased selection:bg-brand selection:text-slate-950 overflow-hidden">
       {/* Sticky Top Navbar */}
       <Navbar onMobileMenuToggle={() => setIsMobileMenuOpen(v => !v)} />
 
@@ -76,8 +76,11 @@ export default function MainLayout() {
           id="main-content"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >
-          <div className={`animate-fade-in w-full ${isChat ? 'h-full' : 'min-h-full'}`}>
-            <Outlet />
+          {/* The outer element stays put (the smooth-scroll library measures it); only the inner one re-animates per page. */}
+          <div className={`w-full ${isChat ? 'h-full' : 'min-h-full'}`}>
+            <div key={location.pathname} className={`animate-fade-in w-full ${isChat ? 'h-full' : 'min-h-full'}`}>
+              <Outlet />
+            </div>
           </div>
         </main>
       </div>

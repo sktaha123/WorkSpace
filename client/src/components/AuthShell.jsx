@@ -6,8 +6,8 @@ import worksphereLogo from '../assets/worksphere2.png';
 // AuthLayout would send them to the dashboard before they could choose a new password.
 export default function AuthShell({ title, subtitle, children }) {
   return (
-    <div className="min-h-screen bg-[#f4f5f8] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden selection:bg-[#a3e635] selection:text-slate-950">
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-[#a3e635]/10 rounded-full blur-[120px] pointer-events-none" />
+    <div className="min-h-screen bg-[#f4f5f8] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden selection:bg-brand selection:text-slate-950">
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-brand/10 rounded-full blur-[120px] pointer-events-none" />
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center z-10 mb-6">
         <div className="flex justify-center items-center">
           <img src={worksphereLogo} alt="WorkSphere Logo" className="h-20 w-auto object-contain" />
