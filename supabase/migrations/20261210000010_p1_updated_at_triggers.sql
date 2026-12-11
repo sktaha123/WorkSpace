@@ -1,6 +1,6 @@
 -- ============================================================
 -- Phase 1 / 10: automatic updated_at on every table that has the column
--- STATUS: PROPOSED. Not applied.
+-- STATUS: APPLIED to the live project 2026-12-11 (recorded in Supabase history as p1_updated_at_triggers).
 --
 -- Today updated_at is only correct when the server code remembers to set it. Many
 -- update paths do not (for example the follow-count trigger on profiles, direct
