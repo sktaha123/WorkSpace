@@ -1,6 +1,6 @@
 # Phase 2: hardening for the first real customer
 
-Status: DRAFT for approval. Nothing here has been executed. Date: 2026-12-11.
+Status: IN PROGRESS (2026-12-11). Decisions D1 to D6 were approved as recommended. **P2-0 (dependencies, PR #10) and P2-1 (server hardening, PR #11) are done and merged.** P2-2 to P2-6 are not started. The sections below are the plan as drafted; the stage table is unchanged.
 Facts below were read from the live project (read-only), the repo on `main` and `npm audit`. Items marked
 **Assumption** or **Not verified** could not be checked from here.
 
