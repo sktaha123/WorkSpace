@@ -4,7 +4,7 @@
 // Exit code 0 = every check passed, 1 = at least one failed.
 const fs = require('fs');
 const path = require('path');
-const { TABLES, REFERENCES, isMissingTable, sha256 } = require('./backup-lib');
+const { TABLES, REFERENCES, liveTableMissing, sha256 } = require('./backup-lib');
 
 /** Pure function so it can be unit tested. Returns { checks: [{name, ok, detail}] }. */
 function verifyDump({ dump, manifest, readFile, accounts }) {
@@ -65,7 +65,7 @@ async function main() {
     const drift = [];
     for (const t of TABLES) {
       const { count, error } = await supabaseAdmin.from(t).select('*', { count: 'exact', head: true });
-      if (error && isMissingTable(error) && (manifest?.missing_tables || []).includes(t)) continue; // absent then, absent now
+      if (liveTableMissing({ count, error }) && (manifest?.missing_tables || []).includes(t)) continue; // absent then, absent now
       if (error) { drift.push(`${t}: ${error.message}`); continue; }
       if (count !== dump.tables[t].length) drift.push(`${t}: backup ${dump.tables[t].length}, live ${count}`);
     }

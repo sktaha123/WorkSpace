@@ -63,6 +63,12 @@ const REFERENCES = [
  */
 const isMissingTable = (error) => Boolean(error) && error.code === 'PGRST205';
 
+/**
+ * A HEAD count request (used by verify --live) against a table that does not exist comes back with
+ * no error and a null count, not PGRST205. Either shape means "table not in the live database".
+ */
+const liveTableMissing = ({ count, error }) => isMissingTable(error) || (!error && count === null);
+
 const repoRoot = path.resolve(__dirname, '..', '..');
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -93,4 +99,4 @@ const projectRef = (url) => {
   try { return new URL(url).hostname.split('.')[0]; } catch { return null; }
 };
 
-module.exports = { TABLES, BUCKETS, REFERENCES, isMissingTable, repoRoot, stamp, safeOutputDir, sha256, projectRef };
+module.exports = { TABLES, BUCKETS, REFERENCES, isMissingTable, liveTableMissing, repoRoot, stamp, safeOutputDir, sha256, projectRef };

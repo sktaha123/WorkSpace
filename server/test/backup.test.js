@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { TABLES, BUCKETS, REFERENCES, isMissingTable, safeOutputDir, sha256, projectRef, repoRoot } = require('../scripts/backup-lib');
+const { TABLES, BUCKETS, REFERENCES, isMissingTable, liveTableMissing, safeOutputDir, sha256, projectRef, repoRoot } = require('../scripts/backup-lib');
 const { verifyDump } = require('../scripts/verify-backup');
 const { restore, orderTasks, orderByParent, chunk } = require('../scripts/restore');
 
@@ -201,4 +201,11 @@ test('verify reports tables that were not in the database when the backup was ta
   dump.tables.objectives = [{ id: 'o1' }];
   const bad = verifyDump({ dump, manifest: { ...manifestFor(dump), missing_tables: ['objectives'] }, readFile: reader({}) });
   assert.ok(bad.checks.find((c) => c.name.includes('not yet in the database') && !c.ok), 'a table marked missing must be empty');
+});
+
+test('verify --live recognises a missing table in both shapes it can come back in', () => {
+  assert.equal(liveTableMissing({ count: null, error: null }), true, 'HEAD count: null count and no error');
+  assert.equal(liveTableMissing({ count: null, error: { code: 'PGRST205' } }), true);
+  assert.equal(liveTableMissing({ count: 0, error: null }), false, 'an empty table is not a missing table');
+  assert.equal(liveTableMissing({ count: null, error: { code: '42501' } }), false, 'other errors still count as drift');
 });
