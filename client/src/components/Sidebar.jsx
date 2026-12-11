@@ -5,7 +5,7 @@ import {
   LayoutDashboard, FolderKanban, CheckSquare, Building, Clock,
   CalendarDays, MessageSquare, UserPlus, LogOut,
   ChevronDown, ChevronRight, Crown, Users, Plus, Check, ShieldAlert, X,
-  User, Bell, BadgeCheck, ShieldCheck
+  User, Bell, BadgeCheck, ShieldCheck, Target
 } from 'lucide-react';
 
 const getInitials = (value, fallback = 'U') => {
@@ -27,6 +27,7 @@ const NAV_GROUPS = [
     key: 'dashboards',
     items: [
       { label: 'Overview', path: '/dashboard', icon: LayoutDashboard },
+      { label: 'OKRs', path: '/okrs', icon: Target },
       { label: 'Projects', path: '/projects', icon: FolderKanban, tourClass: 'tour-projects' },
       { label: 'Tasks Board', path: '/tasks', icon: CheckSquare, tourClass: 'tour-tasks' },
       { label: 'Task Verifications', path: '/verifications', icon: ShieldCheck, roles: ['OWNER', 'ADMIN', 'MANAGER'] },
