@@ -50,7 +50,7 @@ export default function AuthLayout() {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#f4f5f8] flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-[#a3e635] border-t-transparent rounded-full animate-spin" />
+        <div className="w-8 h-8 border-4 border-brand border-t-transparent rounded-full animate-spin" />
       </div>
     );
   }
@@ -61,9 +61,9 @@ export default function AuthLayout() {
   }
 
   return (
-    <div className="min-h-screen bg-[#f4f5f8] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden selection:bg-[#a3e635] selection:text-slate-950">
+    <div className="min-h-screen bg-[#f4f5f8] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden selection:bg-brand selection:text-slate-950">
       {/* Background Ambient Glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-[#a3e635]/10 rounded-full blur-[120px] pointer-events-none" />
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-brand/10 rounded-full blur-[120px] pointer-events-none" />
 
       {/* Header / Brand Logo */}
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center z-10 space-y-3 mb-6">
@@ -125,7 +125,7 @@ export default function AuthLayout() {
                       value={formData.name}
                       onChange={handleChange}
                       placeholder="John Doe"
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#a3e635] bg-white text-slate-900"
+                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand bg-white text-slate-900"
                     />
                   </div>
 
@@ -140,7 +140,7 @@ export default function AuthLayout() {
                       value={formData.username}
                       onChange={handleChange}
                       placeholder="johndoe"
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#a3e635] bg-white text-slate-900"
+                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand bg-white text-slate-900"
                     />
                   </div>
                 </>
@@ -157,7 +157,7 @@ export default function AuthLayout() {
                   value={formData.identifier}
                   onChange={handleChange}
                   placeholder={isSignUp ? 'name@company.com' : 'username or email@domain.com'}
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#a3e635] bg-white text-slate-900"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand bg-white text-slate-900"
                 />
               </div>
 
@@ -174,7 +174,7 @@ export default function AuthLayout() {
                   value={formData.password}
                   onChange={handleChange}
                   placeholder="••••••••"
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-[#a3e635] bg-white text-slate-900"
+                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand bg-white text-slate-900"
                 />
                 {isSignUp ? (
                   <p className="text-xs text-slate-500 mt-1">Use at least 8 characters.</p>
@@ -221,7 +221,7 @@ export default function AuthLayout() {
             <button
               type="button"
               onClick={loginWithGoogle}
-              className="w-full flex items-center justify-center gap-3 px-4 py-3 border border-slate-300 rounded-xl font-bold text-slate-700 bg-white hover:bg-slate-50 transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-[#a3e635]"
+              className="w-full flex items-center justify-center gap-3 px-4 py-3 border border-slate-300 rounded-xl font-bold text-slate-700 bg-white hover:bg-slate-50 transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-brand"
             >
               <svg className="w-5 h-5" viewBox="0 0 24 24">
                 <path

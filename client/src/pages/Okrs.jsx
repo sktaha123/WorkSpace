@@ -113,7 +113,7 @@ export default function Okrs() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <Target className="w-7 h-7 text-[#3f6212] shrink-0" aria-hidden="true" />
+            <Target className="w-7 h-7 text-brand-ink shrink-0" aria-hidden="true" />
             <span>OKRs</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
