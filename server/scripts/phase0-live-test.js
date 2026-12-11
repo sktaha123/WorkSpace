@@ -716,6 +716,201 @@ async function runTests() {
     return hit && hit.file_type === 'image/png' && hit.uploaded_by === U.emp1.id ? true : `rows ${JSON.stringify(rows)}`;
   });
 
+  // --- O1-O9 OKR API (phase 3). Runs BEFORE T11, which removes emp2 from the company. Fixture roles: owner, admin (ADMIN), manager (manages Dept One), emp1 (Dept One),
+  // emp2 (Dept Two), outsider (owner of company B).
+  const okr = (key, method, path, body, company = ids.A) => api(U[key].token, method, `/api/companies/${company}/okrs${path}`, body);
+  const okrIds = {};
+  // T16 moves emp2 into Dept One. These checks need emp2 in Dept Two (a different department from the manager's).
+  await must(supabaseAdmin.from('company_members').update({ department_id: ids.depB }).eq('company_id', ids.A).eq('user_id', U.emp2.id));
+  await check('O1', 'cycles: owner and admin create; manager and employee cannot; bad dates rejected', async () => {
+    const bad = [];
+    const mk = await okr('owner', 'POST', '/cycles', { name: `P0 Q1 ${tag}`, start_date: '2027-01-01', end_date: '2027-03-31' });
+    if (mk.status !== 201) bad.push(`owner create:${mk.status} ${JSON.stringify(mk.body).slice(0, 100)}`);
+    okrIds.cycle = mk.body.cycle?.id;
+    const adm = await okr('admin', 'POST', '/cycles', { name: `P0 past ${tag}`, start_date: '2020-01-01', end_date: '2020-12-31' });
+    if (adm.status !== 201) bad.push(`admin create:${adm.status}`);
+    okrIds.pastCycle = adm.body.cycle?.id;
+    for (const k of ['manager', 'emp1']) {
+      const r = await okr(k, 'POST', '/cycles', { name: `P0 nope ${k}`, start_date: '2027-01-01', end_date: '2027-02-01' });
+      if (r.status !== 403) bad.push(`${k} create:${r.status}`);
+    }
+    const dates = await okr('owner', 'POST', '/cycles', { name: 'P0 bad', start_date: '2027-03-01', end_date: '2027-02-01' });
+    if (dates.status !== 400) bad.push(`bad dates:${dates.status}`);
+    const dup = await okr('owner', 'POST', '/cycles', { name: `P0 Q1 ${tag}`, start_date: '2028-01-01', end_date: '2028-02-01' });
+    if (dup.status !== 409) bad.push(`duplicate name:${dup.status}`);
+    const list = await okr('emp1', 'GET', '/cycles');
+    if (list.status !== 200 || !(list.body.cycles || []).some((c) => c.id === okrIds.cycle)) bad.push('employee cannot read cycles');
+    return bad.length ? bad.join(', ') : true;
+  });
+
+  await check('O2', 'objectives: who may create at each level (D11)', async () => {
+    const bad = [];
+    const obj = (key, body) => okr(key, 'POST', '/objectives', { cycle_id: okrIds.cycle, ...body });
+    const co = await obj('admin', { level: 'COMPANY', title: 'P0 company goal', status: 'ACTIVE' });
+    if (co.status !== 201) bad.push(`admin company:${co.status} ${JSON.stringify(co.body).slice(0, 100)}`);
+    okrIds.company = co.body.objective?.id;
+    if ((await obj('manager', { level: 'COMPANY', title: 'nope' })).status !== 403) bad.push('manager created a company objective');
+    if ((await obj('emp1', { level: 'COMPANY', title: 'nope' })).status !== 403) bad.push('employee created a company objective');
+    const d1 = await obj('manager', { level: 'DEPARTMENT', department_id: ids.depA, title: 'P0 dept one goal', status: 'ACTIVE', parent_id: okrIds.company });
+    if (d1.status !== 201) bad.push(`manager own dept:${d1.status} ${JSON.stringify(d1.body).slice(0, 100)}`);
+    okrIds.dept = d1.body.objective?.id;
+    if ((await obj('manager', { level: 'DEPARTMENT', department_id: ids.depB, title: 'nope' })).status !== 403) bad.push('manager created in another department');
+    if ((await obj('emp1', { level: 'DEPARTMENT', department_id: ids.depA, title: 'nope' })).status !== 403) bad.push('employee created a department objective');
+    const mine = await obj('emp1', { level: 'INDIVIDUAL', title: 'P0 emp1 own goal', status: 'ACTIVE', parent_id: okrIds.dept });
+    if (mine.status !== 201) bad.push(`employee own:${mine.status} ${JSON.stringify(mine.body).slice(0, 100)}`);
+    okrIds.indiv = mine.body.objective?.id;
+    if ((await obj('emp1', { level: 'INDIVIDUAL', owner_id: U.emp2.id, title: 'nope' })).status !== 403) bad.push('employee created for a colleague');
+    const forEmp = await obj('manager', { level: 'INDIVIDUAL', owner_id: U.emp1.id, title: 'P0 for emp1 by manager' });
+    if (forEmp.status !== 201) bad.push(`manager for own department member:${forEmp.status}`);
+    okrIds.forEmp = forEmp.body.objective?.id;
+    if ((await obj('manager', { level: 'INDIVIDUAL', owner_id: U.emp2.id, title: 'nope' })).status !== 403) bad.push('manager created for another department member');
+    if ((await obj('owner', { level: 'INDIVIDUAL', owner_id: U.outsider.id, title: 'nope' })).status !== 400) bad.push('non-member owner accepted');
+    if ((await obj('admin', { level: 'COMPANY', title: 'x', parent_id: okrIds.company })).status !== 400) bad.push('same-level parent accepted');
+    return bad.length ? bad.join(', ') : true;
+  });
+
+  await check('O3', 'key results: manager adds to the department objective; employee cannot; employee can on their own', async () => {
+    const bad = [];
+    const kr = (key, id, body) => okr(key, 'POST', `/objectives/${id}/key-results`, body);
+    const a = await kr('manager', okrIds.dept, { title: 'P0 numeric', type: 'NUMERIC', start_value: 0, target_value: 100, owner_id: U.emp1.id });
+    if (a.status !== 201) bad.push(`manager add:${a.status} ${JSON.stringify(a.body).slice(0, 100)}`);
+    okrIds.krNum = a.body.keyResult?.id;
+    const b = await kr('manager', okrIds.dept, { title: 'P0 binary', type: 'BINARY', weight: 3 });
+    okrIds.krBin = b.body.keyResult?.id;
+    if (b.status !== 201) bad.push(`binary add:${b.status}`);
+    if ((await kr('emp1', okrIds.dept, { title: 'nope', type: 'PERCENT' })).status !== 403) bad.push('employee added to a department objective');
+    const own = await kr('emp1', okrIds.indiv, { title: 'P0 own pct', type: 'PERCENT' });
+    if (own.status !== 201) bad.push(`employee own:${own.status}`);
+    okrIds.krOwn = own.body.keyResult?.id;
+    if ((await kr('manager', okrIds.dept, { title: 'same', type: 'NUMERIC', start_value: 4, target_value: 4 })).status !== 400) bad.push('target equal to start accepted');
+    if ((await kr('manager', okrIds.dept, { title: 'big', type: 'PERCENT', target_value: 150 })).status !== 400) bad.push('percent target 150 accepted');
+    const upd = await okr('manager', 'PATCH', `/key-results/${okrIds.krNum}`, { current_value: 5 });
+    if (upd.status !== 400) bad.push(`direct current_value edit:${upd.status}`);
+    return bad.length ? bad.join(', ') : true;
+  });
+
+  await check('O4', 'check-ins: allowed people only, values by type, progress follows the formula', async () => {
+    const bad = [];
+    const ci = (key, id, body) => okr(key, 'POST', `/key-results/${id}/checkins`, body);
+    const r1 = await ci('emp1', okrIds.krNum, { value: 50, note: 'halfway', confidence: 'ON_TRACK' });
+    if (r1.status !== 201 || r1.body.keyResult?.progress?.progress_pct !== 50) bad.push(`owner check-in:${r1.status} ${JSON.stringify(r1.body).slice(0, 120)}`);
+    if ((await ci('emp2', okrIds.krNum, { value: 60 })).status !== 403) bad.push('unrelated employee checked in');
+    if ((await ci('emp1', okrIds.krBin, { value: 1 })).status !== 403) bad.push('employee checked in on a key result they do not own');
+    const mgr = await ci('manager', okrIds.krBin, { value: 1 });
+    if (mgr.status !== 201) bad.push(`manager check-in:${mgr.status}`);
+    // weights: numeric 50 percent (weight 1) and binary 100 percent (weight 3) -> 87.5
+    const obj = await okr('emp2', 'GET', `/objectives/${okrIds.dept}`);
+    if (obj.status !== 200 || Number(obj.body.objective?.progress?.progress_pct) !== 87.5) bad.push(`weighted progress:${obj.status} ${obj.body.objective?.progress?.progress_pct}`);
+    if ((await ci('emp1', okrIds.krNum, { value: 'abc' })).status !== 400) bad.push('text value accepted');
+    if ((await ci('manager', okrIds.krBin, { value: 2 })).status !== 400) bad.push('binary value 2 accepted');
+    if ((await ci('emp1', okrIds.krOwn, { value: 120 })).status !== 400) bad.push('percent value 120 accepted');
+    const over = await ci('emp1', okrIds.krNum, { value: 150 });
+    if (over.body.keyResult?.progress?.progress_pct !== 100 || over.body.keyResult?.progress?.achieved_pct !== 150) bad.push('over-achievement not shown as bar 100 / raw 150');
+    const hist = await okr('emp2', 'GET', `/key-results/${okrIds.krNum}/checkins`);
+    if (hist.status !== 200 || (hist.body.checkins || []).length !== 2) bad.push(`history:${hist.status} ${(hist.body.checkins || []).length}`);
+    return bad.length ? bad.join(', ') : true;
+  });
+
+  await check('O5', 'objective edits, archive and delete rules', async () => {
+    const bad = [];
+    if ((await okr('emp1', 'PATCH', `/objectives/${okrIds.dept}`, { title: 'hijack' })).status !== 403) bad.push('employee edited a department objective');
+    if ((await okr('manager', 'PATCH', `/objectives/${okrIds.company}`, { title: 'hijack' })).status !== 403) bad.push('manager edited a company objective');
+    const ok = await okr('emp1', 'PATCH', `/objectives/${okrIds.indiv}`, { title: 'P0 emp1 renamed' });
+    if (ok.status !== 200) bad.push(`employee edit own:${ok.status}`);
+    if ((await okr('emp1', 'PATCH', `/objectives/${okrIds.indiv}`, { health_override: 'GREAT' })).status !== 400) bad.push('bad health accepted');
+    const draft = await okr('admin', 'POST', '/objectives', { cycle_id: okrIds.cycle, level: 'COMPANY', title: 'P0 throwaway' });
+    const draftId = draft.body.objective?.id;
+    if (draft.body.objective?.status !== 'DRAFT') bad.push('new objective is not a draft');
+    if ((await okr('manager', 'DELETE', `/objectives/${draftId}`)).status !== 403) bad.push('manager deleted a company draft');
+    if ((await okr('admin', 'DELETE', `/objectives/${draftId}`)).status !== 200) bad.push('empty draft not deletable');
+    if ((await okr('admin', 'DELETE', `/objectives/${okrIds.company}`)).status !== 409) bad.push('active objective with children deleted');
+    if ((await okr('manager', 'DELETE', `/key-results/${okrIds.krNum}`)).status !== 409) bad.push('key result with history deleted');
+    const arch = await okr('emp1', 'POST', `/objectives/${okrIds.indiv}/archive`);
+    if (arch.status !== 200) bad.push(`archive:${arch.status}`);
+    if ((await okr('emp1', 'POST', `/objectives/${okrIds.indiv}/key-results`, { title: 'late', type: 'PERCENT' })).status !== 403) bad.push('key result added to an archived objective');
+    if ((await okr('emp1', 'POST', `/key-results/${okrIds.krOwn}/checkins`, { value: 10 })).status !== 403) bad.push('check-in on an archived objective');
+    if ((await okr('emp1', 'PATCH', `/objectives/${okrIds.indiv}`, { status: 'ACTIVE' })).status !== 200) bad.push('restore failed');
+    return bad.length ? bad.join(', ') : true;
+  });
+
+  await check('O6', 'tenant isolation: company B owner cannot reach company A OKRs by any route', async () => {
+    const bad = [];
+    const asB = (method, path, body) => okr('outsider', method, path, body, ids.B);
+    const probes = [
+      ['GET', `/objectives/${okrIds.dept}`], ['PATCH', `/objectives/${okrIds.dept}`, { title: 'x' }],
+      ['POST', `/objectives/${okrIds.dept}/key-results`, { title: 'x', type: 'PERCENT' }],
+      ['PATCH', `/key-results/${okrIds.krNum}`, { title: 'x' }], ['DELETE', `/key-results/${okrIds.krNum}`],
+      ['POST', `/key-results/${okrIds.krNum}/checkins`, { value: 1 }], ['GET', `/key-results/${okrIds.krNum}/checkins`],
+      ['POST', `/objectives/${okrIds.dept}/archive`], ['PATCH', `/cycles/${okrIds.cycle}`, { name: 'x' }],
+      ['POST', `/cycles/${okrIds.cycle}/close`],
+    ];
+    for (const [m, p, b] of probes) {
+      const r = await asB(m, p, b);
+      if (![404, 403].includes(r.status)) bad.push(`${m} ${p.split('/')[1]}:${r.status}`);
+    }
+    const listB = await asB('GET', '/objectives');
+    if (listB.status !== 200 || (listB.body.objectives || []).length) bad.push('company B sees objectives');
+    const direct = await okr('outsider', 'GET', '/objectives', undefined, ids.A);
+    if (direct.status !== 403) bad.push(`A url as outsider:${direct.status}`);
+    const after = await must(supabaseAdmin.from('objectives').select('title').eq('id', okrIds.dept).single());
+    if (after.title !== 'P0 dept one goal') bad.push('objective was changed');
+    return bad.length ? bad.join(', ') : true;
+  });
+
+  await check('O7', 'closed cycle: only the Owner can still change it; objectives list and My OKRs work', async () => {
+    const bad = [];
+    const closed = await okr('admin', 'POST', `/cycles/${okrIds.cycle}/close`);
+    if (closed.status !== 200 || closed.body.cycle?.status !== 'CLOSED') bad.push(`close:${closed.status}`);
+    if ((await okr('admin', 'POST', `/cycles/${okrIds.cycle}/close`)).status !== 409) bad.push('closed twice');
+    if ((await okr('admin', 'POST', '/objectives', { cycle_id: okrIds.cycle, level: 'COMPANY', title: 'late' })).status !== 403) bad.push('admin created in a closed cycle');
+    if ((await okr('admin', 'PATCH', `/objectives/${okrIds.company}`, { title: 'late' })).status !== 403) bad.push('admin edited in a closed cycle');
+    if ((await okr('emp1', 'POST', `/key-results/${okrIds.krNum}/checkins`, { value: 60 })).status !== 403) bad.push('employee checked in on a closed cycle');
+    if ((await okr('admin', 'PATCH', `/cycles/${okrIds.cycle}`, { name: 'renamed' })).status !== 403) bad.push('admin edited a closed cycle');
+    const o = await okr('owner', 'POST', `/key-results/${okrIds.krNum}/checkins`, { value: 60, note: 'owner correction' });
+    if (o.status !== 201) bad.push(`owner check-in on a closed cycle:${o.status}`);
+    const list = await okr('emp2', 'GET', `/objectives?cycle=${okrIds.cycle}`);
+    if (list.status !== 200 || !(list.body.objectives || []).some((x) => x.id === okrIds.dept && x.progress)) bad.push('list missing the objective or its progress');
+    const filtered = await okr('emp2', 'GET', '/objectives?level=INDIVIDUAL&owner=me');
+    if (filtered.status !== 200 || (filtered.body.objectives || []).length !== 0) bad.push('owner=me filter wrong for emp2');
+    if ((await okr('emp2', 'GET', '/objectives?cycle=not-a-uuid')).status !== 400) bad.push('bad cycle filter accepted');
+    const mine = await okr('emp1', 'GET', `/me?cycle=${okrIds.cycle}`);
+    if (mine.status !== 200 || !(mine.body.keyResults || []).some((k) => k.id === okrIds.krNum)) bad.push(`my okrs:${mine.status}`);
+    return bad.length ? bad.join(', ') : true;
+  });
+
+  await check('O8', 'health: a slipping objective notifies its owner; the owner can override', async () => {
+    const bad = [];
+    const o = await okr('admin', 'POST', '/objectives', { cycle_id: okrIds.pastCycle, level: 'COMPANY', title: 'P0 past goal', status: 'ACTIVE' });
+    const id = o.body.objective?.id;
+    if (o.status !== 201) return `create:${o.status} ${JSON.stringify(o.body).slice(0, 100)}`;
+    const k = await okr('admin', 'POST', `/objectives/${id}/key-results`, { title: 'P0 past kr', type: 'NUMERIC', start_value: 0, target_value: 100, owner_id: U.emp1.id });
+    // A finished cycle: 95 of 100 is ON_TRACK, then slipping back to 10 is OFF_TRACK and must notify the owner.
+    const up = await okr('emp1', 'POST', `/key-results/${k.body.keyResult?.id}/checkins`, { value: 95 });
+    if (up.status !== 201 || up.body.objectiveProgress?.health !== 'ON_TRACK') bad.push(`first check-in:${up.status} health ${up.body.objectiveProgress?.health}`);
+    const before = (await must(supabaseAdmin.from('notifications').select('id').eq('user_id', U.admin.id).eq('type', 'OKR'))).length;
+    const ci = await okr('emp1', 'POST', `/key-results/${k.body.keyResult?.id}/checkins`, { value: 10 });
+    if (ci.status !== 201 || ci.body.objectiveProgress?.health !== 'OFF_TRACK') bad.push(`check-in:${ci.status} health ${ci.body.objectiveProgress?.health}`);
+    const after = (await must(supabaseAdmin.from('notifications').select('id').eq('user_id', U.admin.id).eq('type', 'OKR'))).length;
+    if (after !== before + 1) bad.push(`owner notifications ${before} -> ${after}`);
+    const ov = await okr('admin', 'PATCH', `/objectives/${id}`, { health_override: 'ON_TRACK' });
+    const got = await okr('admin', 'GET', `/objectives/${id}`);
+    if (ov.status !== 200 || got.body.objective?.progress?.health !== 'ON_TRACK') bad.push('override did not win');
+    return bad.length ? bad.join(', ') : true;
+  });
+
+  await check('O9', 'the REST API gives clients no access to the OKR tables or views', async () => {
+    const bad = [];
+    for (const t of ['okr_cycles', 'objectives', 'key_results', 'okr_checkins', 'objective_progress', 'key_result_progress']) {
+      const g = await rest(U.emp1.token, 'GET', `${t}?select=*&limit=1`);
+      if (g.status < 400) bad.push(`read ${t}:${g.status}`);
+      const w = await rest(U.emp1.token, 'POST', t, { company_id: ids.A });
+      if (w.status < 400) bad.push(`write ${t}:${w.status}`);
+      const a = await rest(null, 'GET', `${t}?select=*&limit=1`);
+      if (a.status < 400) bad.push(`anon read ${t}:${a.status}`);
+    }
+    return bad.length ? bad.join(', ') : true;
+  });
+
   // --- T11 removal evicts sockets (destructive for the fixture, so near the end)
   await check('T11', 'removed member with an open socket receives nothing afterwards', async () => {
     const s = await connectSocket(U.emp2.token);
@@ -732,6 +927,7 @@ async function runTests() {
     const after = await api(U.emp2.token, 'GET', `/api/companies/${ids.A}/tasks`);
     return (got.length === 0 && after.status === 403) ? true : `received ${got.length}, api ${after.status}`;
   });
+
 
   // --- T7 login (last: it locks this server instance's login limiter)
   await check('T7', 'username login: no email leak, same 401, rate limit after repeated failures', async () => {
@@ -782,6 +978,11 @@ async function cleanup() {
   const taskIds = await sel('tasks', 'company_id', cids);
   const projIds = await sel('projects', 'company_id', cids);
   const del = (table, col, vals) => (vals.length ? run(`delete ${table}`, supabaseAdmin.from(table).delete().in(col, vals)) : null);
+  // OKR rows first: objectives, key results and cycles reference departments and each other without cascades.
+  await del('okr_checkins', 'company_id', cids);
+  await del('key_results', 'company_id', cids);
+  await del('objectives', 'company_id', cids);
+  await del('okr_cycles', 'company_id', cids);
   await del('messages', 'chat_id', chatIds);
   await del('chats', 'company_id', cids);
   await del('subtasks', 'task_id', taskIds);
