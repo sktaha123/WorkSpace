@@ -94,6 +94,13 @@ out('rehearse_11.sql',
   header('migration 11 (project progress)', 'migration 11, then assertions F1-F5').replace('Phase 0 rehearsal', 'Phase 1 rehearsal') +
   wrap([m11, '-- ===== assertions 11 =====', a11]));
 
+// Migration 12 (foreign-key indexes) is rehearsed on its own, on the live schema after 11.
+const m12 = body('migrations/20261211000012_p2_fk_indexes.sql');
+const a12 = read('ops/assert_12.sql').trim();
+out('rehearse_12.sql',
+  header('migration 12 (foreign-key indexes)', 'migration 12, then assertions G1-G5').replace('Phase 0 rehearsal', 'Phase 2 rehearsal') +
+  wrap([m12, '-- ===== assertions 12 =====', a12]));
+
 out('rehearse_01.sql',
   header('migration 01 (emergency lockdown)', 'migration 01, then assertions A1-A8') +
   wrap([m01, '-- ===== assertions 01 =====', a01]));
