@@ -1,6 +1,7 @@
 -- ============================================================
 -- Phase 1 / 11: one project-progress formula, owned by the database (decision D1)
--- STATUS: PROPOSED. Not applied.
+-- STATUS: APPLIED to the live project 2026-12-11 (recorded in Supabase history as p1_project_progress).
+-- Result: progress values unchanged; "Adidas track" (1 of 1 done) is now COMPLETED; the other 3 IN_PROGRESS.
 --
 -- Today two formulas fight each other:
 --   * the database trigger update_project_progress():  completed tasks / total tasks

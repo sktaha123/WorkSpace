@@ -72,46 +72,6 @@ exports.getTasks = async (req, res) => {
   }
 };
 
-const recalculateProjectProgress = async (projectId) => {
-  if (!projectId) return;
-  try {
-    const { data: tasks, error } = await supabaseAdmin
-      .from('tasks')
-      .select('id, status, subtasks(id, status)')
-      .eq('project_id', projectId);
-
-    if (error) throw error;
-
-    if (tasks && tasks.length > 0) {
-      let totalProgressSum = 0;
-
-      tasks.forEach(task => {
-        const subtasks = task.subtasks || [];
-        if (subtasks.length === 0) {
-          totalProgressSum += task.status === 'COMPLETED' ? 100 : 0;
-        } else {
-          const completedSubtasks = subtasks.filter(s => s.status === 'COMPLETED').length;
-          totalProgressSum += Math.round((completedSubtasks / subtasks.length) * 100);
-        }
-      });
-
-      const progress = Math.round(totalProgressSum / tasks.length);
-
-      await supabaseAdmin
-        .from('projects')
-        .update({ progress, updated_at: new Date().toISOString() })
-        .eq('id', projectId);
-    } else if (tasks && tasks.length === 0) {
-      await supabaseAdmin
-        .from('projects')
-        .update({ progress: 0, updated_at: new Date().toISOString() })
-        .eq('id', projectId);
-    }
-  } catch (err) {
-    console.error('Recalculate project progress error:', err.message);
-  }
-};
-
 exports.createTask = async (req, res) => {
   try {
     const {
@@ -204,8 +164,6 @@ exports.createTask = async (req, res) => {
       .single();
 
     if (error) throw error;
-
-    await recalculateProjectProgress(projectId);
 
     // Real-time notification for assignee
     const { data: notification } = await supabaseAdmin
@@ -347,10 +305,6 @@ exports.updateTaskStatus = async (req, res) => {
         .neq('status', 'COMPLETED'); // Only update non-completed subtasks
     }
 
-    if (task.project_id) {
-      await recalculateProjectProgress(task.project_id);
-    }
-
     // Trigger notification if status changed to REVIEW
     if (finalStatus === 'REVIEW' && existingTask.status !== 'REVIEW') {
       const managerIds = await activeManagerIds(req.company.id);
@@ -486,10 +440,6 @@ exports.createSubtask = async (req, res) => {
 
     if (error) throw error;
 
-    if (task?.project_id) {
-      await recalculateProjectProgress(task.project_id);
-    }
-
     if (assignedTo && assignedTo !== req.user.id) {
       await supabaseAdmin.from('notifications').insert({
         user_id: assignedTo,
@@ -601,15 +551,6 @@ exports.updateSubtask = async (req, res) => {
         }
       }
 
-      const { data: task } = await supabaseAdmin
-        .from('tasks')
-        .select('project_id')
-        .eq('id', existingSubtask.task_id)
-        .single();
-
-      if (task?.project_id) {
-        await recalculateProjectProgress(task.project_id);
-      }
     }
 
     res.status(200).json({
@@ -656,16 +597,6 @@ exports.deleteSubtask = async (req, res) => {
 
     if (error) throw error;
 
-    const { data: task } = await supabaseAdmin
-      .from('tasks')
-      .select('project_id')
-      .eq('id', subtask.task_id)
-      .single();
-
-    if (task?.project_id) {
-      await recalculateProjectProgress(task.project_id);
-    }
-
     res.status(200).json({ success: true, message: 'Subtask deleted.' });
   } catch (error) {
     console.error('Delete Subtask Error:', error.message);
@@ -695,10 +626,6 @@ exports.deleteTask = async (req, res) => {
       .eq('company_id', req.company.id);
 
     if (error) throw error;
-
-    if (task.project_id) {
-      await recalculateProjectProgress(task.project_id);
-    }
 
     req.io?.to(`company_${req.company.id}`).emit('task_deleted', { taskId });
     res.status(200).json({ success: true, message: 'Task deleted.' });
@@ -919,10 +846,6 @@ exports.reviewTaskVerification = async (req, res) => {
         .update({ status: 'COMPLETED', updated_at: now })
         .eq('task_id', taskId)
         .neq('status', 'COMPLETED');
-    }
-
-    if (task.project_id) {
-      await recalculateProjectProgress(task.project_id);
     }
 
     // Notify assignee
