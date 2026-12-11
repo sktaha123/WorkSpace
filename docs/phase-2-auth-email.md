@@ -35,6 +35,14 @@ Do these in order. Tick each when done. Tell Claude the result of items marked "
 - [ ] **Google provider** (Providers, Google): confirm the Google Cloud OAuth client lists Supabase's callback URL, and that the consent screen shows your product name.
 - [ ] **CAPTCHA** (Bot and Abuse Protection): optional now; turn on before a public marketing launch, because sign-up is open to anyone.
 
+## 3a. Update (2026-12-11, branch phase-2-forgot-password)
+
+Built, not yet merged: items 1 and 2 below. Found while doing it: `AuthLayout.jsx` renders its own sign-in and sign-up forms and never renders its child routes, so `pages/Login.jsx` and `pages/Register.jsx` are never shown. The earlier 8-character change to `Register.jsx` (PR #16) therefore had no visible effect; the rule now lives in `AuthLayout.jsx`, where the real form is.
+
+- New pages `/forgot-password` and `/reset-password`, placed outside `AuthLayout` so the recovery sign-in is not redirected to the dashboard.
+- **Required before the reset email works:** `https://momentum-vert-chi.vercel.app/**` must be in Supabase Redirect URLs (section 2), and the Site URL must be set. Without it Supabase falls back to the Site URL and the link will not reach `/reset-password`.
+- Checked in a browser: the link on the sign-in form, both pages, the expired-link state, and the sign-up minimum. **Not checked:** an actual reset email and a real password change (it would send real email and change a real account). Test once with your own address after merging.
+
 ## 3. Work for Claude (small code changes, each needs your yes)
 
 1. **Forgot-password flow** (the main gap, A1): a "Forgot password?" link on the login page, a request page that calls `supabase.auth.resetPasswordForEmail(email, { redirectTo })`, and a "set new password" page that calls `supabase.auth.updateUser({ password })` after the recovery link. Needs the redirect URL from section 2 and a working email sender to be testable end to end. Always show the same neutral message whether or not the address exists.

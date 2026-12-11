@@ -10,6 +10,8 @@ import MainLayout from './layouts/MainLayout';
 // React Code-Splitting using React.lazy for major routes
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Projects = lazy(() => import('./pages/Projects'));
 const ProjectDetail = lazy(() => import('./pages/ProjectDetail'));
@@ -69,6 +71,11 @@ export default function App() {
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
             </Route>
+
+            {/* Password recovery. Outside AuthLayout on purpose: a recovery link signs the user in briefly,
+                and AuthLayout would redirect them to the dashboard before they set a new password. */}
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
 
             {/* Protected App Routes */}
             <Route element={<MainLayout />}>
