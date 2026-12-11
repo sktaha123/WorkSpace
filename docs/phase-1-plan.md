@@ -1,6 +1,6 @@
 # Phase 1: schema integrity and migrations
 
-Status: DRAFT for approval. Nothing here has been executed. Date: 2026-12-10.
+Status: COMPLETE (2026-12-11). All stages were approved and executed; see "Outcome" below. Date: 2026-12-10 (plan), 2026-12-11 (completed).
 Facts below were read from the live project (read-only) and the server code on `main`.
 
 ## 1. What is wrong today (verified)
@@ -74,3 +74,36 @@ as in Phase 0, before you run the real file.
 ## 6. What I need from you
 
 Answers to D1 to D6 (or "go with your recommendations"). After that I start P1-0 and show you the diff before anything else.
+
+## 7. Outcome (2026-12-11)
+
+The stage table above was written before the work and its migration numbers drifted: P1-2 became
+migrations 08 and 09, P1-3 became 10, P1-4 became 11. What actually shipped:
+
+| Stage | PR | Migration (applied live) | Result |
+|---|---|---|---|
+| P1-0 bug fixes | #4 | none | reject reason sent from the UI; proof cannot be bypassed through the last subtask; `invite_code` only for Owners and Admins |
+| P1-1 comments and files | #5 | 07 `task_comments`, `task_files` | tables created with RLS, no client grants, write guards; task file upload re-enabled on the private bucket; timeline errors no longer swallowed |
+| P1-2 constraints | #6, #7 | 08 constraints and foreign keys; 09 `tasks.priority` default | 18 CHECK constraints; duplicate `project_members` foreign key removed; `created_by` / `reviewed_by` use SET NULL; composite foreign keys keep tasks and subtasks inside one company; controllers return 400 for out-of-list values |
+| P1-3 updated_at | #8 | 10 `private.set_updated_at()` + 7 triggers | `updated_at` is stamped by the database on every update |
+| P1-4 progress | #8 | 11 `update_project_progress()` | one formula (completed tasks / total tasks), owned by the database; `recalculateProjectProgress` removed from `task.controller.js`; project status becomes COMPLETED when every task is done |
+| P1-5 baseline and docs | this PR | none | `supabase/baseline_after_phase1.sql` (D5) and this status update |
+
+Verification: each migration was rehearsed in a rollback-only block first, then checked after applying
+with the matching `supabase/ops/verify_after_NN.sql`. The live test (`server/scripts/phase0-live-test.js`)
+passed 40/40 after migrations 09, 10 and 11 and the progress code change, and cleaned up after itself.
+
+Things that went wrong and are worth remembering:
+- Migration 08 added `tasks_priority_check` (lowercase) while `tasks.priority` still defaulted to `MEDIUM`.
+  The live test caught it on the first run; migration 09 fixed the default. Rehearsal assertion E5 in
+  `assert_10.sql` now checks that every single-column CHECK accepts its column default.
+- A live-test run that is killed halfway leaves its throwaway rows behind (they are tagged `P0T-<tag>`
+  and `p0...<tag>@example.com`); remove them by tag, never by pattern across tags.
+
+Not covered by tests: the live test has no check dedicated to the new project-progress behaviour (only the
+rehearsal assertions F1-F5 do); subtask completion no longer changes project progress (decision D1);
+no client screen calls the task comment, file or timeline endpoints yet.
+
+Open items outside Phase 1: turn on "Prevent use of leaked passwords" in the Supabase dashboard; confirm
+proof images load in the deployed UI; Phase 2 hardening (staging project before real customer data;
+avatars and logos are still public by decision B13).

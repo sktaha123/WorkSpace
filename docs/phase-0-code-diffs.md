@@ -1,6 +1,6 @@
-# Phase 0 code changes (proposed, not applied)
+# Phase 0 code changes (historical: merged in PR #1 to PR #3)
 
-Companion to [phase-0-plan.md](phase-0-plan.md). Nothing here has been applied or run.
+Companion to [phase-0-plan.md](phase-0-plan.md). **These diffs were applied and merged; the code on `main` is the source of truth and may have changed since (see Phase 1).** The text below is the proposal as reviewed.
 
 `diff` blocks show edits to existing code. Blocks titled "replace" give the complete new version of the named function.
 

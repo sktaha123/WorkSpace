@@ -4,7 +4,7 @@
 
 **Superseded in part (2026-12-10):** there is no separate dev project. Section 1.2, section 1.3 and the sequence in section 5 below are replaced by [phase-0-execution-plan.md](phase-0-execution-plan.md), which adds the backup and recovery strategy, stage gates and the execution checklist.
 
-**Implementation has not started.** No migration has been applied, no application code has changed, and no SQL has been run against Supabase. Neither the SQL nor the code diffs have been executed or tested.
+**Phase 0 is COMPLETE (2026-12-11).** This document is kept as the historical plan. The result is recorded in [../supabase/baseline_after_phase1.sql](../supabase/baseline_after_phase1.sql): row level security on all 21 public tables, no table grants to `anon` or `authenticated`, server-only write guards, no identity-document columns, and a private storage bucket for proofs and task files. Phase 1 (schema integrity) is complete as well; see [phase-1-plan.md](phase-1-plan.md). The sentence that used to stand here, "implementation has not started", is out of date.
 
 **Based on:** the audit of project `ugevfnvgrtxjpbmdylfs` dated 2026-12-05, and the review of 2026-12-07.
 
