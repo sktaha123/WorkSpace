@@ -62,3 +62,35 @@ export const initials = (person) => {
   const words = text.split(/\s+/);
   return (words.length === 1 ? words[0].slice(0, 2) : words[0][0] + words[1][0]).toUpperCase();
 };
+
+// ---- Stale check-ins (P3-5a) ----------------------------------------------------------------
+// Display only: the server returns last_checkin_at, the client decides what counts as stale.
+export const STALE_DAYS = 14;
+const DAY_MS = 86400000;
+
+/** Whole days since the key result's last check-in (or since it was created when it has none). */
+export function checkinAgeDays(kr, now = Date.now()) {
+  const ref = Date.parse(kr.last_checkin_at || kr.created_at);
+  if (Number.isNaN(ref)) return null;
+  return Math.max(0, Math.floor((now - ref) / DAY_MS));
+}
+
+export function checkinAgeLabel(kr, now = Date.now()) {
+  const days = checkinAgeDays(kr, now);
+  const never = !kr.last_checkin_at;
+  if (days === null) return never ? 'No check-ins yet' : '';
+  if (never) return 'No check-ins yet';
+  if (days === 0) return 'Last check-in today';
+  return `Last check-in ${days} day${days === 1 ? '' : 's'} ago`;
+}
+
+/**
+ * A key result needs an update when it is still open work in a live objective (active cycle, not a draft,
+ * not archived, not already at 100%) and its last check-in (or creation, if none) is STALE_DAYS or older.
+ */
+export function needsUpdate(kr, { objectiveStatus, cycleStatus }, now = Date.now()) {
+  if (cycleStatus !== 'ACTIVE' || objectiveStatus !== 'ACTIVE') return false;
+  if (Number(kr.progress?.progress_pct ?? 0) >= 100) return false;
+  const days = checkinAgeDays(kr, now);
+  return days !== null && days >= STALE_DAYS;
+}

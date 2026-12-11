@@ -12,7 +12,7 @@ Base path: `/api/companies/:companyId/okrs`. Every route needs a signed-in, acti
 | `POST /cycles/:cycleId/close` | Owner, Admin | 409 if already closed |
 | `GET /objectives` | any member | filters `cycle`, `level`, `department`, `owner` (`me` allowed), `status`; each item carries `progress` and `owner`; capped at 500 (`truncated` flag) |
 | `POST /objectives` | see rules | `{ cycle_id, level, title, description?, department_id?, owner_id?, parent_id?, status? }`; owner defaults to the caller; status defaults to `DRAFT` |
-| `GET /objectives/:id` | any member | objective, progress, owner, parent, children, key results with progress, `permissions.canManage`, per key result `canCheckin` |
+| `GET /objectives/:id` | any member | objective, progress, owner, parent, children, key results with progress, `permissions.canManage`, per key result `canCheckin` and `last_checkin_at` (time of the newest check-in, `null` when none) |
 | `PATCH /objectives/:id` | see rules | `title`, `description`, `status`, `health_override` (null clears), `owner_id`, `parent_id`. Level, cycle and department are fixed after creation |
 | `POST /objectives/:id/archive` | see rules | |
 | `DELETE /objectives/:id` | see rules | only an empty draft (no key results, no children) |
@@ -21,7 +21,7 @@ Base path: `/api/companies/:companyId/okrs`. Every route needs a signed-in, acti
 | `DELETE /key-results/:id` | see rules | only without check-in history |
 | `GET /key-results/:id/checkins` | any member | newest first, 200 max, with author |
 | `POST /key-results/:id/checkins` | see rules | `{ value, note?, confidence? }`; response includes the updated key result and objective progress |
-| `GET /me` | any member | my objectives and key results; defaults to active cycles, or `?cycle=` |
+| `GET /me` | any member | my objectives and key results (each key result also carries `last_checkin_at`); defaults to active cycles, or `?cycle=` |
 
 Errors: 400 invalid input, 403 not allowed, 404 not found (also for another company's ids), 409 conflict (duplicate name, still referenced, already closed).
 

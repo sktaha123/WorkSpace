@@ -808,6 +808,16 @@ async function runTests() {
     if (over.body.keyResult?.progress?.progress_pct !== 100 || over.body.keyResult?.progress?.achieved_pct !== 150) bad.push('over-achievement not shown as bar 100 / raw 150');
     const hist = await okr('emp2', 'GET', `/key-results/${okrIds.krNum}/checkins`);
     if (hist.status !== 200 || (hist.body.checkins || []).length !== 2) bad.push(`history:${hist.status} ${(hist.body.checkins || []).length}`);
+    // P3-5a: last_checkin_at is the newest check-in's time, and null for a key result with no check-ins.
+    const det = await okr('emp2', 'GET', `/objectives/${okrIds.dept}`);
+    const numKr = (det.body.objective?.keyResults || []).find((k) => k.id === okrIds.krNum);
+    if (!numKr?.last_checkin_at || numKr.last_checkin_at !== hist.body.checkins?.[0]?.created_at) bad.push(`last_checkin_at on detail:${numKr?.last_checkin_at} vs ${hist.body.checkins?.[0]?.created_at}`);
+    const indivDet = await okr('emp1', 'GET', `/objectives/${okrIds.indiv}`);
+    const ownKr = (indivDet.body.objective?.keyResults || []).find((k) => k.id === okrIds.krOwn);
+    if (!ownKr || ownKr.last_checkin_at !== null) bad.push(`last_checkin_at should be null without check-ins: ${ownKr?.last_checkin_at}`);
+    const mineRes = await okr('emp1', 'GET', '/me');
+    const mineKr = (mineRes.body.keyResults || []).find((k) => k.id === okrIds.krNum);
+    if (mineRes.status !== 200 || mineKr?.last_checkin_at !== numKr?.last_checkin_at) bad.push(`last_checkin_at on /me:${mineRes.status} ${mineKr?.last_checkin_at}`);
     return bad.length ? bad.join(', ') : true;
   });
 

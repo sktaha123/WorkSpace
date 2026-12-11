@@ -4,11 +4,12 @@ import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
 import {
   Search, LayoutDashboard, FolderKanban, CheckSquare, Building,
-  Clock, CalendarDays, MessageSquare, UserPlus, X, User, ShieldCheck, Building2, BadgeCheck
+  Clock, CalendarDays, MessageSquare, UserPlus, X, User, ShieldCheck, Building2, BadgeCheck, Target
 } from 'lucide-react';
 
 const commands = [
   { label: 'Overview Dashboard', path: '/dashboard', icon: LayoutDashboard, category: 'Navigation' },
+  { label: 'OKRs', path: '/okrs', icon: Target, category: 'Navigation' },
   { label: 'Projects & Workflows', path: '/projects', icon: FolderKanban, category: 'Navigation' },
   { label: 'Tasks Board', path: '/tasks', icon: CheckSquare, category: 'Navigation' },
   { label: 'Departments & Roles', path: '/departments', icon: Building, category: 'Navigation' },

@@ -4,7 +4,7 @@ import { Target, Plus, CalendarRange, RefreshCw } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import { okrApi, errorMessage } from '../services/okrApi';
-import { LEVELS, LEVEL_LABELS, formatRange, formatValue, pickDefaultCycle } from '../utils/okr';
+import { LEVELS, LEVEL_LABELS, formatRange, formatValue, pickDefaultCycle, checkinAgeLabel, needsUpdate } from '../utils/okr';
 import { CardSkeleton } from '../components/SkeletonLoader';
 import ObjectiveCard, { EmptyState } from '../components/okr/ObjectiveCard';
 import CycleModal from '../components/okr/CycleModal';
@@ -200,7 +200,7 @@ export default function Okrs() {
           )}
         </EmptyState>
       ) : view === 'MINE' ? (
-        <MineView mine={mine} canCheckin={!closed || ownerOverride} canCreate={!closed || ownerOverride} onCheckin={setCheckinFor} onNew={openCreate} />
+        <MineView mine={mine} cycleStatus={cycle?.status} canCheckin={!closed || ownerOverride} canCreate={!closed || ownerOverride} onCheckin={setCheckinFor} onNew={openCreate} />
       ) : grouped.length === 0 ? (
         <EmptyState
           title={level === 'ALL' ? 'No objectives in this cycle' : `No ${LEVEL_LABELS[level].toLowerCase()} objectives`}
@@ -242,7 +242,7 @@ export default function Okrs() {
   );
 }
 
-function MineView({ mine, canCheckin, canCreate, onCheckin, onNew }) {
+function MineView({ mine, cycleStatus, canCheckin, canCreate, onCheckin, onNew }) {
   if (mine.objectives.length === 0 && mine.keyResults.length === 0) {
     return (
       <EmptyState title="Nothing assigned to you in this cycle" body="Objectives you own and key results assigned to you appear here.">
@@ -278,6 +278,12 @@ function MineView({ mine, canCheckin, canCreate, onCheckin, onNew }) {
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-bold text-slate-900 truncate">{k.title}</p>
                   <Link to={`/okrs/${k.objective.id}`} className="text-xs text-slate-500 hover:text-slate-900 truncate block">{k.objective.title}</Link>
+                  <p className="text-[11px] text-slate-500 font-semibold mt-1 flex items-center gap-2 flex-wrap">
+                    <span>{checkinAgeLabel(k)}</span>
+                    {needsUpdate(k, { objectiveStatus: k.objective.status, cycleStatus }) && (
+                      <span className="ws-badge ws-badge-amber whitespace-nowrap">Needs update</span>
+                    )}
+                  </p>
                   <div className="mt-2 max-w-xs"><ProgressBar value={k.progress?.progress_pct ?? 0} thin label={`Progress of ${k.title}`} /></div>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">

@@ -135,6 +135,23 @@ async function progressFor(companyId, cycleId) {
   return Object.fromEntries((data || []).map((p) => [p.objective_id, p]));
 }
 
+/**
+ * Time of the latest check-in per key result (null when there is none), for the "needs update" indicator.
+ * One indexed lookup per key result (okr_checkins is indexed on key_result_id, created_at desc), run in small
+ * parallel batches, because PostgREST cannot group. An objective has at most 10 key results.
+ */
+async function lastCheckins(keyResultIds) {
+  const out = {};
+  for (let i = 0; i < keyResultIds.length; i += 20) {
+    await Promise.all(keyResultIds.slice(i, i + 20).map(async (id) => {
+      const { data, error } = await supabaseAdmin.from('okr_checkins').select('created_at').eq('key_result_id', id).order('created_at', { ascending: false }).limit(1);
+      if (error) throw error;
+      out[id] = data?.[0]?.created_at || null;
+    }));
+  }
+  return out;
+}
+
 async function objectiveProgressOne(companyId, objectiveId) {
   const { data, error } = await supabaseAdmin.from('objective_progress').select('*').eq('company_id', companyId).eq('objective_id', objectiveId).maybeSingle();
   if (error) throw error;
@@ -184,7 +201,10 @@ exports.getObjective = handler('Failed to load the objective.', async (req, res)
   if (objective.parent_id) parent = await findInCompany('objectives', objective.parent_id, req.company.id, 'id, title, level, status');
 
   const byKr = Object.fromEntries((kprog || []).map((p) => [p.key_result_id, p]));
-  const profiles = await profilesById([objective.owner_id, ...(krs || []).map((k) => k.owner_id), ...(children || []).map((c) => c.owner_id)]);
+  const [profiles, lastByKr] = await Promise.all([
+    profilesById([objective.owner_id, ...(krs || []).map((k) => k.owner_id), ...(children || []).map((c) => c.owner_id)]),
+    lastCheckins((krs || []).map((k) => k.id)),
+  ]);
   res.json({
     success: true,
     objective: {
@@ -193,7 +213,7 @@ exports.getObjective = handler('Failed to load the objective.', async (req, res)
       owner: profiles[objective.owner_id] || null,
       parent,
       children: (children || []).map((c) => ({ ...c, progress: progress[c.id] || null, owner: profiles[c.owner_id] || null })),
-      keyResults: (krs || []).map((k) => ({ ...k, progress: byKr[k.id] || null, owner: profiles[k.owner_id] || null, canCheckin: canCheckin(ctx, k, objective, ownerDept) })),
+      keyResults: (krs || []).map((k) => ({ ...k, progress: byKr[k.id] || null, owner: profiles[k.owner_id] || null, last_checkin_at: lastByKr[k.id] ?? null, canCheckin: canCheckin(ctx, k, objective, ownerDept) })),
       permissions: { canManage: canManageObjective(ctx, objective, ownerDept) },
     },
   });
@@ -472,11 +492,14 @@ exports.getMine = handler('Failed to load your OKRs.', async (req, res) => {
   const { data: kprog, error: perr } = await supabaseAdmin.from('key_result_progress').select('key_result_id, achieved_pct, progress_pct').eq('company_id', req.company.id);
   if (perr) throw perr;
   const byKr = Object.fromEntries((kprog || []).map((p) => [p.key_result_id, p]));
-  const progress = await progressFor(req.company.id, cycle || null);
+  const [progress, lastByKr] = await Promise.all([
+    progressFor(req.company.id, cycle || null),
+    lastCheckins((owned || []).map((k) => k.id)),
+  ]);
 
   res.json({
     success: true,
     objectives: (objectives || []).map((o) => ({ ...o, progress: progress[o.id] || null })),
-    keyResults: (owned || []).map(({ objectives: obj, ...k }) => ({ ...k, objective: obj, progress: byKr[k.id] || null })),
+    keyResults: (owned || []).map(({ objectives: obj, ...k }) => ({ ...k, objective: obj, progress: byKr[k.id] || null, last_checkin_at: lastByKr[k.id] ?? null })),
   });
 });

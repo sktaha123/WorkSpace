@@ -5,7 +5,7 @@ import { ArrowLeft, Plus, ChevronDown, ChevronRight, Pencil, Archive, Trash2 } f
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import { okrApi, errorMessage } from '../services/okrApi';
-import { LEVEL_LABELS, STATUS_LABELS, KR_TYPE_LABELS, formatPct, formatValue, formatDate } from '../utils/okr';
+import { LEVEL_LABELS, STATUS_LABELS, KR_TYPE_LABELS, formatPct, formatValue, formatDate, checkinAgeLabel, needsUpdate } from '../utils/okr';
 import ProgressBar from '../components/okr/ProgressBar';
 import HealthBadge from '../components/okr/HealthBadge';
 import CheckinModal from '../components/okr/CheckinModal';
@@ -222,6 +222,12 @@ export default function ObjectiveDetail() {
                         {KR_TYPE_LABELS[k.type]} · weight {k.weight}
                         {k.owner?.name ? ` · ${k.owner.name}` : ''}
                         {k.due_date ? ` · due ${formatDate(k.due_date)}` : ''}
+                      </p>
+                      <p className="text-[11px] text-slate-500 font-semibold mt-1 flex items-center gap-2 flex-wrap">
+                        <span>{checkinAgeLabel(k)}</span>
+                        {needsUpdate(k, { objectiveStatus: objective.status, cycleStatus: cycle?.status }) && (
+                          <span className="ws-badge ws-badge-amber whitespace-nowrap">Needs update</span>
+                        )}
                       </p>
                       <div className="mt-2 max-w-md"><ProgressBar value={pct} thin label={`Progress of ${k.title}`} /></div>
                     </div>
