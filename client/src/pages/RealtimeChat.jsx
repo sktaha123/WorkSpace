@@ -98,7 +98,7 @@ function MessageBubble({ msg, isMe, prevMsg, onReact, activeReactionId, setActiv
             px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap break-words shadow-xs transition-opacity
             ${isSending ? 'msg-sending' : ''}
             ${isMe
-              ? 'bg-[#a3e635] text-slate-950 font-medium rounded-2xl rounded-br-sm'
+              ? 'bg-brand text-slate-950 font-medium rounded-2xl rounded-br-sm'
               : 'bg-white text-slate-900 border border-slate-200/80 rounded-2xl rounded-bl-sm'
             }
           `}>
@@ -427,7 +427,7 @@ export default function RealtimeChat() {
                 className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-all
                   ${activeChat?.id === c.id ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'}`}
               >
-                <Hash className={`w-3.5 h-3.5 shrink-0 ${activeChat?.id === c.id ? 'text-[#a3e635]' : 'text-slate-400'}`} />
+                <Hash className={`w-3.5 h-3.5 shrink-0 ${activeChat?.id === c.id ? 'text-brand' : 'text-slate-400'}`} />
                 <span className="truncate">{c.name || 'general'}</span>
               </button>
             ))}
@@ -475,7 +475,7 @@ export default function RealtimeChat() {
             <button onClick={() => setShowSidebar(true)} className="md:hidden p-2 -ml-1 rounded-xl text-slate-500 hover:bg-slate-100 transition">
               <MessageSquare className="w-4 h-4" />
             </button>
-            <div className={`hidden sm:flex w-8 h-8 rounded-xl items-center justify-center ${activeChat?.type === 'DIRECT' ? 'bg-blue-50' : 'bg-[#a3e635]/15'}`}>
+            <div className={`hidden sm:flex w-8 h-8 rounded-xl items-center justify-center ${activeChat?.type === 'DIRECT' ? 'bg-blue-50' : 'bg-brand/15'}`}>
               {activeChat?.type === 'DIRECT' ? <User className="w-4 h-4 text-blue-600" /> : <Hash className="w-4 h-4 text-[#65a30d]" />}
             </div>
             <div>
@@ -560,7 +560,7 @@ export default function RealtimeChat() {
               disabled={!inputText.trim()}
               className="shrink-0 w-10 h-10 rounded-2xl flex items-center justify-center transition-all
                 disabled:bg-slate-100 disabled:text-slate-300 disabled:cursor-not-allowed
-                enabled:bg-slate-900 enabled:text-white enabled:hover:bg-[#a3e635] enabled:hover:text-slate-900 enabled:shadow-sm enabled:active:scale-95"
+                enabled:bg-slate-900 enabled:text-white enabled:hover:bg-brand enabled:hover:text-slate-900 enabled:shadow-sm enabled:active:scale-95"
             >
               <Send className="w-4 h-4" />
             </button>

@@ -174,7 +174,7 @@ export default function SuperAdmin() {
                   return (
                     <tr key={c.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="p-4 font-extrabold text-slate-900 flex items-center gap-2">
-                        <Building2 className="w-4 h-4 text-[#3f6212]" />
+                        <Building2 className="w-4 h-4 text-brand-ink" />
                         <span>{c.name}</span>
                       </td>
                       <td className="p-4 text-slate-600 font-medium">
@@ -259,7 +259,7 @@ export default function SuperAdmin() {
                             href={v.company_document_link}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-[#3f6212] font-bold hover:underline flex items-center gap-1"
+                            className="text-brand-ink font-bold hover:underline flex items-center gap-1"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                             Company Doc

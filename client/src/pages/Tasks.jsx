@@ -288,7 +288,7 @@ export default function Tasks() {
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 sm:gap-4">
             <div className="min-w-0">
               <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2 sm:gap-2.5">
-                <CheckSquare className="w-6 h-6 sm:w-7 sm:h-7 text-[#3f6212] shrink-0" />
+                <CheckSquare className="w-6 h-6 sm:w-7 sm:h-7 text-brand-ink shrink-0" />
                 <span className="truncate">Task Kanban Board</span>
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
@@ -358,7 +358,7 @@ export default function Tasks() {
                               </span>
 
                               {task.projects && (
-                                <span className="text-[10px] font-extrabold text-[#3f6212] bg-[#a3e635]/20 px-2 py-0.5 rounded-full truncate max-w-[120px]">
+                                <span className="text-[10px] font-extrabold text-brand-ink bg-brand/20 px-2 py-0.5 rounded-full truncate max-w-[120px]">
                                   {task.projects.name}
                                 </span>
                               )}
@@ -416,7 +416,7 @@ export default function Tasks() {
                                             type="checkbox"
                                             checked={subtask.status === 'COMPLETED'}
                                             onChange={() => handleToggleSubtask(subtask.id, subtask.status)}
-                                            className="w-3.5 h-3.5 accent-[#a3e635] rounded shrink-0"
+                                            className="w-3.5 h-3.5 accent-brand rounded shrink-0"
                                           />
                                           <span className={`truncate ${subtask.status === 'COMPLETED' ? 'line-through text-slate-400' : ''}`}>
                                             {subtask.title}
@@ -458,7 +458,7 @@ export default function Tasks() {
                                           }}
                                           onBlur={() => submitInlineSubtask(task.id, subtaskInputText)}
                                           autoFocus
-                                          className="flex-1 text-[10px] px-1.5 py-0.5 bg-transparent border-b border-[#a3e635] outline-none font-semibold text-slate-800 placeholder:text-slate-400 min-w-0"
+                                          className="flex-1 text-[10px] px-1.5 py-0.5 bg-transparent border-b border-brand outline-none font-semibold text-slate-800 placeholder:text-slate-400 min-w-0"
                                         />
                                       </div>
                                     )}
@@ -502,7 +502,7 @@ export default function Tasks() {
                                     setSubtaskInputText('');
                                   }
                                 }}
-                                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#a3e635]/60 bg-[#a3e635]/10 px-2.5 py-2 text-[10px] font-extrabold text-[#3f6212] hover:bg-[#a3e635]/20 transition"
+                                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-brand/60 bg-brand/10 px-2.5 py-2 text-[10px] font-extrabold text-brand-ink hover:bg-brand/20 transition"
                               >
                                 <Plus className="w-3.5 h-3.5" />
                                 Add Subtask

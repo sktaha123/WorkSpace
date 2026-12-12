@@ -159,7 +159,7 @@ export default function PublicProfile() {
             >
               {isFollowing ? (
                 <>
-                  <UserCheck className="w-4 h-4 text-[#3f6212]" />
+                  <UserCheck className="w-4 h-4 text-brand-ink" />
                   <span>Following</span>
                 </>
               ) : isPending ? (

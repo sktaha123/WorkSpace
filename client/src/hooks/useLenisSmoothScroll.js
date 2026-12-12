@@ -10,6 +10,9 @@ export function useLenisSmoothScroll(containerRef) {
     const wrapper = containerRef?.current;
     if (!wrapper) return;
 
+    // People who ask for reduced motion get the browser's native scrolling.
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+
     const lenis = new Lenis({
       wrapper: wrapper,
       content: wrapper.firstElementChild || undefined,

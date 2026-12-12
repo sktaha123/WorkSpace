@@ -34,7 +34,7 @@ function Section({ icon: Icon, title, subtitle, bordered = true, children }) {
   return (
     <div className={`px-5 sm:px-6 lg:px-8 py-6 sm:py-7 ${bordered ? 'border-b border-slate-100' : ''}`}>
       <div className="flex items-center gap-2.5 pb-2">
-        <Icon className="w-5 h-5 text-[#3f6212] shrink-0" />
+        <Icon className="w-5 h-5 text-brand-ink shrink-0" />
         <div className="min-w-0">
           <h2 className="text-sm font-extrabold text-slate-900 truncate">{title}</h2>
           {subtitle && <p className="text-[11px] text-slate-500 font-medium">{subtitle}</p>}
@@ -46,7 +46,7 @@ function Section({ icon: Icon, title, subtitle, bordered = true, children }) {
 }
 
 const STATUS_BADGE = {
-  VERIFIED: { icon: ShieldCheck, className: 'ws-badge ws-badge-neon', iconColor: 'text-[#3f6212]', label: 'Verified Company' },
+  VERIFIED: { icon: ShieldCheck, className: 'ws-badge ws-badge-neon', iconColor: 'text-brand-ink', label: 'Verified Company' },
   PENDING: { icon: Clock, className: 'bg-amber-50 text-amber-800 border border-amber-200', iconColor: 'text-amber-600', label: 'Pending Review' },
   REJECTED: { icon: AlertCircle, className: 'bg-red-50 text-red-800 border border-red-200', iconColor: 'text-red-600', label: 'Declined' },
   UNVERIFIED: { icon: Shield, className: 'ws-badge ws-badge-gray', iconColor: 'text-slate-400', label: 'Unverified' },
@@ -150,7 +150,7 @@ export default function CompanyVerification() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
         <div className="min-w-0">
           <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2 sm:gap-2.5">
-            <ShieldCheck className="w-6 h-6 sm:w-7 sm:h-7 text-[#3f6212] shrink-0" />
+            <ShieldCheck className="w-6 h-6 sm:w-7 sm:h-7 text-brand-ink shrink-0" />
             <span className="truncate">Company Verification</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">

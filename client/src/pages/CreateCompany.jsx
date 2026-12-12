@@ -34,7 +34,7 @@ export default function CreateCompany() {
     <div className="max-w-xl mx-auto py-8 space-y-6 animate-fade-in">
       <div>
         <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-          <Building2 className="w-7 h-7 text-[#3f6212]" />
+          <Building2 className="w-7 h-7 text-brand-ink" />
           <span>Create New Company Workspace</span>
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">

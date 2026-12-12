@@ -76,7 +76,7 @@ export default function Projects() {
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-                <FolderKanban className="w-7 h-7 text-[#3f6212] shrink-0" />
+                <FolderKanban className="w-7 h-7 text-brand-ink shrink-0" />
                 <span>Company Projects</span>
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
@@ -166,7 +166,7 @@ export default function Projects() {
                       <div className="space-y-1">
                         <div className="w-full h-4 bg-slate-200 rounded-full overflow-hidden relative">
                           <div
-                            className="h-full bg-gradient-to-r from-[#a3e635] to-emerald-500 rounded-full transition-all duration-500"
+                            className="h-full bg-gradient-to-r from-brand to-emerald-500 rounded-full transition-all duration-500"
                             style={{ width: `${progress}%` }}
                           />
                         </div>
@@ -204,7 +204,7 @@ export default function Projects() {
                       </div>
 
                       <div>
-                        <h3 className="text-lg font-extrabold text-slate-900 leading-snug group-hover:text-[#3f6212] transition flex items-center justify-between">
+                        <h3 className="text-lg font-extrabold text-slate-900 leading-snug group-hover:text-brand-ink transition flex items-center justify-between">
                           <span>{proj.name}</span>
                           <ArrowRight className="w-4 h-4 text-slate-400 group-hover:translate-x-1 transition" />
                         </h3>
@@ -220,7 +220,7 @@ export default function Projects() {
 
                       <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
                         <div
-                          className="h-full bg-[#a3e635] rounded-full transition-all duration-300"
+                          className="h-full bg-brand rounded-full transition-all duration-300"
                           style={{ width: `${progress}%` }}
                         />
                       </div>
