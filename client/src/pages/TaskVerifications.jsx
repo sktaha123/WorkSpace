@@ -4,18 +4,12 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
 import {
-  Check, X, FileImage, Calendar, ExternalLink, AlertCircle, RefreshCw, Download
+  Check, X, RefreshCw, Download
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';
 import AccessRestricted from '../components/AccessRestricted';
-
-const PRIORITY_STYLES = {
-  CRITICAL: 'bg-bad-soft text-bad border border-bad/30',
-  HIGH: 'bg-warn-soft text-warn border border-warn/30',
-  MEDIUM: 'bg-accent-soft text-accent-text border border-accent/30',
-  LOW: 'bg-surface-2 text-fg-2 border border-line',
-};
+import Modal from '../components/Modal';
 
 export default function TaskVerifications() {
   const { activeCompany, userRole, isSuperAdmin, user } = useAuth();
@@ -25,6 +19,7 @@ export default function TaskVerifications() {
   const [selectedImage, setSelectedImage] = useState(null);
   const [rejectTarget, setRejectTarget] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
+  const [selectedId, setSelectedId] = useState(null);
 
   const canReview = ['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '') || isSuperAdmin;
 
@@ -77,7 +72,7 @@ export default function TaskVerifications() {
         action === 'REJECT' ? { action, reason } : { action },
       );
       if (res.data.success) {
-        toast.success(action === 'APPROVE' ? 'Task approved' : 'Task verification rejected.');
+        toast.success(action === 'APPROVE' ? 'Task approved' : 'Sent back to the assignee');
         setVerifications(prev => prev.filter(t => t.id !== taskId));
         setRejectTarget(null);
         setRejectReason('');
@@ -96,206 +91,134 @@ export default function TaskVerifications() {
     return <AccessRestricted message="Only Managers, Admins and Owners can review task verifications." />;
   }
 
+  const selected = verifications.find((task) => task.id === selectedId) || verifications[0] || null;
+  const who = (task) => task?.assignee?.name || task?.assignee?.username || 'Someone';
+  const ownWork = selected && selected.assigned_to === user?.id && userRole !== 'OWNER' && !isSuperAdmin;
+  const busy = selected && reviewingId === selected.id;
+
   return (
     <div className="w-full space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-      
-      {/* Main Content */}
-      <div className={selectedImage ? 'hidden' : 'space-y-6'}>
-        <PageHeader
-          title="Reviews"
-          description="Finished work waiting for your decision. Approve it, or send it back with a reason."
-          actions={(
-            <button onClick={fetchVerifications} className="ws-btn-secondary">
-              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
-            </button>
-          )}
-        />
-
-        {/* Content Area */}
-        {loading ? (
-          <CardSkeleton count={3} />
-        ) : verifications.length === 0 ? (
-          <div className="bg-surface border border-line rounded-3xl p-12 text-center max-w-md mx-auto space-y-3 shadow-xs">
-            <div className="w-12 h-12 rounded-2xl bg-accent/20 text-accent-text flex items-center justify-center mx-auto">
-              <FileImage className="w-6 h-6" />
-            </div>
-            <h3 className="text-base font-bold text-fg">Nothing to review</h3>
-            <p className="text-xs text-fg-3 font-medium">
-              Tasks submitted for approval will appear here.
-            </p>
-          </div>
-        ) : (
-          <div className="ws-stagger grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {verifications.map(task => {
-              const isProcessing = reviewingId === task.id;
-
-              return (
-                <div
-  key={task.id}
-  className="bg-surface border border-line rounded-2xl p-4 hover:border-line-strong transition-colors flex flex-col"
->
-  {/* Top Row: Project tag */}
-  {task.projects && (
-    <span className="self-start text-[10px] font-bold text-accent-text bg-accent/15 px-2 py-0.5 rounded-md mb-2.5">
-      {task.projects.name}
-    </span>
-  )}
-
-  {/* Task Title */}
-  <h3 className="text-sm font-bold text-fg leading-snug mb-3">{task.title}</h3>
-
-  {/* Assignee row — no box, just inline */}
-  <div className="flex items-center gap-2 mb-3.5">
-    <Avatar name={task.assignee?.name || task.assignee?.username} size="sm" />
-    <p className="text-xs font-semibold text-fg-2 truncate">{task.assignee?.name || 'Assigned Employee'}</p>
-    <span className="text-[10px] text-fg-3">· submitted for review</span>
-  </div>
-
-  {/* Image Proof */}
-  {task.verification_image_url ? (
-    <div
-      onClick={() => setSelectedImage(task.verification_image_url)}
-      className="relative rounded-lg overflow-hidden bg-inverse group cursor-pointer aspect-video mb-3"
-    >
-      <img
-        src={task.verification_image_url}
-        alt="Proof of work"
-        className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+      <PageHeader
+        title="Reviews"
+        description="Finished work waiting for your decision. Approve it, or send it back with a reason."
+        actions={(
+          <button type="button" onClick={fetchVerifications} className="ws-btn-secondary">
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+          </button>
+        )}
       />
-      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white gap-1.5 font-semibold text-xs">
-        <ExternalLink className="w-3.5 h-3.5" />
-        <span>Click to Expand</span>
-      </div>
-    </div>
-  ) : (
-    <div className="py-3 text-center text-fg-3 text-xs font-medium border border-dashed border-line rounded-lg mb-3">
-      No image uploaded
-    </div>
-  )}
 
-  {/* Employee Note — left-border accent instead of a full box */}
-  {task.verification_note && (
-    <div className="border-l-2 border-line pl-2.5 mb-4">
-      <p className="text-[10px] font-semibold uppercase tracking-wide text-fg-3 mb-0.5">Employee note</p>
-      <p className="text-xs text-fg-2 leading-relaxed">{task.verification_note}</p>
-    </div>
-  )}
-
-  {/* Footer Action Buttons. Only an Owner may review their own work. */}
-  {task.assigned_to === user?.id && userRole !== 'OWNER' && !isSuperAdmin ? (
-    <p className="pt-3 border-t border-line mt-auto text-xs font-medium text-fg-3">
-      You cannot review your own work. Another manager will review it.
-    </p>
-  ) : (
-    <div className="flex items-center gap-2 pt-3 border-t border-line mt-auto">
-      <button
-        onClick={() => { setRejectReason(''); setRejectTarget(task); }}
-        disabled={isProcessing}
-        className="flex-1 py-2 rounded-lg text-bad hover:bg-bad-soft text-xs font-semibold transition flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
-      >
-        <X className="w-3.5 h-3.5" />
-        <span>Reject</span>
-      </button>
-
-      <button
-        onClick={() => handleReview(task.id, 'APPROVE')}
-        disabled={isProcessing}
-        className="flex-1 py-2 rounded-lg bg-accent hover:bg-fg-3 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
-      >
-        <Check className="w-3.5 h-3.5" />
-        <span>{isProcessing ? 'Approving...' : 'Approve'}</span>
-      </button>
-    </div>
-  )}
-</div>
+      {loading ? (
+        <CardSkeleton count={2} />
+      ) : !selected ? (
+        <div className="ws-card px-6 py-12 text-center">
+          <p className="text-sm font-semibold text-fg">Nothing to review</p>
+          <p className="mx-auto mt-1 max-w-sm text-sm text-fg-3">When someone sends finished work for approval, it waits here.</p>
+        </div>
+      ) : (
+        <div className="grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
+          <ul className="ws-card ws-stagger space-y-px p-2" aria-label="Waiting for review">
+            {verifications.map((task) => {
+              const active = task.id === selected.id;
+              return (
+                <li key={task.id}>
+                  <button
+                    type="button"
+                    aria-current={active ? 'true' : undefined}
+                    onClick={() => setSelectedId(task.id)}
+                    className={`relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${active ? 'bg-surface-2' : 'hover:bg-surface-2/60'}`}
+                  >
+                    {active && <span aria-hidden="true" className="absolute bottom-2 left-0 top-2 w-0.5 bg-accent-text" />}
+                    <Avatar name={who(task)} src={task.assignee?.avatar_url} size="sm" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm text-fg">{task.title}</span>
+                      <span className="block truncate text-xs text-fg-3">{who(task)}{task.projects?.name ? ` · ${task.projects.name}` : ''}</span>
+                    </span>
+                  </button>
+                </li>
               );
             })}
+          </ul>
+
+          <article key={selected.id} className="ws-card animate-fade-in overflow-hidden" aria-label={selected.title}>
+            <div className="border-b border-line p-4 sm:p-5">
+              <h2 className="text-lg font-semibold text-fg">{selected.title}</h2>
+              <p className="mt-1 text-sm text-fg-3">
+                Sent by {who(selected)}{selected.projects?.name ? ` in ${selected.projects.name}` : ''}
+              </p>
+            </div>
+
+            <div className="space-y-4 p-4 sm:p-5">
+              {selected.description && (
+                <div>
+                  <h3 className="text-xs font-medium text-fg-3">What was asked</h3>
+                  <p className="mt-1 whitespace-pre-line text-sm text-fg-2">{selected.description}</p>
+                </div>
+              )}
+              {selected.verification_note && (
+                <div>
+                  <h3 className="text-xs font-medium text-fg-3">Note from {who(selected)}</h3>
+                  <p className="mt-1 whitespace-pre-line text-sm text-fg-2">{selected.verification_note}</p>
+                </div>
+              )}
+              <div>
+                <h3 className="text-xs font-medium text-fg-3">Proof</h3>
+                {selected.verification_image_url ? (
+                  <button type="button" onClick={() => setSelectedImage(selected.verification_image_url)} className="mt-1 block w-full overflow-hidden rounded-lg border border-line bg-surface-2" aria-label="View the image full size">
+                    <img src={selected.verification_image_url} alt="Proof of work" className="max-h-[360px] w-full object-contain" />
+                  </button>
+                ) : (
+                  <p className="mt-1 rounded-lg border border-dashed border-line px-3 py-4 text-sm text-fg-3">No image was attached.</p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line p-4 sm:px-5">
+              {ownWork ? (
+                <p className="mr-auto text-sm text-fg-3">You cannot review your own work. Another manager will.</p>
+              ) : (
+                <>
+                  <button type="button" onClick={() => { setRejectReason(''); setRejectTarget(selected); }} disabled={busy} className="ws-btn-secondary">
+                    <X className="h-4 w-4" /> Send back
+                  </button>
+                  <button type="button" onClick={() => handleReview(selected.id, 'APPROVE')} disabled={busy} className="ws-btn-primary">
+                    <Check className="h-4 w-4" /> {busy ? 'Saving…' : 'Approve'}
+                  </button>
+                </>
+              )}
+            </div>
+          </article>
+        </div>
+      )}
+
+      {/* The server requires a reason, and the assignee sees it. */}
+      <Modal isOpen={Boolean(rejectTarget)} onClose={() => { if (!reviewingId) setRejectTarget(null); }} title="Send back">
+        {rejectTarget && (
+          <div className="space-y-3">
+            <p className="text-sm text-fg-3">Say what needs to change on &ldquo;{rejectTarget.title}&rdquo;. {who(rejectTarget)} will see this.</p>
+            <textarea data-autofocus value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} maxLength={500} rows={4} aria-label="Reason" placeholder="What to change" className="ws-input w-full resize-none" />
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setRejectTarget(null)} disabled={Boolean(reviewingId)} className="ws-btn-secondary">Cancel</button>
+              <button type="button" onClick={() => handleReview(rejectTarget.id, 'REJECT', rejectReason.trim())} disabled={Boolean(reviewingId) || rejectReason.trim().length < 3} className="ws-btn-primary">
+                {reviewingId ? 'Sending…' : 'Send back'}
+              </button>
+            </div>
           </div>
         )}
-      </div>
+      </Modal>
 
-      {/* Reject reason dialog: the server requires a reason, and the assignee sees it. */}
-      {rejectTarget && (
-        <div
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-black/40"
-          onClick={() => reviewingId ? null : setRejectTarget(null)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="reject-title"
-            className="w-full max-w-md bg-surface rounded-2xl shadow-xl border border-line p-5 space-y-3"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 id="reject-title" className="text-sm font-bold text-fg">Request revision</h3>
-            <p className="text-xs text-fg-3">
-              Tell the assignee what needs to change on &ldquo;{rejectTarget.title}&rdquo;. They will see this message.
-            </p>
-            <textarea
-              autoFocus
-              value={rejectReason}
-              onChange={(e) => setRejectReason(e.target.value)}
-              maxLength={500}
-              rows={4}
-              placeholder="Reason for rejection"
-              className="w-full rounded-lg border border-line p-2.5 text-xs text-fg focus:outline-none focus:ring-2 focus:ring-line-strong"
-            />
-            <div className="flex items-center justify-end gap-2">
-              <button
-                onClick={() => setRejectTarget(null)}
-                disabled={Boolean(reviewingId)}
-                className="px-3 py-2 rounded-lg text-xs font-semibold text-fg-2 hover:bg-surface-2 disabled:opacity-50 cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={() => handleReview(rejectTarget.id, 'REJECT', rejectReason.trim())}
-                disabled={Boolean(reviewingId) || rejectReason.trim().length < 3}
-                className="px-3 py-2 rounded-lg text-xs font-bold text-white bg-bad hover:bg-bad disabled:opacity-50 cursor-pointer"
-              >
-                {reviewingId ? 'Rejecting...' : 'Reject task'}
+      <Modal isOpen={Boolean(selectedImage)} onClose={() => setSelectedImage(null)} title="Proof of work" maxWidth="max-w-4xl">
+        {selectedImage && (
+          <div className="space-y-3">
+            <img src={selectedImage} alt="Proof of work, full size" className="mx-auto max-h-[65vh] w-auto max-w-full object-contain" />
+            <div className="flex justify-end">
+              <button type="button" onClick={() => handleDownloadImage(selectedImage, `task-proof-${Date.now()}.jpg`)} className="ws-btn-secondary">
+                <Download className="h-4 w-4" /> Download
               </button>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Fullscreen Image Preview Modal */}
-      {selectedImage && (
-        <div
-          className="fixed inset-0 z-[100]  flex flex-col items-center  justify-center p-4   min-h-screen animate-fade-in overflow-y-auto"
-          onClick={() => setSelectedImage(null)}
-        >
-          <div 
-            className="relative max-w-5xl max-h-[85vh] overflow-hidden rounded-3xl shadow-2xl my-auto"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <img
-              src={selectedImage}
-              alt="Full size proof"
-              className="max-h-[80vh] w-auto max-w-full object-contain mx-auto rounded-2xl"
-            />
-            {/* Top-Right Action Controls */}
-            <div className="absolute top-4 right-4 flex items-center gap-2">
-              <button
-                onClick={() => handleDownloadImage(selectedImage, `task-proof-${Date.now()}.jpg`)}
-                title="Download Image"
-                className="bg-black/80 hover:bg-black text-white p-2.5 rounded-full transition shadow-lg border border-line-strong/50 cursor-pointer"
-              >
-                <Download className="w-5 h-5" />
-              </button>
-              <button
-                onClick={() => setSelectedImage(null)}
-                title="Close Modal"
-                className="bg-black/80 hover:bg-black text-white p-2.5 rounded-full transition shadow-lg border border-line-strong/50 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
+        )}
+      </Modal>
     </div>
   );
 }

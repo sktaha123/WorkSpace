@@ -5,15 +5,15 @@ import { useNavigate } from 'react-router-dom';
 import API from '../services/api';
 import {
   Bell, Check, Trash2, CheckCircle2,
-  AlertCircle, Mail, UserPlus, FileText, ShieldCheck, ArrowUpRight, Search, MessageSquare
+  AlertCircle, Mail, UserPlus, FileText, ShieldCheck, Search, MessageSquare
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';
 
 const TABS = [
-  { id: 'ALL', label: 'All Notifications' },
-  { id: 'UNREAD', label: 'Unread Only' },
-  { id: 'TASKS', label: 'Tasks & Projects' },
+  { id: 'ALL', label: 'All' },
+  { id: 'UNREAD', label: 'Unread' },
+  { id: 'TASKS', label: 'Tasks' },
   { id: 'VERIFICATION', label: 'Verifications' },
   { id: 'INVITES', label: 'Invitations' },
 ];
@@ -59,7 +59,7 @@ export default function NotificationsPage() {
     try {
       await API.patch('/notifications/read-all');
       setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
-      toast.success('All notifications marked as read.');
+      toast.success('All marked as read.');
     } catch {
       toast.error('Failed to mark all as read.');
     }
@@ -80,56 +80,27 @@ export default function NotificationsPage() {
     switch (type) {
       case 'TASK_ASSIGNED':
       case 'SUBTASK_ASSIGNED':
-        return <FileText className="w-5 h-5" />;
+        return <FileText className="h-4 w-4" />;
       case 'TASK_COMPLETED':
       case 'PROJECT_COMPLETED':
-        return <CheckCircle2 className="w-5 h-5" />;
+        return <CheckCircle2 className="h-4 w-4" />;
       case 'TASK_REVIEW':
-        return <Search className="w-5 h-5" />;
+        return <Search className="h-4 w-4" />;
       case 'TASK_COMMENT_ADDED':
-        return <MessageSquare className="w-5 h-5" />;
+        return <MessageSquare className="h-4 w-4" />;
       case 'COMPANY_VERIFICATION_APPROVED':
-        return <ShieldCheck className="w-5 h-5" />;
+        return <ShieldCheck className="h-4 w-4" />;
       case 'COMPANY_VERIFICATION_REJECTED':
-        return <AlertCircle className="w-5 h-5" />;
+        return <AlertCircle className="h-4 w-4" />;
       case 'COMPANY_INVITATION':
       case 'INVITATION_ACCEPTED':
       case 'INVITATION_REJECTED':
-        return <Mail className="w-5 h-5" />;
+        return <Mail className="h-4 w-4" />;
       case 'EMPLOYEE_ADDED':
       case 'ROLE_CHANGED':
-        return <UserPlus className="w-5 h-5" />;
+        return <UserPlus className="h-4 w-4" />;
       default:
-        return <Bell className="w-5 h-5" />;
-    }
-  };
-
-  const getNotificationTheme = (type) => {
-    switch (type) {
-      case 'COMPANY_INVITATION':
-      case 'INVITATION_ACCEPTED':
-      case 'INVITATION_REJECTED':
-        return { accent: 'bg-warn-soft text-warn border-warn/30', icon: 'bg-warn-soft text-warn border-warn/30' };
-      case 'TASK_ASSIGNED':
-      case 'SUBTASK_ASSIGNED':
-        return { accent: 'bg-accent-soft text-accent-text border-accent/30', icon: 'bg-accent-soft text-accent-text border-accent/30' };
-      case 'TASK_COMPLETED':
-      case 'PROJECT_COMPLETED':
-        return { accent: 'bg-ok-soft text-ok border-ok/30', icon: 'bg-ok-soft text-ok border-ok/30' };
-      case 'TASK_REVIEW':
-        return { accent: 'bg-surface-2 text-fg-2 border-line', icon: 'bg-surface-2 text-fg-2 border-line' };
-      case 'TASK_COMMENT_ADDED':
-        return { accent: 'bg-surface-2 text-fg-2 border-line', icon: 'bg-surface-2 text-fg-2 border-line' };
-      case 'COMPANY_VERIFICATION_APPROVED':
-      case 'COMPANY_VERIFICATION_SUBMITTED':
-        return { accent: 'bg-ok-soft text-ok border-ok/30', icon: 'bg-ok-soft text-ok border-ok/30' };
-      case 'COMPANY_VERIFICATION_REJECTED':
-        return { accent: 'bg-bad-soft text-bad border-bad/30', icon: 'bg-bad-soft text-bad border-bad/30' };
-      case 'EMPLOYEE_ADDED':
-      case 'ROLE_CHANGED':
-        return { accent: 'bg-surface-2 text-fg-2 border-line', icon: 'bg-surface-2 text-fg-2 border-line' };
-      default:
-        return { accent: 'bg-surface-2 text-fg-2 border-line', icon: 'bg-surface-2 text-fg-2 border-line' };
+        return <Bell className="h-4 w-4" />;
     }
   };
 
@@ -142,16 +113,35 @@ export default function NotificationsPage() {
   });
 
   if (loading) {
-    return <CardSkeleton count={4} />;
+    return <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6"><CardSkeleton count={4} /></div>;
   }
 
+  const unread = notifications.filter((n) => !n.is_read).length;
+  const dayLabel = (value) => {
+    const date = new Date(value);
+    const today = new Date();
+    const yesterday = new Date();
+    yesterday.setDate(today.getDate() - 1);
+    if (date.toDateString() === today.toDateString()) return 'Today';
+    if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
+    return date.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
+  };
+  // Newest first from the server, so days come out in order.
+  const groups = filtered.reduce((acc, n) => {
+    const label = dayLabel(n.created_at);
+    const last = acc[acc.length - 1];
+    if (last?.label === label) last.items.push(n);
+    else acc.push({ label, items: [n] });
+    return acc;
+  }, []);
+
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+    <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4 sm:px-6 sm:py-6">
       <PageHeader
         title="Notifications"
-        description="Tasks given to you, review results, invitations and company updates."
-        actions={(
-          <button onClick={handleMarkAllAsRead} className="ws-btn-secondary">
+        description={unread ? `${unread} unread. Choose one to open what it is about.` : 'You have read everything.'}
+        actions={unread > 0 && (
+          <button type="button" onClick={handleMarkAllAsRead} className="ws-btn-secondary">
             <Check className="h-4 w-4" /> Mark all read
           </button>
         )}
@@ -161,60 +151,43 @@ export default function NotificationsPage() {
         <Segmented label="Filter notifications" value={activeTab} onChange={setActiveTab} options={TABS.map((tab) => ({ value: tab.id, label: tab.label }))} />
       </div>
 
-      {/* List */}
-      <div className="space-y-3">
-        {filtered.length === 0 ? (
-          <div className="ws-card p-12 text-center space-y-2">
-            <Bell className="w-10 h-10 text-fg-3 mx-auto" />
-            <p className="text-sm font-extrabold text-fg-2">No notifications found</p>
-            <p className="text-xs text-fg-3 font-medium">You're all caught up for this filter category.</p>
-          </div>
-        ) : (
-          filtered.map(n => {
-            const theme = getNotificationTheme(n.type);
-            return (
-              <div
-                key={n.id}
-                onClick={() => handleMarkAsRead(n.id, n.link)}
-                className={`p-4 rounded-2xl border transition cursor-pointer flex items-start gap-4 ${
-                  !n.is_read
-                    ? `${theme.accent} shadow-sm hover:translate-y-[-1px]`
-                    : 'bg-surface border-line hover:bg-surface-2'
-                }`}
-              >
-                <div className={`p-2.5 rounded-xl border shrink-0 mt-0.5 ${theme.icon}`}>
-                  {getNotificationIcon(n.type)}
-                </div>
+      {groups.length === 0 && (
+        <div className="ws-card px-6 py-12 text-center">
+          <p className="text-sm font-semibold text-fg">Nothing here</p>
+          <p className="mt-1 text-sm text-fg-3">{activeTab === 'ALL' ? 'New notifications will appear here.' : 'Nothing matches this filter.'}</p>
+        </div>
+      )}
 
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center justify-between gap-2">
-                    <p className="text-sm font-extrabold truncate">{n.title}</p>
-                    <span className="text-[10px] font-mono font-bold opacity-70 shrink-0">
-                      {new Date(n.created_at).toLocaleDateString()} {new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+      {groups.map((group) => (
+        <section key={group.label} aria-label={group.label}>
+          <h2 className="px-1 pb-2 text-xs font-medium text-fg-3">{group.label}</h2>
+          <ul className="ws-card ws-stagger divide-y divide-line overflow-hidden">
+            {group.items.map((n) => (
+              <li key={n.id} className="group flex items-start gap-1 pr-2 transition-colors hover:bg-surface-2/60">
+                <button type="button" onClick={() => handleMarkAsRead(n.id, n.link)} className="flex min-w-0 flex-1 items-start gap-3 py-3 pl-3 text-left sm:pl-4">
+                  <span aria-hidden="true" className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${n.is_read ? '' : 'bg-accent-text'}`} />
+                  <span className="mt-0.5 shrink-0 text-fg-3">{getNotificationIcon(n.type)}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className={`block text-sm ${n.is_read ? 'text-fg-2' : 'font-semibold text-fg'}`}>
+                      {!n.is_read && <span className="sr-only">Unread: </span>}{n.title}
                     </span>
-                  </div>
-                  <p className="text-xs font-medium mt-1 leading-relaxed opacity-80">{n.message}</p>
-
-                  {n.link && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-extrabold mt-2 hover:underline">
-                      <span>View details</span>
-                      <ArrowUpRight className="w-3.5 h-3.5" />
-                    </span>
-                  )}
-                </div>
-
-                <button
-                  onClick={(e) => handleDelete(n.id, e)}
-                  className="p-1.5 rounded-xl hover:bg-surface/40 text-current/70 hover:text-bad transition shrink-0"
-                  title="Delete notification"
-                >
-                  <Trash2 className="w-4 h-4" />
+                    <span className="mt-0.5 block text-[13px] leading-relaxed text-fg-3">{n.message}</span>
+                  </span>
+                  <span className="shrink-0 text-xs tabular-nums text-fg-3">{new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                 </button>
-              </div>
-            );
-          })
-        )}
-      </div>
+                <button
+                  type="button"
+                  onClick={(e) => handleDelete(n.id, e)}
+                  className="mt-2.5 rounded-lg p-1.5 text-fg-3 transition-opacity hover:bg-bad-soft hover:text-bad focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                  aria-label={`Delete notification: ${n.title}`}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }
