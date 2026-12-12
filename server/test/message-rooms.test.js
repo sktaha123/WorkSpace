@@ -3,6 +3,7 @@ const assert = require('node:assert');
 
 process.env.SUPABASE_URL ||= 'http://localhost';
 process.env.SUPABASE_SERVICE_ROLE_KEY ||= 'test-key';
+process.env.SUPABASE_ANON_KEY ||= 'test-key';
 const { messageRooms } = require('../src/socket');
 
 test('a direct message reaches only its two people', () => {
