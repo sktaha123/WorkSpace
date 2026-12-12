@@ -177,7 +177,7 @@ export default function ObjectiveDetail() {
             {p && <p className="text-xs text-fg-3">{formatPct(p.elapsed_pct)} of the cycle has passed</p>}
           </div>
           <div className="mt-3"><ProgressBar value={p?.progress_pct ?? 0} elapsed={p?.elapsed_pct} health={p?.health} label="Goal progress" /></div>
-          {p && <p className="mt-3 text-xs text-fg-3">The blue line is today. A bar that reaches it is keeping pace.</p>}
+          {p && <p className="mt-3 text-xs text-fg-3">The marker is today. A bar that reaches it is keeping pace.</p>}
         </div>
 
         {objective.description && <p className="text-sm text-fg-2 whitespace-pre-wrap break-words">{objective.description}</p>}

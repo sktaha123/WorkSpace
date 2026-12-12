@@ -71,7 +71,7 @@ export default function GoalPreview() {
       </div>
       <div className="relative mt-3">
         <Bar value={total} className="h-1.5" fill={onTrack ? 'bg-ok' : 'bg-warn'} />
-        <span className="absolute -inset-y-1 w-0.5 bg-accent-text" style={{ left: `${ELAPSED}%` }} />
+        <span className="absolute -inset-y-1 w-0.5 bg-accent-text ring-1 ring-surface" style={{ left: `${ELAPSED}%` }} />
       </div>
 
       <ul className="mt-5 divide-y divide-line border-y border-line">

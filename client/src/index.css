@@ -4,7 +4,8 @@
 /* ==========================================================================
    WORKSPHERE DESIGN SYSTEM
    Built around one idea: progress against time. Flat neutral surfaces with hairline borders, tight
-   corners taken from the angular mark, and one accent (cobalt) for actions, selection and "today".
+   corners taken from the angular mark, and one accent (ink: near-white on dark, near-black on light)
+   for actions, selection and "today".
    Green, amber and red are only ever status. Dark is the default, light is a user choice
    (utils/theme.js sets data-theme on <html>). See docs/design-system.md.
    ========================================================================== */
@@ -34,9 +35,10 @@
   --ws-shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.03);
   --ws-shadow-pop: 0 18px 48px rgb(0 0 0 / 0.55);
 
-  --ws-accent: #2f62f5;
-  --ws-accent-hover: #4374fb;
-  --ws-accent-text: #84a6ff;
+  --ws-accent: #e6e8ec;
+  --ws-accent-hover: #ffffff;
+  --ws-accent-fg: #0b0c0f;
+  --ws-accent-text: #ffffff;
 }
 
 :root[data-theme="light"] {
@@ -58,7 +60,10 @@
   --ws-bad: #c9252d;
   --ws-shadow-card: 0 1px 2px rgb(16 18 24 / 0.05);
   --ws-shadow-pop: 0 18px 48px rgb(16 18 24 / 0.16);
-  --ws-accent-text: #2449c4;
+  --ws-accent: #191c22;
+  --ws-accent-hover: #31353e;
+  --ws-accent-fg: #ffffff;
+  --ws-accent-text: #14161a;
 }
 
 :root {
@@ -82,6 +87,7 @@
   --color-inverse-fg: var(--ws-inverse-fg);
   --color-accent: var(--ws-accent);
   --color-accent-text: var(--ws-accent-text);
+  --color-accent-fg: var(--ws-accent-fg);
   --color-accent-soft: var(--ws-accent-soft);
   --color-ok: var(--ws-ok);
   --color-ok-soft: var(--ws-ok-soft);
@@ -221,7 +227,7 @@ html, body {
     transition: background-color var(--duration-fast) var(--ease-ws), border-color var(--duration-fast) var(--ease-ws),
       transform var(--duration-fast) var(--ease-ws), opacity var(--duration-fast) var(--ease-ws);
   }
-  .ws-btn-primary, .ws-btn-dark { background: var(--ws-accent); color: #fff; }
+  .ws-btn-primary, .ws-btn-dark { background: var(--ws-accent); color: var(--ws-accent-fg); }
   .ws-btn-primary:hover:not(:disabled), .ws-btn-dark:hover:not(:disabled) { background: var(--ws-accent-hover); }
   .ws-btn-danger { background: #c9252d; color: #fff; }
   .ws-btn-danger:hover:not(:disabled) { background: #ad1f26; }
@@ -243,7 +249,7 @@ html, body {
     border: 1px solid transparent;
   }
   .ws-badge-neon, .ws-badge-blue { background: var(--ws-accent-soft); color: var(--ws-accent-text); }
-  .ws-badge-neon-bright { background: var(--ws-accent); color: #fff; }
+  .ws-badge-neon-bright { background: var(--ws-accent); color: var(--ws-accent-fg); }
   .ws-badge-dark { background: var(--ws-inverse); color: var(--ws-inverse-fg); }
   .ws-badge-gray { background: var(--ws-surface-3); color: var(--ws-fg-2); }
   .ws-badge-green { background: var(--ws-ok-soft); color: var(--ws-ok); }

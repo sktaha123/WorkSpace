@@ -170,7 +170,7 @@ function NavItem({ item, active, count }) {
         active ? 'bg-surface-2 font-medium text-fg' : 'text-fg-3 hover:bg-surface-2/60 hover:text-fg'
       } ${item.tourClass || ''}`}
     >
-      {/* The same blue mark that means "today" marks where you are. */}
+      {/* The same mark that means "today" marks where you are. */}
       {active && <span aria-hidden="true" className="animate-pop-in absolute -left-3 top-1.5 bottom-1.5 w-0.5 bg-accent-text" />}
       <Icon className="h-[17px] w-[17px] shrink-0" />
       <span className="flex-1 truncate">{item.label}</span>

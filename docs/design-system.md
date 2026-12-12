@@ -6,9 +6,9 @@ Short on purpose. The source of truth is `client/src/index.css`. If this page an
 
 WorkSphere is about **progress against time**, and the interface is built around showing it.
 
-- **The pace bar** is the signature: a bar (how much is done) with a blue mark (today, the share of time that has passed). Goals, key results, projects and the top bar all use it. A bar that reaches the mark is keeping pace.
+- **The pace bar** is the signature: a bar (how much is done) with a marker (today, the share of time that has passed). Goals, key results, projects and the top bar all use it. A bar that reaches the mark is keeping pace.
 - Flat neutral surfaces, hairline borders, tight corners taken from the angular logo mark.
-- One accent, cobalt, for actions, selection and "today". Green, amber and red only ever mean status.
+- One accent, ink (near-white on dark, near-black on light), for actions, selection and "today". Green, amber and red only ever mean status.
 - Read `docs/redesign/anti-slop.md` before adding visuals or copy.
 
 ## Tokens
@@ -20,7 +20,7 @@ Use a Tailwind class, not a hex value. Each follows the theme.
 | `bg-canvas`, `bg-surface`, `bg-surface-2`, `bg-surface-3` | Page, card, quiet panel, track or selected fill |
 | `border-line`, `border-line-strong` | Hairlines, stronger edges |
 | `text-fg`, `text-fg-2`, `text-fg-3` | Body, supporting, hints |
-| `bg-accent`, `text-accent-text`, `bg-accent-soft` | Primary action (white text), accent text, soft fill |
+| `bg-accent`, `text-accent-text`, `bg-accent-soft` | Primary action (`text-accent-fg` on it), accent text, soft fill |
 | `bg-inverse` + `text-inverse-fg` | High-contrast chips. Never pair `bg-inverse` with `text-white` |
 | `text-ok`, `text-warn`, `text-bad` (+ `-soft`) | Status only |
 | `shadow-pop` | Menus and dialogs |
@@ -53,7 +53,7 @@ Pick by what the person is doing.
 |---|---|---|
 | Choosing one thing and acting on it | List on the left, the chosen item on the right | Departments, Reviews, Chat |
 | Deciding what is waiting | Waiting items first, then the record | Leave, Home |
-| Comparing people over days | A month sheet: people down, days across, "today" marked in cobalt | Attendance |
+| Comparing people over days | A month sheet: people down, days across, "today" marked in ink | Attendance |
 | Reading what happened | One narrow column grouped by day | Notifications, Invitations |
 | Changing settings | Settings layout | Profile, Company profile, Verification |
 

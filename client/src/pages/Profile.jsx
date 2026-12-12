@@ -258,7 +258,7 @@ export default function Profile() {
               onClick={() => setIsPublic((v) => !v)}
               className={`h-6 w-11 rounded-full p-1 transition-colors ${isPublic ? 'bg-accent' : 'bg-surface-3'}`}
             >
-              <span className={`block h-4 w-4 rounded-full bg-white transition-transform ${isPublic ? 'translate-x-5' : ''}`} />
+              <span className={`block h-4 w-4 rounded-full transition-transform ${isPublic ? 'translate-x-5 bg-accent-fg' : 'bg-white'}`} />
             </button>
           </SettingsRow>
           {PRIVACY_TOGGLES.map((item) => (

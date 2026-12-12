@@ -105,7 +105,7 @@ export default function ProjectDetail() {
           <p className="text-xs text-fg-3">{deadline ? `Due ${shortDate(deadline)}` : 'No deadline'}</p>
         </div>
         <div className="mt-3"><ProgressBar value={completionPercentage} elapsed={elapsed} tone="bg-fg-2" label="Project progress" /></div>
-        {elapsed !== null && <p className="mt-3 text-xs text-fg-3">The blue line is today. The bar is how much of the work is done.</p>}
+        {elapsed !== null && <p className="mt-3 text-xs text-fg-3">The marker is today. The bar is how much of the work is done.</p>}
         <dl className="mt-4 grid grid-cols-4 gap-3 border-t border-line pt-4">
           {counts.map(([label, value, tone]) => (
             <div key={label}>
