@@ -1,6 +1,6 @@
 # WorkSphere redesign plan
 
-Status: **stage R1 approved (Graphite) and built on `redesign-r1-foundation`; R2 to R6 are proposed.** Writing and visual rules: `anti-slop.md`.
+Status: **R1 built on `redesign-r1-foundation`. The R2 to R5 layouts are built on `redesign-r2-r5-layouts` (section 8). R6 is proposed.** Writing and visual rules: `anti-slop.md`.
 
 ## 1. What is wrong today
 
@@ -67,9 +67,30 @@ Each stage is its own branch and pull request, leaving the app usable.
 - No new runtime dependency is needed: CSS, SVG and one `<canvas>`.
 - Fonts load from Google Fonts, as before.
 - No database or API change for R1 to R2. Home may need one small "my work today" endpoint in R3; it will be proposed then.
-- Old routes redirect to the new ones so saved links keep working.
+- Old addresses are unchanged, so saved links keep working. Related screens are joined by tabs, not moved.
 - Not yet checked: colour contrast of every pair, screen reader use, performance on a low-end phone.
 
 ## 7. Prototype limits
 
 Sample data is invented. Inbox, People, Time, Chat and Settings are placeholders. Sign-in does not authenticate. The buttons "Continue with Google", "Check in" and the workspace switcher do nothing.
+
+## 8. What R2 to R5 built
+
+| Area | In the app |
+|---|---|
+| Navigation | Sidebar (Home, My work, Goals, Projects, Inbox; Team: People, Time, Chat; Settings), top bar with breadcrumb, Ctrl K and Create, phone bottom bar; the menu button covers the rest |
+| Tabs | `utils/sections.js`: Home (Today, Reports), Inbox, People, Time, Settings |
+| First run | Accounts without a company see the setup steps on company screens; a failed profile load shows a retry instead |
+| Home | "Do next" (my tasks, key results due for a check-in, reviews and leave waiting), company goals, mark present, team today. The old dashboard is the Reports tab |
+| Goals | Map and List. One company goal sits in the centre; otherwise the company badge does |
+| My work | Drag and drop (same status rules as the card menu), "Assigned to me / Everyone" for managers and above |
+| Projects and create | Progress rings; new task and new project open in a side panel |
+
+Different from the prototype, on purpose:
+
+- No clock in and out timer: attendance only records "present".
+- No tick boxes on Home: completing a task can require review or proof, so a row opens the task instead.
+- No celebration on Done, following `anti-slop.md`.
+- No new database or API work: every screen uses existing endpoints.
+
+Checked: lint, production build, and the screens in a browser against a local fake API (desktop and phone width, owner, employee and no-company accounts). **Not checked:** against the real backend, with screen readers, or with several hundred goals on the map. Inside pages (goal detail, members, chat and others) still use the old layout; that is R6.

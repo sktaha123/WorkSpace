@@ -36,6 +36,12 @@ Chart colours still live in `pages/Dashboard.jsx`. There is no dark mode yet.
 - **Icons:** navigation uses `components/Icons.jsx`. Other places still use `lucide-react` until they are redrawn.
 - **Modals:** the shared `components/Modal.jsx`.
 
+## Layout
+
+- The shell is `layouts/MainLayout.jsx`: sidebar, top bar, content capped at 1240px, phone bottom bar.
+- Screens that belong together share tabs through `utils/sections.js`; add a tab there, not a menu entry.
+- Page tops use `PageHeader`. Create forms use `<Modal variant="sheet">`; short questions use the centred `Modal`.
+
 ## Motion rules
 
 1. Entrances decelerate (`--ease-ws`) and move 6 px at most.
