@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import Modal from '../Modal';
 import { okrApi, errorMessage } from '../../services/okrApi';
 import { HEALTH, formatValue } from '../../utils/okr';
+import { Spinner } from '../Brand';
 
 /** Record a new value for a key result. The input suits the key result's type; the server validates again. */
 export default function CheckinModal({ isOpen, onClose, companyId, keyResult, onSaved }) {
@@ -42,13 +43,13 @@ export default function CheckinModal({ isOpen, onClose, companyId, keyResult, on
     <Modal isOpen={isOpen} onClose={onClose} title="Check in" maxWidth="max-w-md">
       <form onSubmit={submit} className="space-y-4">
         <div>
-          <p className="text-sm font-extrabold text-slate-900">{keyResult.title}</p>
-          <p className="text-xs text-slate-500 mt-0.5">
+          <p className="text-sm font-semibold text-fg">{keyResult.title}</p>
+          <p className="text-xs text-fg-3 mt-0.5">
             Now {formatValue(keyResult, keyResult.current_value)}, target {formatValue(keyResult, keyResult.target_value)}
           </p>
         </div>
         <div>
-          <label htmlFor="ci-value" className="block text-xs font-bold text-slate-600 mb-1.5">
+          <label htmlFor="ci-value" className="block text-xs font-bold text-fg-2 mb-1.5">
             {isBinary ? 'Status' : `New value${keyResult.unit ? ` (${keyResult.unit})` : isPercent ? ' (0 to 100)' : ''}`}
           </label>
           {isBinary ? (
@@ -61,11 +62,11 @@ export default function CheckinModal({ isOpen, onClose, companyId, keyResult, on
           )}
         </div>
         <div>
-          <label htmlFor="ci-note" className="block text-xs font-bold text-slate-600 mb-1.5">Note (optional)</label>
+          <label htmlFor="ci-note" className="block text-xs font-bold text-fg-2 mb-1.5">Note (optional)</label>
           <textarea id="ci-note" className="ws-input w-full" rows={3} maxLength={2000} placeholder="What changed since the last check-in?" value={note} onChange={(e) => setNote(e.target.value)} />
         </div>
         <div>
-          <label htmlFor="ci-conf" className="block text-xs font-bold text-slate-600 mb-1.5">How confident are you? (optional)</label>
+          <label htmlFor="ci-conf" className="block text-xs font-bold text-fg-2 mb-1.5">How confident are you? (optional)</label>
           <select id="ci-conf" className="ws-input w-full" value={confidence} onChange={(e) => setConfidence(e.target.value)}>
             <option value="">Not stated</option>
             {Object.entries(HEALTH).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}
@@ -73,7 +74,7 @@ export default function CheckinModal({ isOpen, onClose, companyId, keyResult, on
         </div>
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" className="ws-btn-secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="ws-btn-primary" disabled={busy}>{busy ? 'Saving...' : 'Record check-in'}</button>
+          <button type="submit" className="ws-btn-primary" disabled={busy}>{busy ? <><Spinner className="w-4" /> Saving…</> : 'Record check-in'}</button>
         </div>
       </form>
     </Modal>

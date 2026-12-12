@@ -1,247 +1,123 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { BadgeCheck, BarChart3, Check, ChevronsUpDown, LogOut, ShieldAlert, User, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { usePermissions } from '../hooks/usePermissions';
+import API from '../services/api';
+import { SECTIONS } from '../utils/sections';
+import { Mark } from './Brand';
+import Avatar from './ui/Avatar';
+import AppearancePanel from './ui/AppearancePanel';
 import {
-  LayoutDashboard, FolderKanban, CheckSquare, Building, Clock,
-  CalendarDays, MessageSquare, UserPlus, LogOut,
-  ChevronDown, ChevronRight, Crown, Users, Plus, Check, ShieldAlert, X,
-  User, Bell, BadgeCheck, ShieldCheck, Target
-} from 'lucide-react';
+  HomeIcon, GoalsIcon, ProjectsIcon, TasksIcon, ReviewIcon, BellIcon,
+  AttendanceIcon, ChatIcon, PeopleIcon, SettingsIcon, SearchIcon, PlusIcon,
+} from './Icons';
 
-const getInitials = (value, fallback = 'U') => {
-  const text = String(value || '').trim();
-  if (!text) return fallback;
-  const words = text.split(/\s+/).filter(Boolean);
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-  return words.slice(0, 2).map(word => word[0]).join('').toUpperCase();
-};
-
-const getDisplayName = (person, fallback = 'User') => {
-  if (!person) return fallback;
-  return person.name?.trim() || person.username?.trim() || person.email?.split('@')[0] || fallback;
-};
-
-const NAV_GROUPS = [
+// The menu follows the work: plan it, do it, see the team. Each thing has exactly one place.
+const GROUPS = [
+  { items: [{ label: 'Home', path: '/dashboard', icon: HomeIcon, exact: true }] },
   {
-    label: 'Dashboards',
-    key: 'dashboards',
+    title: 'Plan',
     items: [
-      { label: 'Overview', path: '/dashboard', icon: LayoutDashboard },
-      { label: 'OKRs', path: '/okrs', icon: Target, tourClass: 'tour-okrs' },
-      { label: 'Projects', path: '/projects', icon: FolderKanban, tourClass: 'tour-projects' },
-      { label: 'Tasks Board', path: '/tasks', icon: CheckSquare, tourClass: 'tour-tasks' },
-      { label: 'Task Verifications', path: '/verifications', icon: ShieldCheck, roles: ['OWNER', 'ADMIN', 'MANAGER'] },
-      { label: 'Departments', path: '/departments', icon: Building },
+      { label: 'Goals', path: '/okrs', icon: GoalsIcon, tourClass: 'tour-okrs' },
+      { label: 'Reports', path: '/dashboard/reports', icon: BarChart3 },
     ],
   },
   {
-    label: 'Operations',
-    key: 'operations',
+    title: 'Work',
     items: [
-      { label: 'Attendance', path: '/attendance', icon: Clock },
-      { label: 'Leave Requests', path: '/leaves', icon: CalendarDays },
-      { label: 'Realtime Chat', path: '/chat', icon: MessageSquare, tourClass: 'tour-chat' },
-      { label: 'Members', path: '/members', icon: UserPlus, tourClass: 'tour-members' },
+      { label: 'My work', path: '/tasks', icon: TasksIcon, tourClass: 'tour-tasks' },
+      { label: 'Projects', path: '/projects', icon: ProjectsIcon, tourClass: 'tour-projects' },
+      { label: 'Reviews', path: '/verifications', icon: ReviewIcon, badge: 'reviews', roles: ['OWNER', 'ADMIN', 'MANAGER'] },
     ],
   },
   {
-    label: 'Company',
-    key: 'company',
+    title: 'Team',
     items: [
-      { label: 'Company Profile', path: '/company-profile', icon: BadgeCheck },
-      { label: 'Verification', path: '/company-verification', icon: ShieldCheck, badge: 'verify', tourClass: 'tour-verify', roles: ['OWNER'] },
-      { label: 'Notifications', path: '/notifications', icon: Bell, badge: 'notifications' },
+      { label: 'People', path: '/members', icon: PeopleIcon, section: 'people', tourClass: 'tour-members' },
+      { label: 'Time', path: '/attendance', icon: AttendanceIcon, section: 'time' },
+      { label: 'Chat', path: '/chat', icon: ChatIcon, tourClass: 'tour-chat' },
     ],
   },
 ];
+const FOOTER = [
+  { label: 'Inbox', path: '/notifications', icon: BellIcon, section: 'inbox', badge: 'inbox' },
+  { label: 'Settings', path: '/company-profile', icon: SettingsIcon, section: 'settings', tourClass: 'tour-verify' },
+];
 
-/* ---------- Nav item: left accent bar instead of filled pill ---------- */
-function NavItem({ item, unreadCount, verifyPending }) {
-  const Icon = item.icon;
-  const showNotifBadge = item.badge === 'notifications' && unreadCount > 0;
-  const showVerifyBadge = item.badge === 'verify' && verifyPending > 0;
-  return (
-    <NavLink
-      to={item.path}
-      className={({ isActive }) =>
-        `relative flex items-center gap-2.5 pl-3.5 pr-2.5 py-2 rounded-lg text-[13px] font-semibold transition-colors duration-150 ${
-          isActive
-            ? 'bg-brand/15 text-slate-900'
-            : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
-        } ${item.tourClass || ''}`
-      }
-    >
-      {({ isActive }) => (
-        <>
-          <span
-            className={`absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full transition-colors duration-150 ${
-              isActive ? 'bg-brand-ink' : 'bg-transparent'
-            }`}
-          />
-          <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-brand-ink' : 'text-slate-400'}`} />
-          <span className="truncate flex-1">{item.label}</span>
-          {showNotifBadge && (
-            <span className="text-[9px] font-extrabold bg-red-500 text-white px-1.5 py-0.5 rounded-full">
-              {unreadCount > 99 ? '99+' : unreadCount}
-            </span>
-          )}
-          {showVerifyBadge && (
-            <span className="text-[9px] font-extrabold bg-amber-500 text-white px-1.5 py-0.5 rounded-full">
-              {verifyPending}
-            </span>
-          )}
-        </>
-      )}
-    </NavLink>
-  );
-}
+const isActive = (item, pathname) => {
+  if (item.exact) return pathname === item.path;
+  const paths = item.section ? SECTIONS[item.section].map((tab) => tab.path) : [item.path];
+  return paths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+};
 
-/* ---------- Collapsible section ---------- */
-function NavSection({ group, open, onToggle, unreadCount, verifyPending, userRole, isSuperAdmin }) {
-  const visibleItems = group.items.filter(
-    item => !item.roles || item.roles.includes(userRole || '') || isSuperAdmin
-  );
-  if (visibleItems.length === 0) return null;
-
-  return (
-    <div>
-      <button
-        onClick={onToggle}
-        className="w-full flex items-center gap-1 px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-widest text-slate-400 hover:text-slate-600 transition-colors"
-      >
-        <ChevronRight
-          className={`w-3 h-3 transition-transform duration-150 ${open ? 'rotate-90' : ''}`}
-        />
-        <span>{group.label}</span>
-      </button>
-      {open && (
-        <div className="space-y-0.5 mt-0.5">
-          {visibleItems.map(item => (
-            <NavItem key={item.path} item={item} unreadCount={unreadCount} verifyPending={verifyPending} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* ---------- Workspace switcher: full-width dropdown button ---------- */
-function WorkspaceSwitcher({ onNavigate }) {
-  const { activeCompany, companies, switchCompany } = useAuth();
-  const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
+/** Closes a popover when the pointer goes elsewhere or Escape is pressed. */
+function useDismiss() {
   const ref = useRef(null);
-
-  const ownedCompanies = companies.filter(c => c.role === 'OWNER');
-  const joinedCompanies = companies.filter(c => c.role !== 'OWNER');
-
+  const [open, setOpen] = useState(false);
   useEffect(() => {
-    const handler = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
+    if (!open) return undefined;
+    const outside = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    const escape = (e) => { if (e.key === 'Escape') setOpen(false); };
+    document.addEventListener('mousedown', outside);
+    document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('mousedown', outside); document.removeEventListener('keydown', escape); };
+  }, [open]);
+  return { ref, open, setOpen };
+}
 
-  const goCreate = () => { navigate('/companies/new'); setOpen(false); if (onNavigate) onNavigate(); };
+const roleLabel = (role) => String(role || 'member').toLowerCase().replace(/^./, (c) => c.toUpperCase());
+
+function CompanySwitcher({ onNavigate }) {
+  const { activeCompany, companies, switchCompany, userRole } = useAuth();
+  const navigate = useNavigate();
+  const { ref, open, setOpen } = useDismiss();
+  const create = () => { setOpen(false); onNavigate?.(); navigate('/companies/new'); };
+
+  if (!activeCompany) {
+    return (
+      <button type="button" onClick={create} className="ws-btn-primary tour-company w-full">
+        <PlusIcon className="h-4 w-4" /> Create a company
+      </button>
+    );
+  }
 
   return (
-    <div className="relative px-2 pt-2 pb-1" ref={ref}>
-      {activeCompany ? (
-        <button
-          onClick={() => setOpen(v => !v)}
-          className="w-full flex items-center gap-2.5 p-2 rounded-xl transition-colors hover:bg-slate-50 tour-company border border-transparent hover:border-slate-200"
-        >
-          <div className="relative shrink-0">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center font-black text-xs bg-slate-900 text-white overflow-hidden">
-              {activeCompany.logo ? (
-                <img src={activeCompany.logo} alt="" className="w-full h-full object-cover" />
-              ) : (
-                <span>{getInitials(activeCompany.name, 'C')}</span>
-              )}
-            </div>
-            {activeCompany.is_verified && (
-              <span className="absolute -bottom-1 -right-1 bg-white rounded-full p-px">
-                <BadgeCheck className="w-3 h-3 text-emerald-500" />
-              </span>
-            )}
-          </div>
-          <div className="text-left truncate flex-1">
-            <p className="text-[13px] font-bold truncate text-slate-900 leading-tight">{activeCompany.name || 'Company'}</p>
-          </div>
-          <ChevronDown
-            className="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200 ease-in-out"
-            style={{ transform: open ? 'rotate(180deg)' : 'rotate(0deg)' }}
-          />
-        </button>
-      ) : (
-        <button onClick={goCreate} className="ws-btn-primary w-full py-2.5 text-xs tour-company">
-          <Plus className="w-3.5 h-3.5" />
-          Create Company
-        </button>
-      )}
+    <div className="relative min-w-0 flex-1" ref={ref}>
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="tour-company flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors hover:bg-surface-2">
+        <Avatar name={activeCompany.name} src={activeCompany.logo} size="md" square />
+        <span className="min-w-0 flex-1">
+          <span className="flex items-center gap-1 text-[13.5px] font-semibold text-fg">
+            <span className="truncate">{activeCompany.name}</span>
+            {activeCompany.is_verified && <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-ok" aria-label="Verified company" />}
+          </span>
+          <span className="block text-[11px] text-fg-3">{roleLabel(userRole)}</span>
+        </span>
+        <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-fg-3" />
+      </button>
 
       {open && (
-        <div className="absolute left-2 right-2 top-full mt-1 rounded-xl p-1.5 z-50 shadow-lg bg-white border border-slate-200/80">
-          {ownedCompanies.length > 0 && (
-            <div className="mb-1.5">
-              <div className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-amber-600">
-                <Crown className="w-3 h-3" />
-                <span>My Companies</span>
-              </div>
-              {ownedCompanies.map(c => {
-                const comp = c.companies;
-                if (!comp) return null;
-                const isActive = activeCompany?.id === comp.id;
-                return (
-                  <button
-                    key={comp.id}
-                    onClick={() => { switchCompany(comp); setOpen(false); }}
-                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors ${isActive ? 'bg-brand/20 text-slate-900 font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="truncate">{comp.name}</span>
-                      {comp.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />}
-                    </div>
-                    {isActive && <Check className="w-3.5 h-3.5 text-brand-ink shrink-0" />}
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          {joinedCompanies.length > 0 && (
-            <div className="mb-1.5">
-              <div className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-brand-ink">
-                <Users className="w-3 h-3" />
-                <span>Joined</span>
-              </div>
-              {joinedCompanies.map(c => {
-                const comp = c.companies;
-                if (!comp) return null;
-                const isActive = activeCompany?.id === comp.id;
-                return (
-                  <button
-                    key={comp.id}
-                    onClick={() => { switchCompany(comp); setOpen(false); }}
-                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors ${isActive ? 'bg-brand/20 text-slate-900 font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="truncate">{comp.name}</span>
-                      {comp.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />}
-                    </div>
-                    <span className="text-[9px] bg-brand/20 text-brand-ink font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider shrink-0">{c.role}</span>
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          <hr className="my-1 border-slate-100" />
-          <button
-            onClick={goCreate}
-            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-bold text-brand-ink hover:bg-brand/20 transition-colors"
-          >
-            <Plus className="w-3.5 h-3.5" />
-            <span>Create New Company</span>
+        <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-xl border border-line-strong bg-surface p-1 shadow-pop animate-slide-down">
+          <p className="px-2 py-1.5 text-[11px] text-fg-3">Your companies</p>
+          <div className="max-h-64 overflow-y-auto" data-lenis-prevent>
+            {companies.map(({ companies: company, role }) => company && (
+              <button
+                key={company.id}
+                type="button"
+                onClick={() => { switchCompany(company); setOpen(false); onNavigate?.(); }}
+                className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-surface-2"
+              >
+                <Avatar name={company.name} src={company.logo} size="sm" square />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[13px] text-fg">{company.name}</span>
+                  <span className="block text-[11px] text-fg-3">{roleLabel(role)}</span>
+                </span>
+                {activeCompany.id === company.id && <Check className="h-4 w-4 shrink-0 text-accent-text" aria-label="Current" />}
+              </button>
+            ))}
+          </div>
+          <button type="button" onClick={create} className="mt-1 flex w-full items-center gap-2 border-t border-line px-2 py-2 text-[13px] text-fg-2 hover:text-fg">
+            <PlusIcon className="h-4 w-4" /> Create a company
           </button>
         </div>
       )}
@@ -249,78 +125,34 @@ function WorkspaceSwitcher({ onNavigate }) {
   );
 }
 
-/* ---------- Account menu: single button, popover with Profile/Admin/Sign out ---------- */
 function AccountMenu({ onNavigate }) {
   const { user, logout, isSuperAdmin } = useAuth();
   const navigate = useNavigate();
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-
-  useEffect(() => {
-    const handler = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener('mousedown', handler);
-    return () => document.removeEventListener('mousedown', handler);
-  }, []);
-
-  const go = (path) => { navigate(path); setOpen(false); if (onNavigate) onNavigate(); };
-  const handleLogout = async () => {
-    setOpen(false);
-    if (onNavigate) onNavigate();
-    await logout();
-  };
-
-  const name = getDisplayName(user, 'User');
+  const { ref, open, setOpen } = useDismiss();
+  const name = user?.name || user?.username || user?.email || 'Account';
+  const go = (path) => { setOpen(false); onNavigate?.(); navigate(path); };
 
   return (
-    <div className="relative px-2 pb-2 pt-1 border-t border-slate-100" ref={ref}>
-      <button
-        onClick={() => setOpen(v => !v)}
-        className="w-full flex items-center gap-2.5 p-2 mt-1 rounded-xl hover:bg-slate-50 transition-colors border border-transparent hover:border-slate-200"
-      >
-        <div className="w-8 h-8 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-[11px] shrink-0 overflow-hidden">
-          {user?.avatar_url ? (
-            <img src={user.avatar_url} alt="" className="w-full h-full object-cover" />
-          ) : (
-            <span>{getInitials(name)}</span>
-          )}
-        </div>
-        <div className="text-left truncate flex-1">
-          <p className="text-[13px] font-bold truncate text-slate-900 leading-tight">{name}</p>
-          <p className="text-[10px] font-semibold text-slate-400 leading-tight truncate">{user?.email || 'View account'}</p>
-        </div>
-        <ChevronDown
-          className="w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-200"
-          style={{ transform: open ? 'rotate(0deg)' : 'rotate(180deg)' }}
-        />
+    <div className="relative border-t border-line p-2" ref={ref}>
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors hover:bg-surface-2">
+        <Avatar name={name} src={user?.avatar_url} size="sm" />
+        <span className="min-w-0 flex-1 truncate text-[13px] text-fg-2">{name}</span>
+        <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-fg-3" />
       </button>
-
       {open && (
-        <div className="absolute left-2 right-2 bottom-full mb-1 rounded-xl p-1.5 z-50 shadow-lg bg-white border border-slate-200/80">
+        <div className="absolute bottom-full left-2 right-2 z-50 mb-1 rounded-xl border border-line-strong bg-surface p-1 shadow-pop animate-slide-down">
+          <p className="truncate px-2.5 py-1.5 text-[11px] text-fg-3">{user?.email}</p>
+          <div className="border-y border-line"><AppearancePanel /></div>
           {isSuperAdmin && (
-            <button
-              onClick={() => go('/superadmin')}
-              className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-extrabold text-amber-700 hover:bg-amber-100/80 transition-colors"
-            >
-              <ShieldAlert className="w-4 h-4 shrink-0" />
-              Admin Console
+            <button type="button" onClick={() => go('/superadmin')} className="mt-1 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-warn hover:bg-warn-soft">
+              <ShieldAlert className="h-4 w-4" /> Admin console
             </button>
           )}
-          <button
-            onClick={() => go('/profile')}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
-          >
-            <User className="w-4 h-4 shrink-0" />
-            Profile
+          <button type="button" onClick={() => go('/profile')} className="mt-1 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-fg-2 hover:bg-surface-2">
+            <User className="h-4 w-4" /> Profile
           </button>
-          <hr className="my-1 border-slate-100" />
-          <button
-            onClick={handleLogout}
-            className="w-full flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-xs font-bold text-slate-500 hover:bg-red-50 hover:text-red-600 transition-colors"
-          >
-            <LogOut className="w-4 h-4 shrink-0" />
-            Sign Out
+          <button type="button" onClick={() => { setOpen(false); onNavigate?.(); logout(); }} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-fg-3 hover:bg-bad-soft hover:text-bad">
+            <LogOut className="h-4 w-4" /> Sign out
           </button>
         </div>
       )}
@@ -328,43 +160,74 @@ function AccountMenu({ onNavigate }) {
   );
 }
 
-/* ---------- Shared sidebar body (used by both desktop and mobile) ---------- */
-function SidebarBody({ onClose, isMobile, unreadCount, verifyPending }) {
-  const { userRole, isSuperAdmin } = useAuth();
-  const navigate = useNavigate();
-  const [openSections, setOpenSections] = useState({ dashboards: true, operations: true, company: true });
-
-  const toggleSection = (key) => setOpenSections(s => ({ ...s, [key]: !s[key] }));
-
+function NavItem({ item, active, count }) {
+  const Icon = item.icon;
   return (
-    <div className="flex flex-col h-full overflow-hidden">
-      {isMobile && (
-        <div className="flex items-center justify-end px-2 pt-2">
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500 transition-colors"
-            aria-label="Close sidebar"
-          >
-            <X className="w-5 h-5" />
+    <Link
+      to={item.path}
+      aria-current={active ? 'page' : undefined}
+      className={`relative flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] transition-colors ${
+        active ? 'bg-surface-2 font-medium text-fg' : 'text-fg-3 hover:bg-surface-2/60 hover:text-fg'
+      } ${item.tourClass || ''}`}
+    >
+      {/* The same blue mark that means "today" marks where you are. */}
+      {active && <span aria-hidden="true" className="animate-pop-in absolute -left-3 top-1.5 bottom-1.5 w-0.5 bg-accent-text" />}
+      <Icon className="h-[17px] w-[17px] shrink-0" />
+      <span className="flex-1 truncate">{item.label}</span>
+      {count > 0 && <span className="rounded-md bg-surface-3 px-1.5 text-[11px] tabular-nums text-fg">{count > 99 ? '99+' : count}</span>}
+    </Link>
+  );
+}
+
+function SidebarBody({ onClose, isMobile, counts, onSearch }) {
+  const { pathname } = useLocation();
+  const { role, isSuperAdmin } = usePermissions();
+
+  const item = (entry) => (
+    <NavItem key={entry.path} item={entry} active={isActive(entry, pathname)} count={entry.badge ? counts[entry.badge] : 0} />
+  );
+
+  const { activeCompany } = useAuth();
+  return (
+    <div className="flex h-full min-w-0 flex-1 flex-col bg-surface">
+      <div className="flex items-center gap-2 px-3 pt-3">
+        <Link to="/dashboard" className="flex items-center gap-2 px-1.5 text-fg" aria-label="WorkSphere home">
+          <Mark className="w-7" />
+          <span className="text-sm font-semibold tracking-tight">WorkSphere</span>
+        </Link>
+        {isMobile && (
+          <button type="button" onClick={onClose} className="ml-auto rounded-lg p-1.5 text-fg-3 hover:bg-surface-2" aria-label="Close menu">
+            <X className="h-5 w-5" />
           </button>
-        </div>
-      )}
+        )}
+      </div>
 
-      <WorkspaceSwitcher onNavigate={onClose} />
+      <div className="flex px-2 pt-3"><CompanySwitcher onNavigate={onClose} /></div>
 
-      <nav className="flex-1 overflow-y-auto px-2 py-2 space-y-3 scrollbar-thin" data-lenis-prevent>
-        {NAV_GROUPS.map(group => (
-          <NavSection
-            key={group.key}
-            group={group}
-            open={openSections[group.key]}
-            onToggle={() => toggleSection(group.key)}
-            unreadCount={unreadCount}
-            verifyPending={verifyPending}
-            userRole={userRole}
-            isSuperAdmin={isSuperAdmin}
-          />
-        ))}
+      <button
+        type="button"
+        onClick={() => { onClose?.(); onSearch(); }}
+        className="mx-3 mt-2 flex items-center gap-2 rounded-lg border border-line px-2.5 py-1.5 text-[13px] text-fg-3 transition-colors hover:border-line-strong hover:text-fg-2"
+      >
+        <SearchIcon className="h-4 w-4" />
+        Search
+        <kbd className="ml-auto text-[10px]">Ctrl K</kbd>
+      </button>
+
+      <nav aria-label="Main" className="mt-2 flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-2" data-lenis-prevent>
+        {GROUPS.map((group) => {
+          // Without a company only Home and Inbox lead anywhere.
+          const items = group.items.filter((entry) => (activeCompany || entry.path === '/dashboard')
+            && (!entry.roles || isSuperAdmin || entry.roles.includes(role)));
+          if (!items.length) return null;
+          return (
+            <div key={group.title || 'top'} className="mb-2 space-y-px">
+              {group.title && <p className="px-2.5 pb-1 pt-1 text-[11px] text-fg-3">{group.title}</p>}
+              {items.map(item)}
+            </div>
+          );
+        })}
+        <div className="mt-auto space-y-0.5">{FOOTER.filter((entry) => activeCompany || entry.section === 'inbox').map(item)}</div>
       </nav>
 
       <AccountMenu onNavigate={onClose} />
@@ -372,49 +235,50 @@ function SidebarBody({ onClose, isMobile, unreadCount, verifyPending }) {
   );
 }
 
-export default function Sidebar({ isMobileMenuOpen, onCloseMobileMenu }) {
-  const location = useLocation();
-  const [unreadCount, setUnreadCount] = useState(0);
-  const [verifyPending, setVerifyPending] = useState(0);
+export default function Sidebar({ isMobileMenuOpen, onCloseMobileMenu, onSearch }) {
+  const { pathname } = useLocation();
+  const { activeCompany } = useAuth();
+  const { canManage } = usePermissions();
+  const [unread, setUnread] = useState(0);
+  const [reviews, setReviews] = useState(0);
+  const companyId = activeCompany?.id;
+
+  useEffect(() => { onCloseMobileMenu?.(); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
-    if (onCloseMobileMenu) onCloseMobileMenu();
-  }, [location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    const handler = (e) => {
-      if (typeof e.detail?.unread === 'number') setUnreadCount(e.detail.unread);
-      if (typeof e.detail?.verifyPending === 'number') setVerifyPending(e.detail.verifyPending);
-    };
+    const handler = (e) => { if (typeof e.detail?.unread === 'number') setUnread(e.detail.unread); };
     window.addEventListener('ws:notification-counts', handler);
     return () => window.removeEventListener('ws:notification-counts', handler);
   }, []);
 
-  const sharedProps = { unreadCount, verifyPending };
+  // How many tasks wait for this reviewer. Re-read when the screen changes.
+  useEffect(() => {
+    if (!companyId || !canManage) { setReviews(0); return undefined; }
+    let cancelled = false;
+    API.get(`/companies/${companyId}/tasks/verifications/pending`)
+      .then((r) => { if (!cancelled) setReviews(r.data.verifications?.length || 0); })
+      .catch(() => { if (!cancelled) setReviews(0); });
+    return () => { cancelled = true; };
+  }, [companyId, canManage, pathname]);
+
+  const counts = { inbox: unread, reviews };
 
   return (
     <>
-      {/* Desktop: persistent full sidebar, fixed width, no hover-resize */}
-      <aside className="hidden lg:flex flex-col w-[248px] h-[calc(100vh-74px)] sticky top-[74px] bg-white border-r border-slate-200/60 shadow-xs z-30 shrink-0">
-        <SidebarBody isMobile={false} {...sharedProps} />
+      <aside className="z-30 hidden h-full w-[232px] shrink-0 border-r border-line lg:flex">
+        <SidebarBody counts={counts} onSearch={onSearch} />
       </aside>
 
-      {/* Mobile Drawer Backdrop */}
       <div
-        className={`lg:hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-xs transition-opacity duration-300 ease-in-out ${
-          isMobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-        }`}
+        className={`fixed inset-0 z-40 bg-black/60 transition-opacity duration-300 lg:hidden ${isMobileMenuOpen ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
         onClick={onCloseMobileMenu}
         aria-hidden="true"
       />
-
-      {/* Mobile Slide-over Drawer */}
       <aside
-        className={`lg:hidden fixed inset-y-0 left-0 z-50 w-[280px] bg-white shadow-2xl flex flex-col border-r border-slate-200 transition-transform duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-          isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`fixed inset-y-0 left-0 z-50 flex w-[264px] max-w-[88vw] border-r border-line shadow-pop duration-300 ease-ws lg:hidden ${isMobileMenuOpen ? 'translate-x-0' : 'invisible -translate-x-full'}`}
+        style={{ transitionProperty: 'transform, visibility' }}
       >
-        <SidebarBody onClose={onCloseMobileMenu} isMobile {...sharedProps} />
+        <SidebarBody isMobile onClose={onCloseMobileMenu} counts={counts} onSearch={onSearch} />
       </aside>
     </>
   );

@@ -1,18 +1,67 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
-import { FolderKanban, Plus, Calendar, Users, ArrowRight, X } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { CardSkeleton } from '../components/SkeletonLoader';
+import { PageSkeleton } from '../components/SkeletonLoader';
+import PageHeader from '../components/PageHeader';
+import ProgressBar from '../components/okr/ProgressBar';
+import { ProjectsIcon } from '../components/Icons';
+import EmptyState from '../components/EmptyState';
+import Modal from '../components/Modal';
+import { Spinner } from '../components/Brand';
 
 const EMPTY_PROJECT = { name: '', description: '', priority: 'MEDIUM', budget: '', deadline: '' };
+
+const DAY = 86400000;
+const shortDate = (value) => new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+
+/** One project: what it is, then progress against the share of its time that has passed. */
+function ProjectRow({ project }) {
+  const progress = Math.round(Number(project.calculatedProgress || project.progress || 0));
+  const deadline = project.due_date || project.deadline;
+  const start = project.created_at;
+  const elapsed = deadline && start
+    ? Math.max(0, Math.min(100, ((Date.now() - new Date(start)) / Math.max(DAY, new Date(deadline) - new Date(start))) * 100))
+    : null;
+  const count = project.tasks?.length || 0;
+  const late = deadline && progress < 100 && String(deadline).slice(0, 10) < new Date().toLocaleDateString('en-CA');
+  const urgent = project.priority === 'CRITICAL' || project.priority === 'HIGH';
+
+  return (
+    <li>
+      <Link to={`/projects/${project.id}`} className="grid gap-3 px-4 py-4 transition-colors hover:bg-surface-2 sm:px-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)_48px] lg:items-center lg:gap-6">
+        <span className="min-w-0">
+          <span className="flex items-center gap-2">
+            <span className="truncate text-sm font-medium text-fg">{project.name}</span>
+            {urgent && <span className={`ws-badge ${project.priority === 'CRITICAL' ? 'ws-badge-red' : 'ws-badge-amber'}`}>{project.priority === 'CRITICAL' ? 'Critical' : 'High'}</span>}
+          </span>
+          <span className="mt-0.5 block truncate text-xs text-fg-3">{project.description || 'No description.'}</span>
+          <span className="mt-1.5 flex flex-wrap gap-x-3 text-xs text-fg-3">
+            <span>{count} task{count === 1 ? '' : 's'}</span>
+            {Number(project.budget) > 0 && <span className="font-mono">${Number(project.budget).toLocaleString()}</span>}
+          </span>
+        </span>
+        <span className="block">
+          <ProgressBar value={progress} elapsed={elapsed} tone="bg-fg-2" label={`${project.name} progress`} />
+          <span className="mt-2 flex justify-between gap-2 text-[11px] text-fg-3">
+            <span>{start ? `Started ${shortDate(start)}` : ''}</span>
+            <span className={late ? 'font-medium text-bad' : ''}>{deadline ? `${late ? 'Overdue, was due' : 'Due'} ${shortDate(deadline)}` : 'No deadline'}</span>
+          </span>
+        </span>
+        <span className="font-mono text-xs text-fg-2 lg:text-right">{progress}%</span>
+      </Link>
+    </li>
+  );
+}
 
 export default function Projects() {
   const { activeCompany } = useAuth();
   const { canManage } = usePermissions();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -44,7 +93,7 @@ export default function Projects() {
     try {
       const res = await API.post(`/companies/${activeCompany.id}/projects`, newProject);
       if (res.data.success) {
-        toast.success('Project created successfully!');
+        toast.success('Project created');
         setShowModal(false);
         setNewProject(EMPTY_PROJECT);
         fetchProjects();
@@ -57,227 +106,79 @@ export default function Projects() {
     }
   };
 
-  const [viewMode, setViewMode] = useState('GRID');
+
+  // "Create a project" from the top bar or the command menu lands here.
+  useEffect(() => {
+    if (!location.state?.create || loading) return;
+    if (canManage) setShowModal(true);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location.state, loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        <CardSkeleton /><CardSkeleton /><CardSkeleton />
-      </div>
+      <PageSkeleton rows={4} />
     );
   }
 
   return (
     <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 animate-fade-in">
-      {/* --- Main Projects View (Hidden when Create View is Open) --- */}
-      {!showModal && (
-        <>
-          {/* Header Banner */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-                <FolderKanban className="w-7 h-7 text-brand-ink shrink-0" />
-                <span>Company Projects</span>
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-                Project progress tracking & management for <span className="text-slate-900 font-bold">{activeCompany?.name}</span>
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 self-stretch sm:self-auto">
+          <PageHeader
+            title="Projects"
+            description="Tasks grouped under one deadline. Progress comes from finished tasks."
+            actions={
+              <>
               {/* View Toggle */}
-              <div className="bg-slate-100 p-1 rounded-xl flex items-center gap-1 text-xs font-bold">
-                <button
-                  onClick={() => setViewMode('GRID')}
-                  className={`px-3 py-1.5 rounded-lg transition ${viewMode === 'GRID' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-900'}`}
-                >
-                  Grid View
-                </button>
-                <button
-                  onClick={() => setViewMode('TIMELINE')}
-                  className={`px-3 py-1.5 rounded-lg transition ${viewMode === 'TIMELINE' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-900'}`}
-                >
-                  Gantt Timeline
-                </button>
-              </div>
-
               {canManage && (
                 <button onClick={() => setShowModal(true)} className="ws-btn-primary shrink-0">
                   <Plus className="w-4 h-4" />
-                  <span>New Project</span>
+                  <span>New project</span>
                 </button>
               )}
-            </div>
-          </div>
+              </>
+            }
+          />
 
-          {/* Grid or Timeline View */}
           {projects.length === 0 ? (
-            <div className="ws-card p-12 text-center max-w-lg mx-auto border-dashed">
-              <FolderKanban className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-              <h3 className="text-base font-extrabold text-slate-900 mb-1">No Projects Yet</h3>
-              <p className="text-xs text-slate-500 mb-5">Create your first company project to start tracking work.</p>
-              {canManage && (
-                <button onClick={() => setShowModal(true)} className="ws-btn-primary">
-                  <Plus className="w-4 h-4" />
-                  <span>Create Project</span>
-                </button>
-              )}
-            </div>
-          ) : viewMode === 'TIMELINE' ? (
-            /* Gantt Timeline View */
-            <div className="ws-card p-6 space-y-6">
-              <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-                <div>
-                  <h3 className="text-base font-extrabold text-slate-900">Project Milestones & Timeline</h3>
-                  <p className="text-xs text-slate-500">Visual progress velocity and deadline timelines</p>
-                </div>
-                <span className="ws-badge ws-badge-neon text-xs">{projects.length} Active Projects</span>
-              </div>
-
-              <div className="space-y-5">
-                {projects.map((proj) => {
-                  const progress = proj.calculatedProgress || proj.progress || 0;
-                  return (
-                    <div
-                      key={proj.id}
-                      onClick={() => navigate(`/projects/${proj.id}`)}
-                      className="p-4 rounded-2xl bg-slate-50 hover:bg-slate-100/80 border border-slate-200/80 space-y-3 cursor-pointer transition"
-                    >
-                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                        <div>
-                          <h4 className="font-extrabold text-slate-900 text-sm flex items-center gap-1.5">
-                            <span>{proj.name}</span>
-                            <ArrowRight className="w-3.5 h-3.5 text-slate-400" />
-                          </h4>
-                          <p className="text-slate-500 font-medium">{proj.description || 'No description'}</p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className={
-                            proj.priority === 'CRITICAL' ? 'ws-badge ws-badge-red text-[10px]' :
-                            proj.priority === 'HIGH' ? 'ws-badge ws-badge-amber text-[10px]' : 'ws-badge ws-badge-gray text-[10px]'
-                          }>
-                            {proj.priority || 'MEDIUM'}
-                          </span>
-                          <span className="font-mono font-extrabold text-slate-900">{progress}% Done</span>
-                        </div>
-                      </div>
-
-                      {/* Gantt Timeline Bar */}
-                      <div className="space-y-1">
-                        <div className="w-full h-4 bg-slate-200 rounded-full overflow-hidden relative">
-                          <div
-                            className="h-full bg-gradient-to-r from-brand to-emerald-500 rounded-full transition-all duration-500"
-                            style={{ width: `${progress}%` }}
-                          />
-                        </div>
-                        <div className="flex justify-between text-[10px] text-slate-400 font-mono pt-0.5">
-                          <span>Created: {new Date(proj.created_at || Date.now()).toLocaleDateString()}</span>
-                          {proj.deadline ? <span>Deadline: {new Date(proj.deadline).toLocaleDateString()}</span> : <span>No Deadline</span>}
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
+            <div className="ws-card">
+              <EmptyState
+                icon={ProjectsIcon}
+                title="No projects yet"
+                description={canManage ? 'A project groups related tasks and tracks them against one deadline.' : 'Projects appear here once a manager creates one.'}
+                action={canManage && (
+                  <button onClick={() => setShowModal(true)} className="ws-btn-primary">
+                    <Plus className="w-4 h-4" />
+                    <span>Create project</span>
+                  </button>
+                )}
+              />
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {projects.map((proj) => {
-                const progress = proj.calculatedProgress || proj.progress || 0;
-                return (
-                  <div
-                    key={proj.id}
-                    onClick={() => navigate(`/projects/${proj.id}`)}
-                    className="ws-card p-6 space-y-4 flex flex-col justify-between hover:shadow-md transition cursor-pointer group"
-                  >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className={
-                          proj.priority === 'CRITICAL' ? 'ws-badge ws-badge-red' :
-                          proj.priority === 'HIGH' ? 'ws-badge ws-badge-amber' : 'ws-badge ws-badge-gray'
-                        }>
-                          {proj.priority || 'MEDIUM'} PRIORITY
-                        </span>
-                        {proj.budget && (
-                          <span className="text-xs font-mono font-extrabold text-emerald-600">${proj.budget}</span>
-                        )}
-                      </div>
-
-                      <div>
-                        <h3 className="text-lg font-extrabold text-slate-900 leading-snug group-hover:text-brand-ink transition flex items-center justify-between">
-                          <span>{proj.name}</span>
-                          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:translate-x-1 transition" />
-                        </h3>
-                        <p className="text-xs text-slate-500 line-clamp-2 mt-1 font-medium">{proj.description || 'No description provided.'}</p>
-                      </div>
-                    </div>
-
-                    <div className="space-y-3 pt-4 border-t border-slate-100">
-                      <div className="flex justify-between text-xs">
-                        <span className="text-slate-500 font-semibold">Completion %</span>
-                        <span className="text-slate-900 font-extrabold">{progress}%</span>
-                      </div>
-
-                      <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-brand rounded-full transition-all duration-300"
-                          style={{ width: `${progress}%` }}
-                        />
-                      </div>
-
-                      <div className="flex items-center justify-between text-xs text-slate-500 pt-1 font-medium">
-                        <div className="flex items-center gap-1.5">
-                          <Users className="w-3.5 h-3.5 text-slate-400" />
-                          <span>{proj.tasks?.length || 0} Tasks</span>
-                        </div>
-                        {proj.deadline && (
-                          <div className="flex items-center gap-1.5 text-slate-400 font-mono">
-                            <Calendar className="w-3.5 h-3.5" />
-                            <span>{new Date(proj.deadline).toLocaleDateString()}</span>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+            <section className="ws-card overflow-hidden" aria-label="Projects">
+              <ul className="ws-stagger divide-y divide-line">
+                {projects.map((proj) => <ProjectRow key={proj.id} project={proj} />)}
+              </ul>
+              <p className="border-t border-line px-4 py-2.5 text-xs text-fg-3 sm:px-5">The blue line is how much of the time to the deadline has passed. The bar is how much of the work is done.</p>
+            </section>
           )}
-        </>
-      )}
 
-      {/* --- Dedicated Clean Create Project Section (Visible ONLY when showModal is true) --- */}
-      {showModal && (
-        <div className="w-full max-w-2xl mx-auto py-4 animate-fade-in">
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-6 space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <h2 className="text-lg font-bold text-slate-900">Create Company Project</h2>
-              <button
-                type="button"
-                onClick={() => { setShowModal(false); setNewProject(EMPTY_PROJECT); }}
-                className="text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-lg hover:bg-slate-100"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
+      <Modal isOpen={showModal} onClose={() => { setShowModal(false); setNewProject(EMPTY_PROJECT); }} title="New project" variant="sheet">
             <form onSubmit={handleCreateProject} className="space-y-4 text-xs">
               <div className="space-y-1">
-                <label className="block text-slate-700 font-bold uppercase tracking-wide">Project Name *</label>
-                <input
+                <label htmlFor="project-name" className="block font-medium text-fg-2">Project name *</label>
+                <input id="project-name"
                   type="text"
                   required
                   value={newProject.name}
                   onChange={(e) => setNewProject({ ...newProject, name: e.target.value })}
                   className="ws-input w-full"
-                  placeholder="e.g. Mobile App Redesign"
-                  autoFocus
+                  placeholder="e.g. Mobile app redesign"
+                  data-autofocus
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="block text-slate-700 font-bold uppercase tracking-wide">Description</label>
-                <textarea
+                <label htmlFor="project-description" className="block font-medium text-fg-2">Description</label>
+                <textarea id="project-description"
                   rows={3}
                   value={newProject.description}
                   onChange={(e) => setNewProject({ ...newProject, description: e.target.value })}
@@ -288,8 +189,8 @@ export default function Projects() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="block text-slate-700 font-bold uppercase tracking-wide">Budget ($)</label>
-                  <input
+                  <label htmlFor="project-budget" className="block font-medium text-fg-2">Budget ($)</label>
+                  <input id="project-budget"
                     type="number"
                     value={newProject.budget}
                     onChange={(e) => setNewProject({ ...newProject, budget: e.target.value })}
@@ -299,8 +200,8 @@ export default function Projects() {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-slate-700 font-bold uppercase tracking-wide">Deadline</label>
-                  <input
+                  <label htmlFor="project-deadline" className="block font-medium text-fg-2">Deadline</label>
+                  <input id="project-deadline"
                     type="date"
                     value={newProject.deadline}
                     onChange={(e) => setNewProject({ ...newProject, deadline: e.target.value })}
@@ -310,26 +211,24 @@ export default function Projects() {
               </div>
 
               {/* Action Buttons */}
-              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-4 border-t border-slate-100">
+              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-4 border-t border-line">
                 <button
                   type="button"
                   onClick={() => { setShowModal(false); setNewProject(EMPTY_PROJECT); }}
-                  className="ws-btn-secondary text-xs w-full sm:w-auto"
+                  className="ws-btn-secondary w-full sm:w-auto"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || !newProject.name.trim()}
-                  className="ws-btn-primary text-xs disabled:opacity-50 w-full sm:w-auto"
+                  className="ws-btn-primary w-full sm:w-auto"
                 >
-                  {submitting ? 'Creating...' : 'Create Project'}
+                  {submitting ? <><Spinner className="w-4" /> Creating…</> : 'Create project'}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Modal>
     </div>
   );
 }

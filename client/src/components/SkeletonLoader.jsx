@@ -1,97 +1,141 @@
-import React from 'react';
+// Placeholders shaped like the page that is about to appear, so nothing jumps when the data lands.
+// The sweep itself is `skeleton-shimmer` in index.css.
 
-export function StatSkeleton() {
+const Bone = ({ className = '' }) => <span className={`skeleton-shimmer block ${className}`} />;
+
+const times = (n) => Array.from({ length: n }, (_, i) => i);
+
+// Name lines vary a little, so rows do not read as a striped block.
+const WIDTHS = ['w-40', 'w-32', 'w-48', 'w-36', 'w-44', 'w-28'];
+
+function Row({ i }) {
   return (
-    <div className="bg-white rounded-3xl p-5 border border-slate-200/60 shadow-sm space-y-3">
-      <div className="flex items-center justify-between">
-        <div className="w-10 h-10 rounded-2xl skeleton-shimmer" />
-        <div className="w-12 h-5 rounded-full skeleton-shimmer" />
+    <div className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
+      <Bone className="h-9 w-9 shrink-0 !rounded-full" />
+      <div className="min-w-0 flex-1 space-y-2">
+        <Bone className={`h-3.5 max-w-full ${WIDTHS[i % WIDTHS.length]}`} />
+        <Bone className="h-3 w-24" />
       </div>
-      <div className="space-y-2 pt-2">
-        <div className="w-20 h-4 rounded skeleton-shimmer" />
-        <div className="w-28 h-8 rounded-lg skeleton-shimmer" />
-      </div>
+      <Bone className="h-6 w-16 shrink-0" />
     </div>
   );
 }
 
-export function CardSkeleton() {
+const Rows = ({ rows = 5 }) => (
+  <div className="ws-card divide-y divide-line overflow-hidden">
+    {times(rows).map((i) => <Row key={i} i={i} />)}
+  </div>
+);
+
+const Panel = ({ lines = 4 }) => (
+  <div className="ws-card space-y-3 p-4 sm:p-5">
+    <Bone className="h-4 w-40" />
+    {times(lines).map((i) => <Bone key={i} className={`h-3 ${i % 2 ? 'w-4/5' : 'w-full'}`} />)}
+  </div>
+);
+
+const SHAPES = {
+  // One list of people or things
+  rows: ({ rows }) => <Rows rows={rows} />,
+  // List on the left, the chosen item on the right
+  split: () => (
+    <div className="grid items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+      <Rows rows={3} />
+      <Panel lines={6} />
+    </div>
+  ),
+  // Main column with a side column
+  columns: () => (
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+      <Rows rows={4} />
+      <Panel lines={5} />
+    </div>
+  ),
+  // Task board
+  board: () => (
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {times(4).map((column) => (
+        <div key={column} className="space-y-3">
+          <Bone className="h-4 w-24" />
+          {times(column % 2 ? 1 : 2).map((card) => (
+            <div key={card} className="ws-card space-y-3 p-3">
+              <Bone className="h-3.5 w-4/5" />
+              <Bone className="h-3 w-24" />
+              <Bone className="h-6 w-full" />
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  ),
+  // Charts and figures
+  cards: () => (
+    <div className="grid gap-4 md:grid-cols-2">
+      <Panel lines={5} />
+      <Panel lines={5} />
+    </div>
+  ),
+  // People by days
+  sheet: ({ rows = 4 }) => (
+    <div className="ws-card divide-y divide-line overflow-hidden">
+      <div className="p-4"><Bone className="h-4 w-36" /></div>
+      {times(rows).map((i) => (
+        <div key={i} className="flex items-center gap-3 px-4 py-3">
+          <Bone className="h-7 w-7 shrink-0 !rounded-full" />
+          <Bone className="h-3 w-24 shrink-0" />
+          <Bone className="h-4 flex-1" />
+        </div>
+      ))}
+    </div>
+  ),
+  // Label and field rows
+  settings: () => (
+    <div className="ws-card divide-y divide-line overflow-hidden">
+      {times(5).map((i) => (
+        <div key={i} className="grid gap-2 px-4 py-4 sm:px-5 md:grid-cols-[220px_minmax(0,1fr)] md:gap-6">
+          <Bone className="h-3.5 w-28" />
+          <Bone className="h-9 w-full max-w-md" />
+        </div>
+      ))}
+    </div>
+  ),
+};
+
+/** Placeholder for the content of a page whose header is already on screen. */
+export function SkeletonBody({ shape = 'rows', rows }) {
+  const Shape = SHAPES[shape];
   return (
-    <div className="bg-white rounded-3xl p-6 border border-slate-200/60 shadow-sm space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="w-32 h-6 rounded skeleton-shimmer" />
-        <div className="w-8 h-8 rounded-xl skeleton-shimmer" />
-      </div>
-      <div className="w-full h-12 rounded-xl skeleton-shimmer" />
-      <div className="flex justify-between pt-2">
-        <div className="w-20 h-4 rounded skeleton-shimmer" />
-        <div className="w-16 h-4 rounded skeleton-shimmer" />
-      </div>
+    <div role="status" aria-label="Loading">
+      <Shape rows={rows} />
     </div>
   );
 }
 
-export function TableSkeleton({ rows = 5 }) {
+/** Placeholder for a whole page: title, sentence, content. `width` matches the page's own max width. */
+export function PageSkeleton({ shape = 'rows', rows, width = '' }) {
+  const Shape = SHAPES[shape];
   return (
-    <div className="bg-white rounded-3xl p-6 border border-slate-200/60 shadow-sm space-y-4">
-      <div className="w-48 h-6 rounded skeleton-shimmer mb-4" />
-      <div className="space-y-3">
-        {Array.from({ length: rows }).map((_, i) => (
-          <div key={i} className="flex items-center justify-between py-2 border-b border-slate-100">
-            <div className="w-1/3 h-5 rounded skeleton-shimmer" />
-            <div className="w-1/4 h-5 rounded skeleton-shimmer" />
-            <div className="w-1/6 h-5 rounded skeleton-shimmer" />
-          </div>
-        ))}
+    <div role="status" aria-label="Loading" className={`mx-auto w-full space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8 ${width}`}>
+      <div className="space-y-2 pb-1">
+        <Bone className="h-7 w-44" />
+        <Bone className="h-3.5 w-72 max-w-full" />
       </div>
+      <Shape rows={rows} />
     </div>
   );
 }
 
 export function ProfileSkeleton() {
   return (
-    <div className="ws-card p-6 sm:p-8 space-y-6 max-w-4xl mx-auto animate-fade-in">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-        <div className="flex items-center gap-4">
-          <div className="w-20 h-20 rounded-3xl skeleton-shimmer shrink-0" />
-          <div className="space-y-2">
-            <div className="w-40 h-6 rounded skeleton-shimmer" />
-            <div className="w-24 h-4 rounded skeleton-shimmer" />
-            <div className="w-36 h-4 rounded skeleton-shimmer pt-1" />
-          </div>
-        </div>
-        <div className="w-28 h-10 rounded-full skeleton-shimmer" />
-      </div>
-      <div className="space-y-3 pt-6 border-t border-slate-100">
-        <div className="w-20 h-4 rounded skeleton-shimmer" />
-        <div className="w-full h-12 rounded-xl skeleton-shimmer" />
-      </div>
-    </div>
-  );
-}
-
-export function PageSkeleton() {
-  return (
-    <div className="space-y-6 animate-fade-in p-2">
-      {/* Header Banner Skeleton */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+    <div role="status" aria-label="Loading" className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4 sm:px-6 sm:py-6">
+      <div className="ws-card flex items-center gap-4 p-5">
+        <Bone className="h-20 w-20 shrink-0 !rounded-full" />
         <div className="space-y-2">
-          <div className="w-48 h-8 rounded-xl skeleton-shimmer" />
-          <div className="w-64 h-4 rounded skeleton-shimmer" />
+          <Bone className="h-5 w-40" />
+          <Bone className="h-3.5 w-24" />
         </div>
-        <div className="w-32 h-10 rounded-full skeleton-shimmer" />
       </div>
-
-      {/* Grid Stats Skeleton */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatSkeleton />
-        <StatSkeleton />
-        <StatSkeleton />
-        <StatSkeleton />
-      </div>
-
-      {/* Main Content Card Skeleton */}
-      <CardSkeleton />
+      <Panel lines={3} />
     </div>
   );
 }

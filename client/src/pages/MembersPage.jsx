@@ -1,30 +1,28 @@
+import Avatar from '../components/ui/Avatar';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import {
-  Trash2, Send, Users, Search, Filter, Circle, UserPlus, X, ExternalLink
+  Trash2, Send, Users, Search, UserPlus, X
 } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import Modal from '../components/Modal';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../context/confirmStore';
-import { TableSkeleton } from '../components/SkeletonLoader';
+import { PageSkeleton } from '../components/SkeletonLoader';
+import PageHeader from '../components/PageHeader';
+import EmptyState from '../components/EmptyState';
 import { assignableRoles, roleLabel, OWNER_WARNING } from '../utils/roles';
+import { Spinner } from '../components/Brand';
 
-const ROLE_COLORS = {
-  OWNER: 'ws-badge ws-badge-neon',
-  ADMIN: 'ws-badge ws-badge-dark',
-  MANAGER: 'ws-badge ws-badge-amber',
-  EMPLOYEE: 'ws-badge ws-badge-gray',
-};
-
-const getInitials = (value, fallback = 'U') => {
-  const text = String(value || '').trim();
-  if (!text) return fallback;
-  const words = text.split(/\s+/).filter(Boolean);
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-  return words.slice(0, 2).map(word => word[0]).join('').toUpperCase();
-};
+// What each role may do (mirrors hooks/usePermissions.js; the server enforces it).
+const ROLES = [
+  { id: 'OWNER', can: 'Everything, including roles and company verification.' },
+  { id: 'ADMIN', can: 'Manages people, departments, projects and the company profile.' },
+  { id: 'MANAGER', can: 'Creates projects and tasks, reviews finished work, decides leave.' },
+  { id: 'EMPLOYEE', can: 'Works on their tasks and goals, marks attendance, asks for leave.' },
+];
 
 const getDisplayName = (person, fallback = 'User') => {
   if (!person) return fallback;
@@ -39,7 +37,7 @@ const getHandle = (person, fallback = 'user') => {
 export default function MembersPage() {
   const confirm = useConfirm();
   const { activeCompany, user, userRole, isSuperAdmin } = useAuth();
-  const { canManageMembers, canInviteMembers } = usePermissions();
+  const { canManageMembers, canInviteMembers, canViewAllAttendance } = usePermissions();
   const navigate = useNavigate();
   const roles = assignableRoles(userRole, isSuperAdmin);
 
@@ -154,7 +152,7 @@ export default function MembersPage() {
         toast.error(`Failed to invite ${getDisplayName(u)}: ${err.response?.data?.message || 'Error'}`);
       }
     }
-    if (sent > 0) toast.success(`${sent} invite${sent > 1 ? 's' : ''} sent!`);
+    if (sent > 0) toast.success(`${sent} invitation${sent > 1 ? 's' : ''} sent.`);
     setInviteQueue([]);
     setShowInvitePanel(false);
     fetchPendingInvites();
@@ -166,7 +164,7 @@ export default function MembersPage() {
     try {
       const res = await API.put(`/companies/${activeCompany.id}/members/${memberId}`, { role: newRole });
       if (res.data.success) {
-        toast.success(`Role updated to ${newRole}!`);
+        toast.success(`Role changed to ${roleLabel(newRole)}.`);
         setMembers(prev => prev.map(m => m.id === memberId ? { ...m, role: newRole } : m));
       }
     } catch (err) {
@@ -174,7 +172,8 @@ export default function MembersPage() {
     }
   };
 
-  const handleRemoveMember = async (memberId) => {
+  const handleRemoveMember = async (memberId, name) => {
+    if (!(await confirm({ title: `Remove ${name}?`, message: 'They lose access to this company. You can invite them again later.', confirmLabel: 'Remove', tone: 'danger' }))) return;
     setRemovingId(memberId);
     try {
       const res = await API.delete(`/companies/${activeCompany.id}/members/${memberId}`);
@@ -211,286 +210,212 @@ export default function MembersPage() {
     return matchesSearch && matchesRole;
   });
 
-  if (loading) return <TableSkeleton rows={6} />;
+  const memberRow = (m) => {
+    const profile = m.profiles || {};
+    const name = getDisplayName(profile, 'Member');
+    const locked = m.role === 'OWNER' || m.user_id === user?.id;
+    const att = attendanceMap[m.user_id];
+    const showsDay = canViewAllAttendance || m.user_id === user?.id;
+    const editable = canManageMembers && !locked && (roles.includes('ADMIN') || m.role !== 'ADMIN');
 
-  return (
-    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6 animate-fade-in">
-
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
-        <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2 sm:gap-2.5">
-            <Users className="w-6 h-6 sm:w-7 sm:h-7 text-brand-ink shrink-0" />
-            <span className="truncate">Team Members</span>
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-            Manage roles, workspace permissions &amp; live attendance status for <span className="text-slate-900 font-bold">{activeCompany?.name}</span>
-          </p>
+    return (
+      <li key={m.id || m.user_id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition-colors hover:bg-surface-2/60 sm:flex-nowrap sm:px-5">
+        <div className="flex min-w-0 flex-1 basis-full items-center gap-3 sm:basis-0">
+          <Avatar name={profile.name || profile.username} src={profile.avatar_url} size="md" />
+          <div className="min-w-0">
+            <Link to={`/users/${getHandle(profile, '')}`} className="block truncate text-sm font-medium text-fg hover:underline">
+              {name}{m.user_id === user?.id && <span className="font-normal text-fg-3"> (you)</span>}
+            </Link>
+            <p className="truncate text-xs text-fg-3">
+              @{getHandle(profile, 'user')}
+              {m.joined_at && ` · joined ${new Date(m.joined_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`}
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="ws-badge ws-badge-gray flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-extrabold">
-            <Users className="w-3.5 h-3.5 text-slate-400" />
-            {members.length} member{members.length === 1 ? '' : 's'}
-          </span>
-          {canInviteMembers && (
-            <button
-              onClick={() => { setShowInvitePanel(v => !v); setInviteQueue([]); setInviteSearch(''); setInviteSearchResults([]); }}
-              className="ws-btn-primary flex items-center gap-2 py-2 px-4 text-xs"
-            >
-              <UserPlus className="w-3.5 h-3.5" />
-              Add Member
-            </button>
+        <div className="w-28 shrink-0 text-xs">
+          {!showsDay ? null : att?.clock_in && !att?.clock_out ? (
+            <span className="inline-flex items-center gap-1.5 text-fg-2">
+              <span className="h-2 w-2 rounded-full bg-ok" aria-hidden="true" />
+              In {new Date(att.clock_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </span>
+          ) : att?.clock_out ? (
+            <span className="text-fg-3">Left after {att.duration_minutes || 0}m</span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 text-fg-3">
+              <span className="h-2 w-2 rounded-full border border-line-strong" aria-hidden="true" /> Not marked
+            </span>
           )}
         </div>
-      </div>
 
-      {/* ── Vercel-style Invite Panel ── */}
-      {showInvitePanel && (
-        <div className="ws-card p-5 sm:p-6 space-y-5 animate-slide-down border-2 border-brand/40">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="text-sm font-extrabold text-slate-900">Add Members</h2>
-              <p className="text-[11px] text-slate-500 font-medium mt-0.5">Search for users and add them to your invite list before sending.</p>
-            </div>
-            <button onClick={() => setShowInvitePanel(false)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400">
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Search bar wrapper with constrained width */}
-<div className="relative w-full max-w-md">
-  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
-  <input
-    type="text"
-    value={inviteSearch}
-    onChange={e => handleInviteSearch(e.target.value)}
-    placeholder="Search by name, username or email..."
-    className="ws-input !pl-10 py-2 text-xs w-full"
-  />
-
-  {/* Dropdown results */}
-  {(inviteSearchResults.length > 0 || inviteSearching) && (
-    <div className="absolute left-0 top-full mt-1 w-full bg-white rounded-2xl p-2 shadow-2xl border border-slate-200 z-50 space-y-1 max-h-60 overflow-y-auto scrollbar-thin">
-      {inviteSearching ? (
-        <p className="px-3 py-2 text-xs text-slate-400 font-medium">Searching...</p>
-      ) : (
-        inviteSearchResults.map(u => {
-          const inQueue = inviteQueue.some(q => q.user.id === u.id);
-          return (
-            <div key={u.id} className="p-2.5 rounded-xl hover:bg-slate-50 flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={() => { navigate(`/users/${u.username}`); }}
-                className="flex items-center gap-2.5 min-w-0 text-left"
-              >
-                <div className="w-8 h-8 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
-                  {u.avatar_url ? <img src={u.avatar_url} alt="" className="w-full h-full object-cover" /> : <span>{getInitials(getDisplayName(u), 'U')}</span>}
-                </div>
-                <div className="text-xs min-w-0">
-                  <p className="font-extrabold text-slate-900 truncate">{getDisplayName(u)}</p>
-                  <p className="text-[10px] text-slate-500 font-mono truncate">@{getHandle(u)}</p>
-                </div>
-              </button>
-
-              {inQueue ? (
-                <span className="text-[10px] font-bold text-slate-400 shrink-0">Added</span>
-              ) : (
+        <div className="ml-auto flex shrink-0 items-center justify-end gap-1 sm:w-40">
+          {editable ? (
+            <select aria-label={`Role of ${name}`} value={m.role} onChange={(e) => handleRoleChange(m.id, e.target.value)} className="ws-input !w-28 py-1.5 text-xs">
+              {roles.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
+            </select>
+          ) : (
+            <span className="ws-badge ws-badge-gray">{roleLabel(m.role)}</span>
+          )}
+          {canManageMembers && (
+            <span className="flex w-8 justify-end">
+              {!locked && (
                 <button
                   type="button"
-                  onClick={() => addToQueue(u)}
-                  className="text-[10px] font-extrabold text-brand-ink bg-brand/20 hover:bg-brand/40 px-3 py-1 rounded-full transition shrink-0"
+                  onClick={() => handleRemoveMember(m.id, name)}
+                  disabled={removingId === m.id}
+                  className="rounded-lg p-1.5 text-fg-3 transition-colors hover:bg-bad-soft hover:text-bad disabled:opacity-50"
+                  aria-label={`Remove ${name}`}
+                  title="Remove from company"
                 >
-                  + Invite
+                  {removingId === m.id ? <Spinner className="w-4" /> : <Trash2 className="h-4 w-4" />}
                 </button>
               )}
-            </div>
-          );
-        })
-      )}
-    </div>
-  )}
-</div>
+            </span>
+          )}
+        </div>
+      </li>
+    );
+  };
 
-          {/* Invite Queue */}
+  if (loading) return <PageSkeleton />;
+
+  const inToday = members.filter((m) => attendanceMap[m.user_id]?.clock_in).length;
+  const openInvite = () => { setShowInvitePanel(true); setInviteQueue([]); setInviteSearch(''); setInviteSearchResults([]); };
+  const roleCounts = Object.fromEntries(ROLES.map((r) => [r.id, members.filter((m) => m.role === r.id).length]));
+
+  return (
+    <div className="w-full space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+      <PageHeader
+        title="Members"
+        description={`${members.length} ${members.length === 1 ? 'person' : 'people'} in ${activeCompany?.name}.${canViewAllAttendance ? ` ${inToday} marked present today.` : ''}`}
+        actions={canInviteMembers && (
+          <button type="button" onClick={openInvite} className="ws-btn-primary">
+            <UserPlus className="h-4 w-4" /> Invite people
+          </button>
+        )}
+      />
+
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <section className="ws-card overflow-hidden" aria-label="People">
+          <div className="border-b border-line p-3">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3" />
+              <input
+                type="search"
+                value={memberSearchQuery}
+                onChange={(e) => setMemberSearchQuery(e.target.value)}
+                placeholder="Search by name or username"
+                aria-label="Search members"
+                className="ws-input w-full !pl-9"
+              />
+            </div>
+          </div>
+          {filteredMembers.length === 0 ? (
+            <EmptyState icon={Users} title="No one matches" description="Try another name, or choose All roles." />
+          ) : (
+            <ul className="ws-stagger divide-y divide-line">{filteredMembers.map(memberRow)}</ul>
+          )}
+        </section>
+
+        <aside className="space-y-4">
+          <section className="ws-card p-2" aria-label="Filter by role">
+            <h2 className="px-2 pb-1 pt-2 text-sm font-semibold text-fg">Roles</h2>
+            {[{ id: 'ALL', can: null }, ...ROLES].map((r) => (
+              <button
+                key={r.id}
+                type="button"
+                aria-pressed={roleFilter === r.id}
+                onClick={() => setRoleFilter(r.id)}
+                className={`block w-full rounded-lg px-2 py-2 text-left transition-colors ${roleFilter === r.id ? 'bg-surface-2' : 'hover:bg-surface-2/60'}`}
+              >
+                <span className="flex items-center justify-between text-[13px] font-medium text-fg">
+                  {r.id === 'ALL' ? 'All roles' : roleLabel(r.id)}
+                  <span className="font-normal tabular-nums text-fg-3">{r.id === 'ALL' ? members.length : roleCounts[r.id]}</span>
+                </span>
+                {r.can && <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">{r.can}</span>}
+              </button>
+            ))}
+          </section>
+
+          {canManageMembers && pendingInvites.length > 0 && (
+            <section className="ws-card p-4" aria-label="Invitations waiting">
+              <h2 className="text-sm font-semibold text-fg">Invited, not joined yet</h2>
+              <ul className="mt-2 space-y-2">
+                {pendingInvites.map((invite) => (
+                  <li key={invite.id} className="flex items-center justify-between gap-2 text-[13px]">
+                    <span className="truncate text-fg-2">@{invite.recipient_username || 'user'}</span>
+                    <span className="shrink-0 text-xs text-fg-3">{roleLabel(invite.role || 'EMPLOYEE')}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </aside>
+      </div>
+
+      <Modal isOpen={showInvitePanel} onClose={() => setShowInvitePanel(false)} title="Invite people" variant="sheet">
+        <div className="space-y-4">
+          <p className="text-sm text-fg-3">Find people who already have a WorkSphere account, choose their role, then send.</p>
+
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3" />
+            <input
+              data-autofocus
+              type="search"
+              value={inviteSearch}
+              onChange={(e) => handleInviteSearch(e.target.value)}
+              placeholder="Name, username or email"
+              aria-label="Find a person"
+              className="ws-input w-full !pl-9"
+            />
+          </div>
+
+          {(inviteSearchResults.length > 0 || inviteSearching) && (
+            <ul className="divide-y divide-line rounded-lg border border-line">
+              {inviteSearching ? (
+                <li className="px-3 py-2 text-xs text-fg-3">Searching…</li>
+              ) : inviteSearchResults.map((u) => (
+                <li key={u.id} className="flex items-center gap-3 px-3 py-2">
+                  <Avatar name={u.name || u.username} src={u.avatar_url} size="sm" />
+                  <button type="button" onClick={() => navigate(`/users/${u.username}`)} className="min-w-0 flex-1 text-left">
+                    <span className="block truncate text-sm text-fg">{getDisplayName(u)}</span>
+                    <span className="block truncate text-xs text-fg-3">@{getHandle(u)}</span>
+                  </button>
+                  {inviteQueue.some((q) => q.user.id === u.id) ? (
+                    <span className="text-xs text-fg-3">Added</span>
+                  ) : (
+                    <button type="button" onClick={() => addToQueue(u)} className="ws-btn-secondary !px-2.5 !py-1 !text-xs">Add</button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+
           {inviteQueue.length > 0 && (
-            <div className="space-y-2">
-              <p className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Pending Invite List</p>
-              <div className="space-y-2">
+            <div>
+              <h3 className="text-sm font-semibold text-fg">To invite ({inviteQueue.length})</h3>
+              <ul className="mt-2 divide-y divide-line rounded-lg border border-line">
                 {inviteQueue.map(({ user: u, role }) => (
-                  <div key={u.id} className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <div className="w-8 h-8 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
-                      {u.avatar_url ? <img src={u.avatar_url} alt="" className="w-full h-full object-cover" /> : <span>{getInitials(getDisplayName(u), 'U')}</span>}
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-xs font-extrabold text-slate-900 truncate">{getDisplayName(u)}</p>
-                      <p className="text-[10px] text-slate-500 font-mono truncate">@{getHandle(u)}</p>
-                    </div>
-                    {/* Role selector per user */}
-                    <select
-                      aria-label={`Role for ${getDisplayName(u)}`}
-                      value={role}
-                      onChange={e => updateQueueRole(u.id, e.target.value)}
-                      className="text-[11px] font-bold bg-white border border-slate-200 rounded-lg px-2 py-1 cursor-pointer shrink-0"
-                    >
+                  <li key={u.id} className="flex items-center gap-3 px-3 py-2">
+                    <Avatar name={u.name || u.username} src={u.avatar_url} size="sm" />
+                    <span className="min-w-0 flex-1 truncate text-sm text-fg">{getDisplayName(u)}</span>
+                    <select aria-label={`Role for ${getDisplayName(u)}`} value={role} onChange={(e) => updateQueueRole(u.id, e.target.value)} className="ws-input !w-28 py-1.5 text-xs">
                       {roles.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
                     </select>
-                    <button onClick={() => removeFromQueue(u.id)} className="p-1 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500 transition shrink-0">
-                      <X className="w-3.5 h-3.5" />
+                    <button type="button" onClick={() => removeFromQueue(u.id)} className="rounded-lg p-1 text-fg-3 hover:bg-bad-soft hover:text-bad" aria-label={`Do not invite ${getDisplayName(u)}`}>
+                      <X className="h-4 w-4" />
                     </button>
-                  </div>
+                  </li>
                 ))}
-              </div>
-
-              {/* Send all button */}
-              <button
-                onClick={handleSendAllInvites}
-                disabled={sendingInvites}
-                className="w-full ws-btn-primary py-2.5 text-xs flex items-center justify-center gap-2 disabled:opacity-50 mt-2"
-              >
-                <Send className="w-3.5 h-3.5" />
-                {sendingInvites ? 'Sending...' : `Send ${inviteQueue.length} Invite${inviteQueue.length > 1 ? 's' : ''}`}
+              </ul>
+              <button type="button" onClick={handleSendAllInvites} disabled={sendingInvites} className="ws-btn-primary mt-3 w-full">
+                {sendingInvites ? <Spinner className="w-4" /> : <Send className="h-4 w-4" />}
+                {sendingInvites ? 'Sending…' : `Send ${inviteQueue.length} ${inviteQueue.length > 1 ? 'invitations' : 'invitation'}`}
               </button>
             </div>
           )}
         </div>
-      )}
-
-      {/* Members Table Card */}
-      <div className="ws-card overflow-hidden">
-        {/* Toolbar: search + role filter */}
-        <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
-            <input
-              type="text"
-              value={memberSearchQuery}
-              onChange={e => setMemberSearchQuery(e.target.value)}
-              placeholder="Search members by name, username..."
-              aria-label="Search members"
-              className="ws-input !pl-10 py-2 text-xs"
-            />
-          </div>
-          <div className="flex items-center gap-2 shrink-0">
-            <Filter className="w-4 h-4 text-slate-400 shrink-0" />
-            <select
-              aria-label="Filter by role"
-              value={roleFilter}
-              onChange={e => setRoleFilter(e.target.value)}
-              className="ws-input py-2 text-xs font-bold shrink-0 max-w-[160px]"
-            >
-              <option value="ALL">All Roles</option>
-              <option value="OWNER">Owner</option>
-              <option value="ADMIN">Admin</option>
-              <option value="MANAGER">Manager</option>
-              <option value="EMPLOYEE">Employee</option>
-            </select>
-          </div>
-        </div>
-
-        {/* Members table */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs font-bold uppercase tracking-wider bg-slate-50 text-slate-500 border-b border-slate-200/80">
-              <tr>
-                <th className="p-4">Member</th>
-                <th className="p-4">Role</th>
-                <th className="p-4">Attendance (Today)</th>
-                <th className="p-4">Joined</th>
-                {canManageMembers && <th className="p-4 text-right">Actions</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filteredMembers.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="p-8 text-center text-slate-400 font-medium text-xs">
-                    No members match your search criteria.
-                  </td>
-                </tr>
-              ) : (
-                filteredMembers.map((m) => {
-                  const p = m.profiles || {};
-                  const isOwner = m.role === 'OWNER';
-                  const isSelf = m.user_id === user?.id;
-                  const att = attendanceMap[m.user_id];
-                  const isClockedInToday = att?.clock_in && !att?.clock_out;
-                  const clockInTimeStr = att?.clock_in ? new Date(att.clock_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null;
-
-                  return (
-                    <tr key={m.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="p-4 font-bold text-slate-900">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
-                            {p.avatar_url ? (
-                              <img src={p.avatar_url} alt="" className="w-full h-full object-cover" />
-                            ) : (
-                              <span>{getInitials(getDisplayName(p, 'Member'), 'M')}</span>
-                            )}
-                          </div>
-                          <div>
-                            <p className="font-extrabold text-slate-900">{getDisplayName(p, 'Member')}</p>
-                            <p className="text-[10px] text-slate-500 font-mono font-normal">@{getHandle(p, 'user')}</p>
-                          </div>
-                        </div>
-                      </td>
-
-                      <td className="p-4">
-                        {canManageMembers && !isOwner && !isSelf && (roles.includes('ADMIN') || m.role !== 'ADMIN') ? (
-                          <select
-                            aria-label={`Role of ${getDisplayName(p, 'member')}`}
-                            value={m.role}
-                            onChange={e => handleRoleChange(m.id, e.target.value)}
-                            className="text-xs font-extrabold bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 cursor-pointer"
-                          >
-                            {roles.map((r) => <option key={r} value={r}>{r}</option>)}
-                          </select>
-                        ) : (
-                          <span className={ROLE_COLORS[m.role] || 'ws-badge'}>{m.role}</span>
-                        )}
-                      </td>
-
-                      <td className="p-4">
-                        {isClockedInToday ? (
-                          <span className="ws-badge ws-badge-neon text-[10px] flex items-center gap-1.5 w-fit">
-                            <span className="w-2 h-2 rounded-full bg-brand-ink animate-pulse" />
-                            Present ({clockInTimeStr})
-                          </span>
-                        ) : att?.clock_out ? (
-                          <span className="ws-badge ws-badge-gray text-[10px] flex items-center gap-1.5 w-fit">
-                            <Circle className="w-2 h-2 text-slate-400 fill-slate-400" />
-                            Done ({att.duration_minutes || 0}m)
-                          </span>
-                        ) : (
-                          <span className="text-[11px] text-slate-400 font-medium">Not Present</span>
-                        )}
-                      </td>
-
-                      <td className="p-4 text-xs text-slate-500 font-mono">
-                        {new Date(m.joined_at || Date.now()).toLocaleDateString()}
-                      </td>
-
-                      {canManageMembers && (
-                        <td className="p-4 text-right">
-                          {!isOwner && !isSelf && (
-                            <button
-                              onClick={() => handleRemoveMember(m.id)}
-                              disabled={removingId === m.id}
-                              className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-600 transition"
-                              title="Remove member"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
-                        </td>
-                      )}
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      </Modal>
     </div>
   );
 }

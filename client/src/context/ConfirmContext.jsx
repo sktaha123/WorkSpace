@@ -50,7 +50,7 @@ export function ConfirmProvider({ children }) {
             </button>
             <button
               type="button"
-              className={danger ? 'ws-btn-dark' : 'ws-btn-primary'}
+              className={danger ? 'ws-btn-danger' : 'ws-btn-primary'}
               onClick={() => settle(true)}
               {...(danger ? {} : { 'data-autofocus': true })}
             >
@@ -59,7 +59,7 @@ export function ConfirmProvider({ children }) {
           </>
         )}
       >
-        {request?.message && <p className="text-sm text-slate-600 leading-relaxed">{request.message}</p>}
+        {request?.message && <p className="text-sm text-fg-2 leading-relaxed">{request.message}</p>}
       </Modal>
     </ConfirmContext.Provider>
   );

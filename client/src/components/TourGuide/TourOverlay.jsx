@@ -18,8 +18,8 @@ function Beacon({ rect }) {
         width: RADIUS * 2,
         height: RADIUS * 2,
         borderRadius: '50%',
-        border: '2px solid #a3e635',
-        boxShadow: '0 0 0 0 rgba(163,230,53,0.5)',
+        border: '2px solid var(--ws-accent)',
+        boxShadow: '0 0 0 0 rgba(0,0,0,0.28)',
         animation: 'ws-tour-pulse 1.5s ease-out infinite',
         zIndex: 9998,
         pointerEvents: 'none',
@@ -38,7 +38,7 @@ export default function TourOverlay({ step, stepIndex, totalSteps, onNext, onSki
         style={{
           position: 'fixed',
           inset: 0,
-          background: 'rgba(15,23,42,0.25)',
+          background: 'rgba(0,0,0,0.6)',
           zIndex: 9990,
         }}
         onClick={onSkip}

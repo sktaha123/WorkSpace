@@ -3,26 +3,34 @@ import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import {
-  CheckSquare, Plus, Calendar, AlertCircle,
-  ChevronUp, ClipboardList, X, Lock, FolderKanban, Trash2
+  Plus, X, Lock, Trash2
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { CardSkeleton } from '../components/SkeletonLoader';
+import { PageSkeleton } from '../components/SkeletonLoader';
 import TaskVerificationModal from '../components/TaskVerificationModal';
+import PageHeader from '../components/PageHeader';
+import Segmented from '../components/ui/Segmented';
+import Avatar from '../components/ui/Avatar';
+import Modal from '../components/Modal';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Spinner } from '../components/Brand';
 
+// The same four stage names are used on Home and Reports.
 const COLUMNS = [
-  { id: 'TODO', title: 'To Do', colorClass: 'bg-slate-100 text-slate-600', dotClass: 'bg-slate-400' },
-  { id: 'IN_PROGRESS', title: 'In Progress', colorClass: 'bg-blue-100 text-blue-700', dotClass: 'bg-blue-500' },
-  { id: 'REVIEW', title: 'Under Review', colorClass: 'bg-[#fef3c7] text-[#b45309]', dotClass: 'bg-[#f59e0b]' },
-  { id: 'COMPLETED', title: 'Completed', colorClass: 'bg-emerald-100 text-emerald-700', dotClass: 'bg-emerald-500' },
+  { id: 'TODO', title: 'To do', bar: 'bg-fg-3', empty: 'Tasks not started yet.' },
+  { id: 'IN_PROGRESS', title: 'In progress', bar: 'bg-accent', empty: 'Drag a task here when you start it.' },
+  { id: 'REVIEW', title: 'In review', bar: 'bg-warn', empty: 'Finished work waiting for a manager.' },
+  { id: 'COMPLETED', title: 'Done', bar: 'bg-ok', empty: 'Approved work ends up here.' },
 ];
 
-const PRIORITY_STYLES = {
-  CRITICAL: 'bg-red-100 text-red-700 border border-red-200',
-  HIGH: 'bg-amber-100 text-amber-700 border border-amber-200',
-  MEDIUM: 'bg-blue-100 text-blue-700 border border-blue-200',
-  LOW: 'bg-slate-100 text-slate-600 border border-slate-200',
+const PRIORITIES = {
+  CRITICAL: { label: 'Critical', dot: 'bg-bad' },
+  HIGH: { label: 'High', dot: 'bg-warn' },
+  MEDIUM: { label: 'Medium', dot: 'bg-accent' },
+  LOW: { label: 'Low', dot: 'bg-fg-3' },
 };
+
+const shortDate = (value) => new Date(`${String(value).slice(0, 10)}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 
 const TASK_PERMISSION_OPTIONS = [
   { key: 'can_create_subtasks', label: 'Assignee can create subtasks' },
@@ -67,6 +75,13 @@ export default function Tasks() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [newTask, setNewTask] = useState(EMPTY_TASK);
   const [submitting, setSubmitting] = useState(false);
+
+  // Board view: whose tasks, and which card is being dragged. Employees only ever receive their own tasks.
+  const [scope, setScope] = useState(null); // 'MINE' | 'ALL'; null picks for you
+  const [dragId, setDragId] = useState(null);
+  const [overColumn, setOverColumn] = useState(null);
+  const location = useLocation();
+  const navigate = useNavigate();
 
   // Subtask Inline State
   const [activeSubtaskTaskId, setActiveSubtaskTaskId] = useState(null);
@@ -132,7 +147,7 @@ export default function Tasks() {
     try {
       const res = await API.post(`/companies/${activeCompany.id}/tasks`, newTask);
       if (res.data.success) {
-        toast.success('Task created successfully!');
+        toast.success('Task created');
         setIsCreateOpen(false);
         setNewTask(EMPTY_TASK);
         fetchData();
@@ -173,7 +188,7 @@ export default function Tasks() {
           }
           return t;
         }));
-        toast.success(`Task moved to ${newStatus.replace('_', ' ')}`);
+        toast.success(`Task moved to ${COLUMNS.find((col) => col.id === newStatus)?.title || newStatus}`);
       }
     } catch (err) {
       if (err.response?.data?.requiresProof && task) {
@@ -203,7 +218,7 @@ export default function Tasks() {
       });
 
       if (res.data.success) {
-        toast.success('Subtask added!');
+        toast.success('Subtask added');
         fetchData();
       }
     } catch (err) {
@@ -273,109 +288,122 @@ export default function Tasks() {
     }
   };
 
+  // "Create a task" from the top bar, Home or the command menu lands here.
+  useEffect(() => {
+    if (!location.state?.create || loading) return;
+    if (canCreateTask) handleOpenCreateModal();
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location.state, loading]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (loading) {
-    return <CardSkeleton count={4} />;
+    return <PageSkeleton shape="board" />;
   }
+
+  const isCompanyAdmin = ['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '');
+  const activeScope = scope || (tasks.some(task => task.assigned_to === user?.id) ? 'MINE' : 'ALL');
+  const boardTasks = isCompanyAdmin && activeScope === 'MINE' ? tasks.filter(task => task.assigned_to === user?.id) : tasks;
+
+  // Dropping a card runs the same status change as the menu on the card, so the same rules apply.
+  const canDropIn = (columnId) => isCompanyAdmin || columnId !== 'COMPLETED';
+  const handleDrop = (columnId) => {
+    const task = tasks.find(item => item.id === dragId);
+    setDragId(null);
+    setOverColumn(null);
+    if (task && task.status !== columnId && canDropIn(columnId)) handleUpdateStatus(task.id, columnId);
+  };
 
   return (
     <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
       
-      {/* --- Main Dashboard Content (Hidden when Create Task is Open) --- */}
-      {!isCreateOpen && (
-        <div className="space-y-5 sm:space-y-6 animate-fade-in">
-          {/* Header Banner */}
-          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3 sm:gap-4">
-            <div className="min-w-0">
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2 sm:gap-2.5">
-                <CheckSquare className="w-6 h-6 sm:w-7 sm:h-7 text-brand-ink shrink-0" />
-                <span className="truncate">Task Kanban Board</span>
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-                Project-based task tracking with granular RBAC permissions & subtask management
-              </p>
-            </div>
-
-            <div className="flex flex-col xs:flex-row sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 w-full lg:w-auto shrink-0">
-              {/* Filter by Project */}
-              <select
-                aria-label="Project"
-                value={selectedProjectId}
-                onChange={e => setSelectedProjectId(e.target.value)}
-                className="ws-input py-2 text-xs font-bold flex-1 sm:flex-initial sm:max-w-[200px]"
-              >
-                <option value="">All Projects</option>
-                {projects.map(p => (
-                  <option key={p.id} value={p.id}>{p.name}</option>
-                ))}
-              </select>
-
-              {canCreateTask && (
-                <button
-                  onClick={handleOpenCreateModal}
-                  className="ws-btn-primary py-2.5 px-5 text-xs justify-center shrink-0"
+        <div className="space-y-5 sm:space-y-6">
+          <PageHeader
+            title="My work"
+            description="Drag a card to move it, or use the menu on the card."
+            actions={
+              <>
+                {isCompanyAdmin && (
+                  <Segmented label="Whose tasks" value={activeScope} onChange={setScope} options={[{ value: 'MINE', label: 'Assigned to me' }, { value: 'ALL', label: 'Everyone' }]} />
+                )}
+                <select
+                  aria-label="Project"
+                  value={selectedProjectId}
+                  onChange={e => setSelectedProjectId(e.target.value)}
+                  className="ws-input min-w-0 !w-auto flex-1 basis-0 sm:flex-initial sm:basis-auto sm:!w-52"
                 >
-                  <Plus className="w-4 h-4" />
-                  <span>Create Task</span>
-                </button>
-              )}
-            </div>
-          </div>
+                  <option value="">All projects</option>
+                  {projects.map(p => (
+                    <option key={p.id} value={p.id}>{p.name}</option>
+                  ))}
+                </select>
+                {canCreateTask && (
+                  <button onClick={handleOpenCreateModal} className="ws-btn-primary shrink-0">
+                    <Plus className="w-4 h-4" />
+                    <span>New task</span>
+                  </button>
+                )}
+              </>
+            }
+          />
 
           {/* Kanban Board Columns */}
-          <div className="flex md:grid md:grid-cols-2 lg:grid-cols-4 gap-4 overflow-x-auto md:overflow-visible snap-x snap-mandatory -mx-3 px-3 md:mx-0 md:px-0 pb-2 md:pb-0 scrollbar-thin" data-lenis-prevent>
+          <div className="flex md:grid md:grid-cols-2 xl:grid-cols-4 gap-4 overflow-x-auto md:overflow-visible snap-x snap-mandatory -mx-3 px-3 md:mx-0 md:px-0 pb-2 md:pb-0 scrollbar-thin" data-lenis-prevent>
             {COLUMNS.map(col => {
-              const colTasks = tasks.filter(t => t.status === col.id);
+              const colTasks = boardTasks.filter(t => t.status === col.id);
 
               return (
                 <div
                   key={col.id}
-                  className="ws-card p-4 space-y-3 bg-slate-100/60 border-slate-200/80 shrink-0 snap-start w-[85vw] xs:w-[75vw] sm:w-[360px] md:w-auto md:shrink"
+                  onDragOver={(e) => { if (dragId && canDropIn(col.id)) { e.preventDefault(); setOverColumn(col.id); } }}
+                  onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOverColumn(null); }}
+                  onDrop={(e) => { e.preventDefault(); handleDrop(col.id); }}
+                  className={`w-[85vw] shrink-0 snap-start rounded-xl border p-2 transition-colors sm:w-[320px] md:w-auto md:shrink ${overColumn === col.id ? 'border-accent bg-accent-soft' : 'border-transparent'}`}
                 >
-                  <div className="flex items-center justify-between pb-2 border-b border-slate-200">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${col.dotClass}`} />
-                      <h3 className="text-xs font-extrabold text-slate-900 uppercase tracking-wider truncate">{col.title}</h3>
+                  <div className="mb-2 px-1">
+                    <div className={`h-0.5 w-full ${col.bar}`} />
+                    <div className="mt-2.5 flex items-center justify-between">
+                      <h3 className="text-[13px] font-semibold text-fg">{col.title}</h3>
+                      <span className="font-mono text-xs text-fg-3">{colTasks.length}</span>
                     </div>
-                    <span className="text-[10px] font-bold bg-white text-slate-700 px-2 py-0.5 rounded-full shadow-2xs border border-slate-200 shrink-0">
-                      {colTasks.length}
-                    </span>
                   </div>
 
-                  <div className="space-y-3 max-h-[60vh] md:max-h-[calc(100vh-280px)] overflow-y-auto scrollbar-thin pr-1" data-lenis-prevent>
+                  <div className="ws-stagger max-h-[60vh] space-y-2 overflow-y-auto scrollbar-thin md:max-h-[calc(100vh-280px)]" data-lenis-prevent>
                     {colTasks.length === 0 ? (
-                      <div className="py-8 text-center text-slate-400 font-medium text-xs">
-                        No tasks in {col.title}
-                      </div>
+                      <p className="rounded-lg border border-dashed border-line-strong px-3 py-6 text-center text-xs text-fg-3">{col.empty}</p>
                     ) : (
                       colTasks.map(task => {
-                        const isOverdue = task.deadline && new Date(task.deadline) < new Date() && task.status !== 'COMPLETED';
+                        // Compared by calendar day: a task due today is not overdue yet.
+                        const isOverdue = task.deadline && String(task.deadline).slice(0, 10) < new Date().toLocaleDateString('en-CA') && task.status !== 'COMPLETED';
 
                         return (
-                          <div key={task.id} className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-2xs hover:shadow-md transition space-y-3">
-                            <div className="flex items-start justify-between gap-2">
-                              <span className={`text-[9px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full shrink-0 ${PRIORITY_STYLES[task.priority] || 'bg-slate-100 text-slate-700'}`}>
-                                {task.priority}
-                              </span>
-
+                          <div
+                            key={task.id}
+                            draggable
+                            onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', task.id); setDragId(task.id); }}
+                            onDragEnd={() => { setDragId(null); setOverColumn(null); }}
+                            className={`group/card animate-pop-in cursor-grab space-y-3 rounded-[10px] border border-line bg-surface p-3.5 transition-colors hover:border-line-strong active:cursor-grabbing ${dragId === task.id ? 'opacity-40' : ''}`}
+                          >
+                            <div>
+                              <h4 className="text-[13px] font-medium leading-snug text-fg">{task.title}</h4>
                               {task.projects && (
-                                <span className="text-[10px] font-extrabold text-brand-ink bg-brand/20 px-2 py-0.5 rounded-full truncate max-w-[120px]">
-                                  {task.projects.name}
-                                </span>
+                                <p className="mt-0.5 truncate text-xs text-fg-3" title={task.projects.name}>{task.projects.name}</p>
                               )}
                             </div>
 
-                            <h4 className="text-xs font-extrabold text-slate-900 leading-snug">{task.title}</h4>
-
                             {task.description && (
-                              <p className="text-[11px] text-slate-500 line-clamp-2 font-medium">{task.description}</p>
+                              <p className="line-clamp-2 text-xs text-fg-3">{task.description}</p>
                             )}
 
-                            {isOverdue && (
-                              <div className="flex items-center gap-1.5 text-[10px] font-bold text-red-600">
-                                <AlertCircle className="w-3 h-3 shrink-0" />
-                                <span>Overdue — due {new Date(task.deadline).toLocaleDateString()}</span>
-                              </div>
-                            )}
+                            <div className="flex items-center justify-between gap-2 text-xs">
+                              <span className="flex items-center gap-1.5 text-fg-2">
+                                <span className={`h-2 w-2 rounded-[2px] ${(PRIORITIES[String(task.priority).toUpperCase()] || PRIORITIES.MEDIUM).dot}`} />
+                                {(PRIORITIES[String(task.priority).toUpperCase()] || PRIORITIES.MEDIUM).label}
+                              </span>
+                              {task.deadline && (
+                                <span className={isOverdue ? 'font-medium text-bad' : 'text-fg-3'}>
+                                  {isOverdue ? 'Overdue, ' : 'Due '}{shortDate(task.deadline)}
+                                </span>
+                              )}
+                            </div>
 
                             {/* ── Subtask list (progress + rows + inline new-row) ── */}
                             {(() => {
@@ -390,42 +418,33 @@ export default function Tasks() {
                                 <div className="space-y-2">
                                   {/* Progress bar */}
                                   {totalCount > 0 && (
-                                    <div className="space-y-1.5">
-                                      <div className="text-[10px] font-bold text-slate-500 flex items-center justify-between">
-                                        <div className="flex items-center gap-1">
-                                          <ClipboardList className="w-3 h-3 text-slate-400 shrink-0" />
-                                          <span>{completedCount} / {totalCount} subtasks</span>
-                                        </div>
-                                        <span>{progress}%</span>
+                                    <div className="flex items-center gap-2 text-[11px] text-fg-3">
+                                      <div className="h-1 flex-1 overflow-hidden rounded-[2px] bg-surface-3">
+                                        <div className="h-full bg-accent transition-[width] duration-500 ease-ws" style={{ width: `${progress}%` }} />
                                       </div>
-                                      <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                                        <div
-                                          className="h-full bg-blue-500 transition-all duration-500 ease-out"
-                                          style={{ width: `${progress}%` }}
-                                        />
-                                      </div>
+                                      <span className="whitespace-nowrap">{completedCount}/{totalCount} subtasks</span>
                                     </div>
                                   )}
 
                                   {/* Subtask rows */}
                                   <div className="space-y-1">
                                     {allSubs.map(subtask => (
-                                      <div key={subtask.id} className="flex items-center justify-between gap-2 text-[10px] text-slate-600 group">
+                                      <div key={subtask.id} className="group flex items-center justify-between gap-2 text-xs text-fg-2">
                                         <label className="flex items-center gap-2 min-w-0 cursor-pointer">
                                           <input
                                             type="checkbox"
                                             checked={subtask.status === 'COMPLETED'}
                                             onChange={() => handleToggleSubtask(subtask.id, subtask.status)}
-                                            className="w-3.5 h-3.5 accent-brand rounded shrink-0"
+                                            className="w-3.5 h-3.5 accent-accent rounded shrink-0"
                                           />
-                                          <span className={`truncate ${subtask.status === 'COMPLETED' ? 'line-through text-slate-400' : ''}`}>
+                                          <span className={`truncate ${subtask.status === 'COMPLETED' ? 'line-through text-fg-3' : ''}`}>
                                             {subtask.title}
                                           </span>
                                         </label>
                                         <button
                                           type="button"
                                           onClick={() => handleDeleteSubtask(subtask.id)}
-                                          className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 transition shrink-0"
+                                          className="opacity-0 group-hover:opacity-100 text-fg-3 hover:text-bad transition shrink-0"
                                           aria-label={`Delete ${subtask.title}`}
                                         >
                                           <X className="w-3.5 h-3.5" />
@@ -458,7 +477,7 @@ export default function Tasks() {
                                           }}
                                           onBlur={() => submitInlineSubtask(task.id, subtaskInputText)}
                                           autoFocus
-                                          className="flex-1 text-[10px] px-1.5 py-0.5 bg-transparent border-b border-brand outline-none font-semibold text-slate-800 placeholder:text-slate-400 min-w-0"
+                                          className="flex-1 text-[10px] px-1.5 py-0.5 bg-transparent border-b border-accent outline-none font-semibold text-fg placeholder:text-fg-3 min-w-0"
                                         />
                                       </div>
                                     )}
@@ -468,19 +487,17 @@ export default function Tasks() {
                             })()}
 
                             {/* Assignee + status row */}
-                            <div className="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 text-[11px]">
-                              <div className="flex items-center gap-1.5 min-w-0">
-                                <div className="w-5 h-5 rounded-full bg-slate-900 text-white font-bold text-[9px] flex items-center justify-center shrink-0">
-                                  {task.assignee?.name?.charAt(0) || 'A'}
-                                </div>
-                                <span className="text-slate-700 font-bold truncate text-[10px]">{task.assignee?.name || 'Assigned'}</span>
+                            <div className="flex items-center justify-between gap-2 border-t border-line pt-2.5">
+                              <div className="flex min-w-0 items-center gap-1.5">
+                                <Avatar name={task.assignee?.name || 'Unassigned'} src={task.assignee?.avatar_url} size="xs" />
+                                <span className="truncate text-xs text-fg-2">{task.assignee?.name || 'Unassigned'}</span>
                               </div>
 
                               <select
                                 aria-label={`Status of ${task.title}`}
                                 value={task.status}
                                 onChange={e => handleUpdateStatus(task.id, e.target.value)}
-                                className="text-[10px] font-extrabold bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 cursor-pointer shrink-0 max-w-[110px]"
+                                className="max-w-[118px] shrink-0 cursor-pointer rounded-md border border-line bg-surface-2 px-2 py-1 text-[11px] font-medium text-fg-2"
                               >
                                 {COLUMNS.map(c => {
                                   const isCompanyAdmin = ['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '');
@@ -491,7 +508,7 @@ export default function Tasks() {
                             </div>
 
                             {/* Add Subtask + Delete buttons */}
-                            <div className="flex items-center gap-2 mt-2">
+                            <div className="-mb-1 flex items-center gap-2 md:max-h-0 md:overflow-hidden md:opacity-0 md:transition-all md:duration-200 md:group-focus-within/card:max-h-10 md:group-focus-within/card:opacity-100 md:group-hover/card:max-h-10 md:group-hover/card:opacity-100">
                               <button
                                 type="button"
                                 onClick={() => {
@@ -503,17 +520,17 @@ export default function Tasks() {
                                     setSubtaskInputText('');
                                   }
                                 }}
-                                className="flex-1 inline-flex items-center justify-center gap-1.5 rounded-xl border border-brand/60 bg-brand/10 px-2.5 py-2 text-[10px] font-extrabold text-brand-ink hover:bg-brand/20 transition"
+                                className="inline-flex items-center gap-1 rounded-md py-1 pr-2 text-xs text-fg-3 transition-colors hover:text-accent-text"
                               >
                                 <Plus className="w-3.5 h-3.5" />
-                                Add Subtask
+                                Add subtask
                               </button>
 
                               {['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '') && (
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteTask(task.id)}
-                                  className="inline-flex items-center justify-center rounded-xl border border-red-200 bg-red-50 px-2.5 py-2 text-red-600 hover:bg-red-100 transition"
+                                  className="ml-auto inline-flex items-center justify-center rounded-md p-1.5 text-fg-3 transition-colors hover:bg-bad-soft hover:text-bad"
                                   aria-label={`Delete task ${task.title}`}
                                   title="Delete task"
                                 >
@@ -531,44 +548,28 @@ export default function Tasks() {
             })}
           </div>
 
-          <p className="md:hidden text-center text-[10px] font-bold text-slate-400 -mt-2">
-            Swipe sideways to see more columns →
+          <p className="-mt-2 text-center text-xs text-fg-3 md:hidden">
+            Swipe sideways to see more columns
           </p>
         </div>
-        
-      )}
 
 
 
 
-      {/* --- Dedicated Clean Create Task Section (Visible ONLY when isCreateOpen is true) --- */}
-      {isCreateOpen && (
-        <div className="w-full max-w-2xl mx-auto py-4 animate-fade-in">
-          <div className="bg-white border border-slate-200 rounded-[24px] shadow-sm p-5 sm:p-6 space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <h2 className="text-lg font-bold text-slate-900">Create New Task</h2>
-              <button
-                type="button"
-                onClick={() => setIsCreateOpen(false)}
-                className="text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-lg hover:bg-slate-100"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
+      <Modal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} title="New task" variant="sheet">
             <form onSubmit={handleCreateTask} className="space-y-6">
               {/* --- Section 1: Task Details --- */}
               <div className="space-y-4">
                 {/* Project Selection */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-600 flex items-center justify-between">
+                  <label className="text-xs font-medium text-fg-2 flex items-center justify-between">
                     <span>Project</span>
-                    <span className="text-[10px] text-red-500 font-normal">Required</span>
+                    <span className="text-[10px] text-bad font-normal">Required</span>
                   </label>
                   <select
                     value={newTask.projectId}
                     onChange={e => setNewTask({ ...newTask, projectId: e.target.value })}
-                    className="w-full h-9 px-3 text-xs bg-white border border-slate-200 rounded-lg shadow-sm transition-colors focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 font-medium text-slate-800"
+                    className="ws-input"
                     required
                   >
                     <option value="" disabled>Select project...</option>
@@ -580,45 +581,45 @@ export default function Tasks() {
 
                 {/* Task Title */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-600 flex items-center justify-between">
+                  <label className="text-xs font-medium text-fg-2 flex items-center justify-between">
                     <span>Task Title</span>
-                    <span className="text-[10px] text-red-500 font-normal">Required</span>
+                    <span className="text-[10px] text-bad font-normal">Required</span>
                   </label>
                   <input
                     type="text"
                     value={newTask.title}
                     onChange={e => setNewTask({ ...newTask, title: e.target.value })}
-                    placeholder="e.g. Implement Supabase RLS Policies"
-                    className="w-full h-9 px-3 text-xs bg-white border border-slate-200 rounded-lg shadow-sm placeholder:text-slate-400 transition-colors focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 font-medium text-slate-800"
+                    placeholder="e.g. Draft the launch email"
+                    className="ws-input"
                     required
-                    autoFocus
+                    data-autofocus
                   />
                 </div>
 
                 {/* Description */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-600">Description</label>
+                  <label className="text-xs font-medium text-fg-2">Description</label>
                   <textarea
                     rows={3}
                     value={newTask.description}
                     onChange={e => setNewTask({ ...newTask, description: e.target.value })}
                     placeholder="Provide detailed instructions..."
-                    className="w-full p-3 text-xs bg-white border border-slate-200 rounded-lg shadow-sm placeholder:text-slate-400 resize-none transition-colors focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 text-slate-800"
+                    className="ws-input resize-none"
                   />
                 </div>
               </div>
 
-              <hr className="border-slate-100" />
+              <hr className="border-line" />
 
               {/* --- Section 2: Assignment & Schedule --- */}
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 {/* Assignee */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-600">Assignee *</label>
+                  <label className="text-xs font-medium text-fg-2">Assignee *</label>
                   <select
                     value={newTask.assignedTo}
                     onChange={e => setNewTask({ ...newTask, assignedTo: e.target.value })}
-                    className="w-full h-9 px-2.5 text-xs bg-white border border-slate-200 rounded-lg shadow-sm transition-colors focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 text-slate-800"
+                    className="ws-input"
                     required
                   >
                     <option value="" disabled>Select...</option>
@@ -635,11 +636,11 @@ export default function Tasks() {
 
                 {/* Priority */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-600">Priority</label>
+                  <label className="text-xs font-medium text-fg-2">Priority</label>
                   <select
                     value={newTask.priority}
                     onChange={e => setNewTask({ ...newTask, priority: e.target.value })}
-                    className="w-full h-9 px-2.5 text-xs bg-white border border-slate-200 rounded-lg shadow-sm transition-colors focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 text-slate-800"
+                    className="ws-input"
                   >
                     <option value="LOW">Low</option>
                     <option value="MEDIUM">Medium</option>
@@ -650,28 +651,28 @@ export default function Tasks() {
 
                 {/* Deadline */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-slate-600">Due Date</label>
+                  <label className="text-xs font-medium text-fg-2">Due Date</label>
                   <input
                     type="date"
                     value={newTask.deadline}
                     onChange={e => setNewTask({ ...newTask, deadline: e.target.value })}
-                    className="w-full h-9 px-2.5 text-xs bg-white border border-slate-200 rounded-lg shadow-sm transition-colors focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 text-slate-800"
+                    className="ws-input"
                   />
                 </div>
               </div>
 
               {/* --- Section 3: Task Permission Options --- */}
-              <div className="border border-slate-200/80 rounded-xl overflow-hidden bg-slate-50/50">
-                <div className="px-3.5 py-2.5 bg-slate-100/60 border-b border-slate-200/60 flex items-center gap-2">
-                  <Lock className="w-3.5 h-3.5 text-slate-600 shrink-0" />
-                  <span className="text-xs font-semibold text-slate-800">Task Permissions</span>
+              <div className="border border-line rounded-xl overflow-hidden bg-surface-2/50">
+                <div className="px-3.5 py-2.5 bg-surface-2/60 border-b border-line flex items-center gap-2">
+                  <Lock className="w-3.5 h-3.5 text-fg-2 shrink-0" />
+                  <span className="text-xs font-semibold text-fg">Task Permissions</span>
                 </div>
 
                 <div className="p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {TASK_PERMISSION_OPTIONS.map(opt => (
                     <label 
                       key={opt.key} 
-                      className="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer select-none hover:text-slate-900 transition-colors"
+                      className="flex items-center gap-2.5 text-xs text-fg-2 cursor-pointer select-none hover:text-fg transition-colors"
                     >
                       <input
                         type="checkbox"
@@ -680,7 +681,7 @@ export default function Tasks() {
                           ...newTask,
                           permissions: { ...newTask.permissions, [opt.key]: e.target.checked }
                         })}
-                        className="w-4 h-4 rounded border-slate-300 text-slate-900 focus:ring-slate-900 focus:ring-offset-0 transition"
+                        className="h-4 w-4 rounded accent-accent"
                       />
                       <span className="font-medium">{opt.label}</span>
                     </label>
@@ -689,26 +690,24 @@ export default function Tasks() {
               </div>
 
               {/* --- Footer Action Buttons --- */}
-              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2 border-t border-slate-100">
+              <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2 border-t border-line">
                 <button
                   type="button"
                   onClick={() => setIsCreateOpen(false)}
-                  className="h-9 px-4 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors w-full sm:w-auto"
+                  className="ws-btn-secondary w-full sm:w-auto"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="h-9 px-4 rounded-3xl text-xs font-medium bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50 transition-colors shadow-sm w-full sm:w-auto flex items-center justify-center"
+                  className="ws-btn-primary w-full sm:w-auto"
                 >
-                  {submitting ? 'Creating Task...' : 'Create Task'}
+                  {submitting ? <><Spinner className="w-4" /> Creating…</> : 'Create task'}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Modal>
 
       {/* Proof of Work Modal */}
       <TaskVerificationModal

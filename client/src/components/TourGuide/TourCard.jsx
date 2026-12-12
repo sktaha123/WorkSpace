@@ -12,7 +12,7 @@ function ArrowLeft({ top }) {
         height: 0,
         borderTop: '7px solid transparent',
         borderBottom: '7px solid transparent',
-        borderRight: '7px solid #ffffff',
+        borderRight: '7px solid var(--ws-surface-2)',
         filter: 'drop-shadow(-2px 0 2px rgba(0,0,0,0.06))',
       }}
     />
@@ -31,7 +31,7 @@ function ArrowUp({ left }) {
         height: 0,
         borderLeft: '7px solid transparent',
         borderRight: '7px solid transparent',
-        borderBottom: '7px solid #ffffff',
+        borderBottom: '7px solid var(--ws-surface-2)',
         filter: 'drop-shadow(0 -2px 2px rgba(0,0,0,0.06))',
       }}
     />
@@ -50,7 +50,7 @@ function ArrowDown({ left }) {
         height: 0,
         borderLeft: '7px solid transparent',
         borderRight: '7px solid transparent',
-        borderTop: '7px solid #ffffff',
+        borderTop: '7px solid var(--ws-surface-2)',
         filter: 'drop-shadow(0 2px 2px rgba(0,0,0,0.06))',
       }}
     />
@@ -140,11 +140,11 @@ export default function TourCard({ step, stepIndex, totalSteps, onNext, onSkip, 
       {committed.pos.arrowEl}
       <div
         style={{
-          background: '#ffffff',
-          border: '1px solid rgba(226,232,240,0.9)',
+          background: 'var(--ws-surface-2)',
+          border: '1px solid var(--ws-line-strong)',
           borderRadius: '16px',
           padding: '18px 20px',
-          boxShadow: '0 8px 30px rgba(0,0,0,0.10)',
+          boxShadow: 'var(--ws-shadow-pop)',
           fontFamily: "'Plus Jakarta Sans', 'Inter', sans-serif",
         }}
       >
@@ -155,8 +155,8 @@ export default function TourCard({ step, stepIndex, totalSteps, onNext, onSkip, 
             fontWeight: 700,
             letterSpacing: '0.06em',
             textTransform: 'uppercase',
-            color: '#3f6212',
-            background: 'rgba(163,230,53,0.15)',
+            color: 'var(--ws-accent-text)',
+            background: 'var(--ws-accent-soft)',
             borderRadius: '99px',
             padding: '2px 10px',
             marginBottom: '10px',
@@ -165,24 +165,24 @@ export default function TourCard({ step, stepIndex, totalSteps, onNext, onSkip, 
           {committed.stepIndex + 1} of {totalSteps}
         </span>
 
-        <h3 style={{ margin: '0 0 6px', fontSize: '14px', fontWeight: 700, color: '#09090b', lineHeight: 1.3 }}>
+        <h3 style={{ margin: '0 0 6px', fontSize: '14px', fontWeight: 700, color: 'var(--ws-fg)', lineHeight: 1.3 }}>
           {committed.step.title}
         </h3>
 
-        <p style={{ margin: '0 0 16px', fontSize: '12.5px', color: '#64748b', lineHeight: 1.6 }}>
+        <p style={{ margin: '0 0 16px', fontSize: '12.5px', color: 'var(--ws-fg-2)', lineHeight: 1.6 }}>
           {committed.step.body}
         </p>
 
         <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
           <button
             onClick={onSkip}
-            style={{ fontSize: '12px', fontWeight: 600, color: '#94a3b8', background: 'none', border: 'none', cursor: 'pointer', padding: '6px 10px', borderRadius: '10px' }}
+            style={{ fontSize: '12px', fontWeight: 600, color: 'var(--ws-fg-3)', background: 'none', border: 'none', cursor: 'pointer', padding: '6px 10px', borderRadius: '10px' }}
           >
             Skip tour
           </button>
           <button
             onClick={onNext}
-            style={{ fontSize: '12px', fontWeight: 700, color: '#09090b', background: '#a3e635', border: 'none', cursor: 'pointer', padding: '6px 16px', borderRadius: '10px' }}
+            style={{ fontSize: '12px', fontWeight: 700, color: '#ffffff', background: 'var(--ws-accent)', border: 'none', cursor: 'pointer', padding: '6px 16px', borderRadius: '10px' }}
           >
             {isLast ? 'Done' : 'Next'}
           </button>

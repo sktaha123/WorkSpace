@@ -1,5 +1,6 @@
 import React from 'react';
 import { Search } from 'lucide-react';
+import { Spinner } from './Brand';
 
 /**
  * Reusable SearchInput component with consistent icon placement and styling.
@@ -25,9 +26,9 @@ export default function SearchInput({
     <div className={`relative flex items-center ${className}`}>
       <span className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none flex items-center">
         {loading ? (
-          <div className="w-4 h-4 border-2 border-slate-300 border-t-slate-600 rounded-full animate-spin" />
+          <Spinner className="w-4 text-fg-3" />
         ) : (
-          <Search className="w-4 h-4 text-slate-400" />
+          <Search className="w-4 h-4 text-fg-3" />
         )}
       </span>
       <input

@@ -39,27 +39,27 @@ const getNotificationIcon = (type) => {
   switch (type) {
     case 'TASK_ASSIGNED':
     case 'SUBTASK_ASSIGNED':
-      return <div className="p-2 bg-blue-100/80 rounded-full shrink-0"><FileText className="w-4 h-4 text-blue-600" /></div>;
+      return <FileText className="h-4 w-4 shrink-0 text-fg-3" />;
     case 'TASK_COMPLETED':
     case 'PROJECT_COMPLETED':
-      return <div className="p-2 bg-emerald-100/80 rounded-full shrink-0"><CheckCircle2 className="w-4 h-4 text-emerald-600" /></div>;
+      return <CheckCircle2 className="h-4 w-4 shrink-0 text-fg-3" />;
     case 'TASK_REVIEW':
-      return <div className="p-2 bg-purple-100/80 rounded-full shrink-0"><Search className="w-4 h-4 text-purple-600" /></div>;
+      return <Search className="h-4 w-4 shrink-0 text-fg-3" />;
     case 'TASK_COMMENT_ADDED':
-      return <div className="p-2 bg-pink-100/80 rounded-full shrink-0"><MessageSquare className="w-4 h-4 text-pink-600" /></div>;
+      return <MessageSquare className="h-4 w-4 shrink-0 text-fg-3" />;
     case 'COMPANY_VERIFICATION_APPROVED':
-      return <div className="p-2 bg-emerald-100/80 rounded-full shrink-0"><ShieldCheck className="w-4 h-4 text-emerald-600" /></div>;
+      return <ShieldCheck className="h-4 w-4 shrink-0 text-fg-3" />;
     case 'COMPANY_VERIFICATION_REJECTED':
-      return <div className="p-2 bg-red-100/80 rounded-full shrink-0"><AlertCircle className="w-4 h-4 text-red-600" /></div>;
+      return <AlertCircle className="h-4 w-4 shrink-0 text-fg-3" />;
     case 'COMPANY_INVITATION':
     case 'INVITATION_ACCEPTED':
     case 'INVITATION_REJECTED':
-      return <div className="p-2 bg-amber-100/80 rounded-full shrink-0"><Mail className="w-4 h-4 text-amber-600" /></div>;
+      return <Mail className="h-4 w-4 shrink-0 text-fg-3" />;
     case 'EMPLOYEE_ADDED':
     case 'ROLE_CHANGED':
-      return <div className="p-2 bg-indigo-100/80 rounded-full shrink-0"><UserPlus className="w-4 h-4 text-indigo-600" /></div>;
+      return <UserPlus className="h-4 w-4 shrink-0 text-fg-3" />;
     default:
-      return <div className="p-2 bg-slate-100/80 rounded-full shrink-0"><Bell className="w-4 h-4 text-slate-600" /></div>;
+      return <Bell className="h-4 w-4 shrink-0 text-fg-3" />;
   }
 };
 
@@ -134,7 +134,7 @@ export default function NotificationCenter() {
       setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
       setUnreadCount(0);
       window.dispatchEvent(new CustomEvent('ws:notification-counts', { detail: { unread: 0 } }));
-      toast.success('All notifications marked as read.');
+      toast.success('All marked as read.');
     } catch {
       toast.error('Failed to mark all as read.');
     }
@@ -143,91 +143,63 @@ export default function NotificationCenter() {
   return (
     <div className="relative" ref={containerRef}>
       <button
-        onClick={() => setIsOpen(v => !v)}
-        className="w-9 h-9 rounded-full flex items-center justify-center hover:bg-slate-100 text-slate-700 transition relative"
-        aria-label="Notifications"
+        type="button"
+        onClick={() => setIsOpen((v) => !v)}
+        onKeyDown={(e) => { if (e.key === 'Escape') setIsOpen(false); }}
+        className="relative flex h-9 w-9 items-center justify-center rounded-lg text-fg-2 transition-colors hover:bg-surface-2"
+        aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'}
+        aria-expanded={isOpen}
         title="Notifications"
       >
-        <Bell className="w-4 h-4" />
-        {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-brand ring-2 ring-white animate-pulse" />
-        )}
+        <Bell className="h-4 w-4" />
+        {unreadCount > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent-text ring-2 ring-surface" />}
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 bg-white rounded-2xl p-4 shadow-2xl border border-slate-200/80 z-50 animate-fade-in">
-          {/* Header */}
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
-            <div className="flex items-center gap-2">
-              <span className="text-xs font-extrabold text-slate-900">Notifications</span>
-              {unreadCount > 0 && (
-                <span className="text-[10px] font-bold text-brand-ink bg-brand/20 px-2 py-0.5 rounded-full">
-                  {unreadCount} New
-                </span>
-              )}
-            </div>
-
+        <div
+          onKeyDown={(e) => { if (e.key === 'Escape') setIsOpen(false); }}
+          className="animate-slide-down absolute right-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-2xl border border-line bg-surface shadow-pop sm:w-96"
+        >
+          <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5">
+            <p className="text-sm font-semibold text-fg">
+              Notifications {unreadCount > 0 && <span className="font-normal text-fg-3">{unreadCount} unread</span>}
+            </p>
             {unreadCount > 0 && (
-              <button
-                onClick={handleMarkAllRead}
-                className="text-[11px] font-bold text-brand-ink hover:underline flex items-center gap-1"
-              >
-                <Check className="w-3 h-3" />
-                Mark all read
+              <button type="button" onClick={handleMarkAllRead} className="flex items-center gap-1 text-xs text-accent-text hover:underline">
+                <Check className="h-3 w-3" /> Mark all read
               </button>
             )}
           </div>
 
-          {/* List */}
-          <div className="max-h-80 overflow-y-auto space-y-2 scrollbar-thin pr-1">
+          <div className="scrollbar-thin max-h-80 overflow-y-auto" data-lenis-prevent>
             {notifications.length === 0 ? (
-              <div className="py-8 text-center space-y-1">
-                <Bell className="w-6 h-6 text-slate-300 mx-auto" />
-                <p className="text-xs font-semibold text-slate-500">No notifications yet</p>
-              </div>
+              <p className="px-4 py-8 text-center text-sm text-fg-3">Nothing yet.</p>
             ) : (
-              notifications.map((n) => (
-                <div
-                  key={n.id}
-                  onClick={() => handleMarkAsRead(n)}
-                  className={`p-3 rounded-xl border transition cursor-pointer flex items-start gap-3 ${
-                    !n.is_read
-                      ? 'bg-brand/10 border-brand/30 hover:bg-brand/20'
-                      : 'bg-slate-50/80 border-slate-100 hover:bg-slate-100/80'
-                  }`}
-                >
-                  <div className="shrink-0 mt-0.5">
-                    {getNotificationIcon(n.type)}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <p className={`text-xs font-extrabold truncate ${!n.is_read ? 'text-slate-900' : 'text-slate-700'}`}>
-                      {n.title}
-                    </p>
-                    <p className="text-[11px] text-slate-500 line-clamp-2 mt-0.5 font-medium leading-relaxed">
-                      {n.message}
-                    </p>
-                    <p className="text-[9px] text-slate-400 font-bold uppercase tracking-wider mt-1">
-                      {new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </p>
-                  </div>
-                  {!n.is_read && (
-                    <span className="w-2 h-2 rounded-full bg-brand-ink shrink-0 mt-1.5" />
-                  )}
-                </div>
-              ))
+              <ul className="divide-y divide-line">
+                {notifications.map((n) => (
+                  <li key={n.id}>
+                    <button type="button" onClick={() => handleMarkAsRead(n)} className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2/60">
+                      <span aria-hidden="true" className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${n.is_read ? '' : 'bg-accent-text'}`} />
+                      <span className="mt-0.5">{getNotificationIcon(n.type)}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className={`block truncate text-[13px] ${n.is_read ? 'text-fg-2' : 'font-semibold text-fg'}`}>{n.title}</span>
+                        <span className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-3">{n.message}</span>
+                      </span>
+                      <span className="shrink-0 text-[11px] tabular-nums text-fg-3">{new Date(n.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
             )}
           </div>
 
-          {/* Footer */}
-          <div className="pt-3 border-t border-slate-100 mt-3 text-center">
-            <button
-              onClick={() => { setIsOpen(false); navigate('/notifications'); }}
-              className="text-xs font-extrabold text-slate-700 hover:text-slate-900 flex items-center justify-center gap-1 w-full py-1.5 rounded-xl hover:bg-slate-100 transition"
-            >
-              <span>View All Notification History</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => { setIsOpen(false); navigate('/notifications'); }}
+            className="flex w-full items-center justify-center gap-1 border-t border-line py-2.5 text-[13px] text-fg-2 hover:bg-surface-2/60 hover:text-fg"
+          >
+            See all <ArrowRight className="h-3.5 w-3.5" />
+          </button>
         </div>
       )}
     </div>

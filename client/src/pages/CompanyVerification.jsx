@@ -1,58 +1,44 @@
+import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
 import {
-  ShieldCheck, Shield, Send, Building2,
-  CheckCircle2, AlertCircle, Clock, Lock
+  Send, Lock, Check
 } from 'lucide-react';
+import { SettingsSection, SettingsRow } from '../components/settings/SettingsLayout';
 import toast from 'react-hot-toast';
-import { CardSkeleton } from '../components/SkeletonLoader';
+import { PageSkeleton } from '../components/SkeletonLoader';
 import AccessRestricted from '../components/AccessRestricted';
 import { usePermissions } from '../hooks/usePermissions';
+import { Spinner } from '../components/Brand';
 
-// Settings-style row: label + helper text on the left, control on the right.
-// Stacks to a single column on mobile, splits 4/8 from md upward.
-function SettingsRow({ label, description, children, htmlFor }) {
+const STATUS_LABEL = { VERIFIED: 'Verified', PENDING: 'Under review', REJECTED: 'Declined', UNVERIFIED: 'Not verified' };
+
+// Where an application is: send the documents, wait for the check, get the badge.
+function Steps({ status }) {
+  const current = status === 'VERIFIED' ? 3 : status === 'PENDING' ? 1 : 0;
+  const steps = [
+    { title: 'Send documents', text: status === 'REJECTED' ? 'Your last application was declined. Correct it and send again.' : 'Registration number and a link to your document.' },
+    { title: 'Review', text: 'A platform admin checks what you sent. You get a notification.' },
+    { title: 'Verified', text: 'Your company shows the verified badge.' },
+  ];
   return (
-    <div className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-8 py-5 first:pt-0 last:pb-0">
-      <div className="md:col-span-4">
-        <label htmlFor={htmlFor} className="text-sm font-bold text-slate-900 block">
-          {label}
-        </label>
-        {description && (
-          <p className="text-xs text-slate-500 mt-1 leading-relaxed max-w-xs">{description}</p>
-        )}
-      </div>
-      <div className="md:col-span-8 flex flex-col justify-center min-w-0">
-        {children}
-      </div>
-    </div>
+    <ol className="ws-card grid gap-px overflow-hidden bg-line sm:grid-cols-3">
+      {steps.map((step, i) => (
+        <li key={step.title} aria-current={i === current ? 'step' : undefined} className="relative bg-surface p-4">
+          {i === current && <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-accent-text" />}
+          <p className={`flex items-center gap-2 text-sm font-semibold ${i <= current ? 'text-fg' : 'text-fg-3'}`}>
+            {i < current
+              ? <Check className="h-4 w-4 text-ok" aria-label="Done" />
+              : <span className="text-xs tabular-nums text-fg-3">{i + 1}</span>}
+            {step.title}
+          </p>
+          <p className={`mt-1 text-xs leading-relaxed ${status === 'REJECTED' && i === 0 ? 'text-bad' : 'text-fg-3'}`}>{step.text}</p>
+        </li>
+      ))}
+    </ol>
   );
 }
-
-// A section within the unified card: icon + title header, divided from the
-// section above/below by a single hairline rather than its own card shell.
-function Section({ icon: Icon, title, subtitle, bordered = true, children }) {
-  return (
-    <div className={`px-5 sm:px-6 lg:px-8 py-6 sm:py-7 ${bordered ? 'border-b border-slate-100' : ''}`}>
-      <div className="flex items-center gap-2.5 pb-2">
-        <Icon className="w-5 h-5 text-brand-ink shrink-0" />
-        <div className="min-w-0">
-          <h2 className="text-sm font-extrabold text-slate-900 truncate">{title}</h2>
-          {subtitle && <p className="text-[11px] text-slate-500 font-medium">{subtitle}</p>}
-        </div>
-      </div>
-      <div className="divide-y divide-slate-100">{children}</div>
-    </div>
-  );
-}
-
-const STATUS_BADGE = {
-  VERIFIED: { icon: ShieldCheck, className: 'ws-badge ws-badge-neon', iconColor: 'text-brand-ink', label: 'Verified Company' },
-  PENDING: { icon: Clock, className: 'bg-amber-50 text-amber-800 border border-amber-200', iconColor: 'text-amber-600', label: 'Pending Review' },
-  REJECTED: { icon: AlertCircle, className: 'bg-red-50 text-red-800 border border-red-200', iconColor: 'text-red-600', label: 'Declined' },
-  UNVERIFIED: { icon: Shield, className: 'ws-badge ws-badge-gray', iconColor: 'text-slate-400', label: 'Unverified' },
-};
 
 export default function CompanyVerification() {
   const { activeCompany, user, companies } = useAuth();
@@ -141,166 +127,66 @@ export default function CompanyVerification() {
   }
 
   if (loading) {
-    return <CardSkeleton count={2} />;
+    return <PageSkeleton shape="settings" width="max-w-4xl" />;
   }
 
   const isVerified = statusData?.isVerified;
   const verificationStatus = statusData?.companyStatus || 'UNVERIFIED';
   const verificationRecord = statusData?.verification;
   const showForm = !isVerified && verificationStatus !== 'PENDING';
-
   const statusKey = isVerified ? 'VERIFIED' : (verificationStatus === 'PENDING' || verificationStatus === 'REJECTED') ? verificationStatus : 'UNVERIFIED';
-  const badge = STATUS_BADGE[statusKey];
+
+  const input = (key, id, label, props = {}, description) => (
+    <SettingsRow label={label} htmlFor={id} description={description}>
+      <input id={id} type="text" required value={formData[key]} onChange={(e) => setFormData({ ...formData, [key]: e.target.value })} className="ws-input max-w-md" {...props} />
+    </SettingsRow>
+  );
 
   return (
-    <div className="space-y-5 sm:space-y-6 animate-fade-in max-w-4xl mx-auto">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
-        <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2 sm:gap-2.5">
-            <ShieldCheck className="w-6 h-6 sm:w-7 sm:h-7 text-brand-ink shrink-0" />
-            <span className="truncate">Company Verification</span>
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-            Submit business credentials for official Super Admin verification & green badge activation
-          </p>
-        </div>
+    <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+      <PageHeader
+        title="Verification"
+        description={`${selectedCompany?.name || 'Your company'}: ${STATUS_LABEL[statusKey].toLowerCase()}.`}
+        actions={ownCompanies.length > 1 && (
+          <select aria-label="Company to verify" value={selectedCompany?.id || ''} onChange={(e) => setSelectedCompanyId(e.target.value)} className="ws-input !w-56">
+            {ownCompanies.map((company) => <option key={company.id} value={company.id}>{company.name}</option>)}
+          </select>
+        )}
+      />
 
-        <div className="flex items-center gap-2 shrink-0">
-          <span className={`${badge.className} flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold`}>
-            <badge.icon className={`w-4 h-4 ${badge.iconColor}`} />
-            <span>{badge.label}</span>
-          </span>
-        </div>
-      </div>
+      <Steps status={statusKey} />
 
-      {/* Single unified surface: status context flows into the form as one card */}
-      <form onSubmit={handleSubmit} id="company-verification-form">
-        <div className="ws-card overflow-hidden">
-          {statusKey === 'VERIFIED' && (
-            <Section icon={CheckCircle2} title="Verification Complete" subtitle="Your organization is fully verified" bordered={false}>
-              <p className="text-xs text-slate-600 font-medium leading-relaxed py-2">
-                '{activeCompany?.name}' has completed official platform verification. A green verified badge is active across all company views.
-              </p>
-            </Section>
-          )}
+      {statusKey === 'REJECTED' && (
+        <p className="ws-card border-bad/40 px-4 py-3 text-sm text-fg-2 sm:px-5">
+          <span className="font-semibold text-bad">Reason given: </span>
+          {verificationRecord?.rejection_reason || 'The information did not match official business records.'}
+        </p>
+      )}
 
-          {statusKey === 'PENDING' && (
-            <Section icon={Clock} title="Verification Under Review" subtitle="Queued for Super Admin review" bordered={false}>
-              <p className="text-xs text-slate-600 font-medium leading-relaxed py-2">
-                Your application is currently queued for Super Admin review. You will receive a notification once reviewed.
-              </p>
-            </Section>
-          )}
-
-          {statusKey === 'REJECTED' && (
-            <Section icon={AlertCircle} title="Verification Request Declined" subtitle="Correct the details below and re-apply">
-              <p className="text-xs text-red-800 font-bold py-2">
-                Reason: {verificationRecord?.rejection_reason || 'Information provided did not match official business records.'}
-              </p>
-            </Section>
-          )}
-
-          {showForm && (
-            <Section icon={Building2} title="Business Credentials" subtitle="Provide details exactly as they appear on official records" bordered={false}>
-              <SettingsRow label="Application For" description="Choose the company you own for this verification request">
-                <div className="w-full max-w-md">
-                  {ownCompanies.length > 0 ? (
-                    <select
-                      aria-label="Company to verify"
-                      value={selectedCompany?.id || ''}
-                      onChange={(e) => setSelectedCompanyId(e.target.value)}
-                      className="ws-input"
-                    >
-                      {ownCompanies.map((company) => (
-                        <option key={company.id} value={company.id}>
-                          {company.name}
-                        </option>
-                      ))}
-                    </select>
-                  ) : (
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
-                      You do not own any companies yet. Create or own a company to apply for verification.
-                    </div>
-                  )}
-                </div>
-              </SettingsRow>
-
-              <SettingsRow label="Identity Holder Full Name" description="Name as printed on official ID" htmlFor="identity-holder">
-                <input
-                  id="identity-holder"
-                  type="text"
-                  value={formData.identityHolderName}
-                  onChange={e => setFormData({ ...formData, identityHolderName: e.target.value })}
-                  placeholder="Name as printed on official ID"
-                  className="ws-input max-w-md"
-                  required
-                />
-              </SettingsRow>
-
-              <SettingsRow label="Business Registration Number" htmlFor="registration-number">
-                <input
-                  id="registration-number"
-                  type="text"
-                  value={formData.businessRegistrationNumber}
-                  onChange={e => setFormData({ ...formData, businessRegistrationNumber: e.target.value })}
-                  placeholder="e.g. REG-8839201"
-                  className="ws-input max-w-md"
-                  required
-                />
-              </SettingsRow>
-
-              <SettingsRow
-                label="Company Registration Document Link"
-                description="Incorporation Certificate or Business License"
-                htmlFor="company-document-link"
-              >
-                <input
-                  id="company-document-link"
-                  type="url"
-                  value={formData.companyDocumentLink}
-                  onChange={e => setFormData({ ...formData, companyDocumentLink: e.target.value })}
-                  placeholder="https://drive.google.com/file/d/..."
-                  className="ws-input max-w-md"
-                  required
-                />
-              </SettingsRow>
-
-              <SettingsRow label="Additional Notes" description="Any additional details or context for the reviewer" htmlFor="additional-notes">
-                <textarea
-                  id="additional-notes"
-                  rows={3}
-                  value={formData.additionalNotes}
-                  onChange={e => setFormData({ ...formData, additionalNotes: e.target.value })}
-                  placeholder="Any additional details or context for the reviewer..."
-                  className="ws-input resize-none max-w-md"
-                />
-              </SettingsRow>
-
-              <SettingsRow label="Document Handling" description="How submitted links are stored and accessed">
-                <div className="flex items-center gap-2 text-xs font-semibold text-amber-900">
-                  <Lock className="w-4 h-4 text-amber-600 shrink-0" />
-                  <span>Document links only. No raw files are stored on WorkSphere servers, and no personal ID numbers are collected. Your application is visible to your company's Owners and Admins and to Super Admin.</span>
-                </div>
-              </SettingsRow>
-            </Section>
-          )}
-        </div>
-      </form>
-
-      {/* Sticky save bar — sits below the unified card, standard pattern for settings forms */}
       {showForm && (
-        <div className="sticky bottom-0 inset-x-0 md:static bg-white/90 md:bg-transparent backdrop-blur md:backdrop-blur-0 border-t md:border-0 border-slate-200 -mx-3 sm:-mx-4 px-3 sm:px-4 py-3 md:py-0 flex justify-end">
-          <button
-            type="submit"
-            form="company-verification-form"
-            disabled={submitting}
-            className="ws-btn-primary py-2.5 px-6 text-xs disabled:opacity-50 w-full sm:w-auto justify-center"
+        <form onSubmit={handleSubmit}>
+          <SettingsSection
+            id="application"
+            title="Application"
+            description="Give the details exactly as they appear on official records."
+            footer={(
+              <button type="submit" disabled={submitting} className="ws-btn-primary">
+                {submitting ? <Spinner className="w-4" /> : <Send className="h-4 w-4" />} {submitting ? 'Sending…' : 'Send for review'}
+              </button>
+            )}
           >
-            <Send className="w-4 h-4" />
-            <span>{submitting ? 'Submitting Application...' : 'Submit Verification Request'}</span>
-          </button>
-        </div>
+            {input('identityHolderName', 'identity-holder', 'Full name', {}, 'As printed on your official ID.')}
+            {input('businessRegistrationNumber', 'registration-number', 'Registration number', { placeholder: 'REG-8839201' })}
+            {input('companyDocumentLink', 'company-document-link', 'Document link', { type: 'url', placeholder: 'https://' }, 'Incorporation certificate or business licence.')}
+            <SettingsRow label="Notes (optional)" htmlFor="additional-notes">
+              <textarea id="additional-notes" rows={3} value={formData.additionalNotes} onChange={(e) => setFormData({ ...formData, additionalNotes: e.target.value })} className="ws-input max-w-md resize-none" />
+            </SettingsRow>
+            <p className="flex items-start gap-2 px-4 py-3 text-xs leading-relaxed text-fg-3 sm:px-5">
+              <Lock className="mt-0.5 h-4 w-4 shrink-0" />
+              Only the link is kept. No files are stored on WorkSphere servers and no personal ID numbers are collected. Your company's Owners and Admins and the platform admin can see the application.
+            </p>
+          </SettingsSection>
+        </form>
       )}
     </div>
   );

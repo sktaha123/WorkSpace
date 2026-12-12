@@ -37,11 +37,11 @@ export default class ErrorBoundary extends React.Component {
         className={`flex items-center justify-center px-6 ${this.props.fullScreen ? 'min-h-screen bg-[var(--ws-bg)]' : 'min-h-[60vh]'}`}
       >
         <div className="max-w-md w-full text-center space-y-4">
-          <div className="w-12 h-12 rounded-full bg-amber-50 border border-amber-100 flex items-center justify-center mx-auto">
-            <AlertTriangle className="w-6 h-6 text-amber-600" aria-hidden="true" />
+          <div className="w-12 h-12 rounded-full bg-warn-soft border border-warn/30 flex items-center justify-center mx-auto">
+            <AlertTriangle className="w-6 h-6 text-warn" aria-hidden="true" />
           </div>
-          <h1 className="text-lg font-extrabold text-slate-900">Something went wrong</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="text-lg font-semibold text-fg">Something went wrong</h1>
+          <p className="text-sm text-fg-3">
             This page hit an unexpected problem. Your data is safe. Try again, or go back to the dashboard.
           </p>
           <div className="flex items-center justify-center gap-3 pt-1">

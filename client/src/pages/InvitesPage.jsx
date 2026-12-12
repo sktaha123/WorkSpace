@@ -1,13 +1,12 @@
+import PageHeader from '../components/PageHeader';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Check, X, Users, Mail, Sparkles } from 'lucide-react';
+import { Check, X } from 'lucide-react';
+import Avatar from '../components/ui/Avatar';
 import toast from 'react-hot-toast';
 import API from '../services/api';
-
-const getInviteStatusTone = (status) => {
-  if (status === 'PENDING') return 'bg-amber-50 text-amber-700 border border-amber-200';
-  return 'bg-emerald-50 text-emerald-700 border border-emerald-200';
-};
+import { PageSkeleton } from '../components/SkeletonLoader';
+import { Spinner } from '../components/Brand';
 
 export default function InvitesPage() {
   const location = useLocation();
@@ -65,91 +64,43 @@ export default function InvitesPage() {
 
   if (loading) {
     return (
-      <div className="space-y-4 animate-fade-in max-w-4xl mx-auto">
-        <div className="ws-card p-6">
-          <div className="h-5 w-40 rounded-full bg-slate-200 animate-pulse mb-3" />
-          <div className="h-4 w-full rounded-full bg-slate-100 animate-pulse" />
-        </div>
-      </div>
+      <PageSkeleton rows={2} width="max-w-3xl" />
     );
   }
 
   return (
-    <div className="space-y-6 animate-fade-in max-w-4xl mx-auto">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <Mail className="w-7 h-7 text-brand-ink shrink-0" />
-            <span>Workspace Invitations</span>
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-            Review company invites and decide whether to join the workspace.
-          </p>
-        </div>
-      </div>
+    <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4 sm:px-6 sm:py-6">
+      <PageHeader title="Invitations" description="Companies that asked you to join. Accept one to work there." />
 
       {invites.length === 0 ? (
-        <div className="ws-card p-12 text-center space-y-3">
-          <Sparkles className="w-10 h-10 text-slate-300 mx-auto" />
-          <div>
-            <h2 className="text-base font-extrabold text-slate-800">No pending invites</h2>
-            <p className="text-xs text-slate-500 mt-1">You’re all caught up for now.</p>
-          </div>
+        <div className="ws-card px-6 py-12 text-center">
+          <p className="text-sm font-semibold text-fg">No invitations waiting</p>
+          <p className="mt-1 text-sm text-fg-3">When a company invites you, it appears here.</p>
         </div>
       ) : (
-        <div className="space-y-4">
+        <ul className="ws-card ws-stagger divide-y divide-line">
           {invites.map((invite) => (
-            <div key={invite.id} className="ws-card p-5 sm:p-6">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                <div className="flex items-start gap-3 min-w-0">
-                  <div className="w-12 h-12 rounded-2xl bg-brand/15 border border-brand/30 flex items-center justify-center shrink-0">
-                    <Users className="w-5 h-5 text-brand-ink" />
-                  </div>
-
-                  <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-lg font-extrabold text-slate-900 truncate">{invite.companies?.name || 'Company'}</h2>
-                      <span className={`inline-flex items-center rounded-full px-2 py-1 text-[10px] font-bold ${getInviteStatusTone(invite.status)}`}>
-                        {invite.status}
-                      </span>
-                    </div>
-                    <p className="text-xs text-slate-500 font-medium mt-1">
-                      Invited as <span className="font-extrabold text-slate-700">{invite.role || 'Employee'}</span>
-                    </p>
-                    {invite.message && (
-                      <p className="mt-2 text-sm text-slate-600 leading-relaxed">“{invite.message}”</p>
-                    )}
-                    <p className="mt-2 text-[10px] uppercase tracking-[0.18em] text-slate-400 font-bold">
-                      Sent {invite.created_at ? new Date(invite.created_at).toLocaleDateString() : 'recently'}
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-2 sm:ml-3 shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => handleRespond(invite, 'DECLINE')}
-                    disabled={responding === `${invite.id}-DECLINE`}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-extrabold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                    {responding === `${invite.id}-DECLINE` ? 'Declining...' : 'Decline'}
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => handleRespond(invite, 'ACCEPT')}
-                    disabled={responding === `${invite.id}-ACCEPT`}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand text-slate-950 px-3 py-2 text-xs font-extrabold shadow-sm hover:brightness-95 disabled:opacity-60"
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                    {responding === `${invite.id}-ACCEPT` ? 'Accepting...' : 'Accept'}
-                  </button>
-                </div>
+            <li key={invite.id} className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-5">
+              <Avatar name={invite.companies?.name || 'Company'} src={invite.companies?.logo} size="lg" square />
+              <div className="min-w-0 flex-1">
+                <h2 className="truncate text-sm font-semibold text-fg">{invite.companies?.name || 'Company'}</h2>
+                <p className="text-xs text-fg-3">
+                  Join as {String(invite.role || 'EMPLOYEE').toLowerCase()}
+                  {invite.created_at && ` · sent ${new Date(invite.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`}
+                </p>
+                {invite.message && <p className="mt-1 text-[13px] text-fg-2">“{invite.message}”</p>}
               </div>
-            </div>
+              <div className="flex w-full justify-end gap-2 sm:w-auto">
+                <button type="button" onClick={() => handleRespond(invite, 'DECLINE')} disabled={responding === `${invite.id}-DECLINE`} className="ws-btn-secondary">
+                  {responding === `${invite.id}-DECLINE` ? <Spinner className="w-4" /> : <X className="h-4 w-4" />} {responding === `${invite.id}-DECLINE` ? 'Declining…' : 'Decline'}
+                </button>
+                <button type="button" onClick={() => handleRespond(invite, 'ACCEPT')} disabled={responding === `${invite.id}-ACCEPT`} className="ws-btn-primary">
+                  {responding === `${invite.id}-ACCEPT` ? <Spinner className="w-4" /> : <Check className="h-4 w-4" />} {responding === `${invite.id}-ACCEPT` ? 'Accepting…' : 'Accept'}
+                </button>
+              </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );

@@ -1,11 +1,15 @@
+import Avatar from '../components/ui/Avatar';
+import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
-import { CalendarDays, Plus, CheckCircle, XCircle, Clock, User } from 'lucide-react';
+import { Plus, Check, X } from 'lucide-react';
+import Segmented from '../components/ui/Segmented';
 import toast from 'react-hot-toast';
-import { CardSkeleton } from '../components/SkeletonLoader';
+import { PageSkeleton } from '../components/SkeletonLoader';
 import Modal from '../components/Modal';
+import { Spinner } from '../components/Brand';
 
 const LEAVE_TYPE_LABELS = {
   CASUAL: 'Casual Leave',
@@ -15,9 +19,16 @@ const LEAVE_TYPE_LABELS = {
 };
 
 const STATUS_CONFIG = {
-  APPROVED: { cls: 'ws-badge ws-badge-green', label: 'Approved', borderCls: 'border-l-emerald-500' },
-  REJECTED: { cls: 'ws-badge ws-badge-red', label: 'Rejected', borderCls: 'border-l-red-500' },
-  PENDING:  { cls: 'ws-badge ws-badge-neon', label: 'Pending',  borderCls: 'border-l-brand' },
+  APPROVED: { cls: 'ws-badge ws-badge-green', label: 'Approved' },
+  REJECTED: { cls: 'ws-badge ws-badge-red', label: 'Rejected' },
+  PENDING: { cls: 'ws-badge ws-badge-amber', label: 'Waiting' },
+};
+
+// Dates arrive as YYYY-MM-DD; building them by parts avoids a time zone moving them a day.
+const shortDate = (value) => {
+  if (!value) return '';
+  const [y, m, d] = String(value).slice(0, 10).split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 };
 
 const EMPTY_LEAVE = { leaveType: 'CASUAL', startDate: '', endDate: '', reason: '' };
@@ -32,7 +43,9 @@ export default function LeavesPage() {
   const [showModal, setShowModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [reviewingId, setReviewingId] = useState(null);
+  const [reviewingAs, setReviewingAs] = useState(null);
   const [newLeave, setNewLeave] = useState(EMPTY_LEAVE);
+  const [filter, setFilter] = useState('ALL');
 
   const fetchLeaves = useCallback(async () => {
     if (!activeCompany) return;
@@ -65,7 +78,7 @@ export default function LeavesPage() {
     try {
       const res = await API.post(`/companies/${activeCompany.id}/attendance/leaves`, newLeave);
       if (res.data.success) {
-        toast.success('Leave application submitted!');
+        toast.success('Leave request sent');
         setShowModal(false);
         setNewLeave(EMPTY_LEAVE);
         fetchLeaves();
@@ -80,10 +93,11 @@ export default function LeavesPage() {
 
   const handleReviewLeave = async (leaveId, status) => {
     setReviewingId(leaveId);
+    setReviewingAs(status);
     try {
       const res = await API.patch(`/companies/${activeCompany.id}/attendance/leaves/${leaveId}/review`, { status });
       if (res.data.success) {
-        toast.success(`Leave ${status === 'APPROVED' ? 'approved' : 'rejected'}!`);
+        toast.success(`Leave ${status === 'APPROVED' ? 'approved' : 'rejected'}.`);
         setLeaves(prev => prev.map(l => l.id === leaveId ? { ...l, status } : l));
       }
     } catch (err) {
@@ -108,158 +122,103 @@ export default function LeavesPage() {
 
   if (loading) {
     return (
-      <div className="space-y-4 max-w-6xl mx-auto">
-        <CardSkeleton />
-        <CardSkeleton />
-        <CardSkeleton />
-      </div>
+      <PageSkeleton rows={4} width="max-w-4xl" />
     );
   }
 
-  return (
-    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 animate-fade-in">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <CalendarDays className="w-7 h-7 text-brand-ink shrink-0" />
-            <span>Leave Applications</span>
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-            {isOwner
-              ? `Review leave requests from ${activeCompany?.name} employees`
-              : `Submit and track your leave requests for ${activeCompany?.name}`}
+  const waiting = canApproveLeave ? displayedLeaves.filter((l) => l.status === 'PENDING' && l.user_id !== user?.id) : [];
+  const record = displayedLeaves.filter((l) => !waiting.includes(l));
+  const shown = record.filter((l) => filter === 'ALL' || l.status === filter);
+  const count = (status) => record.filter((l) => l.status === status).length;
+
+  const row = (l, decide) => {
+    const emp = l.profiles || {};
+    const config = STATUS_CONFIG[l.status] || STATUS_CONFIG.PENDING;
+    const type = l.leave_type || l.leaveType || 'CASUAL';
+    const start = l.start_date || l.startDate || '';
+    const end = l.end_date || l.endDate || '';
+    const total = calculateDays(start, end);
+    const name = emp.name || emp.username || 'Member';
+
+    return (
+      <li key={l.id} className="flex flex-wrap items-start gap-3 px-4 py-3.5 sm:flex-nowrap sm:px-5">
+        <Avatar name={name} src={emp.avatar_url} size="md" />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm text-fg">
+            <span className="font-medium">{name}</span>
+            {l.user_id === user?.id && <span className="text-fg-3"> (you)</span>}
+            <span className="text-fg-3"> · {LEAVE_TYPE_LABELS[type] || type}</span>
           </p>
+          <p className="mt-0.5 text-[13px] text-fg-2">
+            {shortDate(start)}{end && end !== start ? ` to ${shortDate(end)}` : ''}
+            <span className="text-fg-3"> · {total} {total === 1 ? 'day' : 'days'}</span>
+          </p>
+          {l.reason && <p className="mt-1 break-words text-[13px] text-fg-3">{l.reason}</p>}
         </div>
-
-        {!isOwner && (
-          <button onClick={() => setShowModal(true)} className="ws-btn-primary shrink-0">
-            <Plus className="w-4 h-4" />
-            <span>Apply for Leave</span>
-          </button>
-        )}
-      </div>
-
-      {/* Stats Row */}
-      {canApproveLeave && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-          {[
-            { label: 'Total Requests', value: displayedLeaves.length, cls: 'bg-slate-100 text-slate-700' },
-            { label: 'Pending', value: displayedLeaves.filter(l => l.status === 'PENDING').length, cls: 'bg-brand/20 text-brand-ink' },
-            { label: 'Approved', value: displayedLeaves.filter(l => l.status === 'APPROVED').length, cls: 'bg-emerald-100 text-emerald-700' },
-          ].map(stat => (
-            <div key={stat.label} className={`ws-card p-4 flex items-center gap-3 ${stat.cls}`}>
-              <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider opacity-70">{stat.label}</p>
-                <p className="text-2xl font-extrabold mt-0.5">{stat.value}</p>
-              </div>
-            </div>
-          ))}
-        </div>
-      )}
-
-      {/* Leave Cards */}
-      <div className="space-y-3">
-        {displayedLeaves.length === 0 ? (
-          <div className="ws-card p-12 text-center border-dashed">
-            <CalendarDays className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-            <p className="font-extrabold text-slate-700 text-base">No leave requests</p>
-            <p className="text-xs text-slate-500 mt-1">
-              {isOwner ? 'No employee leave requests found.' : 'Submit an application to request time off.'}
-            </p>
+        {decide ? (
+          <div className="flex w-full justify-end gap-2 sm:w-auto">
+            <button type="button" onClick={() => handleReviewLeave(l.id, 'REJECTED')} disabled={reviewingId === l.id} className="ws-btn-secondary text-bad">
+              {reviewingId === l.id && reviewingAs === 'REJECTED' ? <Spinner className="w-4" /> : <X className="h-4 w-4" />} Reject
+            </button>
+            <button type="button" onClick={() => handleReviewLeave(l.id, 'APPROVED')} disabled={reviewingId === l.id} className="ws-btn-primary">
+              {reviewingId === l.id && reviewingAs === 'APPROVED' ? <Spinner className="w-4" /> : <Check className="h-4 w-4" />} Approve
+            </button>
           </div>
         ) : (
-          displayedLeaves.map(l => {
-            const emp = l.profiles || {};
-            const config = STATUS_CONFIG[l.status] || STATUS_CONFIG.PENDING;
-            const isOwnLeave = l.user_id === user?.id;
-            const canReview = canApproveLeave && l.status === 'PENDING' && !isOwnLeave;
-            const leaveType = l.leave_type || l.leaveType || 'CASUAL';
-            const startDate = l.start_date || l.startDate || '';
-            const endDate = l.end_date || l.endDate || '';
-            const totalDays = calculateDays(startDate, endDate);
-
-            return (
-              <div
-                key={l.id}
-                className={`ws-card p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-l-4 ${config.borderCls}`}
-              >
-                {/* Left Side: Avatar & Details */}
-                <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                  <div className="w-10 h-10 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-sm shrink-0 mt-0.5">
-                    {emp.avatar_url ? (
-                      <img src={emp.avatar_url} alt="" className="w-full h-full object-cover rounded-full" />
-                    ) : (
-                      emp.name?.charAt(0)?.toUpperCase() || <User className="w-4 h-4" />
-                    )}
-                  </div>
-
-                  <div className="space-y-1.5 min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-extrabold text-slate-900 text-sm">
-                        {emp.name || 'Employee'}
-                      </span>
-                      {isOwnLeave && (
-                        <span className="text-[9px] bg-brand/20 text-brand-ink font-bold px-1.5 py-0.5 rounded-full">
-                          You
-                        </span>
-                      )}
-                      <span className="ws-badge ws-badge-gray text-[10px]">
-                        {LEAVE_TYPE_LABELS[leaveType] || leaveType}
-                      </span>
-                      <span className={`${config.cls} text-[10px]`}>
-                        {config.label}
-                      </span>
-                    </div>
-
-                    <p className="text-xs text-slate-600 font-medium leading-relaxed">{l.reason}</p>
-                  </div>
-                </div>
-
-                {/* Right Side: Dates & Action Buttons (Fills the blank space) */}
-                <div className="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-3 pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
-                  {/* Date Range Badge */}
-                  <div className="flex items-center gap-2 bg-slate-50 border border-slate-200/80 px-3 py-1.5 rounded-xl text-slate-600">
-                    <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    <span className="text-[11px] font-mono font-semibold">{startDate} → {endDate}</span>
-                    <span className="text-[10px] bg-slate-200/70 text-slate-700 font-bold px-1.5 py-0.5 rounded-md ml-1">
-                      {totalDays} {totalDays === 1 ? 'day' : 'days'}
-                    </span>
-                  </div>
-
-                  {/* Review buttons for admins */}
-                  {canReview && (
-                    <div className="flex items-center gap-2 shrink-0">
-                      <button
-                        onClick={() => handleReviewLeave(l.id, 'APPROVED')}
-                        disabled={reviewingId === l.id}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-100 text-emerald-700 hover:bg-emerald-200 font-bold rounded-full text-xs transition disabled:opacity-50"
-                      >
-                        <CheckCircle className="w-3.5 h-3.5" />
-                        Approve
-                      </button>
-                      <button
-                        onClick={() => handleReviewLeave(l.id, 'REJECTED')}
-                        disabled={reviewingId === l.id}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-red-100 text-red-700 hover:bg-red-200 font-bold rounded-full text-xs transition disabled:opacity-50"
-                      >
-                        <XCircle className="w-3.5 h-3.5" />
-                        Reject
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            );
-          })
+          <span className={config.cls}>{config.label}</span>
         )}
-      </div>
+      </li>
+    );
+  };
+
+  return (
+    <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4 sm:px-6 sm:py-6">
+      <PageHeader
+        title="Leave"
+        description={canApproveLeave ? 'Decide what is waiting, and look back at earlier requests.' : 'Ask for time off and see where your requests stand.'}
+        actions={!isOwner && (
+          <button type="button" onClick={() => setShowModal(true)} className="ws-btn-primary">
+            <Plus className="h-4 w-4" /> Apply for leave
+          </button>
+        )}
+      />
+
+      {canApproveLeave && (
+        <section className="ws-card overflow-hidden" aria-labelledby="leave-waiting">
+          <h2 id="leave-waiting" className="border-b border-line px-4 py-3 text-sm font-semibold text-fg sm:px-5">
+            Waiting for your decision <span className="font-normal text-fg-3">{waiting.length}</span>
+          </h2>
+          {waiting.length === 0
+            ? <p className="px-5 py-6 text-sm text-fg-3">Nothing to decide. New requests appear here.</p>
+            : <ul className="divide-y divide-line">{waiting.map((l) => row(l, true))}</ul>}
+        </section>
+      )}
+
+      <section className="ws-card overflow-hidden" aria-labelledby="leave-record">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5 sm:px-5">
+          <h2 id="leave-record" className="text-sm font-semibold text-fg">{canApproveLeave ? 'All other requests' : 'Your requests'}</h2>
+          <Segmented
+            label="Filter requests"
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'ALL', label: `All ${record.length}` },
+              { value: 'PENDING', label: `Waiting ${count('PENDING')}` },
+              { value: 'APPROVED', label: `Approved ${count('APPROVED')}` },
+              { value: 'REJECTED', label: `Rejected ${count('REJECTED')}` },
+            ]}
+          />
+        </div>
+        {shown.length === 0
+          ? <p className="px-5 py-8 text-center text-sm text-fg-3">{record.length === 0 ? 'No requests yet.' : 'No requests with this status.'}</p>
+          : <ul className="ws-stagger divide-y divide-line">{shown.map((l) => row(l, false))}</ul>}
+      </section>
 
       {/* Apply Leave Modal */}
       <Modal
         isOpen={showModal}
         onClose={() => { setShowModal(false); setNewLeave(EMPTY_LEAVE); }}
-        title="Apply for Leave"
+        title="Apply for leave"
         footer={
           <>
             <button type="button" onClick={() => { setShowModal(false); setNewLeave(EMPTY_LEAVE); }} className="ws-btn-secondary text-xs">
@@ -272,15 +231,15 @@ export default function LeavesPage() {
               className="ws-btn-primary text-xs disabled:opacity-50"
             >
               {submitting ? (
-                <div className="w-4 h-4 border-2 border-slate-950/30 border-t-slate-950 rounded-full animate-spin" />
-              ) : 'Submit Application'}
+                <Spinner className="w-4" />
+              ) : 'Send request'}
             </button>
           </>
         }
       >
-        <form id="leave-form" onSubmit={handleApplyLeave} className="space-y-4 text-xs">
+        <form id="leave-form" onSubmit={handleApplyLeave} className="space-y-4">
           <div className="space-y-1">
-            <label className="block text-slate-700 font-bold uppercase tracking-wide">Leave Type</label>
+            <label className="mb-1.5 block text-xs font-medium text-fg-2">Type</label>
             <select
               value={newLeave.leaveType}
               onChange={e => setNewLeave({ ...newLeave, leaveType: e.target.value })}
@@ -295,7 +254,7 @@ export default function LeavesPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="block text-slate-700 font-bold uppercase tracking-wide">Start Date *</label>
+              <label className="mb-1.5 block text-xs font-medium text-fg-2">First day</label>
               <input
                 type="date" required
                 value={newLeave.startDate}
@@ -305,7 +264,7 @@ export default function LeavesPage() {
               />
             </div>
             <div className="space-y-1">
-              <label className="block text-slate-700 font-bold uppercase tracking-wide">End Date *</label>
+              <label className="mb-1.5 block text-xs font-medium text-fg-2">Last day</label>
               <input
                 type="date" required
                 value={newLeave.endDate}
@@ -317,13 +276,13 @@ export default function LeavesPage() {
           </div>
 
           <div className="space-y-1">
-            <label className="block text-slate-700 font-bold uppercase tracking-wide">Reason *</label>
+            <label className="mb-1.5 block text-xs font-medium text-fg-2">Reason</label>
             <textarea
               rows={3} required
               value={newLeave.reason}
               onChange={e => setNewLeave({ ...newLeave, reason: e.target.value })}
               className="ws-input w-full resize-none"
-              placeholder="State your reason for leave..."
+              placeholder="Why you need the time off"
             />
           </div>
         </form>

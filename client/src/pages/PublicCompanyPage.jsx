@@ -1,10 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import API from '../services/api';
-import {
-  ArrowLeft, Building2, Globe, Mail, Phone, MapPin,
-  Users, BadgeCheck, Clock, ExternalLink, ShieldCheck, Calendar
-} from 'lucide-react';
+import { ArrowLeft, Globe, Mail, Phone, BadgeCheck, ExternalLink } from 'lucide-react';
+import Avatar from '../components/ui/Avatar';
 import toast from 'react-hot-toast';
 
 // Official Social Brand SVGs
@@ -41,46 +39,19 @@ function InstagramIcon(props) {
 }
 
 const SOCIAL_CONFIG = {
-  linkedin: {
-    icon: LinkedInIcon,
-    label: 'LinkedIn',
-    badgeStyle: 'bg-blue-50 text-blue-700 border-blue-200/80 hover:bg-blue-100',
-  },
-  twitter: {
-    icon: TwitterXIcon,
-    label: 'Twitter / X',
-    badgeStyle: 'bg-slate-100 text-slate-900 border-slate-300 hover:bg-slate-200',
-  },
-  github: {
-    icon: GitHubIcon,
-    label: 'GitHub',
-    badgeStyle: 'bg-slate-900 text-white border-slate-800 hover:bg-slate-800',
-  },
-  instagram: {
-    icon: InstagramIcon,
-    label: 'Instagram',
-    badgeStyle: 'bg-pink-50 text-pink-700 border-pink-200/80 hover:bg-pink-100',
-  },
+  linkedin: { icon: LinkedInIcon, label: 'LinkedIn' },
+  twitter: { icon: TwitterXIcon, label: 'X' },
+  github: { icon: GitHubIcon, label: 'GitHub' },
+  instagram: { icon: InstagramIcon, label: 'Instagram' },
 };
+
+const external = (url) => (url.startsWith('http') ? url : `https://${url}`);
 
 function CompanySkeleton() {
   return (
-    <div className="max-w-4xl mx-auto space-y-4 animate-pulse">
-      <div className="h-5 w-20 bg-slate-200 rounded-lg" />
-      <div className="bg-white rounded-3xl border border-slate-200/80 p-6 sm:p-8 space-y-6">
-        <div className="flex items-start gap-5">
-          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl bg-slate-200 shrink-0" />
-          <div className="space-y-3 flex-1 pt-1">
-            <div className="h-7 bg-slate-200 rounded-lg w-56" />
-            <div className="h-4 bg-slate-100 rounded-lg w-36" />
-          </div>
-        </div>
-        <div className="grid grid-cols-3 gap-3 pt-4 border-t border-slate-100">
-          {[1, 2, 3].map(i => (
-            <div key={i} className="h-16 bg-slate-100 rounded-2xl" />
-          ))}
-        </div>
-      </div>
+    <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-6 sm:px-6">
+      <div className="skeleton-shimmer h-14 w-72 rounded-lg" />
+      <div className="skeleton-shimmer h-48 rounded-2xl" />
     </div>
   );
 }
@@ -116,231 +87,87 @@ export default function PublicCompanyPage() {
 
   if (!company) {
     return (
-      <div className="max-w-md mx-auto my-12 p-8 text-center bg-white rounded-3xl border border-slate-200/80 shadow-sm space-y-4">
-        <div className="w-16 h-16 rounded-2xl bg-slate-100 flex items-center justify-center mx-auto text-slate-400">
-          <Building2 className="w-8 h-8" />
-        </div>
-        <div>
-          <h2 className="text-xl font-black text-slate-900 tracking-tight">Company Not Found</h2>
-          <p className="text-xs font-medium text-slate-500 mt-1">
-            The organization page you are looking for doesn't exist or has been removed.
-          </p>
-        </div>
-        <button
-          onClick={() => navigate('/dashboard')}
-          className="ws-btn-primary py-2.5 px-5 text-xs font-bold rounded-xl w-full"
-        >
-          Back to Dashboard
-        </button>
+      <div className="mx-auto max-w-md px-4 py-12 text-center">
+        <p className="text-base font-semibold text-fg">Company not found</p>
+        <p className="mt-1 text-sm text-fg-3">It may have been removed, or the link is wrong.</p>
+        <button type="button" onClick={() => navigate('/dashboard')} className="ws-btn-primary mt-4">Back to Home</button>
       </div>
     );
   }
 
-  const isVerified = company.is_verified;
   const socialLinks = company.social_links || {};
-  const hasSocials = Object.values(socialLinks).some(Boolean);
-  const hasContact = company.website || company.email || company.phone || hasSocials;
+  const socials = Object.entries(SOCIAL_CONFIG).filter(([key]) => socialLinks[key]);
+  const hasContact = company.website || company.email || company.phone || socials.length > 0;
   const location = [company.city, company.state, company.country].filter(Boolean).join(', ');
+  const facts = [
+    ['Members on WorkSphere', company.member_count || 0],
+    ['Employees', company.employee_count || 'Not given'],
+    ['Type', company.company_type?.replace('_', ' ').toLowerCase() || 'Not given'],
+    company.created_at && ['Joined', new Date(company.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })],
+  ].filter(Boolean);
+  const role = company.viewer_membership?.role;
 
   return (
-    <div className="max-w-4xl mx-auto space-y-4 animate-fade-in pb-12">
-      {/* Navigation Header Bar */}
-      <div className="flex items-center justify-between">
-        <button
-          onClick={() => navigate(-1)}
-          className="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-extrabold text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back</span>
-        </button>
+    <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4 sm:px-6 sm:py-6">
+      <button type="button" onClick={() => navigate(-1)} className="inline-flex items-center gap-1.5 text-xs text-fg-3 hover:text-fg">
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
+      </button>
 
-        {company.viewer_membership && (
-          <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900 text-white text-[11px] font-bold shadow-sm">
-            <Users className="w-3.5 h-3.5 text-emerald-400" />
-            Your Role: <span className="capitalize">{company.viewer_membership.role?.toLowerCase()}</span>
-          </span>
-        )}
-      </div>
+      <header className="flex flex-wrap items-center gap-4">
+        <Avatar name={company.name} src={company.logo} size="xl" square />
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-2xl font-semibold tracking-tight text-fg sm:text-[28px]">{company.name}</h1>
+          <p className="mt-0.5 text-sm text-fg-3">{[company.industry, location].filter(Boolean).join(' · ') || 'Company'}</p>
+        </div>
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          {role && <span className="ws-badge ws-badge-gray">You are {role === 'EMPLOYEE' ? 'an employee' : `the ${role.toLowerCase()}`}</span>}
+          {company.is_verified
+            ? <span className="ws-badge ws-badge-green"><BadgeCheck className="h-4 w-4" /> Verified</span>
+            : <span className="ws-badge ws-badge-gray">Not verified</span>}
+        </div>
+      </header>
 
-      {/* Main Corporate Card */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden p-6 sm:p-8">
-
-        {/* Profile Info Header */}
-        <div className="flex flex-col sm:flex-row items-start justify-between gap-5">
-          <div className="flex items-start gap-4 sm:gap-6 min-w-0">
-            {/* Logo */}
-            <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-slate-900 text-white font-black text-2xl flex items-center justify-center border border-slate-200/80 shadow-sm overflow-hidden shrink-0">
-              {company.logo ? (
-                <img src={company.logo} alt={company.name} className="w-full h-full object-cover" />
-              ) : (
-                <Building2 className="w-10 h-10 text-slate-400" />
-              )}
-            </div>
-
-            {/* Main Company Title & Info */}
-            <div className="min-w-0 pt-0.5 space-y-1.5">
-              <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight truncate">
-                {company.name}
-              </h1>
-
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-slate-500">
-                {company.industry && (
-                  <span className="text-slate-800 font-bold bg-slate-100 px-2.5 py-0.5 rounded-md">
-                    {company.industry}
-                  </span>
-                )}
-                {location && (
-                  <span className="flex items-center gap-1 text-slate-600">
-                    <MapPin className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                    {location}
-                  </span>
-                )}
-              </div>
-            </div>
+      <dl className="ws-card grid grid-cols-2 gap-4 p-4 sm:grid-cols-4 sm:p-5">
+        {facts.map(([label, value]) => (
+          <div key={label}>
+            <dt className="text-xs text-fg-3">{label}</dt>
+            <dd className="mt-0.5 text-base font-semibold text-fg first-letter:uppercase">{value}</dd>
           </div>
+        ))}
+      </dl>
 
-          {/* Verification Badge */}
-          <div className="shrink-0">
-            {isVerified ? (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200/80 text-xs font-extrabold shadow-sm">
-                <BadgeCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-                <span>Verified</span>
-              </div>
-            ) : (
-              <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200/80 text-xs font-extrabold">
-                <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span>Unverified</span>
-              </div>
+      <div className="grid gap-4 md:grid-cols-[1fr_300px]">
+        <section className="ws-card p-4 sm:p-5">
+          <h2 className="text-sm font-semibold text-fg">About</h2>
+          <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-fg-2">{company.description || 'No description yet.'}</p>
+        </section>
+
+        <section className="ws-card p-4 sm:p-5">
+          <h2 className="text-sm font-semibold text-fg">Contact</h2>
+          {!hasContact && <p className="mt-2 text-sm text-fg-3">No public contact details.</p>}
+          <ul className="mt-2 space-y-2 text-sm text-fg-2">
+            {company.website && (
+              <li>
+                <a href={external(company.website)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-2 hover:text-fg">
+                  <Globe className="h-4 w-4 shrink-0 text-fg-3" />
+                  <span className="min-w-0 truncate">{company.website.replace(/^https?:\/\//, '')}</span>
+                  <ExternalLink className="ml-auto h-3.5 w-3.5 shrink-0 text-fg-3" />
+                </a>
+              </li>
             )}
-          </div>
-        </div>
-
-        {/* Stats Row */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 mt-6 pt-6 border-t border-slate-100">
-          <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100">
-            <p className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">Team Size</p>
-            <p className="text-lg font-black text-slate-900 mt-0.5">
-              {company.member_count || 0} <span className="text-xs font-semibold text-slate-500">Members</span>
-            </p>
-          </div>
-
-          <div className="p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100">
-            <p className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">Employees</p>
-            <p className="text-lg font-black text-slate-900 mt-0.5">
-              {company.employee_count || '—'}
-            </p>
-          </div>
-
-          <div className="col-span-2 sm:col-span-1 p-3.5 rounded-2xl bg-slate-50/80 border border-slate-100">
-            <p className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400">Company Type</p>
-            <p className="text-lg font-black text-slate-900 mt-0.5 capitalize">
-              {company.company_type?.replace('_', ' ') || '—'}
-            </p>
-          </div>
-        </div>
-
-        {/* About & Contact Section */}
-        {(company.description || hasContact) && (
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-8 mt-8 pt-8 border-t border-slate-100">
-
-            {/* About Column */}
-            <div className="md:col-span-7 space-y-3">
-              <h2 className="text-[11px] font-extrabold uppercase tracking-widest text-slate-400">
-                About Organization
-              </h2>
-              {company.description ? (
-                <p className="text-sm text-slate-700 font-medium leading-relaxed whitespace-pre-line">
-                  {company.description}
-                </p>
-              ) : (
-                <p className="text-xs font-medium text-slate-400 italic">No description provided.</p>
-              )}
-            </div>
-
-            {/* Direct Contact & Social Links Column */}
-            <div className="md:col-span-5 space-y-3.5 md:pl-6 md:border-l md:border-slate-100">
-              <h2 className="text-[11px] font-extrabold uppercase tracking-widest text-slate-400">
-                Direct Contact & Socials
-              </h2>
-
-              {hasContact ? (
-                <div className="space-y-2.5">
-                  {company.website && (
-                    <a
-                      href={company.website.startsWith('http') ? company.website : `https://${company.website}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-between p-2.5 rounded-xl border border-slate-200/70 hover:border-slate-300 hover:bg-slate-50 transition group text-xs font-bold text-slate-700"
-                    >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <Globe className="w-4 h-4 text-slate-400 group-hover:text-slate-900 shrink-0 transition" />
-                        <span className="truncate">{company.website.replace(/^https?:\/\//, '')}</span>
-                      </div>
-                      <ExternalLink className="w-3.5 h-3.5 text-slate-400 group-hover:text-slate-700 shrink-0 ml-2" />
-                    </a>
-                  )}
-
-                  {company.email && (
-                    <div className="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-100 text-xs font-bold text-slate-700">
-                      <Mail className="w-4 h-4 text-slate-400 shrink-0" />
-                      <span className="truncate">{company.email}</span>
-                    </div>
-                  )}
-
-                  {company.phone && (
-                    <div className="flex items-center gap-2.5 p-2.5 rounded-xl border border-slate-100 text-xs font-bold text-slate-700">
-                      <Phone className="w-4 h-4 text-slate-400 shrink-0" />
-                      <span>{company.phone}</span>
-                    </div>
-                  )}
-
-                  {/* SVG Social Pills */}
-                  {hasSocials && (
-                    <div className="pt-2">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2">Social Profiles</p>
-                      <div className="flex flex-wrap gap-2">
-                        {Object.entries(SOCIAL_CONFIG).map(([key, { icon: Icon, label, badgeStyle }]) => {
-                          const url = socialLinks[key];
-                          if (!url) return null;
-                          return (
-                            <a
-                              key={key}
-                              href={url.startsWith('http') ? url : `https://${url}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl border text-xs font-bold transition shadow-xs ${badgeStyle}`}
-                            >
-                              <Icon className="w-3.5 h-3.5 shrink-0" />
-                              <span>{label}</span>
-                            </a>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <p className="text-xs text-slate-400 font-medium italic">No public contact info available.</p>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* Footer Meta */}
-        <div className="flex flex-wrap items-center justify-between gap-4 mt-8 pt-6 border-t border-slate-100 text-xs font-medium text-slate-500">
-          <div className="flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 text-slate-400" />
-            <span>Official WorkSphere Organization Profile</span>
-          </div>
-
-          {company.created_at && (
-            <div className="flex items-center gap-1.5">
-              <Calendar className="w-3.5 h-3.5 text-slate-400" />
-              <span>Joined {new Date(company.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long' })}</span>
+            {company.email && <li className="flex items-center gap-2"><Mail className="h-4 w-4 shrink-0 text-fg-3" /><span className="truncate">{company.email}</span></li>}
+            {company.phone && <li className="flex items-center gap-2"><Phone className="h-4 w-4 shrink-0 text-fg-3" />{company.phone}</li>}
+          </ul>
+          {socials.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2 border-t border-line pt-3">
+              {socials.map(([key, { icon: Icon, label }]) => (
+                <a key={key} href={external(socialLinks[key])} target="_blank" rel="noopener noreferrer" className="ws-btn-secondary">
+                  <Icon className="h-3.5 w-3.5 shrink-0" /> {label}
+                </a>
+              ))}
             </div>
           )}
-        </div>
-
+        </section>
       </div>
     </div>
   );

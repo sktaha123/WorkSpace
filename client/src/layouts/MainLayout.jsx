@@ -1,14 +1,18 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
-import worksphereIcon from '../assets/worksphere.png';
-
+import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
 import { Outlet, Navigate, useLocation } from 'react-router-dom';
 import ErrorBoundary from '../components/ErrorBoundary';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
+import MobileBottomNav from '../components/MobileBottomNav';
+import SectionTabs from '../components/SectionTabs';
+import CommandPalette from '../components/CommandPalette';
+import CompanyGate from '../components/CompanyGate';
+import { sectionFor } from '../utils/sections';
 import { useAuth } from '../context/AuthContext';
 import { TourProvider } from '../context/TourContext';
 import TourGuide from '../components/TourGuide';
 import { useLenisSmoothScroll } from '../hooks/useLenisSmoothScroll';
+import { Loader } from '../components/Brand';
 
 export default function MainLayout() {
   const { user, loading } = useAuth();
@@ -16,6 +20,22 @@ export default function MainLayout() {
   const isChat = location.pathname.includes('/chat');
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const openMobileMenu = useCallback(() => setIsMobileMenuOpen(true), []);
+  const closeMobileMenu = useCallback(() => setIsMobileMenuOpen(false), []);
+  const tabs = sectionFor(location.pathname);
+  const [isCommandOpen, setIsCommandOpen] = useState(false);
+  const openCommand = useCallback(() => setIsCommandOpen(true), []);
+  const closeCommand = useCallback(() => setIsCommandOpen(false), []);
+
+  useEffect(() => {
+    const onKey = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsCommandOpen((open) => !open);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const mainContentRef = useRef(null);
 
   useLenisSmoothScroll(mainContentRef);
@@ -27,29 +47,7 @@ export default function MainLayout() {
   }, [isMobileMenuOpen]);
 
   if (loading) {
-    return (
-      <div className="fixed inset-0 bg-[#f4f5f8] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-5">
-          {/* Plain Logo */}
-          <img
-            src={worksphereIcon}
-            alt="WorkSphere"
-            className="w-20 h-20 rounded-3xl object-contain"
-          />
-
-          {/* 3 Rhythmic Pulsing Dots */}
-          <div className="flex items-center gap-2">
-            {[0, 1, 2].map(i => (
-              <span
-                key={i}
-                className="w-2 h-2 rounded-full bg-brand animate-pulse"
-                style={{ animationDelay: `${i * 0.2}s` }}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
-    );
+    return <Loader fullScreen label="Loading WorkSphere" />;
   }
 
   if (!user) {
@@ -58,41 +56,41 @@ export default function MainLayout() {
 
   return (
     <TourProvider openMobileMenu={openMobileMenu}>
-    <div className="fixed inset-0 w-screen h-dvh bg-[#f4f5f8] text-slate-900 flex flex-col antialiased selection:bg-brand selection:text-slate-950 overflow-hidden">
-      {/* Sticky Top Navbar */}
-      <Navbar onMobileMenuToggle={() => setIsMobileMenuOpen(v => !v)} />
+      <div className="fixed inset-0 flex h-dvh w-screen overflow-hidden bg-canvas text-fg antialiased">
+        <Sidebar isMobileMenuOpen={isMobileMenuOpen} onCloseMobileMenu={closeMobileMenu} onSearch={openCommand} />
 
-      {/* Main body: Sidebar + Content */}
-      <div className="flex flex-1 min-h-0 overflow-hidden relative">
-        {/* Sidebar */}
-        <Sidebar
-          isMobileMenuOpen={isMobileMenuOpen}
-          onCloseMobileMenu={() => setIsMobileMenuOpen(false)}
-        />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Navbar onMobileMenuToggle={() => setIsMobileMenuOpen((v) => !v)} onSearch={openCommand} />
 
-        {/* Scrollable Content Area */}
-        <main
-          ref={mainContentRef}
-          className={`flex-1 bg-[#f4f5f8] ${isChat ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain'}`}
-          id="main-content"
-          style={{ WebkitOverflowScrolling: 'touch' }}
-        >
-          {/* The outer element stays put (the smooth-scroll library measures it); only the inner one re-animates per page. */}
-          <div className={`w-full ${isChat ? 'h-full' : 'min-h-full'}`}>
-            <div key={location.pathname} className={`animate-fade-in w-full ${isChat ? 'h-full' : 'min-h-full'}`}>
-              <ErrorBoundary resetKey={location.pathname}>
-                <Outlet />
-              </ErrorBoundary>
+          <main
+            ref={mainContentRef}
+            className={`min-h-0 flex-1 ${isChat ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain'}`}
+            id="main-content"
+            style={{ WebkitOverflowScrolling: 'touch' }}
+          >
+            {/* The outer element stays put (the smooth-scroll library measures it); only the inner one re-animates per page. */}
+            <div className={`w-full ${isChat ? 'h-full' : 'mx-auto min-h-full max-w-[1280px]'}`}>
+              {tabs && <SectionTabs tabs={tabs} />}
+              <div key={location.pathname} className={`animate-fade-in w-full ${isChat ? 'h-full' : ''}`}>
+                <ErrorBoundary resetKey={location.pathname}>
+                  <Suspense fallback={<Loader />}>
+                    <CompanyGate>
+                      <Outlet />
+                    </CompanyGate>
+                  </Suspense>
+                </ErrorBoundary>
+              </div>
             </div>
-          </div>
-        </main>
-      </div>
+          </main>
 
-      {/* Mobile Bottom Navigation */}
-      
-      {/* Onboarding Tour */}
-      <TourGuide />
-    </div>
+          <MobileBottomNav />
+        </div>
+
+        <CommandPalette isOpen={isCommandOpen} onClose={closeCommand} />
+
+        {/* Onboarding Tour */}
+        <TourGuide />
+      </div>
     </TourProvider>
   );
 }

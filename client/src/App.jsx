@@ -13,6 +13,7 @@ import MainLayout from './layouts/MainLayout';
 // React Code-Splitting using React.lazy for major routes
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+const Home = lazy(() => import('./pages/Home'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
 const Projects = lazy(() => import('./pages/Projects'));
 const ProjectDetail = lazy(() => import('./pages/ProjectDetail'));
@@ -57,20 +58,20 @@ export default function App() {
           position="top-right"
           toastOptions={{
             style: {
-              background: '#18181b',
-              color: '#ffffff',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              borderRadius: '16px',
-              fontFamily: "'Plus Jakarta Sans', sans-serif",
+              background: 'var(--ws-surface-2)',
+              color: 'var(--ws-fg)',
+              border: '1px solid var(--ws-line-strong)',
+              borderRadius: '12px',
+              fontFamily: 'var(--font-sans)',
               fontSize: '13px',
-              boxShadow: '0 10px 30px rgba(0,0,0,0.15)',
-              fontWeight: 600,
+              fontWeight: 500,
+              boxShadow: 'var(--ws-shadow-pop)',
             },
             success: {
-              iconTheme: { primary: '#a3e635', secondary: '#18181b' },
+              iconTheme: { primary: 'var(--ws-ok)', secondary: 'var(--ws-surface-2)' },
             },
             error: {
-              iconTheme: { primary: '#ef4444', secondary: '#ffffff' },
+              iconTheme: { primary: 'var(--ws-bad)', secondary: 'var(--ws-surface-2)' },
             },
           }}
         />
@@ -94,7 +95,8 @@ export default function App() {
 
             {/* Protected App Routes */}
             <Route element={<MainLayout />}>
-              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/dashboard" element={<Home />} />
+              <Route path="/dashboard/reports" element={<Dashboard />} />
               <Route path="/projects" element={<Projects />} />
               <Route path="/projects/:projectId" element={<ProjectDetail />} />
               <Route path="/okrs" element={<Okrs />} />

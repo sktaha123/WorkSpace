@@ -4,52 +4,87 @@ Short on purpose. The source of truth is `client/src/index.css`. If this page an
 
 ## Direction
 
-Calm, light and quiet, in the spirit of Apple, Linear and Stripe: flat white surfaces with hairline borders, near-black text, one brand accent used sparingly, soft low shadows only for depth, and short motion that never gets in the way. Nothing glows, bounces or loops unless it shows activity (skeletons, typing, a pending send).
+WorkSphere is about **progress against time**, and the interface is built around showing it.
 
-The brand accent is the existing lime. This is a refinement of the current identity, not a rebrand.
+- **The pace bar** is the signature: a bar (how much is done) with a blue mark (today, the share of time that has passed). Goals, key results, projects and the top bar all use it. A bar that reaches the mark is keeping pace.
+- Flat neutral surfaces, hairline borders, tight corners taken from the angular logo mark.
+- One accent, cobalt, for actions, selection and "today". Green, amber and red only ever mean status.
+- Read `docs/redesign/anti-slop.md` before adding visuals or copy.
 
 ## Tokens
 
-Use a token, not a hex value. Never write `#a3e635` or `#3f6212` in a class or style.
+Use a Tailwind class, not a hex value. Each follows the theme.
 
-| Token | Value | Use |
+| Class | Use |
+|---|---|
+| `bg-canvas`, `bg-surface`, `bg-surface-2`, `bg-surface-3` | Page, card, quiet panel, track or selected fill |
+| `border-line`, `border-line-strong` | Hairlines, stronger edges |
+| `text-fg`, `text-fg-2`, `text-fg-3` | Body, supporting, hints |
+| `bg-accent`, `text-accent-text`, `bg-accent-soft` | Primary action (white text), accent text, soft fill |
+| `bg-inverse` + `text-inverse-fg` | High-contrast chips. Never pair `bg-inverse` with `text-white` |
+| `text-ok`, `text-warn`, `text-bad` (+ `-soft`) | Status only |
+| `shadow-pop` | Menus and dialogs |
+
+Themes: dark (default) and light, chosen in the account menu (`utils/theme.js`, stored as `ws_theme`).
+
+Radius: cards 10px (`rounded-2xl`), controls 7 to 8px (`rounded-xl`), badges 5px (`rounded-md`). Font: Lexend.
+
+## Components
+
+| Need | Use |
+|---|---|
+| Page title | `components/PageHeader.jsx` (title, one plain sentence, actions) |
+| Progress | `components/okr/ProgressBar.jsx` (`value`, `elapsed`, `health`) |
+| Goals on one time axis | `components/okr/PaceBoard.jsx` |
+| A person or company | `components/ui/Avatar.jsx` |
+| Switching views or filters | `components/ui/Segmented.jsx` |
+| A number with a label | `components/ui/Stat.jsx` |
+| Cards, buttons, badges, inputs | `ws-card`, `ws-btn-primary` / `-secondary` / `-dark` / `-danger` (destructive confirmations only), `ws-badge` + colour, `ws-input` |
+| Loading | `components/Brand.jsx` (`Loader`, `Spinner`), `skeleton-shimmer` |
+| Icons | `components/Icons.jsx` for navigation; `lucide-react` elsewhere until redrawn |
+| Dialogs and side panels | `components/Modal.jsx` |
+| A page edited once in a while | `components/settings/SettingsLayout.jsx` (section list, rows of label and control) |
+
+## Page shapes
+
+Pick by what the person is doing.
+
+| Doing | Shape | Used by |
 |---|---|---|
-| `bg-brand`, `border-brand`, `ring-brand` | `#a3e635` | Fills, highlights, focus accents. Use `/10` to `/20` opacity for tinted backgrounds (`bg-brand/20`). |
-| `text-brand-ink`, `bg-brand-ink` | `#3f6212` | Text and icons in the brand colour on light surfaces. The bright lime is not readable as text on white. |
-| `--ws-bg`, `--ws-surface`, `--ws-surface-subtle` | `#f4f5f8`, `#fff`, `#f8fafc` | Page, card, quiet panel. |
-| `--ws-text-primary`, `-secondary`, `-muted` | `#18181b`, `#64748b`, `#94a3b8` | Body, supporting, hints. Muted is for icons and disabled text, not for information a user needs to read. |
-| `--ws-border`, `--ws-border-hover` | hairline slate | Card and input borders. |
-| `--ws-shadow-sm / md / lg` | soft, low | Rest, hover, overlays. |
-| `--ws-radius-sm / md / lg` | 8, 12, 16 px | Small controls, inputs, panels. Cards use 20 px, buttons and badges are pills. |
-| `--ease-ws` | `cubic-bezier(0.22, 1, 0.36, 1)` | The only easing curve. Decelerates; no overshoot. |
-| `--duration-fast / base / slow` | 140, 220, 320 ms | Hover and press, menus and state changes, page and modal entrances. |
+| Choosing one thing and acting on it | List on the left, the chosen item on the right | Departments, Reviews, Chat |
+| Deciding what is waiting | Waiting items first, then the record | Leave, Home |
+| Comparing people over days | A month sheet: people down, days across, "today" marked in cobalt | Attendance |
+| Reading what happened | One narrow column grouped by day | Notifications, Invitations |
+| Changing settings | Settings layout | Profile, Company profile, Verification |
 
-Chart and data-visualisation colours still live in the page files (Dashboard). Moving them to tokens is part of the screen pass.
+Say only what the account is allowed to see. Employees receive their own attendance only, so their screens never call a colleague "not marked".
 
-## Components (CSS classes)
+## Navigation
 
-- **Cards:** `ws-card` (static), `ws-card-interactive` (clickable: quiet border and shadow change, no movement), `ws-card-dark`.
-- **Buttons:** `ws-btn-primary` (the one main action on a screen), `ws-btn-dark` (strong secondary), `ws-btn-secondary` (everything else). All have a small press response (`scale .98`) and a 50% disabled state. One primary button per screen section.
-- **Badges:** `ws-badge` plus a colour: `-green`, `-amber`, `-red`, `-blue`, `-gray`, `-dark`, `-neon`.
-- **Inputs:** `ws-input`. Border darkens on hover, brand ring on focus.
-- **Loading:** `skeleton-shimmer` for placeholders that mirror the layout they stand in for.
-- **Modals:** the shared `components/Modal.jsx`, not hand-built overlays.
+The menu follows the work, and each thing has one place:
+
+- **Home**: what needs you today
+- **Plan**: Goals, Reports
+- **Work**: My work, Projects, Reviews (owners, admins, managers)
+- **Team**: People, Time, Chat
+- Bottom: Inbox, Settings, your account
+
+Without a company only Home and Inbox are shown. Screens that belong together share tabs (`utils/sections.js`).
+
+## Words
+
+The user reads **goal** and **key result**. "Objective" stays in code and the database only.
 
 ## Motion rules
 
-1. Entrances decelerate (`--ease-ws`) and move 6 px at most. Pages fade in per route (`MainLayout`). Lists can opt in with `ws-stagger` on the container (40 ms between the first eight children).
-2. Hover and press use `--duration-fast`. Menus and state changes use `--duration-base`.
-3. Animate `opacity`, `transform`, colour and shadow only. Never `all`, never width or height.
-4. No bounce, no neon glow, no hover lift on cards.
-5. `prefers-reduced-motion: reduce` turns every animation and transition off, and the smooth-scroll library is not started. This is global and automatic; do not add per-component exceptions.
+1. Motion shows a change: a bar filling, "today" landing on it, a list arriving, a highlight sliding.
+2. Under 350 ms. Only the loader loops.
+3. No bounce, glow, confetti or hover lift.
+4. `prefers-reduced-motion: reduce` turns animation off.
 
-## Accessibility baseline (built in)
+## Accessibility baseline
 
-- Every interactive element shows a focus ring for keyboard users (`:focus-visible`, unlayered so `outline-none` utilities cannot remove it). Text fields draw their own ring.
-- Pinch zoom is allowed. On touch screens fields use 16 px text so the browser does not zoom on focus.
-- Placeholder text is AA contrast on white.
-- Not yet covered: the `text-[9px]` and `text-[10px]` uses, unlabelled controls, tap targets under 32 px (see `docs/phase-4-audit-findings.md`, F5 to F8).
-
-## When adding UI
-
-Reuse a class above before writing utilities. If three places need the same new pattern, add it to `index.css` and list it here. Do not add a new colour, radius, shadow or easing without adding a token.
+- Every interactive element shows a focus ring for keyboard users.
+- Pinch zoom is allowed. On touch screens fields use 16px text so the browser does not zoom on focus.
+- Status is written in words as well as colour.
+- Not yet checked: contrast of every pair, screen readers. See `docs/phase-4-audit-findings.md`, F5 to F8.

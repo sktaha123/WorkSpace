@@ -2,6 +2,7 @@ const { supabaseAdmin } = require('../config/supabase');
 const { requireChat, isChatParticipant, areActiveMembers } = require('../utils/access');
 const { isUuid } = require('../utils/input');
 const { privatePath, uploadPrivate, signMessageFiles } = require('../utils/storage');
+const { messageRooms } = require('../src/socket');
 
 // A direct chat is shown to each side under the OTHER person's name. Setting
 // recipient_user_id to the other person keeps the current client matching.
@@ -136,7 +137,8 @@ exports.getChatMessages = async (req, res) => {
 exports.sendMessage = async (req, res) => {
   try {
     const { chatId } = req.params;
-    if (!(await requireChat(req, res, chatId))) return;
+    const chat = await requireChat(req, res, chatId);
+    if (!chat) return;
 
     const content = typeof req.body.content === 'string' ? req.body.content.slice(0, 4000) : '';
     if (!content.trim() && !req.file) {
@@ -178,7 +180,7 @@ exports.sendMessage = async (req, res) => {
       .eq('id', req.user.id)
       .single();
 
-    // Everyone in this chat room is already authorised to read it, so the
+    // Everyone who receives this is authorised to read the chat, so the
     // signed URL can travel with the broadcast.
     const [fullMessage] = await signMessageFiles([{
       ...message,
@@ -186,7 +188,10 @@ exports.sendMessage = async (req, res) => {
       sender: senderProfile || { id: req.user.id, name: req.user.email?.split('@')[0], username: 'user' },
     }]);
 
-    req.io?.to(`chat_${chatId}`).emit('new_message', fullMessage);
+    // Someone removed from the company must not keep receiving its direct messages.
+    const someoneLeft = chat.type === 'DIRECT'
+      && !(await areActiveMembers(req.company.id, [chat.initiator_user_id, chat.recipient_user_id]));
+    req.io?.to(someoneLeft ? [`chat_${chatId}`] : messageRooms(chat)).emit('new_message', fullMessage);
     res.status(201).json({ success: true, message: fullMessage });
   } catch (error) {
     console.error('Send Message Error:', error.message);

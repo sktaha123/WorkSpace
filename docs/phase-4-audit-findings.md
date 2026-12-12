@@ -92,3 +92,13 @@ Questions that change the plan: whether F1 should be its own investigation befor
 | Modal backdrop not covering the sidebar | Fixed (the fade-in left a CSS transform behind) |
 | F1, F2, F7, F8, F15 to F19 | Not started (P4-4) |
 | Lint | 80 warnings reduced to 37 by removing unused imports; the rest are unused variables to review by hand |
+
+## P4-4, first batch: Dashboard, Tasks, Projects, Members (branch `phase-4-screen-polish`)
+
+- Shared `PageHeader` and `EmptyState` components; the other screens have not moved to them yet.
+- Members: card list below 768 px, so no column is cut off.
+- Tasks: cards are no longer squeezed (two columns until 1280 px); priority colours now show (values are stored lowercase); "Unassigned" instead of "Assigned".
+- Projects: deadlines now show (they are saved as `due_date`); a zero budget no longer prints "0"; cards open with the keyboard; form labels are linked.
+- Dashboard: light header, KPI labels no longer truncated, stage total no longer counts overdue tasks twice.
+- Checked at 1024 px and 375 px as Owner. Not checked: Manager and Employee views of these four screens, tablet width, keyboard-only pass.
+- Still open: text under 11 px elsewhere on the Dashboard tabs, chart colours as literals, loading skeletons that do not match the new layouts, the remaining screens.

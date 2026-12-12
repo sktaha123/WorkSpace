@@ -1,43 +1,39 @@
-import React from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
-import { LayoutDashboard, CheckSquare, FolderKanban, MessageSquare, Clock } from 'lucide-react';
+import { Link, useLocation } from 'react-router-dom';
+import { HomeIcon, TasksIcon, GoalsIcon, ProjectsIcon, BellIcon } from './Icons';
+import { SECTIONS } from '../utils/sections';
+import { useAuth } from '../context/AuthContext';
 
-const NAV_ITEMS = [
-  { path: '/dashboard', label: 'Home', icon: LayoutDashboard },
-  { path: '/tasks', label: 'Tasks', icon: CheckSquare },
-  { path: '/projects', label: 'Projects', icon: FolderKanban },
-  { path: '/chat', label: 'Chat', icon: MessageSquare },
-  { path: '/attendance', label: 'Time', icon: Clock },
+// Phone bar: the five main destinations. Team screens and Settings are in the menu (top left).
+const ITEMS = [
+  { path: '/dashboard', label: 'Home', icon: HomeIcon, exact: true },
+  { path: '/tasks', label: 'My work', icon: TasksIcon },
+  { path: '/okrs', label: 'Goals', icon: GoalsIcon },
+  { path: '/projects', label: 'Projects', icon: ProjectsIcon },
+  { path: '/notifications', label: 'Inbox', icon: BellIcon, section: 'inbox' },
 ];
 
 export default function MobileBottomNav() {
-  const location = useLocation();
+  const { pathname } = useLocation();
+  const { activeCompany } = useAuth();
+  const items = activeCompany ? ITEMS : ITEMS.filter((item) => item.path === '/dashboard' || item.section === 'inbox');
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/90 backdrop-blur-lg border-t border-slate-200/80 px-2 py-1.5 md:hidden shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
-      <nav className="flex items-center justify-around">
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const isActive = location.pathname === item.path;
-
-          return (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              className={`flex flex-col items-center justify-center py-1 px-3 rounded-2xl transition-all duration-200 min-w-[56px] min-h-[44px] ${
-                isActive
-                  ? 'text-slate-950 font-extrabold scale-105'
-                  : 'text-slate-400 hover:text-slate-600 font-semibold'
-              }`}
-            >
-              <div className={`p-1 rounded-xl transition ${isActive ? 'bg-brand text-slate-950' : ''}`}>
-                <Icon className="w-5 h-5 stroke-[2.2]" />
-              </div>
-              <span className="text-[10px] mt-0.5 tracking-tight">{item.label}</span>
-            </NavLink>
-          );
-        })}
-      </nav>
-    </div>
+    <nav aria-label="Main, phone" className="grid shrink-0 grid-flow-col auto-cols-fr border-t border-line bg-surface px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden">
+      {items.map((item) => {
+        const paths = item.section ? SECTIONS[item.section].map((tab) => tab.path) : [item.path];
+        const active = paths.some((path) => pathname === path || (!item.exact && pathname.startsWith(`${path}/`)));
+        return (
+          <Link
+            key={item.path}
+            to={item.path}
+            aria-current={active ? 'page' : undefined}
+            className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 text-[10.5px] ${active ? 'font-semibold text-fg' : 'text-fg-3'}`}
+          >
+            <item.icon className="h-5 w-5" />
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }

@@ -11,6 +11,8 @@ export const AuthProvider = ({ children }) => {
   const [companies, setCompanies] = useState([]);
   const [activeCompany, setActiveCompany] = useState(null);
   const [loading, setLoading] = useState(true);
+  // True when the workspace list could not be loaded, so "no company" is not mistaken for a new account.
+  const [profileError, setProfileError] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
 
   // Fetch profile and memberships from backend
@@ -23,6 +25,7 @@ export const AuthProvider = ({ children }) => {
         setUser(res.data.user);
         const memberships = res.data.memberships || [];
         setCompanies(memberships);
+        setProfileError(false);
 
         // Restore saved active company or pick first
         const savedId = localStorage.getItem('worksphere_active_company_id');
@@ -50,6 +53,7 @@ export const AuthProvider = ({ children }) => {
     } catch (err) {
       console.warn('Backend profile fetch failed, using session user:', err.message);
     }
+    setProfileError(true);
 
     // Fallback to session user if backend API endpoint failed or returned empty
     if (sessionUser) {
@@ -147,7 +151,7 @@ export const AuthProvider = ({ children }) => {
       // Fetch profile and populate state
       await fetchProfile(data.session.access_token, data.user);
 
-      toast.success('Account created successfully!');
+      toast.success('Account created');
       return true;
     } catch (err) {
       console.error('Registration error:', err);
@@ -170,7 +174,7 @@ export const AuthProvider = ({ children }) => {
           if (sessionError) throw sessionError;
 
           await fetchProfile(sessionData.session.access_token, sessionData.user);
-          toast.success('Welcome back!');
+          toast.success('Signed in');
           return true;
         } catch (err) {
           toast.error(err.response?.data?.message || 'Sign-in failed. Please try again.');
@@ -189,7 +193,7 @@ export const AuthProvider = ({ children }) => {
         await fetchProfile(data.session.access_token, data.user);
       }
 
-      toast.success('Welcome back!');
+      toast.success('Signed in');
       return true;
     } catch (err) {
       console.error('Login error:', err);
@@ -290,6 +294,7 @@ export const AuthProvider = ({ children }) => {
         companies,
         activeCompany,
         loading,
+        profileError,
         userRole,
         isSuperAdmin,
         unreadNotifications,
