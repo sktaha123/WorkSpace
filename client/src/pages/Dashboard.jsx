@@ -10,13 +10,14 @@ import {
   ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip,
   PieChart, Pie, Cell, CartesianGrid,
 } from 'recharts';
+import { Spinner } from '../components/Brand';
 
-const PIE_COLORS = ['#3b82f6', '#f59e0b', '#8b5cf6', '#a3e635', '#ef4444'];
+const PIE_COLORS = ['#a1a1a1', '#d97706', '#525252', '#16a34a', '#dc2626'];
 const STAGE_COLORS = {
   'Todo': '#94a3b8',
   'In Progress': '#3b82f6',
   'Under Review': '#f59e0b',
-  'Completed': '#a3e635',
+  'Completed': '#16a34a',
   'Overdue': '#ef4444',
 };
 
@@ -32,7 +33,7 @@ const GRAPH_FILTERS = [
 ];
 
 const ROLE_BADGE = {
-  OWNER: 'bg-purple-100 text-purple-700',
+  OWNER: 'bg-slate-900 text-white',
   ADMIN: 'bg-blue-100 text-blue-700',
   MANAGER: 'bg-amber-100 text-amber-700',
   EMPLOYEE: 'bg-slate-100 text-slate-600',
@@ -42,7 +43,7 @@ const ROLE_BADGE = {
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
   return (
-    <div className="p-3 rounded-2xl bg-slate-900/95 border border-slate-700 text-xs shadow-2xl backdrop-blur-md text-white space-y-1.5">
+    <div className="p-3 rounded-2xl bg-slate-900/95 border border-slate-700 text-xs shadow-2xl text-white space-y-1.5">
       <p className="text-slate-400 font-semibold tracking-wide uppercase text-[10px]">{label}</p>
       {payload.map((p, i) => (
         <div key={i} className="flex items-center gap-2">
@@ -74,7 +75,7 @@ function KpiCard({ label, value, sub, icon: Icon, valueColor = 'text-slate-900',
             className="h-full rounded-full transition-all duration-700"
             style={{
               width: `${Math.min((accent / accentMax) * 100, 100)}%`,
-              background: accent >= 80 ? '#a3e635' : accent >= 50 ? '#f59e0b' : '#ef4444',
+              background: accent >= 80 ? '#16a34a' : accent >= 50 ? '#f59e0b' : '#ef4444',
             }}
           />
         </div>
@@ -107,7 +108,7 @@ function SortableTable({ data }) {
   };
 
   const getRateColor = (val) => val >= 80 ? 'text-brand-ink' : val >= 50 ? 'text-amber-600' : 'text-red-500';
-  const avatarColors = ['bg-violet-500', 'bg-blue-500', 'bg-emerald-500', 'bg-amber-500', 'bg-pink-500', 'bg-cyan-500'];
+  const avatarColors = ['bg-slate-900', 'bg-slate-700', 'bg-slate-600', 'bg-slate-500'];
 
   const totals = useMemo(() => ({
     assignedTasks: data.reduce((s, m) => s + (m.assignedTasks || 0), 0),
@@ -144,7 +145,7 @@ function SortableTable({ data }) {
                 >
                   <span className="flex items-center justify-end gap-1">
                     {c.label}
-                    <ArrowUpDown className={`w-3 h-3 ${sortKey === c.key ? 'text-brand' : 'opacity-30'}`} />
+                    <ArrowUpDown className={`w-3 h-3 ${sortKey === c.key ? 'text-white' : 'opacity-30'}`} />
                   </span>
                 </th>
               ))}
@@ -187,7 +188,7 @@ function SortableTable({ data }) {
 
 /* ─── Health Bar ───────────────────────────────────────────────── */
 function HealthBar({ label, rate, isHighRisk, effortTotal }) {
-  const barColor = isHighRisk ? '#ef4444' : rate >= 80 ? '#a3e635' : rate >= 50 ? '#f59e0b' : '#94a3b8';
+  const barColor = isHighRisk ? '#ef4444' : rate >= 80 ? '#16a34a' : rate >= 50 ? '#f59e0b' : '#94a3b8';
   return (
     <div className="py-2.5 sm:py-3 border-b border-slate-50 last:border-b-0 space-y-1.5">
       <div className="flex items-center justify-between gap-2">
@@ -496,7 +497,7 @@ export default function Dashboard() {
                     <div>
                       <h2 className="text-xs sm:text-sm font-extrabold text-slate-900">Task Velocity Trend</h2>
                       <p className="text-[10px] sm:text-xs text-slate-400 font-medium mt-0.5">
-                        Created, completed & rejected — {selectedProjectName}
+                        Created, completed and rejected: {selectedProjectName}
                       </p>
                     </div>
                     {hasChartActivity && (
@@ -519,7 +520,7 @@ export default function Dashboard() {
                   <div className="h-52 sm:h-64 w-full min-w-0">
                     {chartFetching ? (
                       <div className="h-full flex items-center justify-center">
-                        <div className="w-6 h-6 rounded-full border-2 border-brand border-t-transparent animate-spin" />
+                        <Spinner className="w-7" />
                       </div>
                     ) : !hasChartActivity ? (
                       <div className="h-full flex flex-col items-center justify-center gap-2 text-slate-400">
@@ -532,8 +533,8 @@ export default function Dashboard() {
                         <AreaChart data={processedPerformanceData} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
                           <defs>
                             <linearGradient id="gCompleted" x1="0" y1="0" x2="0" y2="1">
-                              <stop offset="5%" stopColor="#a3e635" stopOpacity={0.3} />
-                              <stop offset="95%" stopColor="#a3e635" stopOpacity={0} />
+                              <stop offset="5%" stopColor="#16a34a" stopOpacity={0.3} />
+                              <stop offset="95%" stopColor="#16a34a" stopOpacity={0} />
                             </linearGradient>
                             <linearGradient id="gCreated" x1="0" y1="0" x2="0" y2="1">
                               <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.2} />
@@ -549,7 +550,7 @@ export default function Dashboard() {
                           <YAxis stroke="#94a3b8" fontSize={9} tickLine={false} domain={[0, 'auto']} allowDecimals={false} />
                           <Tooltip content={<CustomTooltip />} />
                           <Area type="monotone" dataKey="created" name="Created" stroke="#3b82f6" strokeWidth={2} fillOpacity={1} fill="url(#gCreated)" dot={false} activeDot={{ r: 4 }} />
-                          <Area type="monotone" dataKey="completed" name="Completed" stroke="#a3e635" strokeWidth={2.5} fillOpacity={1} fill="url(#gCompleted)" dot={false} activeDot={{ r: 4 }} />
+                          <Area type="monotone" dataKey="completed" name="Completed" stroke="#16a34a" strokeWidth={2.5} fillOpacity={1} fill="url(#gCompleted)" dot={false} activeDot={{ r: 4 }} />
                           <Area type="monotone" dataKey="rejected" name="Rejected" stroke="#ef4444" strokeWidth={1.5} strokeDasharray="4 2" fillOpacity={1} fill="url(#gRejected)" dot={false} activeDot={{ r: 4 }} />
                         </AreaChart>
                       </ResponsiveContainer>
@@ -631,20 +632,16 @@ export default function Dashboard() {
                       .sort((a, b) => b.completed - a.completed)
                       .map((emp, idx) => {
                         const rate = emp.total > 0 ? Math.round((emp.completed / emp.total) * 100) : 0;
-                        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : null;
                         const initials = emp.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
-                        const colors = ['bg-violet-600', 'bg-blue-600', 'bg-emerald-600', 'bg-amber-600', 'bg-pink-600', 'bg-cyan-600'];
+                        const colors = ['bg-slate-900', 'bg-slate-700', 'bg-slate-600', 'bg-slate-500'];
                         const isFirst = idx === 0;
                         return (
                           <div
                             key={emp.name}
-                            className={`relative rounded-xl p-3 sm:p-4 border transition-all ${isFirst ? 'bg-gradient-to-br from-brand/10 to-brand-ink/5 border-brand/40' : 'bg-slate-50/50 border-slate-200/70 hover:bg-slate-50'}`}
+                            className={`relative rounded-xl p-3 sm:p-4 border transition-all ${isFirst ? 'bg-slate-50 border-slate-300' : 'bg-slate-50/50 border-slate-200/70 hover:bg-slate-50'}`}
                           >
                             <div className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3">
-                              {medal
-                                ? <span className="text-sm sm:text-base leading-none">{medal}</span>
-                                : <span className="text-[9px] font-black text-slate-400 bg-white border border-slate-200 rounded-full w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center">{idx + 1}</span>
-                              }
+                              <span className="text-[9px] font-black text-slate-400 bg-white border border-slate-200 rounded-full w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center">{idx + 1}</span>
                             </div>
                             <div className="flex items-center gap-2.5 mb-2 sm:mb-3">
                               {emp.avatar_url
@@ -661,7 +658,7 @@ export default function Dashboard() {
                                 className="h-full rounded-full transition-all duration-700"
                                 style={{
                                   width: `${rate}%`,
-                                  backgroundColor: isFirst ? '#a3e635' : rate >= 80 ? '#86efac' : rate >= 50 ? '#fbbf24' : '#94a3b8',
+                                  backgroundColor: isFirst ? '#16a34a' : rate >= 80 ? '#4ade80' : rate >= 50 ? '#fbbf24' : '#94a3b8',
                                 }}
                               />
                             </div>

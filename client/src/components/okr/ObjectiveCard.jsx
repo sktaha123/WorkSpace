@@ -9,7 +9,7 @@ export default function ObjectiveCard({ objective }) {
   const p = objective.progress;
   const count = p?.key_result_count ?? 0;
   return (
-    <Link to={`/okrs/${objective.id}`} className="ws-card-interactive p-5 block focus:outline-none focus-visible:ring-4 focus-visible:ring-lime-300/60">
+    <Link to={`/okrs/${objective.id}`} className="ws-card-interactive p-5 block focus:outline-none focus-visible:ring-4 focus-visible:ring-slate-300">
       <div className="flex items-start justify-between gap-3">
         <h3 className="text-sm font-extrabold text-slate-900 leading-snug line-clamp-2">{objective.title}</h3>
         <HealthBadge health={p?.health} />

@@ -44,9 +44,9 @@ const getNotificationIcon = (type) => {
     case 'PROJECT_COMPLETED':
       return <div className="p-2 bg-emerald-100/80 rounded-full shrink-0"><CheckCircle2 className="w-4 h-4 text-emerald-600" /></div>;
     case 'TASK_REVIEW':
-      return <div className="p-2 bg-purple-100/80 rounded-full shrink-0"><Search className="w-4 h-4 text-purple-600" /></div>;
+      return <div className="p-2 bg-slate-100 rounded-full shrink-0"><Search className="w-4 h-4 text-slate-700" /></div>;
     case 'TASK_COMMENT_ADDED':
-      return <div className="p-2 bg-pink-100/80 rounded-full shrink-0"><MessageSquare className="w-4 h-4 text-pink-600" /></div>;
+      return <div className="p-2 bg-slate-100 rounded-full shrink-0"><MessageSquare className="w-4 h-4 text-slate-700" /></div>;
     case 'COMPANY_VERIFICATION_APPROVED':
       return <div className="p-2 bg-emerald-100/80 rounded-full shrink-0"><ShieldCheck className="w-4 h-4 text-emerald-600" /></div>;
     case 'COMPANY_VERIFICATION_REJECTED':
@@ -57,7 +57,7 @@ const getNotificationIcon = (type) => {
       return <div className="p-2 bg-amber-100/80 rounded-full shrink-0"><Mail className="w-4 h-4 text-amber-600" /></div>;
     case 'EMPLOYEE_ADDED':
     case 'ROLE_CHANGED':
-      return <div className="p-2 bg-indigo-100/80 rounded-full shrink-0"><UserPlus className="w-4 h-4 text-indigo-600" /></div>;
+      return <div className="p-2 bg-slate-100 rounded-full shrink-0"><UserPlus className="w-4 h-4 text-slate-700" /></div>;
     default:
       return <div className="p-2 bg-slate-100/80 rounded-full shrink-0"><Bell className="w-4 h-4 text-slate-600" /></div>;
   }

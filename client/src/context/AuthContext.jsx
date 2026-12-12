@@ -147,7 +147,7 @@ export const AuthProvider = ({ children }) => {
       // Fetch profile and populate state
       await fetchProfile(data.session.access_token, data.user);
 
-      toast.success('Account created successfully!');
+      toast.success('Account created');
       return true;
     } catch (err) {
       console.error('Registration error:', err);
@@ -170,7 +170,7 @@ export const AuthProvider = ({ children }) => {
           if (sessionError) throw sessionError;
 
           await fetchProfile(sessionData.session.access_token, sessionData.user);
-          toast.success('Welcome back!');
+          toast.success('Signed in');
           return true;
         } catch (err) {
           toast.error(err.response?.data?.message || 'Sign-in failed. Please try again.');
@@ -189,7 +189,7 @@ export const AuthProvider = ({ children }) => {
         await fetchProfile(data.session.access_token, data.user);
       }
 
-      toast.success('Welcome back!');
+      toast.success('Signed in');
       return true;
     } catch (err) {
       console.error('Login error:', err);

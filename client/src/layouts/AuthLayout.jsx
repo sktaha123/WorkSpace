@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Navigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import worksphereLogo from '../assets/worksphere2.png'; // Adjust relative path if needed based on component depth
+import { Loader, Mark, Spinner } from '../components/Brand';
+import GoalPreview from '../components/GoalPreview';
 
 export default function AuthLayout() {
   const { user, loading, login, register, loginWithGoogle } = useAuth();
@@ -48,187 +49,82 @@ export default function AuthLayout() {
     }
   };
 
-  // 1. Show loading spinner while Supabase validates Google OAuth session
+  // Show the loader while Supabase validates an existing or Google session.
   if (loading) {
-    return (
-      <div className="min-h-screen bg-[#f4f5f8] flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-brand border-t-transparent rounded-full animate-spin" />
-      </div>
-    );
+    return <Loader fullScreen label="Loading WorkSphere" />;
   }
 
-  // 2. Automatically redirect to /dashboard when user is authenticated
   if (user) {
     return <Navigate to="/dashboard" replace />;
   }
 
+  const field = 'ws-input mt-1.5 w-full';
+  const label = 'block text-xs font-medium text-slate-600';
+
   return (
-    <div className="min-h-screen bg-[#f4f5f8] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden selection:bg-brand selection:text-slate-950">
-      {/* Background Ambient Glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-brand/10 rounded-full blur-[120px] pointer-events-none" />
-
-      {/* Header / Brand Logo */}
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center z-10 space-y-3 mb-6">
-          <div
-            onClick={() => navigate('/dashboard')}
-            className="flex justify-center items-center cursor-pointer hover:opacity-85 transition-opacity"
-            title="Home"
-          >
-            <img 
-              src={worksphereLogo}
-              alt="WorkSphere Logo" 
-              className="h-20 w-auto object-contain"
-            />
+    // The page root never scrolls (see index.css), so this frame scrolls itself.
+    <div className="fixed inset-0 overflow-y-auto bg-white">
+      <div className="grid min-h-full lg:grid-cols-[1.15fr_1fr]">
+        <aside className="hidden lg:flex flex-col items-center justify-center gap-8 border-r border-slate-200 bg-slate-50 px-10 py-12">
+          <div className="w-full max-w-md">
+            <h2 className="text-balance text-3xl font-semibold leading-tight tracking-tight text-slate-900">Goals and daily work, in one place.</h2>
+            <p className="mt-2.5 text-sm text-slate-600">Set quarterly goals, update them with check-ins and see progress against time.</p>
           </div>
-      </div>
+          <GoalPreview />
+        </aside>
 
-      {/* Main Card Container */}
-      <div className="sm:mx-auto sm:w-full sm:max-w-md z-10">
-        <div className="ws-card p-8 shadow-2xl bg-white rounded-2xl">
-          <div className="space-y-6">
-            {/* Mode Switcher Tabs */}
-            <div className="flex bg-slate-100 p-1 rounded-xl">
-              <button
-                type="button"
-                onClick={() => setIsSignUp(false)}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
-                  !isSignUp
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-900'
-                }`}
-              >
-                Sign In
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsSignUp(true)}
-                className={`flex-1 py-2 text-xs font-bold rounded-lg transition-all ${
-                  isSignUp
-                    ? 'bg-white text-slate-900 shadow-sm'
-                    : 'text-slate-500 hover:text-slate-900'
-                }`}
-              >
-                Create Account
-              </button>
-            </div>
+        <main className="flex items-center justify-center px-6 py-12">
+          <div className="w-full max-w-[350px]">
+            <Mark className="w-11 text-slate-900" />
+            <h1 className="mt-6 text-2xl font-semibold tracking-tight text-slate-900">
+              {isSignUp ? 'Create your account' : 'Welcome back'}
+            </h1>
+            <p className="mt-1 text-sm text-slate-500">
+              {isSignUp ? 'Then create a workspace or accept an invite.' : 'Sign in to your workspace.'}
+            </p>
 
-            {/* Auth Form */}
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="mt-6 space-y-3.5">
               {isSignUp && (
                 <>
-                  <div>
-                    <label htmlFor="auth-name" className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                      Full Name
-                    </label>
-                    <input
-                      type="text"
-                      id="auth-name"
-                      name="name"
-                      required
-                      value={formData.name}
-                      onChange={handleChange}
-                      placeholder="John Doe"
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand bg-white text-slate-900"
-                    />
-                  </div>
-
-                  <div>
-                    <label htmlFor="auth-username" className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                      Username
-                    </label>
-                    <input
-                      type="text"
-                      id="auth-username"
-                      name="username"
-                      required
-                      value={formData.username}
-                      onChange={handleChange}
-                      placeholder="johndoe"
-                      className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand bg-white text-slate-900"
-                    />
-                  </div>
+                  <label className={label} htmlFor="auth-name">
+                    Full name
+                    <input type="text" id="auth-name" name="name" required autoComplete="name" value={formData.name} onChange={handleChange} className={field} />
+                  </label>
+                  <label className={label} htmlFor="auth-username">
+                    Username
+                    <input type="text" id="auth-username" name="username" required autoComplete="username" value={formData.username} onChange={handleChange} className={field} />
+                  </label>
                 </>
               )}
 
-              <div>
-                <label htmlFor="auth-identifier" className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                  {isSignUp ? 'Email Address' : 'Email or Username'}
-                </label>
-                <input
-                  type={isSignUp ? 'email' : 'text'}
-                  id="auth-identifier"
-                  name="identifier"
-                  required
-                  value={formData.identifier}
-                  onChange={handleChange}
-                  placeholder={isSignUp ? 'name@company.com' : 'username or email@domain.com'}
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand bg-white text-slate-900"
-                />
-              </div>
+              <label className={label} htmlFor="auth-identifier">
+                {isSignUp ? 'Work email' : 'Email or username'}
+                <input type={isSignUp ? 'email' : 'text'} id="auth-identifier" name="identifier" required autoComplete={isSignUp ? 'email' : 'username'} value={formData.identifier} onChange={handleChange} className={field} />
+              </label>
 
               <div>
-                <label htmlFor="auth-password" className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                <label className={label} htmlFor="auth-password">
                   Password
+                  <input type="password" id="auth-password" name="password" required minLength={isSignUp ? 8 : undefined} autoComplete={isSignUp ? 'new-password' : 'current-password'} value={formData.password} onChange={handleChange} className={field} />
                 </label>
-                <input
-                  type="password"
-                  id="auth-password"
-                  name="password"
-                  required
-                  minLength={isSignUp ? 8 : undefined}
-                  autoComplete={isSignUp ? 'new-password' : 'current-password'}
-                  value={formData.password}
-                  onChange={handleChange}
-                  placeholder="••••••••"
-                  className="w-full px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-brand bg-white text-slate-900"
-                />
                 {isSignUp ? (
-                  <p className="text-xs text-slate-500 mt-1">Use at least 8 characters.</p>
+                  <p className="mt-1.5 text-xs text-slate-500">Use at least 8 characters.</p>
                 ) : (
-                  <div className="text-right mt-1">
-                    <Link to="/forgot-password" className="text-xs text-slate-600 font-bold hover:text-slate-900 hover:underline">
+                  <p className="mt-1.5 text-right">
+                    <Link to="/forgot-password" className="text-xs text-slate-600 hover:text-slate-900 hover:underline">
                       Forgot password?
                     </Link>
-                  </div>
+                  </p>
                 )}
               </div>
 
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="w-full py-3 px-4 bg-slate-950 hover:bg-slate-800 text-white font-bold rounded-xl shadow-lg transition-all text-sm disabled:opacity-50"
-              >
-                {isSubmitting ? (
-                  <span className="flex items-center justify-center gap-2">
-                    <span className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                    Processing...
-                  </span>
-                ) : isSignUp ? (
-                  'Create Account'
-                ) : (
-                  'Sign In'
-                )}
+              <button type="submit" disabled={isSubmitting} className="ws-btn-primary h-11 w-full">
+                {isSubmitting && <Spinner className="w-4" />}
+                {isSubmitting ? (isSignUp ? 'Creating account' : 'Signing in') : isSignUp ? 'Create account' : 'Sign in'}
               </button>
             </form>
 
-            {/* Divider */}
-            <div className="relative my-6">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-slate-200" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-white px-2 text-slate-500 font-semibold">
-                  Or continue with
-                </span>
-              </div>
-            </div>
-
-            {/* Google Sign-In Button */}
-            <button
-              type="button"
-              onClick={loginWithGoogle}
-              className="w-full flex items-center justify-center gap-3 px-4 py-3 border border-slate-300 rounded-xl font-bold text-slate-700 bg-white hover:bg-slate-50 transition-all shadow-sm focus:outline-none focus:ring-2 focus:ring-brand"
-            >
+            <button type="button" onClick={loginWithGoogle} className="ws-btn-secondary mt-2.5 h-11 w-full !gap-3">
               <svg className="w-5 h-5" viewBox="0 0 24 24">
                 <path
                   fill="#4285F4"
@@ -247,10 +143,17 @@ export default function AuthLayout() {
                   d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
                 />
               </svg>
-              Sign in with Google
+              Continue with Google
             </button>
+
+            <p className="mt-5 text-xs text-slate-500">
+              {isSignUp ? 'Already have an account?' : 'New here?'}{' '}
+              <button type="button" onClick={() => setIsSignUp((value) => !value)} className="font-medium text-slate-900 underline underline-offset-2">
+                {isSignUp ? 'Sign in' : 'Create an account'}
+              </button>
+            </p>
           </div>
-        </div>
+        </main>
       </div>
     </div>
   );

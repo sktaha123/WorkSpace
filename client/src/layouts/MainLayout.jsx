@@ -1,6 +1,4 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import worksphereIcon from '../assets/worksphere.png';
-
 import { Outlet, Navigate, useLocation } from 'react-router-dom';
 import ErrorBoundary from '../components/ErrorBoundary';
 import Navbar from '../components/Navbar';
@@ -9,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import { TourProvider } from '../context/TourContext';
 import TourGuide from '../components/TourGuide';
 import { useLenisSmoothScroll } from '../hooks/useLenisSmoothScroll';
+import { Loader } from '../components/Brand';
 
 export default function MainLayout() {
   const { user, loading } = useAuth();
@@ -27,29 +26,7 @@ export default function MainLayout() {
   }, [isMobileMenuOpen]);
 
   if (loading) {
-    return (
-      <div className="fixed inset-0 bg-[#f4f5f8] flex items-center justify-center">
-        <div className="flex flex-col items-center gap-5">
-          {/* Plain Logo */}
-          <img
-            src={worksphereIcon}
-            alt="WorkSphere"
-            className="w-20 h-20 rounded-3xl object-contain"
-          />
-
-          {/* 3 Rhythmic Pulsing Dots */}
-          <div className="flex items-center gap-2">
-            {[0, 1, 2].map(i => (
-              <span
-                key={i}
-                className="w-2 h-2 rounded-full bg-brand animate-pulse"
-                style={{ animationDelay: `${i * 0.2}s` }}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
-    );
+    return <Loader fullScreen label="Loading WorkSphere" />;
   }
 
   if (!user) {
@@ -58,7 +35,7 @@ export default function MainLayout() {
 
   return (
     <TourProvider openMobileMenu={openMobileMenu}>
-    <div className="fixed inset-0 w-screen h-dvh bg-[#f4f5f8] text-slate-900 flex flex-col antialiased selection:bg-brand selection:text-slate-950 overflow-hidden">
+    <div className="fixed inset-0 w-screen h-dvh bg-slate-50 text-slate-900 flex flex-col antialiased overflow-hidden">
       {/* Sticky Top Navbar */}
       <Navbar onMobileMenuToggle={() => setIsMobileMenuOpen(v => !v)} />
 
@@ -73,7 +50,7 @@ export default function MainLayout() {
         {/* Scrollable Content Area */}
         <main
           ref={mainContentRef}
-          className={`flex-1 bg-[#f4f5f8] ${isChat ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain'}`}
+          className={`flex-1 bg-slate-50 ${isChat ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain'}`}
           id="main-content"
           style={{ WebkitOverflowScrolling: 'touch' }}
         >

@@ -2,11 +2,13 @@ import React, { useState, useRef, useEffect } from 'react';
 import { NavLink, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
-  LayoutDashboard, FolderKanban, CheckSquare, Building, Clock,
-  CalendarDays, MessageSquare, UserPlus, LogOut,
-  ChevronDown, ChevronRight, Crown, Users, Plus, Check, ShieldAlert, X,
-  User, Bell, BadgeCheck, ShieldCheck, Target
+  LogOut, ChevronDown, ChevronRight, Crown, Users, Plus, Check, ShieldAlert, X,
+  User, BadgeCheck
 } from 'lucide-react';
+import {
+  HomeIcon, GoalsIcon, ProjectsIcon, TasksIcon, ReviewIcon, DepartmentsIcon,
+  AttendanceIcon, LeaveIcon, ChatIcon, PeopleIcon, CompanyIcon, ShieldIcon, BellIcon
+} from './Icons';
 
 const getInitials = (value, fallback = 'U') => {
   const text = String(value || '').trim();
@@ -26,31 +28,31 @@ const NAV_GROUPS = [
     label: 'Dashboards',
     key: 'dashboards',
     items: [
-      { label: 'Overview', path: '/dashboard', icon: LayoutDashboard },
-      { label: 'OKRs', path: '/okrs', icon: Target, tourClass: 'tour-okrs' },
-      { label: 'Projects', path: '/projects', icon: FolderKanban, tourClass: 'tour-projects' },
-      { label: 'Tasks Board', path: '/tasks', icon: CheckSquare, tourClass: 'tour-tasks' },
-      { label: 'Task Verifications', path: '/verifications', icon: ShieldCheck, roles: ['OWNER', 'ADMIN', 'MANAGER'] },
-      { label: 'Departments', path: '/departments', icon: Building },
+      { label: 'Overview', path: '/dashboard', icon: HomeIcon },
+      { label: 'OKRs', path: '/okrs', icon: GoalsIcon, tourClass: 'tour-okrs' },
+      { label: 'Projects', path: '/projects', icon: ProjectsIcon, tourClass: 'tour-projects' },
+      { label: 'Tasks Board', path: '/tasks', icon: TasksIcon, tourClass: 'tour-tasks' },
+      { label: 'Task Verifications', path: '/verifications', icon: ReviewIcon, roles: ['OWNER', 'ADMIN', 'MANAGER'] },
+      { label: 'Departments', path: '/departments', icon: DepartmentsIcon },
     ],
   },
   {
     label: 'Operations',
     key: 'operations',
     items: [
-      { label: 'Attendance', path: '/attendance', icon: Clock },
-      { label: 'Leave Requests', path: '/leaves', icon: CalendarDays },
-      { label: 'Realtime Chat', path: '/chat', icon: MessageSquare, tourClass: 'tour-chat' },
-      { label: 'Members', path: '/members', icon: UserPlus, tourClass: 'tour-members' },
+      { label: 'Attendance', path: '/attendance', icon: AttendanceIcon },
+      { label: 'Leave Requests', path: '/leaves', icon: LeaveIcon },
+      { label: 'Realtime Chat', path: '/chat', icon: ChatIcon, tourClass: 'tour-chat' },
+      { label: 'Members', path: '/members', icon: PeopleIcon, tourClass: 'tour-members' },
     ],
   },
   {
     label: 'Company',
     key: 'company',
     items: [
-      { label: 'Company Profile', path: '/company-profile', icon: BadgeCheck },
-      { label: 'Verification', path: '/company-verification', icon: ShieldCheck, badge: 'verify', tourClass: 'tour-verify', roles: ['OWNER'] },
-      { label: 'Notifications', path: '/notifications', icon: Bell, badge: 'notifications' },
+      { label: 'Company Profile', path: '/company-profile', icon: CompanyIcon },
+      { label: 'Verification', path: '/company-verification', icon: ShieldIcon, badge: 'verify', tourClass: 'tour-verify', roles: ['OWNER'] },
+      { label: 'Notifications', path: '/notifications', icon: BellIcon, badge: 'notifications' },
     ],
   },
 ];
@@ -64,20 +66,15 @@ function NavItem({ item, unreadCount, verifyPending }) {
     <NavLink
       to={item.path}
       className={({ isActive }) =>
-        `relative flex items-center gap-2.5 pl-3.5 pr-2.5 py-2 rounded-lg text-[13px] font-semibold transition-colors duration-150 ${
+        `flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] font-semibold transition-colors duration-150 ${
           isActive
-            ? 'bg-brand/15 text-slate-900'
+            ? 'bg-slate-100 text-slate-950'
             : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
         } ${item.tourClass || ''}`
       }
     >
       {({ isActive }) => (
         <>
-          <span
-            className={`absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full transition-colors duration-150 ${
-              isActive ? 'bg-brand-ink' : 'bg-transparent'
-            }`}
-          />
           <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-brand-ink' : 'text-slate-400'}`} />
           <span className="truncate flex-1">{item.label}</span>
           {showNotifBadge && (
@@ -401,7 +398,7 @@ export default function Sidebar({ isMobileMenuOpen, onCloseMobileMenu }) {
 
       {/* Mobile Drawer Backdrop */}
       <div
-        className={`lg:hidden fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-xs transition-opacity duration-300 ease-in-out ${
+        className={`lg:hidden fixed inset-0 z-40 bg-slate-900/40 transition-opacity duration-300 ease-in-out ${
           isMobileMenuOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
         onClick={onCloseMobileMenu}

@@ -57,20 +57,20 @@ export default function App() {
           position="top-right"
           toastOptions={{
             style: {
-              background: '#18181b',
-              color: '#ffffff',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              borderRadius: '16px',
-              fontFamily: "'Plus Jakarta Sans', sans-serif",
+              background: '#ffffff',
+              color: '#171717',
+              border: '1px solid #eaeaea',
+              borderRadius: '12px',
+              fontFamily: 'var(--font-sans)',
               fontSize: '13px',
-              boxShadow: '0 10px 30px rgba(0,0,0,0.15)',
-              fontWeight: 600,
+              fontWeight: 500,
+              boxShadow: '0 12px 32px rgba(0,0,0,0.1)',
             },
             success: {
-              iconTheme: { primary: '#a3e635', secondary: '#18181b' },
+              iconTheme: { primary: '#171717', secondary: '#ffffff' },
             },
             error: {
-              iconTheme: { primary: '#ef4444', secondary: '#ffffff' },
+              iconTheme: { primary: '#dc2626', secondary: '#ffffff' },
             },
           }}
         />

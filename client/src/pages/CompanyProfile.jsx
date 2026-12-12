@@ -205,7 +205,7 @@ export default function CompanyProfile() {
 
     setLogoFile(file);
     setLogoPreview(URL.createObjectURL(file));
-    toast.success('Logo selected! Click "Save Changes" to upload.');
+    toast.success('Logo selected. Save changes to upload it.');
   };
 
   const handleSubmit = async (e) => {
@@ -235,7 +235,7 @@ export default function CompanyProfile() {
       });
 
       if (res.data.success) {
-        toast.success('Company profile updated successfully!');
+        toast.success('Company profile saved');
         setLogoFile(null);
 
         const updatedCompany = res.data.company;
@@ -527,7 +527,7 @@ export default function CompanyProfile() {
 
         {/* Sticky save bar — standard pattern for long settings forms */}
         {canManage && (
-          <div className="sticky bottom-0 inset-x-0 md:static bg-white/90 md:bg-transparent backdrop-blur md:backdrop-blur-0 border-t md:border-0 border-slate-200 -mx-3 sm:-mx-4 lg:-mx-6 xl:-mx-0 px-3 sm:px-4 lg:px-6 xl:px-0 py-3 md:py-0 flex justify-end">
+          <div className="sticky bottom-0 inset-x-0 md:static bg-white/90 md:bg-transparent border-t md:border-0 border-slate-200 -mx-3 sm:-mx-4 lg:-mx-6 xl:-mx-0 px-3 sm:px-4 lg:px-6 xl:px-0 py-3 md:py-0 flex justify-end">
             <button
               type="submit"
               form="company-profile-form"

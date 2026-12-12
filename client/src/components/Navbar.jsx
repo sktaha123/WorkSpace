@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import CommandPalette from './CommandPalette';
 import NotificationCenter from './NotificationCenter';
 import API from '../services/api';
-import worksphereLogo from '../assets/worksphere.png';
+import { Mark } from './Brand';
 
 const getInitials = (value, fallback = 'U') => {
   const text = String(value || '').trim();
@@ -79,7 +79,7 @@ export default function Navbar({ onMobileMenuToggle }) {
 
   return (
     <>
-      <header className="h-18 px-4 md:px-6 flex items-center justify-between sticky top-0 z-30 shrink-0 bg-white/80 backdrop-blur-md border-b border-slate-200/60">
+      <header className="h-18 px-4 md:px-6 flex items-center justify-between sticky top-0 z-30 shrink-0 bg-white border-b border-slate-200">
         {/* Left: Mobile Menu Toggle & Logo */}
         <div className="flex items-center space-x-3">
           <button
@@ -95,11 +95,8 @@ export default function Navbar({ onMobileMenuToggle }) {
             className="flex items-center cursor-pointer hover:opacity-85 transition-opacity"
             title="Home"
           >
-            <img
-              src={worksphereLogo}
-              alt="WorkSphere Logo"
-              className="h-9 w-auto object-contain"
-            />
+            <Mark className="w-8 text-slate-900" />
+            <span className="ml-2.5 hidden sm:inline text-[15px] font-semibold tracking-tight text-slate-900">WorkSphere</span>
           </div>
         </div>
 

@@ -4,52 +4,52 @@ Short on purpose. The source of truth is `client/src/index.css`. If this page an
 
 ## Direction
 
-Calm, light and quiet, in the spirit of Apple, Linear and Stripe: flat white surfaces with hairline borders, near-black text, one brand accent used sparingly, soft low shadows only for depth, and short motion that never gets in the way. Nothing glows, bounces or loops unless it shows activity (skeletons, typing, a pending send).
-
-The brand accent is the existing lime. This is a refinement of the current identity, not a rebrand.
+**Graphite**: black, white and neutral greys. Colour only carries meaning (green on track, amber at risk, red off track or destructive). Flat surfaces with hairline borders, shadows only for things that float, short motion that shows a change. Read `docs/redesign/anti-slop.md` before adding visuals or copy.
 
 ## Tokens
 
-Use a token, not a hex value. Never write `#a3e635` or `#3f6212` in a class or style.
+Use a token or a Tailwind class, not a hex value.
 
 | Token | Value | Use |
 |---|---|---|
-| `bg-brand`, `border-brand`, `ring-brand` | `#a3e635` | Fills, highlights, focus accents. Use `/10` to `/20` opacity for tinted backgrounds (`bg-brand/20`). |
-| `text-brand-ink`, `bg-brand-ink` | `#3f6212` | Text and icons in the brand colour on light surfaces. The bright lime is not readable as text on white. |
-| `--ws-bg`, `--ws-surface`, `--ws-surface-subtle` | `#f4f5f8`, `#fff`, `#f8fafc` | Page, card, quiet panel. |
-| `--ws-text-primary`, `-secondary`, `-muted` | `#18181b`, `#64748b`, `#94a3b8` | Body, supporting, hints. Muted is for icons and disabled text, not for information a user needs to read. |
-| `--ws-border`, `--ws-border-hover` | hairline slate | Card and input borders. |
-| `--ws-shadow-sm / md / lg` | soft, low | Rest, hover, overlays. |
-| `--ws-radius-sm / md / lg` | 8, 12, 16 px | Small controls, inputs, panels. Cards use 20 px, buttons and badges are pills. |
-| `--ease-ws` | `cubic-bezier(0.22, 1, 0.36, 1)` | The only easing curve. Decelerates; no overshoot. |
+| `bg-brand`, `border-brand`, `ring-brand` | `#171717` | Primary actions, progress fills, selected states. Text on `bg-brand` is white. |
+| `text-brand-ink` | `#171717` | Emphasised text and icons on light surfaces. |
+| `slate-50` to `slate-950` | neutral greys | The `slate` scale is overridden in `@theme`, so `slate-*` classes are neutral, not blue-grey. |
+| `--ws-bg`, `--ws-surface`, `--ws-surface-subtle` | `#fafafa`, `#fff`, `#f4f4f4` | Page, card, quiet panel. |
+| `--ws-text-primary`, `-secondary`, `-muted` | `#171717`, `#5f5f5f`, `#8f8f8f` | Body, supporting, hints. Muted is for icons and disabled text, not for information a user needs to read. |
+| `--ws-border`, `--ws-border-hover` | `#eaeaea`, `#d6d6d6` | Card and input borders. |
+| Radius | 10, 12, 14 px | `rounded-xl`, `rounded-2xl`, `rounded-3xl`. Buttons and inputs 10 px, cards 12 px. |
+| `font-sans` | Lexend 300 to 700 | All text. `font-bold` and `font-extrabold` render at 600 and `font-black` at 700. |
+| `--ease-ws` | `cubic-bezier(0.22, 1, 0.36, 1)` | The only easing curve. |
 | `--duration-fast / base / slow` | 140, 220, 320 ms | Hover and press, menus and state changes, page and modal entrances. |
 
-Chart and data-visualisation colours still live in the page files (Dashboard). Moving them to tokens is part of the screen pass.
+Chart colours still live in `pages/Dashboard.jsx`. There is no dark mode yet.
 
-## Components (CSS classes)
+## Components
 
-- **Cards:** `ws-card` (static), `ws-card-interactive` (clickable: quiet border and shadow change, no movement), `ws-card-dark`.
-- **Buttons:** `ws-btn-primary` (the one main action on a screen), `ws-btn-dark` (strong secondary), `ws-btn-secondary` (everything else). All have a small press response (`scale .98`) and a 50% disabled state. One primary button per screen section.
-- **Badges:** `ws-badge` plus a colour: `-green`, `-amber`, `-red`, `-blue`, `-gray`, `-dark`, `-neon`.
-- **Inputs:** `ws-input`. Border darkens on hover, brand ring on focus.
-- **Loading:** `skeleton-shimmer` for placeholders that mirror the layout they stand in for.
-- **Modals:** the shared `components/Modal.jsx`, not hand-built overlays.
+- **Cards:** `ws-card` (static), `ws-card-interactive` (clickable: quiet border and shadow change), `ws-card-dark`.
+- **Buttons:** `ws-btn-primary` (the one main action on a screen), `ws-btn-dark`, `ws-btn-secondary`.
+- **Badges:** `ws-badge` plus a colour: `-green`, `-amber`, `-red`, `-blue`, `-gray`, `-dark`, `-neon` (neutral).
+- **Inputs:** `ws-input`.
+- **Logo and loading:** `components/Brand.jsx`. `Mark` is the logo, `Loader` for pages and sections, `Spinner` inside buttons. Do not add ring spinners.
+- **Loading content:** `skeleton-shimmer` placeholders that mirror the layout they stand in for.
+- **Icons:** navigation uses `components/Icons.jsx`. Other places still use `lucide-react` until they are redrawn.
+- **Modals:** the shared `components/Modal.jsx`.
 
 ## Motion rules
 
-1. Entrances decelerate (`--ease-ws`) and move 6 px at most. Pages fade in per route (`MainLayout`). Lists can opt in with `ws-stagger` on the container (40 ms between the first eight children).
+1. Entrances decelerate (`--ease-ws`) and move 6 px at most.
 2. Hover and press use `--duration-fast`. Menus and state changes use `--duration-base`.
-3. Animate `opacity`, `transform`, colour and shadow only. Never `all`, never width or height.
-4. No bounce, no neon glow, no hover lift on cards.
-5. `prefers-reduced-motion: reduce` turns every animation and transition off, and the smooth-scroll library is not started. This is global and automatic; do not add per-component exceptions.
+3. Only the loader loops.
+4. No bounce, glow, confetti or hover lift.
+5. `prefers-reduced-motion: reduce` turns animation off.
 
-## Accessibility baseline (built in)
+## Accessibility baseline
 
-- Every interactive element shows a focus ring for keyboard users (`:focus-visible`, unlayered so `outline-none` utilities cannot remove it). Text fields draw their own ring.
+- Every interactive element shows a focus ring for keyboard users.
 - Pinch zoom is allowed. On touch screens fields use 16 px text so the browser does not zoom on focus.
-- Placeholder text is AA contrast on white.
-- Not yet covered: the `text-[9px]` and `text-[10px]` uses, unlabelled controls, tap targets under 32 px (see `docs/phase-4-audit-findings.md`, F5 to F8).
+- Not yet covered: see `docs/phase-4-audit-findings.md`, F5 to F8.
 
 ## When adding UI
 
-Reuse a class above before writing utilities. If three places need the same new pattern, add it to `index.css` and list it here. Do not add a new colour, radius, shadow or easing without adding a token.
+Reuse a class or component above before writing utilities. Do not add a new colour, radius, shadow or easing without adding a token.

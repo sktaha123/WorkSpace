@@ -11,10 +11,38 @@
 
 /* Fonts are loaded from index.html (preconnect + non-blocking stylesheet). */
 
-/* Tailwind theme tokens: these generate utilities such as bg-brand, text-brand-ink, ease-ws. */
+/* Tailwind theme tokens: these generate utilities such as bg-brand, text-brand-ink, ease-ws.
+   Graphite: black, white and neutral greys. Colour only carries meaning (status, destructive).
+   Overriding Tailwind's blue-tinted "slate" scale here turns every existing slate-* class neutral. */
 @theme {
-  --color-brand: #a3e635;        /* signature lime: fills, highlights, focus accents */
-  --color-brand-ink: #3f6212;    /* dark lime for text and icons on light surfaces (AA on white) */
+  --color-brand: #171717;        /* primary actions, progress fills, selected states */
+  --color-brand-ink: #171717;    /* emphasised text and icons on light surfaces */
+
+  --color-slate-50: #fafafa;
+  --color-slate-100: #f4f4f4;
+  --color-slate-200: #e8e8e8;
+  --color-slate-300: #d6d6d6;
+  --color-slate-400: #a1a1a1;
+  --color-slate-500: #6b6b6b;
+  --color-slate-600: #525252;
+  --color-slate-700: #404040;
+  --color-slate-800: #262626;
+  --color-slate-900: #171717;
+  --color-slate-950: #0a0a0a;
+
+  --font-sans: 'Lexend', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Nothing heavier than bold: Lexend at 800 or 900 shouts. */
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 600;
+  --font-weight-black: 700;
+
+  /* One calm radius family. */
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+  --radius-3xl: 14px;
+
+  --shadow-2xl: 0 16px 40px rgb(0 0 0 / 0.12);
 
   --ease-ws: cubic-bezier(0.22, 1, 0.36, 1);   /* decelerate: entrances, hover, press */
   --duration-fast: 140ms;                       /* hover, press, focus */
@@ -35,47 +63,37 @@ html, body {
 
 @layer base {
   :root {
-    /* Main Canvas Backgrounds */
-    --ws-bg: #f4f5f8;
+    /* Surfaces */
+    --ws-bg: #fafafa;
     --ws-surface: #ffffff;
-    --ws-surface-subtle: #f8fafc;
-    --ws-surface-dark: #18181b;
-    --ws-surface-darker: #09090b;
+    --ws-surface-subtle: #f4f4f4;
+    --ws-surface-dark: #171717;
+    --ws-surface-darker: #000000;
 
-    /* Brand accent (same values as the @theme tokens above, for plain CSS use) */
-    --brand-neon: var(--color-brand);
-    --brand-neon-hover: #96d92f;
-    --brand-neon-glow: rgba(163, 230, 53, 0.25);
-
-    /* Legacy variables mapped to the brand system */
-    --whop-orange: var(--brand-neon);
-    --whop-orange-glow: var(--brand-neon-glow);
-    --whop-border-active: rgba(163, 230, 53, 0.4);
-
-    /* Text Colors */
-    --ws-text-dark: #09090b;
-    --ws-text-primary: #18181b;
-    --ws-text-secondary: #64748b;
-    --ws-text-muted: #94a3b8;
+    /* Text */
+    --ws-text-dark: #0a0a0a;
+    --ws-text-primary: #171717;
+    --ws-text-secondary: #5f5f5f;
+    --ws-text-muted: #8f8f8f;
     --ws-text-light: #ffffff;
 
-    /* Borders & Shadows: hairline borders, soft and low shadows */
-    --ws-border: rgba(226, 232, 240, 0.8);
-    --ws-border-hover: rgba(203, 213, 225, 0.9);
-    --ws-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 1px rgba(15, 23, 42, 0.03);
-    --ws-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
-    --ws-shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+    /* Borders and shadows: hairlines; shadows only for things that float */
+    --ws-border: #eaeaea;
+    --ws-border-hover: #d6d6d6;
+    --ws-shadow-sm: none;
+    --ws-shadow-md: 0 2px 8px rgba(0, 0, 0, 0.05);
+    --ws-shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.1);
 
     /* Radius scale */
     --ws-radius-sm: 8px;
-    --ws-radius-md: 12px;
-    --ws-radius-lg: 16px;
+    --ws-radius-md: 10px;
+    --ws-radius-lg: 12px;
   }
 
   body {
     background-color: var(--ws-bg);
     color: var(--ws-text-primary);
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -84,7 +102,7 @@ html, body {
   /* Tighter tracking on headings reads as more refined; utilities still override it. */
   h1, h2, h3 { letter-spacing: -0.015em; }
 
-  ::selection { background: rgba(163, 230, 53, 0.35); }
+  ::selection { background: rgba(0, 0, 0, 0.12); }
 
   /* Global Hide Scrollbar rules while retaining touch/mouse scrollability */
   *, *::before, *::after {
@@ -137,7 +155,7 @@ html, body {
 .ws-card {
   background: var(--ws-surface);
   border: 1px solid var(--ws-border);
-  border-radius: 20px;
+  border-radius: 12px;
   box-shadow: var(--ws-shadow-sm);
   transition: border-color var(--duration-base) var(--ease-ws), box-shadow var(--duration-base) var(--ease-ws);
 }
@@ -162,13 +180,13 @@ html, body {
 .ws-card-interactive {
   background: var(--ws-surface);
   border: 1px solid var(--ws-border);
-  border-radius: 20px;
+  border-radius: 12px;
   box-shadow: var(--ws-shadow-sm);
   transition: border-color var(--duration-base) var(--ease-ws), box-shadow var(--duration-base) var(--ease-ws);
 }
 
 .ws-card-interactive:hover {
-  border-color: rgba(63, 98, 18, 0.28);
+  border-color: #bdbdbd;
   box-shadow: var(--ws-shadow-md);
 }
 
@@ -176,7 +194,7 @@ html, body {
   background: var(--ws-surface-dark);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 20px;
+  border-radius: 12px;
   box-shadow: var(--ws-shadow-lg);
 }
 
@@ -188,8 +206,8 @@ html, body {
 .ws-btn-primary,
 .ws-btn-dark,
 .ws-btn-secondary {
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  border-radius: 9999px;
+  font-family: var(--font-sans);
+  border-radius: 10px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -219,9 +237,9 @@ html, body {
 /* Primary: the one main action on a screen. */
 .ws-btn-primary {
   background: var(--color-brand);
-  color: #09090b;
-  font-weight: 700;
-  border: 1px solid rgba(63, 98, 18, 0.18);
+  color: #ffffff;
+  font-weight: 600;
+  border: 1px solid var(--color-brand);
   padding: 10px 20px;
   font-size: 13.5px;
   gap: 8px;
@@ -229,8 +247,7 @@ html, body {
 }
 
 .ws-btn-primary:hover:not(:disabled) {
-  background: var(--brand-neon-hover);
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+  background: #333333;
 }
 
 /* Dark: strong secondary action on light surfaces. */
@@ -262,7 +279,7 @@ html, body {
 }
 
 .ws-btn-secondary:hover:not(:disabled) {
-  background: #f8fafc;
+  background: var(--ws-surface-subtle);
   border-color: var(--ws-border-hover);
   color: var(--ws-text-dark);
 }
@@ -275,7 +292,7 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-family: var(--font-sans);
   font-weight: 700;
   border-radius: 9999px;
   padding: 4px 12px;
@@ -283,17 +300,17 @@ html, body {
 }
 
 .ws-badge-neon {
-  background: rgba(163, 230, 53, 0.2);
-  color: #4d7c0f;
-  border: 1px solid rgba(163, 230, 53, 0.5);
-  font-weight: 800;
+  background: #f4f4f4;
+  color: #171717;
+  border: 1px solid #d6d6d6;
+  font-weight: 600;
 }
 
 .ws-badge-neon-bright {
-  background: rgba(163, 230, 53, 0.22);
-  color: var(--color-brand);
-  border: 1px solid rgba(163, 230, 53, 0.6);
-  font-weight: 800;
+  background: #171717;
+  color: #ffffff;
+  border: 1px solid #171717;
+  font-weight: 600;
 }
 
 .ws-badge-dark {
@@ -337,10 +354,10 @@ html, body {
 
 .ws-input {
   background: var(--ws-surface);
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  color: #09090b;
-  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  border: 1px solid var(--ws-border);
+  border-radius: 10px;
+  color: #0a0a0a;
+  font-family: var(--font-sans);
   padding: 10px 14px;
   font-size: 13.5px;
   outline: none;
@@ -348,16 +365,16 @@ html, body {
 }
 
 .ws-input:hover {
-  border-color: #cbd5e1;
+  border-color: var(--ws-border-hover);
 }
 
 .ws-input::placeholder {
-  color: #64748b; /* AA contrast on white; the old #94a3b8 was too faint */
+  color: #6b6b6b; /* AA contrast on white */
 }
 
 .ws-input:focus {
   border-color: var(--color-brand-ink);
-  box-shadow: 0 0 0 3px rgba(163, 230, 53, 0.3);
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.08);
 }
 
 /* ==========================================================================
@@ -370,7 +387,7 @@ html, body {
 }
 
 .skeleton-shimmer {
-  background: linear-gradient(90deg, #f1f5f9 25%, #e8edf3 37%, #f1f5f9 63%);
+  background: linear-gradient(90deg, #f2f2f2 25%, #e9e9e9 37%, #f2f2f2 63%);
   background-size: 200% 100%;
   animation: shimmer 1.6s linear infinite;
   border-radius: 12px;
@@ -430,28 +447,24 @@ html, body {
 
 /* Tour Guide beacon pulse animation (draws the eye to the highlighted control) */
 @keyframes ws-tour-pulse {
-  0%   { box-shadow: 0 0 0 0 rgba(163, 230, 53, 0.5); }
-  70%  { box-shadow: 0 0 0 10px rgba(163, 230, 53, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(163, 230, 53, 0); }
+  0%   { box-shadow: 0 0 0 0 rgba(0, 0, 0, 0.28); }
+  70%  { box-shadow: 0 0 0 10px rgba(0, 0, 0, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(0, 0, 0, 0); }
 }
 
-/* Kept for existing markup; now a slow, faint breathing outline instead of a neon glow. */
-@keyframes neonPulseGlow {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(163, 230, 53, 0.0); border-color: rgba(163, 230, 53, 0.6); }
-  50%      { box-shadow: 0 0 0 4px rgba(163, 230, 53, 0.18); border-color: rgba(163, 230, 53, 0.9); }
-}
+/* ─── Icons: the solid node grows a little on hover ─── */
+.ws-ic .node { fill: currentColor; stroke: none; transform-box: fill-box; transform-origin: center; transition: transform var(--duration-base) var(--ease-ws); }
+a:hover .ws-ic .node, button:hover .ws-ic .node { transform: scale(1.3); }
 
-.animate-pulse-glow {
-  animation: neonPulseGlow 3s ease-in-out infinite;
-}
-
-@keyframes floatShimmer {
-  0%, 100% { transform: translateY(0); opacity: 0.8; }
-  50% { transform: translateY(-4px); opacity: 1; }
-}
-
-.animate-float-shimmer {
-  animation: floatShimmer 6s ease-in-out infinite;
+/* ─── Loader: the two strokes of the logo ─── */
+@keyframes markIn { from { opacity: 0; transform: translateY(36px); } to { opacity: 1; transform: none; } }
+@keyframes markBreathe { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+.ws-loader path { opacity: 0; animation: markIn 0.45s var(--ease-ws) forwards, markBreathe 1.4s ease-in-out 0.8s infinite; }
+.ws-loader path + path { animation-delay: 0.12s, 1.05s; }
+.ws-spinner path { animation: markBreathe 0.9s ease-in-out infinite; }
+.ws-spinner path + path { animation-delay: 0.45s; }
+@media (prefers-reduced-motion: reduce) {
+  .ws-loader path, .ws-spinner path { animation: none; opacity: 1; }
 }
 
 /* ─── Chat: Typing Dot Bounce ─── */

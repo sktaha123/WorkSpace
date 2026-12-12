@@ -156,7 +156,7 @@ export default function TourCard({ step, stepIndex, totalSteps, onNext, onSkip, 
             letterSpacing: '0.06em',
             textTransform: 'uppercase',
             color: '#3f6212',
-            background: 'rgba(163,230,53,0.15)',
+            background: '#f4f4f4',
             borderRadius: '99px',
             padding: '2px 10px',
             marginBottom: '10px',
@@ -182,7 +182,7 @@ export default function TourCard({ step, stepIndex, totalSteps, onNext, onSkip, 
           </button>
           <button
             onClick={onNext}
-            style={{ fontSize: '12px', fontWeight: 700, color: '#09090b', background: '#a3e635', border: 'none', cursor: 'pointer', padding: '6px 16px', borderRadius: '10px' }}
+            style={{ fontSize: '12px', fontWeight: 700, color: '#ffffff', background: '#171717', border: 'none', cursor: 'pointer', padding: '6px 16px', borderRadius: '10px' }}
           >
             {isLast ? 'Done' : 'Next'}
           </button>

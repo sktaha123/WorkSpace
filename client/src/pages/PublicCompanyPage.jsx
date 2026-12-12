@@ -59,7 +59,7 @@ const SOCIAL_CONFIG = {
   instagram: {
     icon: InstagramIcon,
     label: 'Instagram',
-    badgeStyle: 'bg-pink-50 text-pink-700 border-pink-200/80 hover:bg-pink-100',
+    badgeStyle: 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-100',
   },
 };
 

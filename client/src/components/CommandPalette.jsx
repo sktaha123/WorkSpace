@@ -105,7 +105,7 @@ export default function CommandPalette({ isOpen, onClose }) {
   const filteredCommands = commands.filter(c => c.label.toLowerCase().includes(q));
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-start justify-center pt-16 px-4 animate-fade-in">
+    <div className="fixed inset-0 z-50 bg-slate-900/50 flex items-start justify-center pt-16 px-4 animate-fade-in">
       <div
         className="fixed inset-0"
         onClick={onClose}

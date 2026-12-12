@@ -61,7 +61,7 @@ export default function Departments() {
     try {
       const res = await API.post(`/companies/${activeCompany.id}/departments`, newDep);
       if (res.data.success) {
-        toast.success('Department created!');
+        toast.success('Department created');
         setShowCreateModal(false);
         setNewDep({ name: '', description: '', managerId: '' });
         fetchData();
@@ -96,7 +96,7 @@ export default function Departments() {
         { userId: selectedUserId, role: selectedUserRole || undefined }
       );
       if (res.data.success) {
-        toast.success('Member assigned to department!');
+        toast.success('Member added to department');
         setActiveAddDeptId(null);
         setSelectedUserId('');
         setSelectedUserRole('');
@@ -137,7 +137,7 @@ export default function Departments() {
         { role: newRole }
       );
       if (res.data.success) {
-        toast.success('Member role updated!');
+        toast.success('Role updated');
         fetchData();
       }
     } catch (err) {
@@ -447,7 +447,7 @@ export default function Departments() {
                 <span>Back to Departments</span>
               </button>
               <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">
-                {selectedDept.name} — Members ({selectedDept.members?.length || 0})
+                {selectedDept.name}: members ({selectedDept.members?.length || 0})
               </h2>
               <p className="text-xs text-slate-500 font-medium">
                 {selectedDept.description || 'Managing assigned team members and roles.'}

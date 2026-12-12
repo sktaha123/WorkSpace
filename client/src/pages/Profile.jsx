@@ -120,7 +120,7 @@ export default function Profile() {
 
     setAvatarFile(file);
     setAvatarPreview(URL.createObjectURL(file));
-    toast.success('Image selected! Click "Save Changes" to apply.');
+    toast.success('Image selected. Save changes to apply it.');
   };
 
   const handleRemoveAvatar = async () => {
@@ -128,7 +128,7 @@ export default function Profile() {
     setAvatarPreview(null);
     try {
       await API.put('/auth/profile', { avatar_url: null });
-      toast.success('Avatar removed!');
+      toast.success('Photo removed');
       refreshProfile();
     } catch {
       toast.error('Failed to remove avatar.');
@@ -153,7 +153,7 @@ export default function Profile() {
       });
 
       if (res.data.success) {
-        toast.success('Profile updated successfully!');
+        toast.success('Profile saved');
         setAvatarFile(null);
         refreshProfile();
       }
@@ -174,7 +174,7 @@ export default function Profile() {
       });
 
       if (res.data.success) {
-        toast.success('Privacy settings saved!');
+        toast.success('Privacy settings saved');
         refreshProfile();
       }
     } catch (err) {
@@ -189,7 +189,7 @@ export default function Profile() {
     try {
       const res = await API.post(`/users/connections/${connectionId}/respond`, { action });
       if (res.data.success) {
-        toast.success(action === 'ACCEPT' ? 'Follow request accepted!' : 'Follow request declined.');
+        toast.success(action === 'ACCEPT' ? 'Follow request accepted' : 'Follow request declined.');
         fetchConnections();
       }
     } catch (err) {
@@ -229,7 +229,7 @@ export default function Profile() {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="absolute bottom-0 right-0 p-2 rounded-full bg-brand text-slate-950 shadow-md hover:scale-110 transition"
+                className="absolute bottom-0 right-0 p-2 rounded-full bg-brand text-white shadow-md hover:scale-110 transition"
                 title="Upload Photo"
               >
                 <Camera className="w-4 h-4" />
@@ -289,7 +289,7 @@ export default function Profile() {
                     <div className="flex items-center gap-1 shrink-0">
                       <button
                         onClick={() => handleRespondFollowRequest(req.connectionId, 'ACCEPT')}
-                        className="p-1.5 rounded-lg bg-brand text-slate-900 font-bold hover:bg-[#8fd424] transition"
+                        className="p-1.5 rounded-lg bg-brand text-white font-bold hover:bg-slate-700 transition"
                         title="Accept"
                       >
                         <Check className="w-3.5 h-3.5" />

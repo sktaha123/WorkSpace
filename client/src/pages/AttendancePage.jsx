@@ -67,7 +67,7 @@ export default function AttendancePage() {
     try {
       const res = await API.post(`/companies/${activeCompany.id}/attendance/mark-present`);
       if (res.data.success) {
-        toast.success('Marked as Present!');
+        toast.success('Marked as present');
         fetchAttendance();
       }
     } catch (err) {
@@ -92,7 +92,7 @@ export default function AttendancePage() {
     link.href = url; link.download = `${activeCompany?.name || 'WorkSphere'}_Attendance.csv`;
     document.body.appendChild(link); link.click(); document.body.removeChild(link);
     URL.revokeObjectURL(url);
-    toast.success('Exported!');
+    toast.success('Exported');
   };
 
   if (loading) return <TableSkeleton rows={6} />;
@@ -125,7 +125,7 @@ export default function AttendancePage() {
       <div className="ws-card p-8 flex flex-col items-center text-center gap-5">
         <div className={`w-20 h-20 rounded-full flex items-center justify-center shadow-lg transition-all ${
           isMarkedPresent
-            ? 'bg-brand shadow-[0_0_30px_rgba(163,230,53,0.4)]'
+            ? 'bg-brand'
             : 'bg-slate-100'
         }`}>
           <CheckCircle2 className={`w-10 h-10 ${isMarkedPresent ? 'text-slate-900' : 'text-slate-400'}`} />
@@ -133,7 +133,7 @@ export default function AttendancePage() {
 
         <div>
           <p className="text-lg font-extrabold text-slate-900">
-            {isMarkedPresent ? "You're marked Present today!" : 'Mark your attendance for today'}
+            {isMarkedPresent ? "You're marked present today" : 'Mark your attendance for today'}
           </p>
           <p className="text-xs text-slate-500 font-medium mt-1">
             {isMarkedPresent
@@ -148,7 +148,7 @@ export default function AttendancePage() {
           className={`px-10 py-3.5 rounded-full font-extrabold text-sm shadow-md transition-all disabled:opacity-60 ${
             isMarkedPresent
               ? 'bg-slate-100 text-slate-500 cursor-default'
-              : 'bg-slate-900 text-brand hover:bg-slate-800 hover:shadow-[0_0_20px_rgba(163,230,53,0.3)]'
+              : 'bg-slate-900 text-white hover:bg-slate-800'
           }`}
         >
           {marking ? 'Marking...' : isMarkedPresent ? '✓ Present' : 'Present'}

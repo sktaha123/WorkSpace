@@ -60,7 +60,7 @@ export default function TaskVerifications() {
       link.click();
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
-      toast.success('Image downloaded successfully!');
+      toast.success('Image downloaded');
     } catch (err) {
       console.error('Download failed:', err);
       window.open(imageUrl, '_blank');
@@ -75,7 +75,7 @@ export default function TaskVerifications() {
         action === 'REJECT' ? { action, reason } : { action },
       );
       if (res.data.success) {
-        toast.success(action === 'APPROVE' ? 'Task approved and completed!' : 'Task verification rejected.');
+        toast.success(action === 'APPROVE' ? 'Task approved' : 'Task verification rejected.');
         setVerifications(prev => prev.filter(t => t.id !== taskId));
         setRejectTarget(null);
         setRejectReason('');
@@ -106,7 +106,7 @@ export default function TaskVerifications() {
               <ShieldCheck className="w-6 h-6 text-brand-ink" />
               <span>Task Verifications</span>
               {verifications.length > 0 && (
-                <span className="text-xs font-extrabold bg-brand text-slate-950 px-2.5 py-0.5 rounded-full">
+                <span className="text-xs font-extrabold bg-brand text-white px-2.5 py-0.5 rounded-full">
                   {verifications.length} Pending
                 </span>
               )}
@@ -133,9 +133,9 @@ export default function TaskVerifications() {
             <div className="w-12 h-12 rounded-2xl bg-brand/20 text-brand-ink flex items-center justify-center mx-auto">
               <FileImage className="w-6 h-6" />
             </div>
-            <h3 className="text-base font-bold text-slate-900">All Caught Up!</h3>
+            <h3 className="text-base font-bold text-slate-900">Nothing to review</h3>
             <p className="text-xs text-slate-500 font-medium">
-              There are no pending task verifications awaiting approval right now.
+              Tasks submitted for approval will appear here.
             </p>
           </div>
         ) : (
@@ -216,7 +216,7 @@ export default function TaskVerifications() {
       <button
         onClick={() => handleReview(task.id, 'APPROVE')}
         disabled={isProcessing}
-        className="flex-1 py-2 rounded-lg bg-brand hover:bg-[#8ee01a] text-slate-950 text-xs font-bold transition flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+        className="flex-1 py-2 rounded-lg bg-brand hover:bg-slate-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
       >
         <Check className="w-3.5 h-3.5" />
         <span>{isProcessing ? 'Approving...' : 'Approve'}</span>

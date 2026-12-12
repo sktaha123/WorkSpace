@@ -115,9 +115,9 @@ export default function NotificationsPage() {
       case 'PROJECT_COMPLETED':
         return { accent: 'bg-emerald-100 text-emerald-700 border-emerald-200', icon: 'bg-emerald-100 text-emerald-700 border-emerald-200/50' };
       case 'TASK_REVIEW':
-        return { accent: 'bg-purple-100 text-purple-700 border-purple-200', icon: 'bg-purple-100 text-purple-700 border-purple-200/50' };
+        return { accent: 'bg-slate-100 text-slate-700 border-slate-200', icon: 'bg-slate-100 text-slate-700 border-slate-200' };
       case 'TASK_COMMENT_ADDED':
-        return { accent: 'bg-pink-100 text-pink-700 border-pink-200', icon: 'bg-pink-100 text-pink-700 border-pink-200/50' };
+        return { accent: 'bg-slate-100 text-slate-700 border-slate-200', icon: 'bg-slate-100 text-slate-700 border-slate-200' };
       case 'COMPANY_VERIFICATION_APPROVED':
       case 'COMPANY_VERIFICATION_SUBMITTED':
         return { accent: 'bg-emerald-100 text-emerald-700 border-emerald-200', icon: 'bg-emerald-100 text-emerald-700 border-emerald-200/50' };
@@ -125,7 +125,7 @@ export default function NotificationsPage() {
         return { accent: 'bg-red-100 text-red-700 border-red-200', icon: 'bg-red-100 text-red-700 border-red-200/50' };
       case 'EMPLOYEE_ADDED':
       case 'ROLE_CHANGED':
-        return { accent: 'bg-indigo-100 text-indigo-700 border-indigo-200', icon: 'bg-indigo-100 text-indigo-700 border-indigo-200/50' };
+        return { accent: 'bg-slate-100 text-slate-700 border-slate-200', icon: 'bg-slate-100 text-slate-700 border-slate-200' };
       default:
         return { accent: 'bg-slate-100 text-slate-700 border-slate-200', icon: 'bg-slate-100 text-slate-700 border-slate-200/50' };
     }

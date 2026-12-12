@@ -133,7 +133,7 @@ export default function Tasks() {
     try {
       const res = await API.post(`/companies/${activeCompany.id}/tasks`, newTask);
       if (res.data.success) {
-        toast.success('Task created successfully!');
+        toast.success('Task created');
         setIsCreateOpen(false);
         setNewTask(EMPTY_TASK);
         fetchData();
@@ -204,7 +204,7 @@ export default function Tasks() {
       });
 
       if (res.data.success) {
-        toast.success('Subtask added!');
+        toast.success('Subtask added');
         fetchData();
       }
     } catch (err) {
@@ -358,7 +358,7 @@ export default function Tasks() {
                             {isOverdue && (
                               <div className="flex items-center gap-1.5 text-[10px] font-bold text-red-600">
                                 <AlertCircle className="w-3 h-3 shrink-0" />
-                                <span>Overdue — due {new Date(task.deadline).toLocaleDateString()}</span>
+                                <span>Overdue, due {new Date(task.deadline).toLocaleDateString()}</span>
                               </div>
                             )}
 

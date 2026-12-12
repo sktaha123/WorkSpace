@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Mail, ArrowRight } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import AuthShell from '../components/AuthShell';
+import { Spinner } from '../components/Brand';
 
 const COOLDOWN_SECONDS = 60;
 
@@ -80,7 +81,7 @@ export default function ForgotPassword() {
             className="ws-btn-primary w-full py-3 text-sm flex items-center justify-center gap-2 font-bold"
           >
             {status === 'sending' ? (
-              <div className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
+              <Spinner className="w-4" />
             ) : (
               <>
                 <span>Send reset link</span>

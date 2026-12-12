@@ -140,7 +140,7 @@ export default function InvitesPage() {
                     type="button"
                     onClick={() => handleRespond(invite, 'ACCEPT')}
                     disabled={responding === `${invite.id}-ACCEPT`}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand text-slate-950 px-3 py-2 text-xs font-extrabold shadow-sm hover:brightness-95 disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-brand text-white px-3 py-2 text-xs font-extrabold shadow-sm hover:brightness-95 disabled:opacity-60"
                   >
                     <Check className="w-3.5 h-3.5" />
                     {responding === `${invite.id}-ACCEPT` ? 'Accepting...' : 'Accept'}

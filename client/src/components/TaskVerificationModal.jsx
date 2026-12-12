@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X, Upload, FileImage, AlertCircle, CheckCircle2, MessageSquare } from 'lucide-react';
 import toast from 'react-hot-toast';
 import API from '../services/api';
+import { Spinner } from './Brand';
 
 const MAX_FILE_SIZE_MB = 5;
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
@@ -70,7 +71,7 @@ export default function TaskVerificationModal({ isOpen, onClose, task, activeCom
       );
 
       if (res.data.success) {
-        toast.success('Proof of work submitted! Task moved to Under Review.');
+        toast.success('Proof submitted. The task is now under review.');
         onSuccess?.(res.data.task);
         onClose();
       }
@@ -85,7 +86,7 @@ export default function TaskVerificationModal({ isOpen, onClose, task, activeCom
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fade-in">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 animate-fade-in">
       <div className="bg-white border border-slate-200/90 rounded-[28px] shadow-2xl w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
         {/* Modal Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-slate-50/50">
@@ -202,7 +203,7 @@ export default function TaskVerificationModal({ isOpen, onClose, task, activeCom
             >
               {submitting ? (
                 <>
-                  <span className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                  <Spinner className="w-4" />
                   <span>Submitting...</span>
                 </>
               ) : (

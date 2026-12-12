@@ -46,7 +46,7 @@ export default function Projects() {
     try {
       const res = await API.post(`/companies/${activeCompany.id}/projects`, newProject);
       if (res.data.success) {
-        toast.success('Project created successfully!');
+        toast.success('Project created');
         setShowModal(false);
         setNewProject(EMPTY_PROJECT);
         fetchProjects();

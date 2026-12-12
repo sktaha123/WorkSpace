@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import API from '../services/api';
 import { Building2, ArrowRight } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { Spinner } from '../components/Brand';
 
 export default function CreateCompany() {
   const { refreshProfile, switchCompany } = useAuth();
@@ -17,7 +18,7 @@ export default function CreateCompany() {
     try {
       const res = await API.post('/companies', formData);
       if (res.data.success) {
-        toast.success('Company workspace created!');
+        toast.success('Workspace created');
         await refreshProfile();
         switchCompany(res.data.company);
         navigate('/dashboard');
@@ -66,7 +67,7 @@ export default function CreateCompany() {
             value={formData.description}
             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
             className="ws-input w-full resize-none"
-            placeholder="Next generation SaaS software solutions..."
+            placeholder="What your company does"
           />
         </div>
 
@@ -105,7 +106,7 @@ export default function CreateCompany() {
             className="ws-btn-primary w-full py-3 text-sm flex items-center justify-center gap-2 font-bold"
           >
             {loading ? (
-              <div className="w-5 h-5 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
+              <Spinner className="w-5" />
             ) : (
               <>
                 <span>Launch Company Workspace</span>

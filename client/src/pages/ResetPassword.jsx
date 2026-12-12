@@ -4,6 +4,7 @@ import { Lock, ArrowRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { supabase } from '../lib/supabase';
 import AuthShell from '../components/AuthShell';
+import { Loader, Spinner } from '../components/Brand';
 
 const MIN_LENGTH = 8; // keep equal to the minimum set in Supabase (Authentication, Sign In / Providers)
 
@@ -57,9 +58,7 @@ export default function ResetPassword() {
   if (phase === 'checking') {
     return (
       <AuthShell title="Checking your link">
-        <div className="flex justify-center py-4" role="status" aria-label="Checking your link">
-          <div className="w-6 h-6 border-4 border-brand border-t-transparent rounded-full animate-spin" />
-        </div>
+        <Loader label="Checking your link" />
       </AuthShell>
     );
   }
@@ -109,7 +108,7 @@ export default function ResetPassword() {
           className="ws-btn-primary w-full py-3 text-sm flex items-center justify-center gap-2 font-bold"
         >
           {saving ? (
-            <div className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
+            <Spinner className="w-4" />
           ) : (
             <>
               <span>Update password</span>

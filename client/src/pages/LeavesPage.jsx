@@ -6,6 +6,7 @@ import { CalendarDays, Plus, CheckCircle, XCircle, Clock, User } from 'lucide-re
 import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';
 import Modal from '../components/Modal';
+import { Spinner } from '../components/Brand';
 
 const LEAVE_TYPE_LABELS = {
   CASUAL: 'Casual Leave',
@@ -65,7 +66,7 @@ export default function LeavesPage() {
     try {
       const res = await API.post(`/companies/${activeCompany.id}/attendance/leaves`, newLeave);
       if (res.data.success) {
-        toast.success('Leave application submitted!');
+        toast.success('Leave request sent');
         setShowModal(false);
         setNewLeave(EMPTY_LEAVE);
         fetchLeaves();
@@ -272,7 +273,7 @@ export default function LeavesPage() {
               className="ws-btn-primary text-xs disabled:opacity-50"
             >
               {submitting ? (
-                <div className="w-4 h-4 border-2 border-slate-950/30 border-t-slate-950 rounded-full animate-spin" />
+                <Spinner className="w-4" />
               ) : 'Submit Application'}
             </button>
           </>
