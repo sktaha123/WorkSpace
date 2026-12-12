@@ -1,30 +1,34 @@
 import Avatar from '../components/ui/Avatar';
 import PageHeader from '../components/PageHeader';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
-import { CheckCircle2, User, Download, Calendar, Search, Users, ChevronDown, ChevronUp } from 'lucide-react';
+import { CheckCircle2, Download, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { TableSkeleton } from '../components/SkeletonLoader';
+import { usePermissions } from '../hooks/usePermissions';
+
+const dateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 export default function AttendancePage() {
   const { activeCompany, user } = useAuth();
+  const { canViewAllAttendance } = usePermissions();
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [marking, setMarking] = useState(false);
 
-  // Date filter for historical records
-  const [selectedDate, setSelectedDate] = useState(() => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  });
+  const [members, setMembers] = useState([]);
+  const sheetRef = useRef(null);
   const [searchEmployee, setSearchEmployee] = useState('');
-  const [showTableView, setShowTableView] = useState(false);
 
   // Bulletproof local date string YYYY-MM-DD
   const d = new Date();
-  const localToday = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const localToday = dateKey(d);
   const utcToday = new Date().toISOString().split('T')[0];
+
+  // The sheet shows one month; the panel above it shows one day of that month.
+  const [month, setMonth] = useState(() => ({ y: d.getFullYear(), m: d.getMonth() }));
+  const [selectedDate, setSelectedDate] = useState(localToday);
 
   const fetchAttendance = useCallback(async () => {
     if (!activeCompany) return;
@@ -45,20 +49,26 @@ export default function AttendancePage() {
     fetchAttendance();
   }, [fetchAttendance]);
 
+  // Everyone gets a row, including people with nothing recorded yet.
+  useEffect(() => {
+    if (!activeCompany || !canViewAllAttendance) return;
+    API.get(`/companies/${activeCompany.id}`)
+      .then((res) => setMembers(res.data.company?.company_members || []))
+      .catch((err) => console.error('Error loading members:', err));
+  }, [activeCompany, canViewAllAttendance]);
+
   // Today's present logs
   const todayLogs = logs.filter(l => l.date === localToday || l.date === utcToday);
   const myTodayLog = todayLogs.find(l => l.user_id === user?.id);
   const isMarkedPresent = Boolean(myTodayLog);
 
-  // Filter logs for selected historical date & employee search
-  const selectedDateLogs = logs.filter(l => {
-    const matchesDate = !selectedDate || l.date === selectedDate;
-    const empName = l.profiles?.name?.toLowerCase() || '';
-    const empUsername = l.profiles?.username?.toLowerCase() || '';
-    const q = searchEmployee.trim().toLowerCase();
-    const matchesSearch = !q || empName.includes(q) || empUsername.includes(q);
-    return matchesDate && matchesSearch;
-  });
+  // On narrow screens the sheet scrolls sideways: open it with today in view.
+  useEffect(() => {
+    const sheet = sheetRef.current;
+    if (!sheet || loading) return;
+    const cell = sheet.querySelector('[data-today]');
+    sheet.scrollLeft = cell ? cell.offsetLeft - sheet.clientWidth + cell.offsetWidth * 2 : 0;
+  }, [loading, month]);
 
   const handleMarkPresent = async () => {
     if (isMarkedPresent) {
@@ -99,230 +109,169 @@ export default function AttendancePage() {
 
   if (loading) return <TableSkeleton rows={6} />;
 
+  const days = Array.from({ length: new Date(month.y, month.m + 1, 0).getDate() }, (_, i) => new Date(month.y, month.m, i + 1));
+  const present = new Set(logs.map((log) => `${log.user_id}|${log.date}`));
+  const people = new Map();
+  if (canViewAllAttendance) members.forEach((m) => people.set(m.user_id, m.profiles || {}));
+  else if (user) people.set(user.id, user);
+  logs.forEach((log) => { if (!people.has(log.user_id)) people.set(log.user_id, log.profiles || {}); });
+  const nameOf = (p) => p?.name || p?.username || 'Member';
+  const q = searchEmployee.trim().toLowerCase();
+  const rows = [...people.entries()]
+    .filter(([, p]) => !q || nameOf(p).toLowerCase().includes(q) || p?.username?.toLowerCase().includes(q))
+    .sort(([, a], [, b]) => nameOf(a).localeCompare(nameOf(b)));
+
+  const dayLogs = selectedDate === localToday ? todayLogs : logs.filter((log) => log.date === selectedDate);
+  const longDate = (key) => {
+    const [y, m, day] = key.split('-').map(Number);
+    return new Date(y, m - 1, day).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+  };
+  const isThisMonth = month.y === d.getFullYear() && month.m === d.getMonth();
+  const shiftMonth = (step) => {
+    const next = new Date(month.y, month.m + step, 1);
+    setMonth({ y: next.getFullYear(), m: next.getMonth() });
+    setSelectedDate(next.getFullYear() === d.getFullYear() && next.getMonth() === d.getMonth() ? localToday : dateKey(next));
+  };
+
   return (
     <div className="w-full space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-
       <PageHeader
         title="Attendance"
-        description="Who is in today, and the record of past days."
+        description={canViewAllAttendance ? 'Mark yourself present, and see who was in on any day.' : 'Mark yourself present, and look back at your own days.'}
         actions={(
-          <button onClick={handleExportCSV} className="ws-btn-secondary">
-            <Download className="h-4 w-4" /> Export CSV
-          </button>
+          <>
+            <button type="button" onClick={handleExportCSV} className="ws-btn-secondary">
+              <Download className="h-4 w-4" /> Export CSV
+            </button>
+            {!isMarkedPresent && (
+              <button type="button" onClick={handleMarkPresent} disabled={marking} className="ws-btn-primary">
+                <CheckCircle2 className="h-4 w-4" /> {marking ? 'Saving…' : 'Mark present'}
+              </button>
+            )}
+          </>
         )}
       />
 
-      {/* ── Mark Present Action Card ── */}
-      <div className="ws-card flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
-        <div className="flex items-center gap-3">
-          <span className={`flex h-10 w-10 items-center justify-center rounded-lg ${isMarkedPresent ? 'bg-ok-soft text-ok' : 'bg-surface-2 text-fg-3'}`}>
-            <CheckCircle2 className="h-5 w-5" />
-          </span>
-          <div>
-            <p className="text-sm font-semibold text-fg">
-              {isMarkedPresent ? "You're marked present today" : 'You have not marked today yet'}
+      {canViewAllAttendance && (
+      <section className="ws-card p-4 sm:p-5" aria-live="polite">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="text-sm font-semibold text-fg">
+            {selectedDate === localToday ? 'Present today' : `Present on ${longDate(selectedDate)}`}{' '}
+            <span className="font-normal text-fg-3">{dayLogs.length}</span>
+          </h2>
+          {selectedDate === localToday && (
+            <p className={`text-xs ${isMarkedPresent ? 'text-ok' : 'text-fg-3'}`}>
+              {isMarkedPresent ? "You're marked present" : 'You have not marked today yet'}
             </p>
-            <p className="text-xs text-fg-3">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
-          </div>
+          )}
         </div>
-        {!isMarkedPresent && (
-          <button onClick={handleMarkPresent} disabled={marking} className="ws-btn-primary">
-            {marking ? 'Saving…' : 'Mark present'}
-          </button>
-        )}
-      </div>
-
-      {/* ── Section 1: Present Today ── */}
-      <section className="ws-card p-4 sm:p-5" aria-labelledby="present-today">
-        <h2 id="present-today" className="text-sm font-semibold text-fg">
-          Present today <span className="font-normal text-fg-3">{todayLogs.length}</span>
-        </h2>
-        {todayLogs.length === 0 ? (
-          <p className="mt-2 text-sm text-fg-3">No one has marked attendance yet today.</p>
+        {dayLogs.length === 0 ? (
+          <p className="mt-2 text-sm text-fg-3">No one marked attendance{selectedDate === localToday ? ' yet today' : ' that day'}.</p>
         ) : (
-          <ul className="ws-stagger mt-3 flex flex-wrap gap-2">
-            {todayLogs.map((log) => {
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {dayLogs.map((log) => {
               const emp = log.profiles || {};
-              const name = emp.name || emp.username || 'Member';
               return (
                 <li key={log.id || log.user_id} className={`flex items-center gap-2 rounded-lg border py-1.5 pl-1.5 pr-3 ${log.user_id === user?.id ? 'border-accent' : 'border-line'}`}>
-                  <Avatar name={name} src={emp.avatar_url} size="sm" />
-                  <span className="text-[13px] text-fg">{name}</span>
+                  <Avatar name={nameOf(emp)} src={emp.avatar_url} size="sm" />
+                  <span className="text-[13px] text-fg">{nameOf(emp)}</span>
                 </li>
               );
             })}
           </ul>
         )}
       </section>
+      )}
 
-      {/* ── Section 2: Attendance Record History ── */}
-      <div className="ws-card p-5 sm:p-6 space-y-5">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-line pb-4">
-          <div>
-            <h2 className="text-base font-extrabold text-fg flex items-center gap-2">
-              <Calendar className="w-4 h-4 text-accent-text" />
-              <span>Attendance Record History</span>
+      <section className="ws-card overflow-hidden" aria-label="Month sheet">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3 sm:px-4">
+          <div className="flex items-center gap-1">
+            <button type="button" onClick={() => shiftMonth(-1)} className="rounded-lg p-1.5 text-fg-3 hover:bg-surface-2 hover:text-fg" aria-label="Previous month">
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <h2 className="w-36 text-center text-sm font-semibold text-fg">
+              {new Date(month.y, month.m, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
             </h2>
-            <p className="text-xs text-fg-3 font-medium mt-0.5">
-              Select any past date to view who was present.
-            </p>
+            <button type="button" onClick={() => shiftMonth(1)} disabled={isThisMonth} className="rounded-lg p-1.5 text-fg-3 hover:bg-surface-2 hover:text-fg disabled:opacity-30" aria-label="Next month">
+              <ChevronRight className="h-4 w-4" />
+            </button>
           </div>
-
-          <button
-            onClick={() => setShowTableView(v => !v)}
-            className="text-xs font-extrabold text-fg-2 bg-surface-2 hover:bg-surface-3 px-3 py-1.5 rounded-xl transition flex items-center gap-1.5"
-          >
-            {showTableView ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-            <span>{showTableView ? 'Card View' : 'Table View'}</span>
-          </button>
-        </div>
-
-        {/* Filter Controls Bar */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {/* Date Picker */}
-          <div className="relative">
-            <label className="text-[10px] font-extrabold text-fg-3 uppercase tracking-wider block mb-1">
-              Select Date
-            </label>
-            <input
-              type="date"
-              aria-label="Date"
-              value={selectedDate}
-              onChange={e => setSelectedDate(e.target.value)}
-              className="ws-input text-xs font-bold font-mono"
-            />
-          </div>
-
-          {/* Employee Search */}
-          <div>
-            <label className="text-[10px] font-extrabold text-fg-3 uppercase tracking-wider block mb-1">
-              Search Employee
-            </label>
-            <div className="relative">
-              <Search className="w-3.5 h-3.5 text-fg-3 absolute left-3 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchEmployee}
-                onChange={e => setSearchEmployee(e.target.value)}
-                placeholder="Filter by name..."
-                aria-label="Filter by name"
-                className="ws-input pl-9 text-xs"
-              />
+          {canViewAllAttendance && (
+            <div className="relative w-full sm:w-56">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3" />
+              <input type="search" value={searchEmployee} onChange={(e) => setSearchEmployee(e.target.value)} placeholder="Find a person" aria-label="Find a person" className="ws-input w-full !pl-9" />
             </div>
-          </div>
-
-          {/* Quick Presets */}
-          <div className="sm:col-span-2 lg:col-span-1 flex items-end gap-2">
-            <button
-              onClick={() => setSelectedDate(localToday)}
-              className={`flex-1 py-2 text-xs font-bold rounded-xl border transition ${
-                selectedDate === localToday
-                  ? 'bg-accent text-white border-accent'
-                  : 'bg-surface-2 text-fg-2 border-line hover:bg-surface-2'
-              }`}
-            >
-              Today
-            </button>
-            <button
-              onClick={() => {
-                const y = new Date();
-                y.setDate(y.getDate() - 1);
-                const yStr = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`;
-                setSelectedDate(yStr);
-              }}
-              className="flex-1 py-2 text-xs font-bold rounded-xl bg-surface-2 text-fg-2 border border-line hover:bg-surface-2 transition"
-            >
-              Yesterday
-            </button>
-            <button
-              onClick={() => { setSelectedDate(''); setSearchEmployee(''); }}
-              className="flex-1 py-2 text-xs font-bold rounded-xl bg-surface-2 text-fg-2 border border-line hover:bg-surface-2 transition"
-            >
-              All Time
-            </button>
-          </div>
+          )}
         </div>
 
-        {/* Summary Badge */}
-        <div className="flex items-center justify-between p-3.5 rounded-2xl bg-surface-2 border border-line text-xs">
-          <div className="flex items-center gap-2 font-extrabold text-fg-2">
-            <Users className="w-4 h-4 text-fg-3" />
-            <span>{selectedDateLogs.length} Present Member{selectedDateLogs.length !== 1 ? 's' : ''}</span>
-            {selectedDate && <span className="font-mono text-fg-3 font-normal">({selectedDate})</span>}
-          </div>
-          <span className="ws-badge ws-badge-green text-[10px]">
-            {selectedDateLogs.length} Present
-          </span>
-        </div>
-
-        {/* View mode 1: Card View (Default) */}
-        {!showTableView && (
-          selectedDateLogs.length === 0 ? (
-            <div className="py-12 text-center bg-surface-2/50 rounded-2xl border border-dashed border-line">
-              <p className="text-fg-3 text-xs font-medium">No attendance records found for the selected filters.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
-              {selectedDateLogs.map(log => {
-                const emp = log.profiles || {};
-
+        <div ref={sheetRef} className="overflow-x-auto" data-lenis-prevent>
+          <table className="w-full border-collapse text-left">
+            <thead>
+              <tr className="text-[11px] text-fg-3">
+                <th scope="col" className="sticky left-0 z-10 min-w-[150px] bg-surface px-4 py-2 font-medium">Person</th>
+                {days.map((day) => {
+                  const key = dateKey(day);
+                  return (
+                    <th key={key} scope="col" data-today={key === localToday ? '' : undefined} className="px-0.5 py-1 text-center font-normal">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedDate(key)}
+                        disabled={key > localToday}
+                        aria-pressed={key === selectedDate}
+                        aria-label={longDate(key)}
+                        className={`flex w-6 flex-col items-center rounded-md py-1 transition-colors disabled:opacity-40 ${key === selectedDate ? 'bg-surface-3 text-fg' : 'hover:bg-surface-2'}`}
+                      >
+                        <span aria-hidden="true">{day.toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
+                        <span className={`tabular-nums ${key === localToday ? 'font-semibold text-accent-text' : ''}`}>{day.getDate()}</span>
+                      </button>
+                    </th>
+                  );
+                })}
+                <th scope="col" className="px-4 py-2 text-right font-medium">Days</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(([id, person]) => {
+                const total = days.filter((day) => present.has(`${id}|${dateKey(day)}`)).length;
                 return (
-                  <div key={log.id} className="p-4 rounded-2xl bg-surface border border-line shadow-2xs flex items-center gap-3 hover:border-line-strong transition">
-                    <Avatar name={emp?.name || emp?.username} src={emp?.avatar_url} size="lg" />
-                    <div className="min-w-0 flex-1">
-                      <p className="text-xs font-extrabold text-fg truncate">{emp.name || 'Member'}</p>
-                      <p className="text-[10px] font-mono text-fg-3 truncate">{log.date}</p>
-                    </div>
-                    <span className="ws-badge ws-badge-green text-[9px] shrink-0">
-                      Present
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          )
-        )}
-
-        {/* View mode 2: Table View */}
-        {showTableView && (
-          <div className="overflow-x-auto rounded-2xl border border-line">
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs font-bold uppercase tracking-wider bg-surface-2 text-fg-3 border-b border-line">
-                <tr>
-                  <th className="p-3.5">Employee</th>
-                  <th className="p-3.5">Date</th>
-                  <th className="p-3.5">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {selectedDateLogs.length === 0 ? (
-                  <tr>
-                    <td colSpan={3} className="p-8 text-center text-fg-3 font-medium text-xs">No records found.</td>
-                  </tr>
-                ) : (
-                  selectedDateLogs.map(log => {
-                    const emp = log.profiles || {};
-                    return (
-                      <tr key={log.id} className="hover:bg-surface-2/80 transition-colors">
-                        <td className="p-3.5 font-bold text-fg flex items-center gap-2.5">
-                          <Avatar name={emp?.name || emp?.username} src={emp?.avatar_url} size="sm" />
-                          <span className="text-xs">{emp.name || 'Employee'}</span>
-                        </td>
-                        <td className="p-3.5 text-fg-2 font-mono text-xs">{log.date}</td>
-                        <td className="p-3.5">
-                          <span className="ws-badge ws-badge-green text-[10px]">
-                            Present
+                  <tr key={id} className="border-t border-line">
+                    <th scope="row" className="sticky left-0 z-10 bg-surface px-4 py-2 font-normal">
+                      <span className="flex items-center gap-2">
+                        <Avatar name={nameOf(person)} src={person.avatar_url} size="sm" />
+                        <span className="max-w-[120px] truncate text-[13px] text-fg">{nameOf(person)}</span>
+                      </span>
+                    </th>
+                    {days.map((day) => {
+                      const key = dateKey(day);
+                      const here = present.has(`${id}|${key}`);
+                      return (
+                        <td key={key} className="relative px-0.5 py-2 text-center">
+                          {key === localToday && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-accent-text" />}
+                          <span
+                            className={`mx-auto block h-4 w-4 rounded-[3px] ${here ? 'bg-ok' : key > localToday ? 'border border-dashed border-line' : 'bg-surface-3'}`}
+                            title={`${nameOf(person)}, ${longDate(key)}: ${here ? 'present' : key > localToday ? 'not yet' : 'not marked'}`}
+                          >
+                            <span className="sr-only">{here ? 'Present' : 'Not marked'}</span>
                           </span>
                         </td>
-                      </tr>
-                    );
-                  })
-                )}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+                      );
+                    })}
+                    <td className="px-4 py-2 text-right text-[13px] tabular-nums text-fg-2">{total}</td>
+                  </tr>
+                );
+              })}
+              {rows.length === 0 && (
+                <tr><td colSpan={days.length + 2} className="px-4 py-8 text-center text-sm text-fg-3">No one matches that name.</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <p className="flex flex-wrap items-center gap-4 border-t border-line px-4 py-2.5 text-xs text-fg-3">
+          <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-[3px] bg-ok" /> Present</span>
+          <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-[3px] bg-surface-3" /> Not marked</span>
+          {canViewAllAttendance && <span>Choose a date to see who was in.</span>}
+        </p>
+      </section>
     </div>
   );
 }
