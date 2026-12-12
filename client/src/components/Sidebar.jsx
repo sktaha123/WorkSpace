@@ -187,6 +187,7 @@ function SidebarBody({ onClose, isMobile, counts, onSearch }) {
     <NavItem key={entry.path} item={entry} active={isActive(entry, pathname)} count={entry.badge ? counts[entry.badge] : 0} />
   );
 
+  const { activeCompany } = useAuth();
   return (
     <div className="flex h-full min-w-0 flex-1 flex-col bg-surface">
       <div className="flex items-center gap-2 px-3 pt-3">
@@ -215,7 +216,10 @@ function SidebarBody({ onClose, isMobile, counts, onSearch }) {
 
       <nav aria-label="Main" className="mt-2 flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-2" data-lenis-prevent>
         {GROUPS.map((group) => {
-          const items = group.items.filter((entry) => !entry.roles || isSuperAdmin || entry.roles.includes(role));
+          // Without a company only Home and Inbox lead anywhere.
+          const items = group.items.filter((entry) => (activeCompany || entry.path === '/dashboard')
+            && (!entry.roles || isSuperAdmin || entry.roles.includes(role)));
+          if (!items.length) return null;
           return (
             <div key={group.title || 'top'} className="mb-3 space-y-0.5">
               {group.title && <p className="px-2.5 pb-1 pt-1 text-[11px] text-fg-3">{group.title}</p>}
@@ -223,7 +227,7 @@ function SidebarBody({ onClose, isMobile, counts, onSearch }) {
             </div>
           );
         })}
-        <div className="mt-auto space-y-0.5">{FOOTER.map(item)}</div>
+        <div className="mt-auto space-y-0.5">{FOOTER.filter((entry) => activeCompany || entry.section === 'inbox').map(item)}</div>
       </nav>
 
       <AccountMenu onNavigate={onClose} />

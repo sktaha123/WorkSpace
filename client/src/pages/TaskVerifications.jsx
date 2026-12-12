@@ -1,3 +1,4 @@
+import Avatar from '../components/ui/Avatar';
 import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
@@ -145,9 +146,7 @@ export default function TaskVerifications() {
 
   {/* Assignee row — no box, just inline */}
   <div className="flex items-center gap-2 mb-3.5">
-    <div className="w-6 h-6 rounded-full bg-inverse text-inverse-fg font-semibold text-[10px] flex items-center justify-center shrink-0">
-      {task.assignee?.name?.charAt(0) || 'A'}
-    </div>
+    <Avatar name={task.assignee?.name || task.assignee?.username} size="sm" />
     <p className="text-xs font-semibold text-fg-2 truncate">{task.assignee?.name || 'Assigned Employee'}</p>
     <span className="text-[10px] text-fg-3">· submitted for review</span>
   </div>

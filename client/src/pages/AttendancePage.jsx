@@ -1,3 +1,4 @@
+import Avatar from '../components/ui/Avatar';
 import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
@@ -132,68 +133,27 @@ export default function AttendancePage() {
       </div>
 
       {/* ── Section 1: Present Today ── */}
-      <div className="ws-card p-5 sm:p-6 space-y-4">
-        <div className="flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-extrabold text-fg flex items-center gap-2">
-              <span>Present Today</span>
-              <span className="ws-badge ws-badge-neon text-[10px] px-2 py-0.5">
-                {todayLogs.length} Present
-              </span>
-            </h2>
-            <p className="text-xs text-fg-3 font-medium mt-0.5">
-              Live list of present members for {new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-            </p>
-          </div>
-          <span className="text-xs font-mono font-bold text-fg-3 bg-surface-2 px-3 py-1 rounded-full">
-            {localToday}
-          </span>
-        </div>
-
+      <section className="ws-card p-4 sm:p-5" aria-labelledby="present-today">
+        <h2 id="present-today" className="text-sm font-semibold text-fg">
+          Present today <span className="font-normal text-fg-3">{todayLogs.length}</span>
+        </h2>
         {todayLogs.length === 0 ? (
-          <div className="py-8 text-center bg-surface-2/50 rounded-2xl border border-dashed border-line">
-            <p className="text-fg-3 text-xs font-medium">No one has marked attendance yet today.</p>
-          </div>
+          <p className="mt-2 text-sm text-fg-3">No one has marked attendance yet today.</p>
         ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-            {todayLogs.map(log => {
+          <ul className="ws-stagger mt-3 flex flex-wrap gap-2">
+            {todayLogs.map((log) => {
               const emp = log.profiles || {};
-              const isCurrentUser = log.user_id === user?.id;
-
+              const name = emp.name || emp.username || 'Member';
               return (
-                <div
-                  key={log.id}
-                  className={`p-3.5 rounded-2xl border flex flex-col items-center text-center gap-2 transition ${
-                    isCurrentUser
-                      ? 'border-accent bg-surface-2'
-                      : 'bg-surface-2/80 border-line hover:bg-surface-2/80'
-                  }`}
-                >
-                  <div className="relative">
-                    <div className="w-12 h-12 rounded-full bg-inverse text-inverse-fg font-bold text-sm flex items-center justify-center overflow-hidden ">
-                      {emp.avatar_url ? (
-                        <img src={emp.avatar_url} alt="" className="w-full h-full object-cover" />
-                      ) : (
-                        emp.name?.charAt(0)?.toUpperCase() || <User className="w-5 h-5" />
-                      )}
-                    </div>
-                    <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-ok border-2 border-surface" title="Present" />
-                  </div>
-
-                  <div className="min-w-0 w-full">
-                    <p className="text-xs font-extrabold text-fg truncate">
-                      {emp.name || emp.username || 'Member'}
-                    </p>
-                    <span className="ws-badge ws-badge-green mt-1">
-                      Present
-                    </span>
-                  </div>
-                </div>
+                <li key={log.id || log.user_id} className={`flex items-center gap-2 rounded-lg border py-1.5 pl-1.5 pr-3 ${log.user_id === user?.id ? 'border-accent' : 'border-line'}`}>
+                  <Avatar name={name} src={emp.avatar_url} size="sm" />
+                  <span className="text-[13px] text-fg">{name}</span>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
-      </div>
+      </section>
 
       {/* ── Section 2: Attendance Record History ── */}
       <div className="ws-card p-5 sm:p-6 space-y-5">
@@ -308,13 +268,7 @@ export default function AttendancePage() {
 
                 return (
                   <div key={log.id} className="p-4 rounded-2xl bg-surface border border-line shadow-2xs flex items-center gap-3 hover:border-line-strong transition">
-                    <div className="w-10 h-10 rounded-full bg-inverse text-inverse-fg font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
-                      {emp.avatar_url ? (
-                        <img src={emp.avatar_url} alt="" className="w-full h-full object-cover" />
-                      ) : (
-                        emp.name?.charAt(0)?.toUpperCase() || <User className="w-4 h-4" />
-                      )}
-                    </div>
+                    <Avatar name={emp?.name || emp?.username} src={emp?.avatar_url} size="lg" />
                     <div className="min-w-0 flex-1">
                       <p className="text-xs font-extrabold text-fg truncate">{emp.name || 'Member'}</p>
                       <p className="text-[10px] font-mono text-fg-3 truncate">{log.date}</p>
@@ -351,13 +305,7 @@ export default function AttendancePage() {
                     return (
                       <tr key={log.id} className="hover:bg-surface-2/80 transition-colors">
                         <td className="p-3.5 font-bold text-fg flex items-center gap-2.5">
-                          <div className="w-7 h-7 rounded-full bg-inverse text-inverse-fg font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
-                            {emp.avatar_url ? (
-                              <img src={emp.avatar_url} alt="" className="w-full h-full object-cover" />
-                            ) : (
-                              emp.name?.charAt(0)?.toUpperCase() || <User className="w-4 h-4" />
-                            )}
-                          </div>
+                          <Avatar name={emp?.name || emp?.username} src={emp?.avatar_url} size="sm" />
                           <span className="text-xs">{emp.name || 'Employee'}</span>
                         </td>
                         <td className="p-3.5 text-fg-2 font-mono text-xs">{log.date}</td>

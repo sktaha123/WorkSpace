@@ -1,3 +1,4 @@
+import Avatar from '../components/ui/Avatar';
 import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
@@ -220,17 +221,7 @@ export default function Departments() {
                             {deptMembers.slice(0, 5).map(m => {
                               const prof = m.profile || {};
                               return (
-                                <div
-                                  key={m.id}
-                                  className="w-7 h-7 rounded-full bg-inverse text-inverse-fg font-bold text-[10px] flex items-center justify-center ring-2 ring-surface overflow-hidden"
-                                  title={prof.name || 'Member'}
-                                >
-                                  {prof.avatar_url ? (
-                                    <img src={prof.avatar_url} alt="" className="w-full h-full object-cover" />
-                                  ) : (
-                                    prof.name?.charAt(0)?.toUpperCase() || 'U'
-                                  )}
-                                </div>
+                                <Avatar key={m.id} name={prof?.name || prof?.username} src={prof?.avatar_url} size="sm" />
                               );
                             })}
                             {deptMembers.length > 5 && (
@@ -457,13 +448,7 @@ export default function Departments() {
               return (
                 <div key={m.id} className="p-3.5 rounded-xl bg-surface-2 border border-line flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-full bg-inverse text-inverse-fg font-bold flex items-center justify-center text-xs shrink-0 overflow-hidden">
-                      {prof.avatar_url ? (
-                        <img src={prof.avatar_url} alt="" className="w-full h-full object-cover" />
-                      ) : (
-                        prof.name?.charAt(0)?.toUpperCase() || 'U'
-                      )}
-                    </div>
+                    <Avatar name={prof?.name || prof?.username} src={prof?.avatar_url} size="lg" />
                     <div className="min-w-0">
                       <div className="flex items-center gap-1.5">
                         <p className="font-extrabold text-fg text-xs truncate">{prof.name || 'User'}</p>

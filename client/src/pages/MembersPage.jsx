@@ -1,3 +1,4 @@
+import Avatar from '../components/ui/Avatar';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
@@ -222,11 +223,7 @@ export default function MembersPage() {
       name,
       locked,
       avatar: (
-        <div className="w-9 h-9 rounded-full bg-inverse text-inverse-fg font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
-          {profile.avatar_url
-            ? <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
-            : <span>{getInitials(name, 'M')}</span>}
-        </div>
+        <Avatar name={profile?.name || profile?.username} src={profile?.avatar_url} size="md" />
       ),
       handle: `@${getHandle(profile, 'user')}`,
       joined: new Date(m.joined_at || Date.now()).toLocaleDateString(),
@@ -327,9 +324,7 @@ export default function MembersPage() {
                 onClick={() => { navigate(`/users/${u.username}`); }}
                 className="flex items-center gap-2.5 min-w-0 text-left"
               >
-                <div className="w-8 h-8 rounded-full bg-inverse text-inverse-fg font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
-                  {u.avatar_url ? <img src={u.avatar_url} alt="" className="w-full h-full object-cover" /> : <span>{getInitials(getDisplayName(u), 'U')}</span>}
-                </div>
+                <Avatar name={u?.name || u?.username} src={u?.avatar_url} size="sm" />
                 <div className="text-xs min-w-0">
                   <p className="font-extrabold text-fg truncate">{getDisplayName(u)}</p>
                   <p className="text-[10px] text-fg-3 font-mono truncate">@{getHandle(u)}</p>
@@ -362,9 +357,7 @@ export default function MembersPage() {
               <div className="space-y-2">
                 {inviteQueue.map(({ user: u, role }) => (
                   <div key={u.id} className="flex items-center gap-3 p-3 rounded-xl bg-surface-2 border border-line">
-                    <div className="w-8 h-8 rounded-full bg-inverse text-inverse-fg font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
-                      {u.avatar_url ? <img src={u.avatar_url} alt="" className="w-full h-full object-cover" /> : <span>{getInitials(getDisplayName(u), 'U')}</span>}
-                    </div>
+                    <Avatar name={u?.name || u?.username} src={u?.avatar_url} size="sm" />
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-extrabold text-fg truncate">{getDisplayName(u)}</p>
                       <p className="text-[10px] text-fg-3 font-mono truncate">@{getHandle(u)}</p>

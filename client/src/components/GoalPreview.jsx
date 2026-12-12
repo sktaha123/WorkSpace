@@ -37,9 +37,9 @@ function useCountUp(target) {
   return shown;
 }
 
-const Bar = ({ value, className }) => (
-  <div className={`rounded-full bg-surface-2 ${className}`}>
-    <div className="h-full rounded-full bg-inverse transition-[width] duration-700 ease-ws" style={{ width: `${value}%` }} />
+const Bar = ({ value, className, fill = 'bg-fg-2' }) => (
+  <div className={`rounded-[2px] bg-surface-3 ${className}`}>
+    <div className={`h-full rounded-[2px] transition-[width] duration-700 ease-ws ${fill}`} style={{ width: `${value}%` }} />
   </div>
 );
 
@@ -70,8 +70,8 @@ export default function GoalPreview() {
         <span className="text-xs text-fg-3">{ELAPSED}% of the quarter has passed</span>
       </div>
       <div className="relative mt-3">
-        <Bar value={total} className="h-1.5" />
-        <span className="absolute -inset-y-1 w-0.5 bg-fg-3" style={{ left: `${ELAPSED}%` }} />
+        <Bar value={total} className="h-1.5" fill={onTrack ? 'bg-ok' : 'bg-warn'} />
+        <span className="absolute -inset-y-1 w-0.5 bg-accent-text" style={{ left: `${ELAPSED}%` }} />
       </div>
 
       <ul className="mt-5 divide-y divide-line border-y border-line">

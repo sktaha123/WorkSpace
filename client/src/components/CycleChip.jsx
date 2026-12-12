@@ -22,7 +22,7 @@ export default function CycleChip({ companyId }) {
     return () => { cancelled = true; };
   }, [companyId, pathname]);
 
-  const cycle = state?.companyId === companyId ? state.cycle : null;
+  const cycle = state && state.companyId === companyId ? state.cycle : null;
   const timing = cycleTiming(cycle);
   if (!timing) return null;
 

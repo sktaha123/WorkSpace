@@ -1,3 +1,4 @@
+import Avatar from '../components/ui/Avatar';
 import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
@@ -177,13 +178,7 @@ export default function LeavesPage() {
               >
                 {/* Left Side: Avatar & Details */}
                 <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                  <div className="w-10 h-10 rounded-full bg-inverse text-inverse-fg flex items-center justify-center font-bold text-sm shrink-0 mt-0.5">
-                    {emp.avatar_url ? (
-                      <img src={emp.avatar_url} alt="" className="w-full h-full object-cover rounded-full" />
-                    ) : (
-                      emp.name?.charAt(0)?.toUpperCase() || <User className="w-4 h-4" />
-                    )}
-                  </div>
+                  <Avatar name={emp?.name || emp?.username} src={emp?.avatar_url} size="lg" />
 
                   <div className="space-y-1.5 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">

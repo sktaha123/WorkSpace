@@ -1,3 +1,4 @@
+import Avatar from '../components/ui/Avatar';
 import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
@@ -535,13 +536,7 @@ export default function CompanyProfile() {
           return (
             <div key={m.id} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3 sm:gap-4 hover:bg-surface-2/60 rounded-xl px-2 -mx-2 transition">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-full bg-inverse text-inverse-fg font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
-                  {p.avatar_url ? (
-                    <img src={p.avatar_url} alt="" className="w-full h-full object-cover" />
-                  ) : (
-                    (p.name || p.username || p.email || 'E').slice(0, 2).toUpperCase()
-                  )}
-                </div>
+                <Avatar name={p?.name || p?.username} src={p?.avatar_url} size="md" />
                 <div className="min-w-0">
                   <p className="text-xs font-extrabold text-fg truncate">{getDisplayName(p, 'Member')}</p>
                   <p className="text-[10px] text-fg-3 font-mono truncate">@{getHandle(p, 'user')} • <strong className="text-fg-2">{m.role}</strong></p>

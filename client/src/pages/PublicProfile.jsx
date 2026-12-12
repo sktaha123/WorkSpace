@@ -1,3 +1,4 @@
+import Avatar from '../components/ui/Avatar';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -225,13 +226,7 @@ export default function PublicProfile() {
                       className="p-3 rounded-2xl bg-surface-2 border border-line flex items-center gap-3 cursor-pointer hover:bg-surface-2 transition"
                     >
                       <div className="relative shrink-0">
-                        <div className="w-8 h-8 rounded-full bg-inverse text-inverse-fg font-bold text-xs flex items-center justify-center overflow-hidden">
-                          {c.logo ? (
-                            <img src={c.logo} alt="" className="w-full h-full object-cover" />
-                          ) : (
-                            c.name?.charAt(0)
-                          )}
-                        </div>
+                        <Avatar name={c?.name} src={c?.logo} size="sm" square />
                         {c.is_verified && (
                           <span className="absolute -bottom-1 -right-1 bg-surface rounded-full p-px">
                             <BadgeCheck className="w-3 h-3 text-ok" />

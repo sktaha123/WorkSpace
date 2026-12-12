@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import API from '../services/api';
-import { Building2, ArrowRight } from 'lucide-react';
+import PageHeader from '../components/PageHeader';
 import toast from 'react-hot-toast';
 import { Spinner } from '../components/Brand';
 
@@ -32,36 +32,24 @@ export default function CreateCompany() {
   };
 
   return (
-    <div className="max-w-xl mx-auto py-8 space-y-6 animate-fade-in">
-      <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-fg tracking-tight flex items-center gap-2.5">
-          <Building2 className="w-7 h-7 text-accent-text" />
-          <span>Create New Company Workspace</span>
-        </h1>
-        <p className="text-xs sm:text-sm text-fg-3 font-medium mt-1">
-          Initialize an isolated workspace for your team and organization
-        </p>
-      </div>
+    <div className="mx-auto w-full max-w-xl space-y-4 px-4 py-6 sm:px-6">
+      <PageHeader title="Create a company" description="This is the workspace your team joins. You will be its owner." />
 
-      <form onSubmit={handleSubmit} className="ws-card p-6 sm:p-8 space-y-4">
-        <div className="space-y-1 text-xs">
-          <label className="block text-fg-2 font-bold uppercase mb-1">
-            Company Name
-          </label>
+      <form onSubmit={handleSubmit} className="ws-card space-y-4 p-4 sm:p-5">
+        <label className="block">
+          <span className="mb-1.5 block text-xs font-medium text-fg-2">Company name</span>
           <input
             type="text"
             required
             value={formData.name}
             onChange={(e) => setFormData({ ...formData, name: e.target.value })}
             className="ws-input w-full"
-            placeholder="Acme Corporation..."
+            placeholder="Acme"
           />
-        </div>
+        </label>
 
-        <div className="space-y-1 text-xs">
-          <label className="block text-fg-2 font-bold uppercase mb-1">
-            Description
-          </label>
+        <label className="block">
+          <span className="mb-1.5 block text-xs font-medium text-fg-2">Description</span>
           <textarea
             rows={3}
             value={formData.description}
@@ -69,13 +57,11 @@ export default function CreateCompany() {
             className="ws-input w-full resize-none"
             placeholder="What your company does"
           />
-        </div>
+        </label>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="space-y-1 text-xs">
-            <label className="block text-fg-2 font-bold uppercase mb-1">
-              Website
-            </label>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-medium text-fg-2">Website</span>
             <input
               type="text"
               value={formData.website}
@@ -83,12 +69,10 @@ export default function CreateCompany() {
               className="ws-input w-full"
               placeholder="https://acme.com"
             />
-          </div>
+          </label>
 
-          <div className="space-y-1 text-xs">
-            <label className="block text-fg-2 font-bold uppercase mb-1">
-              Industry
-            </label>
+          <label className="block">
+            <span className="mb-1.5 block text-xs font-medium text-fg-2">Industry</span>
             <input
               type="text"
               value={formData.industry}
@@ -96,23 +80,12 @@ export default function CreateCompany() {
               className="ws-input w-full"
               placeholder="Software & Technology"
             />
-          </div>
+          </label>
         </div>
 
-        <div className="pt-2">
-          <button
-            type="submit"
-            disabled={loading}
-            className="ws-btn-primary w-full py-3 text-sm flex items-center justify-center gap-2 font-bold"
-          >
-            {loading ? (
-              <Spinner className="w-5" />
-            ) : (
-              <>
-                <span>Launch Company Workspace</span>
-                <ArrowRight className="w-4 h-4" />
-              </>
-            )}
+        <div className="flex justify-end pt-1">
+          <button type="submit" disabled={loading} className="ws-btn-primary">
+            {loading ? <Spinner className="w-5" /> : 'Create company'}
           </button>
         </div>
       </form>
