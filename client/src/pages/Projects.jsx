@@ -12,8 +12,11 @@ import { ProjectsIcon } from '../components/Icons';
 import EmptyState from '../components/EmptyState';
 import Modal from '../components/Modal';
 import { Spinner } from '../components/Brand';
+import Avatar from '../components/ui/Avatar';
+import MemberPicker from '../components/projects/MemberPicker';
+import useWorkspacePeople from '../components/projects/useWorkspacePeople';
 
-const EMPTY_PROJECT = { name: '', description: '', priority: 'MEDIUM', budget: '', deadline: '' };
+const EMPTY_PROJECT = { name: '', description: '', priority: 'MEDIUM', budget: '', deadline: '', memberIds: [] };
 
 const DAY = 86400000;
 const shortDate = (value) => new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -43,6 +46,12 @@ function ProjectRow({ project }) {
             <span>{count} task{count === 1 ? '' : 's'}</span>
             {Number(project.budget) > 0 && <span className="font-mono">${Number(project.budget).toLocaleString()}</span>}
           </span>
+          {project.members?.length > 0 && (
+            <span className="mt-2 flex items-center -space-x-1.5">
+              {project.members.slice(0, 5).map((m) => <Avatar key={m.user_id} name={m.profile?.name || m.profile?.username} src={m.profile?.avatar_url} size="xs" className="ring-2 ring-surface" />)}
+              <span className="!ml-2 text-[11px] text-fg-3">{project.members.length} {project.members.length === 1 ? 'person' : 'people'}</span>
+            </span>
+          )}
         </span>
         <span className="block">
           <ProgressBar value={progress} elapsed={elapsed} tone="bg-fg-2" label={`${project.name} progress`} />
@@ -58,7 +67,7 @@ function ProjectRow({ project }) {
 }
 
 export default function Projects() {
-  const { activeCompany } = useAuth();
+  const { activeCompany, user } = useAuth();
   const { canManage } = usePermissions();
   const navigate = useNavigate();
   const location = useLocation();
@@ -68,6 +77,7 @@ export default function Projects() {
   const [showModal, setShowModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [newProject, setNewProject] = useState(EMPTY_PROJECT);
+  const { people, departments, failed: peopleFailed } = useWorkspacePeople(activeCompany?.id, showModal);
 
   const fetchProjects = useCallback(async () => {
     if (!activeCompany) return;
@@ -93,7 +103,8 @@ export default function Projects() {
     try {
       const res = await API.post(`/companies/${activeCompany.id}/projects`, newProject);
       if (res.data.success) {
-        toast.success('Project created');
+        if (res.data.membersSaved === false) toast.error(res.data.message);
+        else toast.success('Project created');
         setShowModal(false);
         setNewProject(EMPTY_PROJECT);
         fetchProjects();
@@ -143,7 +154,7 @@ export default function Projects() {
               <EmptyState
                 icon={ProjectsIcon}
                 title="No projects yet"
-                description={canManage ? 'A project groups related tasks and tracks them against one deadline.' : 'Projects appear here once a manager creates one.'}
+                description={canManage ? 'A project groups related tasks and tracks them against one deadline.' : 'Projects appear here once you are added to one.'}
                 action={canManage && (
                   <button onClick={() => setShowModal(true)} className="ws-btn-primary">
                     <Plus className="w-4 h-4" />
@@ -208,6 +219,18 @@ export default function Projects() {
                     className="ws-input w-full"
                   />
                 </div>
+              </div>
+
+              <div className="space-y-1">
+                <p className="font-medium text-fg-2">People</p>
+                <p className="text-[11px] text-fg-3">You are added as project lead.</p>
+                <MemberPicker
+                  people={people && people.filter((p) => p.id !== user?.id)}
+                  departments={departments}
+                  failed={peopleFailed}
+                  selected={newProject.memberIds}
+                  onChange={(memberIds) => setNewProject((current) => ({ ...current, memberIds }))}
+                />
               </div>
 
               {/* Action Buttons */}

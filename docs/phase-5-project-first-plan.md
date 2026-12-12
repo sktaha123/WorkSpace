@@ -1,6 +1,6 @@
 # Phase 5: project-first WorkSphere
 
-Status: proposed on 2026-12-12. Nothing here is built. Each stage waits for approval.
+Status: proposed on 2026-12-12. Stage 5-1 is built and not yet released. Later stages wait for approval.
 
 ## Aim
 

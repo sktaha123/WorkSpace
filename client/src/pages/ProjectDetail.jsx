@@ -12,6 +12,8 @@ const STAGES = {
   COMPLETED: { label: 'Done', dot: 'bg-ok' },
 };
 import { useAuth } from '../context/AuthContext';
+import { usePermissions } from '../hooks/usePermissions';
+import ProjectMembers from '../components/projects/ProjectMembers';
 import API from '../services/api';
 import { ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -20,6 +22,7 @@ import { PageSkeleton } from '../components/SkeletonLoader';
 export default function ProjectDetail() {
   const { projectId } = useParams();
   const { activeCompany } = useAuth();
+  const { canManageProjects } = usePermissions();
   const navigate = useNavigate();
 
   const [project, setProject] = useState(null);
@@ -115,6 +118,14 @@ export default function ProjectDetail() {
           ))}
         </dl>
       </section>
+
+      <ProjectMembers
+        companyId={activeCompany.id}
+        projectId={project.id}
+        members={project.members || []}
+        canManage={canManageProjects}
+        onChanged={fetchProjectDetails}
+      />
 
       <section className="ws-card overflow-hidden" aria-labelledby="project-tasks">
         <h2 id="project-tasks" className="border-b border-line px-4 py-3.5 text-sm font-semibold text-fg sm:px-5">Tasks in this project</h2>

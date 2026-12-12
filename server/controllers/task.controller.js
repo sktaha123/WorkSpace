@@ -2,6 +2,7 @@ const { supabaseAdmin } = require('../config/supabase');
 const { actorRole, isManager, canReviewOwn } = require('../utils/roles');
 const { findInCompany, canAccessTask, requireTask, areActiveMembers } = require('../utils/access');
 const { isHttpsUrl } = require('../utils/input');
+const { addProjectMembers } = require('../utils/projects');
 const { PRIVATE_BUCKET, privatePath, uploadPrivate, signPath, signMany, signTaskProofs, stripProof } = require('../utils/storage');
 
 const { TASK_STATUSES, SUBTASK_STATUSES, TASK_PRIORITIES, lower, normalizeEnum } = require('../utils/enums');
@@ -165,6 +166,9 @@ exports.createTask = async (req, res) => {
 
     if (error) throw error;
 
+    // Whoever gets a task is part of its project. The task stands even if this fails.
+    await addProjectMembers(projectId, [assignedTo]).catch((e) => console.error('Add assignee to project:', e.message));
+
     // Real-time notification for assignee
     const { data: notification } = await supabaseAdmin
       .from('notifications')
@@ -295,6 +299,10 @@ exports.updateTaskStatus = async (req, res) => {
       .single();
 
     if (error) throw error;
+
+    if (assignedTo && assignedTo !== existingTask.assigned_to && existingTask.project_id) {
+      await addProjectMembers(existingTask.project_id, [assignedTo]).catch((e) => console.error('Add assignee to project:', e.message));
+    }
 
     // AUTO-COMPLETE SUBTASKS IF TASK IS COMPLETED
     if (finalStatus === 'COMPLETED') {

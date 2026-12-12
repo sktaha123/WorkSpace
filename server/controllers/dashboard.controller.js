@@ -366,7 +366,8 @@ exports.getDashboardStats = async (req, res) => {
         deptHealth,
         projectHealth,
       },
-      projects: projects || [],
+      // Employees get the names of projects they have tasks in, not the whole list.
+      projects: (projects || []).filter((p) => role !== 'EMPLOYEE' || projectTaskMap[p.id]),
     });
   } catch (error) {
     console.error('Dashboard Error:', error.message);
