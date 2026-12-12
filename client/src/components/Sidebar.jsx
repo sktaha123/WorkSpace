@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { BadgeCheck, BarChart3, Check, ChevronsUpDown, LogOut, PanelLeftClose, PanelLeftOpen, ShieldAlert, User, X } from 'lucide-react';
+import { BadgeCheck, BarChart3, Check, ChevronsUpDown, LogOut, ShieldAlert, User, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import { SECTIONS } from '../utils/sections';
-import { Mark } from './Brand';
 import Avatar from './ui/Avatar';
 import AppearancePanel from './ui/AppearancePanel';
 import {
@@ -68,7 +67,7 @@ function useDismiss() {
 
 const roleLabel = (role) => String(role || 'member').toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
-function CompanySwitcher({ onNavigate, collapsed }) {
+function CompanySwitcher({ onNavigate }) {
   const { activeCompany, companies, switchCompany, userRole } = useAuth();
   const navigate = useNavigate();
   const { ref, open, setOpen } = useDismiss();
@@ -76,28 +75,28 @@ function CompanySwitcher({ onNavigate, collapsed }) {
 
   if (!activeCompany) {
     return (
-      <button type="button" onClick={create} className={`ws-btn-primary tour-company w-full ${collapsed ? '!px-0' : ''}`} aria-label="Create a company" title={collapsed ? 'Create a company' : undefined}>
-        <PlusIcon className="h-4 w-4" /> {!collapsed && 'Create a company'}
+      <button type="button" onClick={create} className="ws-btn-primary tour-company w-full">
+        <PlusIcon className="h-4 w-4" /> Create a company
       </button>
     );
   }
 
   return (
     <div className="relative min-w-0 flex-1" ref={ref}>
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={collapsed ? `Switch company, now ${activeCompany.name}` : undefined} title={collapsed ? activeCompany.name : undefined} className={`tour-company flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors hover:bg-surface-2 ${collapsed ? 'justify-center' : ''}`}>
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="tour-company flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors hover:bg-surface-2">
         <Avatar name={activeCompany.name} src={activeCompany.logo} size="md" square />
-        <span className={collapsed ? 'hidden' : 'min-w-0 flex-1'}>
+        <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1 text-[13.5px] font-semibold text-fg">
             <span className="truncate">{activeCompany.name}</span>
             {activeCompany.is_verified && <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-ok" aria-label="Verified company" />}
           </span>
           <span className="block text-[11px] text-fg-3">{roleLabel(userRole)}</span>
         </span>
-        {!collapsed && <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-fg-3" />}
+        <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-fg-3" />
       </button>
 
       {open && (
-        <div className={`absolute z-50 ${collapsed ? 'left-full top-0 ml-3 w-56' : 'left-0 right-0 top-full mt-1'} rounded-xl border border-line-strong bg-surface p-1 shadow-pop animate-slide-down`}>
+        <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-xl border border-line-strong bg-surface p-1 shadow-pop animate-slide-down">
           <p className="px-2 py-1.5 text-[11px] text-fg-3">Your companies</p>
           <div className="max-h-64 overflow-y-auto" data-lenis-prevent>
             {companies.map(({ companies: company, role }) => company && (
@@ -125,7 +124,7 @@ function CompanySwitcher({ onNavigate, collapsed }) {
   );
 }
 
-function AccountMenu({ onNavigate, collapsed }) {
+function AccountMenu({ onNavigate }) {
   const { user, logout, isSuperAdmin } = useAuth();
   const navigate = useNavigate();
   const { ref, open, setOpen } = useDismiss();
@@ -134,13 +133,13 @@ function AccountMenu({ onNavigate, collapsed }) {
 
   return (
     <div className="relative border-t border-line p-2" ref={ref}>
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={collapsed ? `Account menu for ${name}` : undefined} title={collapsed ? name : undefined} className={`flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors hover:bg-surface-2 ${collapsed ? 'justify-center' : ''}`}>
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors hover:bg-surface-2">
         <Avatar name={name} src={user?.avatar_url} size="sm" />
-        {!collapsed && <span className="min-w-0 flex-1 truncate text-[13px] text-fg-2">{name}</span>}
-        {!collapsed && <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-fg-3" />}
+        <span className="min-w-0 flex-1 truncate text-[13px] text-fg-2">{name}</span>
+        <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-fg-3" />
       </button>
       {open && (
-        <div className={`absolute z-50 ${collapsed ? 'bottom-2 left-full ml-1 w-60' : 'bottom-full left-2 right-2 mb-1'} rounded-xl border border-line-strong bg-surface p-1 shadow-pop animate-slide-down`}>
+        <div className="absolute bottom-full left-2 right-2 z-50 mb-1 rounded-xl border border-line-strong bg-surface p-1 shadow-pop animate-slide-down">
           <p className="truncate px-2.5 py-1.5 text-[11px] text-fg-3">{user?.email}</p>
           <div className="border-y border-line"><AppearancePanel /></div>
           {isSuperAdmin && (
@@ -160,78 +159,57 @@ function AccountMenu({ onNavigate, collapsed }) {
   );
 }
 
-function NavItem({ item, active, count, collapsed }) {
+function NavItem({ item, active, count }) {
   const Icon = item.icon;
   return (
     <Link
       to={item.path}
       aria-current={active ? 'page' : undefined}
-      aria-label={collapsed ? (count > 0 ? `${item.label}, ${count} waiting` : item.label) : undefined}
-      title={collapsed ? item.label : undefined}
-      className={`relative flex items-center gap-2.5 rounded-lg px-2.5 text-[13px] transition-colors ${collapsed ? 'justify-center py-2' : 'py-1.5'} ${
+      className={`relative flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] transition-colors ${
         active ? 'bg-surface-2 font-medium text-fg' : 'text-fg-3 hover:bg-surface-2/60 hover:text-fg'
       } ${item.tourClass || ''}`}
     >
       {/* The same mark that means "today" marks where you are. */}
-      {active && <span aria-hidden="true" className={`animate-pop-in absolute top-1.5 bottom-1.5 w-0.5 bg-accent-text ${collapsed ? '-left-2' : '-left-3'}`} />}
+      {active && <span aria-hidden="true" className="animate-pop-in absolute -left-3 top-1.5 bottom-1.5 w-0.5 bg-accent-text" />}
       <Icon className="h-[17px] w-[17px] shrink-0" />
-      {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
-      {count > 0 && (collapsed
-        ? <span aria-hidden="true" className="absolute right-1.5 top-1 h-2 w-2 rounded-full bg-accent-text" />
-        : <span className="rounded-md bg-surface-3 px-1.5 text-[11px] tabular-nums text-fg">{count > 99 ? '99+' : count}</span>)}
+      <span className="flex-1 truncate">{item.label}</span>
+      {count > 0 && <span className="rounded-md bg-surface-3 px-1.5 text-[11px] tabular-nums text-fg">{count > 99 ? '99+' : count}</span>}
     </Link>
   );
 }
 
-function SidebarBody({ onClose, isMobile, counts, onSearch, collapsed, onToggle }) {
+function SidebarBody({ onClose, isMobile, counts, onSearch }) {
   const { pathname } = useLocation();
   const { role, isSuperAdmin } = usePermissions();
 
   const item = (entry) => (
-    <NavItem key={entry.path} item={entry} active={isActive(entry, pathname)} count={entry.badge ? counts[entry.badge] : 0} collapsed={collapsed} />
+    <NavItem key={entry.path} item={entry} active={isActive(entry, pathname)} count={entry.badge ? counts[entry.badge] : 0} />
   );
 
   const { activeCompany } = useAuth();
   return (
     <div className="flex h-full min-w-0 flex-1 flex-col ws-sidebar">
-      <div className={`flex items-center gap-2 pt-3 ${collapsed ? 'flex-col px-2' : 'px-3'}`}>
-        <Link to="/dashboard" className="flex items-center gap-2 px-1.5 text-fg" aria-label="WorkSphere home">
-          <Mark className="w-7" />
-          {!collapsed && <span className="text-sm font-semibold tracking-tight">WorkSphere</span>}
-        </Link>
-        {onToggle && (
-          <button
-            type="button"
-            onClick={onToggle}
-            aria-expanded={!collapsed}
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            className={`rounded-lg p-1.5 text-fg-3 transition-colors hover:bg-surface-2 hover:text-fg ${collapsed ? '' : 'ml-auto'}`}
-          >
-            {collapsed ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
-          </button>
-        )}
-        {isMobile && (
+      {isMobile && (
+        <div className="flex px-3 pt-3">
           <button type="button" onClick={onClose} className="ml-auto rounded-lg p-1.5 text-fg-3 hover:bg-surface-2" aria-label="Close menu">
             <X className="h-5 w-5" />
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
-      <div className="flex px-2 pt-3"><CompanySwitcher onNavigate={onClose} collapsed={collapsed} /></div>
+      <div className="flex px-2 pt-3"><CompanySwitcher onNavigate={onClose} /></div>
 
       <button
         type="button"
         onClick={() => { onClose?.(); onSearch(); }}
-        aria-label={collapsed ? 'Search' : undefined}
-        title={collapsed ? 'Search (Ctrl K)' : undefined}
-        className={`mt-2 flex items-center gap-2 rounded-lg border border-line px-2.5 py-1.5 text-[13px] text-fg-3 transition-colors hover:border-line-strong hover:text-fg-2 ${collapsed ? 'mx-2 justify-center' : 'mx-3'}`}
+        className="mx-3 mt-2 flex items-center gap-2 rounded-lg border border-line px-2.5 py-1.5 text-[13px] text-fg-3 transition-colors hover:border-line-strong hover:text-fg-2"
       >
         <SearchIcon className="h-4 w-4" />
-        {!collapsed && <>Search<kbd className="ml-auto text-[10px]">Ctrl K</kbd></>}
+        Search
+        <kbd className="ml-auto text-[10px]">Ctrl K</kbd>
       </button>
 
-      <nav aria-label="Main" className={`mt-2 flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden pb-2 ${collapsed ? 'px-2' : 'px-3'}`} data-lenis-prevent>
+      <nav aria-label="Main" className="mt-2 flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-2" data-lenis-prevent>
         {GROUPS.map((group) => {
           // Without a company only Home and Inbox lead anywhere.
           const items = group.items.filter((entry) => (activeCompany || entry.path === '/dashboard')
@@ -239,9 +217,7 @@ function SidebarBody({ onClose, isMobile, counts, onSearch, collapsed, onToggle 
           if (!items.length) return null;
           return (
             <div key={group.title || 'top'} className="mb-2 space-y-px">
-              {group.title && (collapsed
-                ? <div className="mx-2 mb-2 border-t border-line" role="presentation" />
-                : <p className="px-2.5 pb-1 pt-1 text-[11px] text-fg-3">{group.title}</p>)}
+              {group.title && <p className="px-2.5 pb-1 pt-1 text-[11px] text-fg-3">{group.title}</p>}
               {items.map(item)}
             </div>
           );
@@ -249,7 +225,7 @@ function SidebarBody({ onClose, isMobile, counts, onSearch, collapsed, onToggle 
         <div className="mt-auto space-y-0.5">{FOOTER.filter((entry) => activeCompany || entry.section === 'inbox').map(item)}</div>
       </nav>
 
-      <AccountMenu onNavigate={onClose} collapsed={collapsed} />
+      <AccountMenu onNavigate={onClose} />
     </div>
   );
 }
@@ -261,14 +237,6 @@ export default function Sidebar({ isMobileMenuOpen, onCloseMobileMenu, onSearch 
   const [unread, setUnread] = useState(0);
   const [reviews, setReviews] = useState(0);
   const companyId = activeCompany?.id;
-  // Desktop only; the phone drawer always shows names. Remembered on this browser.
-  const [collapsed, setCollapsed] = useState(() => {
-    try { return localStorage.getItem('ws_sidebar') === 'collapsed'; } catch { return false; }
-  });
-  const toggleCollapsed = () => setCollapsed((value) => {
-    try { localStorage.setItem('ws_sidebar', value ? 'open' : 'collapsed'); } catch { /* private mode */ }
-    return !value;
-  });
 
   useEffect(() => { onCloseMobileMenu?.(); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -292,8 +260,8 @@ export default function Sidebar({ isMobileMenuOpen, onCloseMobileMenu, onSearch 
 
   return (
     <>
-      <aside className={`z-30 hidden h-full shrink-0 border-r border-line transition-[width] duration-200 ease-ws lg:flex ${collapsed ? 'w-[68px]' : 'w-[232px]'}`}>
-        <SidebarBody counts={counts} onSearch={onSearch} collapsed={collapsed} onToggle={toggleCollapsed} />
+      <aside className="z-30 hidden h-full w-[232px] shrink-0 border-r border-line lg:flex">
+        <SidebarBody counts={counts} onSearch={onSearch} />
       </aside>
 
       <div
