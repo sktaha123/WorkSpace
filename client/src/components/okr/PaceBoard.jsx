@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
-import { formatDate } from '../../utils/okr';
+import { formatDate, healthMeta } from '../../utils/okr';
 import { cycleTiming } from '../../utils/cycle';
-import { healthMeta } from '../../utils/okr';
 import HealthBadge from './HealthBadge';
 
 const clamp = (n) => Math.max(0, Math.min(100, Number(n) || 0));
@@ -18,9 +17,9 @@ export default function PaceBoard({ cycle, goals }) {
     <div>
       <div className={`hidden px-5 pt-3 text-[11px] text-fg-3 ${COLUMNS}`} aria-hidden="true">
         <span />
-        <span className="relative block h-8">
-          <span className="absolute bottom-1 left-0">{formatDate(cycle?.start_date)}</span>
-          <span className="absolute bottom-1 right-0">{formatDate(cycle?.end_date)}</span>
+        <span className="relative block h-10">
+          <span className="absolute bottom-0.5 left-0">{formatDate(cycle?.start_date)}</span>
+          <span className="absolute bottom-0.5 right-0">{formatDate(cycle?.end_date)}</span>
           <span className="absolute top-0 -translate-x-1/2 rounded-[4px] bg-accent px-1.5 py-px text-[10px] font-medium text-white" style={{ left: `${Math.max(6, Math.min(94, today))}%` }}>Today</span>
         </span>
       </div>

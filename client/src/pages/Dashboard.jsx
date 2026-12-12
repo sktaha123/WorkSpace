@@ -21,6 +21,18 @@ const SERIES = [
   { key: 'created', label: 'Created', color: 'var(--ws-accent-text)' },
   { key: 'rejected', label: 'Sent back', color: 'var(--ws-bad)' },
 ];
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** For a period that is still running the server returns the days ahead too. Leave them off the chart. */
+function upToToday(points, range, now = new Date()) {
+  const today = range === 'this_week' ? DAY_NAMES[now.getDay()]
+    : range === 'ytd' ? MONTH_NAMES[now.getMonth()]
+      : range === 'this_month' ? `${now.getDate()} ${MONTH_NAMES[now.getMonth()]}` : null;
+  const index = points.findIndex((point) => point.label === today);
+  return index >= 0 ? points.slice(0, index + 1) : points;
+}
+
 const COLUMNS = [
   { key: 'assignedTasks', label: 'Assigned', suffix: '' },
   { key: 'completed', label: 'Completed', suffix: '' },
@@ -149,7 +161,7 @@ export default function Dashboard() {
   const stats = data?.stats || {};
   const chart = data?.chartData || {};
   const isManager = ['OWNER', 'ADMIN', 'MANAGER'].includes(data?.role);
-  const points = (chart.performance || []).map((p) => ({ label: p.label, completed: Number(p.completed || 0), created: Number(p.created || 0), rejected: Number(p.rejected || 0) }));
+  const points = upToToday(chart.performance || [], range).map((p) => ({ label: p.label, completed: Number(p.completed || 0), created: Number(p.created || 0), rejected: Number(p.rejected || 0) }));
 
   return (
     <div className="space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">

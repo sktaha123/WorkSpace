@@ -86,7 +86,7 @@ export default function OkrSummaryCard() {
           </div>
 
           <div className="space-y-2">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-fg-3">My objectives</p>
+            <p className="text-xs text-fg-3">My objectives</p>
             {myObjectives.length === 0 ? (
               <p className="text-xs text-fg-3">You do not own an active objective in this cycle.</p>
             ) : (

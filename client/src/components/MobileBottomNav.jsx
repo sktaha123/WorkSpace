@@ -1,14 +1,14 @@
 import { Link, useLocation } from 'react-router-dom';
-import { HomeIcon, TasksIcon, GoalsIcon, ProjectsIcon, ReviewIcon } from './Icons';
+import { HomeIcon, TasksIcon, GoalsIcon, ProjectsIcon, BellIcon } from './Icons';
 import { SECTIONS } from '../utils/sections';
 
 // Phone bar: the five main destinations. Team screens and Settings are in the menu (top left).
 const ITEMS = [
-  { path: '/dashboard', label: 'Home', icon: HomeIcon, section: 'home' },
+  { path: '/dashboard', label: 'Home', icon: HomeIcon, exact: true },
   { path: '/tasks', label: 'My work', icon: TasksIcon },
   { path: '/okrs', label: 'Goals', icon: GoalsIcon },
   { path: '/projects', label: 'Projects', icon: ProjectsIcon },
-  { path: '/notifications', label: 'Inbox', icon: ReviewIcon, section: 'inbox' },
+  { path: '/notifications', label: 'Inbox', icon: BellIcon, section: 'inbox' },
 ];
 
 export default function MobileBottomNav() {
@@ -18,7 +18,7 @@ export default function MobileBottomNav() {
     <nav aria-label="Main, phone" className="grid shrink-0 grid-cols-5 border-t border-line bg-surface px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden">
       {ITEMS.map((item) => {
         const paths = item.section ? SECTIONS[item.section].map((tab) => tab.path) : [item.path];
-        const active = paths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+        const active = paths.some((path) => pathname === path || (!item.exact && pathname.startsWith(`${path}/`)));
         return (
           <Link
             key={item.path}

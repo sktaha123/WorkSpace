@@ -73,7 +73,7 @@ export default function AreaChart({ data, series, height = 240 }) {
           </g>
         ))}
         {data.map((d, i) => (i % every === 0 ? (
-          <text key={d.label} x={x(i)} y={height - 6} textAnchor="middle" className="fill-fg-3 text-[11px]">{d.label}</text>
+          <text key={d.label} x={x(i)} y={height - 6} textAnchor={data.length > 1 && i === data.length - 1 ? 'end' : 'middle'} className="fill-fg-3 text-[11px]">{d.label}</text>
         ) : null))}
 
         {series.map((s, index) => {
