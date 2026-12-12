@@ -9,12 +9,34 @@ import { usePermissions } from '../hooks/usePermissions';
 import { okrApi, errorMessage } from '../services/okrApi';
 import { LEVELS, LEVEL_LABELS, formatRange, formatValue, pickDefaultCycle, checkinAgeLabel, needsUpdate } from '../utils/okr';
 import { CardSkeleton } from '../components/SkeletonLoader';
-import ObjectiveCard, { EmptyState } from '../components/okr/ObjectiveCard';
+import { EmptyState } from '../components/okr/ObjectiveCard';
+import PaceBoard from '../components/okr/PaceBoard';
+import Segmented from '../components/ui/Segmented';
 import CycleModal from '../components/okr/CycleModal';
 import ObjectiveFormModal from '../components/okr/ObjectiveFormModal';
 import CheckinModal from '../components/okr/CheckinModal';
 import ProgressBar from '../components/okr/ProgressBar';
 import useLookups from '../components/okr/useLookups';
+
+/** Each goal followed by the goals that support it, with how deep each one sits. */
+function alignmentOrder(goals) {
+  const ids = new Set(goals.map((g) => g.id));
+  const children = new Map();
+  goals.forEach((g) => {
+    const parent = ids.has(g.parent_id) ? g.parent_id : null;
+    children.set(parent, [...(children.get(parent) || []), g]);
+  });
+  const ordered = [];
+  const depths = new Map();
+  const visit = (goal, depth) => {
+    if (depths.has(goal.id)) return;
+    depths.set(goal.id, depth);
+    ordered.push(goal);
+    (children.get(goal.id) || []).forEach((child) => visit(child, depth + 1));
+  };
+  (children.get(null) || []).sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level)).forEach((g) => visit(g, 0));
+  return { ordered, depths };
+}
 
 export default function Okrs() {
   const { user, activeCompany } = useAuth();
@@ -37,8 +59,8 @@ export default function Okrs() {
   const lookups = useLookups(companyId);
   const location = useLocation();
   const navigate = useNavigate();
-  // Map on wide screens, list on phones, where the map would be too small to read. The choice is remembered.
-  const [layout, setLayout] = useState(() => localStorage.getItem('ws_goal_layout') || (window.innerWidth < 768 ? 'LIST' : 'MAP'));
+  // The list shows alignment and pace together; the map is the second view. The choice is remembered.
+  const [layout, setLayout] = useState(() => localStorage.getItem('ws_goal_layout') || 'LIST');
   const chooseLayout = (next) => { setLayout(next); localStorage.setItem('ws_goal_layout', next); };
 
   const cycle = useMemo(() => cycles.find((c) => c.id === cycleId) || null, [cycles, cycleId]);
@@ -108,9 +130,9 @@ export default function Okrs() {
 
   const openCreate = () => { lookups.load(); setShowForm(true); };
 
-  const grouped = useMemo(() => {
-    const list = level === 'ALL' ? objectives : objectives.filter((o) => o.level === level);
-    return LEVELS.map((l) => ({ level: l, items: list.filter((o) => o.level === l) })).filter((g) => g.items.length > 0);
+  const visibleGoals = useMemo(() => {
+    if (level === 'ALL') return alignmentOrder(objectives);
+    return { ordered: objectives.filter((o) => o.level === level), depths: undefined };
   }, [objectives, level]);
 
   const closed = cycle?.status === 'CLOSED';
@@ -128,10 +150,10 @@ export default function Okrs() {
   }, [location.state, cyclesLoaded, state.loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 animate-fade-in">
+    <div className="w-full space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Goals"
-        description={`Objectives and key results for ${activeCompany?.name}`}
+        description="What the company, each department and each person want to achieve this cycle."
         actions={(
           <>
             {cycles.length > 0 && (
@@ -157,51 +179,21 @@ export default function Okrs() {
       />
 
       {cycle && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="bg-surface-2 p-1 rounded-xl flex items-center gap-1 text-xs font-bold self-start" role="tablist" aria-label="View">
-            {[['ALL', 'All objectives'], ['MINE', 'My OKRs']].map(([k, label]) => (
-              <button
-                key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)}
-                className={`px-3 py-1.5 rounded-lg transition ${view === k ? 'bg-surface text-fg shadow-2xs' : 'text-fg-3 hover:text-fg'}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <p className="text-xs text-fg-3 font-medium">{formatRange(cycle)}</p>
-            {view === 'ALL' && (
-              <div className="bg-surface-2 p-1 rounded-xl flex items-center gap-1 text-xs font-bold" role="group" aria-label="Layout">
-                {[['MAP', 'Map'], ['LIST', 'List']].map(([k, label]) => (
-                  <button
-                    key={k} type="button" aria-pressed={layout === k} onClick={() => chooseLayout(k)}
-                    className={`px-3 py-1.5 rounded-lg transition ${layout === k ? 'bg-surface text-fg shadow-2xs' : 'text-fg-3 hover:text-fg'}`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+        <div className="flex flex-wrap items-center gap-3">
+          <Segmented label="Whose goals" value={view} onChange={setView} options={[{ value: 'ALL', label: 'Everyone' }, { value: 'MINE', label: 'Mine' }]} />
+          {view === 'ALL' && (
+            <Segmented label="Layout" value={layout} onChange={chooseLayout} options={[{ value: 'LIST', label: 'List' }, { value: 'MAP', label: 'Map' }]} />
+          )}
+          {view === 'ALL' && layout === 'LIST' && (
+            <Segmented label="Level" value={level} onChange={setLevel} options={['ALL', ...LEVELS].map((l) => ({ value: l, label: l === 'ALL' ? 'All levels' : LEVEL_LABELS[l] }))} />
+          )}
+          <p className="ml-auto text-xs text-fg-3">{formatRange(cycle)}</p>
         </div>
       )}
 
       {closed && (
         <div className="rounded-2xl border border-line bg-surface-2 px-4 py-3 text-xs font-semibold text-fg-2" role="status">
           This cycle is closed. Objectives are read-only{ownerOverride ? ' (as an Owner you can still make changes)' : ''}.
-        </div>
-      )}
-
-      {view === 'ALL' && layout === 'LIST' && cycle && (
-        <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by level">
-          {['ALL', ...LEVELS].map((l) => (
-            <button
-              key={l} type="button" aria-pressed={level === l} onClick={() => setLevel(l)}
-              className={`px-3 py-1.5 rounded-full text-xs font-bold border transition ${level === l ? 'bg-inverse text-white border-fg' : 'bg-surface text-fg-2 border-line hover:border-line-strong'}`}
-            >
-              {l === 'ALL' ? 'All levels' : LEVEL_LABELS[l]}
-            </button>
-          ))}
         </div>
       )}
 
@@ -227,13 +219,13 @@ export default function Okrs() {
           )}
         </EmptyState>
       ) : view === 'MINE' ? (
-        <MineView mine={mine} cycleStatus={cycle?.status} canCheckin={!closed || ownerOverride} canCreate={!closed || ownerOverride} onCheckin={setCheckinFor} onNew={openCreate} />
+        <MineView mine={mine} cycle={cycle} cycleStatus={cycle?.status} canCheckin={!closed || ownerOverride} canCreate={!closed || ownerOverride} onCheckin={setCheckinFor} onNew={openCreate} />
       ) : showMap && mapObjectives.length > 0 ? (
         <>
           <GoalMap key={cycleId} objectives={mapObjectives} companyName={activeCompany?.name} />
           {truncated && <p className="text-xs text-fg-3">Showing the first 500 goals.</p>}
         </>
-      ) : grouped.length === 0 || showMap ? (
+      ) : visibleGoals.ordered.length === 0 || showMap ? (
         <EmptyState
           title={showMap || level === 'ALL' ? 'No goals in this cycle' : `No ${LEVEL_LABELS[level].toLowerCase()} objectives`}
           body={closed ? 'Nothing was recorded in this cycle.' : 'Start with one company goal. Other goals can then support it.'}
@@ -245,19 +237,12 @@ export default function Okrs() {
           )}
         </EmptyState>
       ) : (
-        <div className="space-y-8">
-          {grouped.map((g) => (
-            <section key={g.level} aria-labelledby={`lvl-${g.level}`}>
-              <h2 id={`lvl-${g.level}`} className="text-sm font-extrabold text-fg mb-3">
-                {LEVEL_LABELS[g.level]} <span className="text-fg-3 font-bold">{g.items.length}</span>
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                {g.items.map((o) => <ObjectiveCard key={o.id} objective={o} />)}
-              </div>
-            </section>
-          ))}
-          {truncated && <p className="text-xs text-fg-3">Showing the first 500 objectives. Narrow the list with a level filter.</p>}
-        </div>
+        <>
+          <section className="ws-card overflow-hidden" aria-label="Goals">
+            <PaceBoard cycle={cycle} goals={visibleGoals.ordered} depths={visibleGoals.depths} detail />
+          </section>
+          {truncated && <p className="text-xs text-fg-3">Showing the first 500 goals. Narrow the list with a level.</p>}
+        </>
       )}
 
       {canManageCycles && (
@@ -274,7 +259,7 @@ export default function Okrs() {
   );
 }
 
-function MineView({ mine, cycleStatus, canCheckin, canCreate, onCheckin, onNew }) {
+function MineView({ mine, cycle, cycleStatus, canCheckin, canCreate, onCheckin, onNew }) {
   if (mine.objectives.length === 0 && mine.keyResults.length === 0) {
     return (
       <EmptyState title="Nothing assigned to you in this cycle" body="Objectives you own and key results assigned to you appear here.">
@@ -289,20 +274,18 @@ function MineView({ mine, cycleStatus, canCheckin, canCreate, onCheckin, onNew }
   return (
     <div className="space-y-8">
       {mine.objectives.length > 0 && (
-        <section aria-labelledby="mine-obj">
-          <h2 id="mine-obj" className="text-sm font-extrabold text-fg mb-3">
-            Objectives I own <span className="text-fg-3 font-bold">{mine.objectives.length}</span>
+        <section aria-labelledby="mine-obj" className="ws-card overflow-hidden">
+          <h2 id="mine-obj" className="border-b border-line px-5 py-3.5 text-sm font-semibold text-fg">
+            Goals I own <span className="font-normal text-fg-3">{mine.objectives.length}</span>
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-            {/* /me returns only the caller's own objectives and no owner profile, so label them "You". */}
-            {mine.objectives.map((o) => <ObjectiveCard key={o.id} objective={{ ...o, owner: { name: 'You' } }} />)}
-          </div>
+          {/* /me returns only the caller's own goals and no owner profile, so label them "You". */}
+          <PaceBoard cycle={cycle} goals={mine.objectives.map((o) => ({ ...o, owner: { name: 'You' } }))} detail />
         </section>
       )}
       {mine.keyResults.length > 0 && (
         <section aria-labelledby="mine-kr">
-          <h2 id="mine-kr" className="text-sm font-extrabold text-fg mb-3">
-            Key results I own <span className="text-fg-3 font-bold">{mine.keyResults.length}</span>
+          <h2 id="mine-kr" className="mb-3 text-sm font-semibold text-fg">
+            Key results I own <span className="font-normal text-fg-3">{mine.keyResults.length}</span>
           </h2>
           <div className="ws-card divide-y divide-line">
             {mine.keyResults.map((k) => (
