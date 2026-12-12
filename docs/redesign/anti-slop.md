@@ -1,0 +1,35 @@
+# No AI slop: rules for WorkSphere
+
+"AI slop" is design and writing that was never decided: the first default, repeated everywhere, that could belong to any product. The test for every element is **"what would be lost if this were removed?"** If nothing, remove it.
+
+These rules are a working checklist drawn from community catalogues ([ban list](https://github.com/Laith0003/ux-skill/wiki/Anti-AI-slop-ban-list), [de-slopify guide](https://uxdesign.cc/how-to-de-slopify-your-designs-4c40c57c1dc9)), not an established standard.
+
+## Colour
+- Greys and near-black. Colour only carries meaning: green, amber, red for status; red for destructive actions.
+- No purple, violet, indigo, pink or cyan accents. No gradients. No coloured glows or shadows.
+- No tinted background behind an icon just to decorate it.
+
+## Visuals
+- Show the product or the user's own data. No blobs, orbs, particle fields, globes, or abstract "network" art.
+- No glassmorphism or decorative blur.
+- No confetti or particle bursts.
+- No emoji as icons. One icon set, drawn for this product.
+- Not every number needs a card, and not every card needs an icon.
+- One corner radius per element type. Shadows only for things that float (menus, dialogs).
+
+## Motion
+- Only to show a change: something was created, moved, saved or is loading.
+- Under 350 ms for interface changes. Nothing loops except loading.
+- Off for people who ask for reduced motion.
+
+## Text
+- Say what the thing does, in the user's words. "Sign in", not "Embark on your journey".
+- Banned: seamless, supercharge, elevate, unlock, empower, streamline, robust, revolutionise, cutting-edge, next-generation, all-in-one, effortless.
+- No slogans in groups of three. No exclamation marks. No emoji. Avoid em dashes in interface copy.
+- Empty states say what goes here and offer the one action that fills it.
+- Errors say what happened and what to do next.
+- Never claim a behaviour the product does not have.
+
+## Honesty
+- No invented statistics, testimonials, customer logos or "trusted by" rows.
+- Example data is labelled as an example.
