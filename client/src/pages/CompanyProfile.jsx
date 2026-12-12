@@ -5,33 +5,12 @@ import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import {
-  Building2, Save, MapPin, Globe, Mail, Users, Shield,
-  Camera, Eye, EyeOff, AlertCircle, ShieldCheck
+  Shield, Camera, Eye, EyeOff, ShieldCheck
 } from 'lucide-react';
+import { roleLabel } from '../utils/roles';
+import SettingsLayout, { SettingsSection, SettingsRow } from '../components/settings/SettingsLayout';
 import toast from 'react-hot-toast';
-import { TileLayer, Popup, useMap } from 'react-leaflet';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
 import { CardSkeleton } from '../components/SkeletonLoader';
-
-// Fix Leaflet default marker icon path issue in Vite
-delete L.Icon.Default.prototype._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-  iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-  shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-});
-
-// Helper component to re-center Leaflet map dynamically when coordinates change
-function RecenterMap({ lat, lng }) {
-  const map = useMap();
-  useEffect(() => {
-    if (lat && lng) {
-      map.setView([lat, lng], 13);
-    }
-  }, [lat, lng, map]);
-  return null;
-}
 
 const COMPANY_TYPES = [
   { id: 'OFFICE', label: 'In-Office' },
@@ -40,14 +19,6 @@ const COMPANY_TYPES = [
 ];
 
 const SOCIAL_PLATFORMS = ['linkedin', 'twitter', 'facebook', 'instagram', 'youtube', 'website'];
-
-const getInitials = (value, fallback = 'U') => {
-  const text = String(value || '').trim();
-  if (!text) return fallback;
-  const words = text.split(/\s+/).filter(Boolean);
-  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
-  return words.slice(0, 2).map(word => word[0]).join('').toUpperCase();
-};
 
 const getDisplayName = (person, fallback = 'User') => {
   if (!person) return fallback;
@@ -58,42 +29,6 @@ const getHandle = (person, fallback = 'user') => {
   if (!person) return fallback;
   return person.username?.trim() || person.email?.split('@')[0] || fallback;
 };
-
-// Settings-style row: label + helper text on the left, control on the right.
-// Stacks to a single column on mobile, splits 4/8 from md upward — this is what
-// keeps every field the same shape regardless of how many fields are in a section.
-function SettingsRow({ label, description, children, htmlFor }) {
-  return (
-    <div className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-8 py-5 first:pt-0 last:pb-0">
-      <div className="md:col-span-4">
-        <label htmlFor={htmlFor} className="text-sm font-bold text-fg block">
-          {label}
-        </label>
-        {description && (
-          <p className="text-xs text-fg-3 mt-1 leading-relaxed max-w-xs">{description}</p>
-        )}
-      </div>
-      <div className="md:col-span-8 flex flex-col justify-center min-w-0">
-        {children}
-      </div>
-    </div>
-  );
-}
-
-function SectionCard({ icon: Icon, title, subtitle, children }) {
-  return (
-    <div className="ws-card p-5 sm:p-6">
-      <div className="flex items-center gap-2.5 pb-2">
-        <Icon className="w-4 h-4 text-fg-3 shrink-0" />
-        <div className="min-w-0">
-          <h2 className="text-sm font-semibold text-fg truncate">{title}</h2>
-          {subtitle && <p className="text-[11px] text-fg-3 font-medium">{subtitle}</p>}
-        </div>
-      </div>
-      <div className="divide-y divide-line">{children}</div>
-    </div>
-  );
-}
 
 export default function CompanyProfile() {
   const { activeCompany, user, updateActiveCompany, refreshProfile } = useAuth();
@@ -125,10 +60,6 @@ export default function CompanyProfile() {
   const [logoPreview, setLogoPreview] = useState(null);
   const logoInputRef = useRef(null);
 
-  // Map coordinates (default to New York or geocoded)
-  const [mapCoords, setMapCoords] = useState({ lat: 40.7128, lng: -74.0060 });
-  const [geocoding, setGeocoding] = useState(false);
-
   const fetchCompany = useCallback(async () => {
     if (!activeCompany) return;
     try {
@@ -153,11 +84,6 @@ export default function CompanyProfile() {
           socialLinks: c.social_links || { linkedin: '', twitter: '', facebook: '', instagram: '', youtube: '', website: '' },
         });
         setLogoPreview(c.logo);
-
-        // Attempt initial geocoding if address present
-        if (c.address || c.city) {
-          geocodeAddress(`${c.address || ''} ${c.city || ''} ${c.country || ''}`);
-        }
       }
     } catch (err) {
       console.error('Fetch company profile error:', err);
@@ -171,30 +97,6 @@ export default function CompanyProfile() {
     setLoading(true);
     fetchCompany();
   }, [fetchCompany]);
-
-  // Geocode address string to Lat/Lng via Nominatim OpenStreetMap API (free)
-  const geocodeAddress = async (queryStr) => {
-    if (!queryStr?.trim()) return;
-    setGeocoding(true);
-    try {
-      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(queryStr)}`);
-      const data = await res.json();
-      if (data && data.length > 0) {
-        const lat = parseFloat(data[0].lat);
-        const lon = parseFloat(data[0].lon);
-        setMapCoords({ lat, lng: lon });
-      }
-    } catch {
-      // Silently keep default coords
-    } finally {
-      setGeocoding(false);
-    }
-  };
-
-  const handleAddressChange = (newAddress, newCity, newCountry) => {
-    const fullQuery = `${newAddress || formData.address} ${newCity || formData.city} ${newCountry || formData.country}`;
-    geocodeAddress(fullQuery);
-  };
 
   const handleLogoSelect = (e) => {
     const file = e.target.files?.[0];
@@ -276,14 +178,22 @@ export default function CompanyProfile() {
   };
 
   if (loading) {
-    return <CardSkeleton count={3} />;
+    return <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6"><CardSkeleton count={3} /></div>;
   }
 
+  const set = (key) => (e) => setFormData({ ...formData, [key]: e.target.value });
+  const field = (key, label, props = {}) => (
+    <SettingsRow label={label} htmlFor={`company-${key}`}>
+      <input id={`company-${key}`} type="text" value={formData[key]} onChange={set(key)} disabled={!canManage} className="ws-input max-w-md" {...props} />
+    </SettingsRow>
+  );
+  const people = companyDetails?.company_members || [];
+
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+    <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Company profile"
-        description="What people see about your company, inside WorkSphere and on its public page."
+        description={canManage ? 'What people see about your company, inside WorkSphere and on its public page.' : 'Only owners and admins can change these details.'}
         actions={companyDetails?.is_verified ? (
           <span className="ws-badge ws-badge-green"><ShieldCheck className="h-4 w-4" /> Verified</span>
         ) : (
@@ -291,277 +201,107 @@ export default function CompanyProfile() {
         )}
       />
 
-      <form onSubmit={handleSubmit} id="company-profile-form" className="space-y-5 sm:space-y-6">
-        {/* General Information */}
-        <SectionCard icon={Building2} title="General Information" subtitle="Basic details shown across your organization">
-          <SettingsRow
-            label="Company Logo"
-            description="Square image recommended. JPG, PNG or WEBP, up to 500KB."
-          >
-            <div className="flex items-center gap-4">
-              <div className="relative w-16 h-16 rounded-full text-inverse-fg font-black text-xl flex items-center justify-center shadow-lg overflow-hidden shrink-0 bg-inverse">
-                {logoPreview ? (
-                  <img src={logoPreview} alt="Company Logo" className="w-full h-full object-cover" />
-                ) : (
-                  <span>{getInitials(formData.name || 'Company', 'C')}</span>
+      <SettingsLayout
+        sections={[
+          { id: 'general', label: 'General' },
+          { id: 'contact', label: 'Contact' },
+          { id: 'location', label: 'Location' },
+          { id: 'links', label: 'Links' },
+          { id: 'directory', label: 'Directory' },
+        ]}
+      >
+        <form onSubmit={handleSubmit} id="company-profile-form" className="space-y-4">
+          <SettingsSection id="general" title="General">
+            <SettingsRow label="Logo" description="A square image, up to 500 KB.">
+              <div className="flex items-center gap-3">
+                <Avatar name={formData.name || 'Company'} src={logoPreview} size="xl" square />
+                {canManage && (
+                  <button type="button" onClick={() => logoInputRef.current?.click()} className="ws-btn-secondary">
+                    <Camera className="h-4 w-4" /> Change logo
+                  </button>
                 )}
+                <input ref={logoInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleLogoSelect} />
               </div>
-              {canManage && (
-                <button
-                  type="button"
-                  onClick={() => logoInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface-2 hover:bg-surface-3 text-fg-2 font-bold text-xs transition"
-                >
-                  <Camera className="w-3.5 h-3.5" />
-                  <span>Change logo</span>
-                </button>
-              )}
-              <input
-                ref={logoInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                className="hidden"
-                onChange={handleLogoSelect}
-              />
-            </div>
-          </SettingsRow>
-
-          <SettingsRow label="Company Name" htmlFor="company-name">
-            <input
-              id="company-name"
-              type="text"
-              value={formData.name}
-              onChange={e => setFormData({ ...formData, name: e.target.value })}
-              disabled={!canManage}
-              className="ws-input font-bold max-w-md"
-              required
-            />
-          </SettingsRow>
-
-          <SettingsRow label="Industry" htmlFor="company-industry">
-            <input
-              id="company-industry"
-              type="text"
-              value={formData.industry}
-              onChange={e => setFormData({ ...formData, industry: e.target.value })}
-              disabled={!canManage}
-              placeholder="e.g. Software & Technology"
-              className="ws-input max-w-md"
-            />
-          </SettingsRow>
-
-          <SettingsRow label="Company Type" description="How your team primarily works" htmlFor="company-type">
-            <select
-              id="company-type"
-              value={formData.companyType}
-              onChange={e => setFormData({ ...formData, companyType: e.target.value })}
-              disabled={!canManage}
-              className="ws-input max-w-md"
-            >
-              {COMPANY_TYPES.map(t => (
-                <option key={t.id} value={t.id}>{t.label}</option>
-              ))}
-            </select>
-          </SettingsRow>
-
-          <SettingsRow
-            label="Description"
-            description="Tell team members and clients about your organization"
-            htmlFor="company-description"
-          >
-            <textarea
-              id="company-description"
-              rows={3}
-              value={formData.description}
-              onChange={e => setFormData({ ...formData, description: e.target.value })}
-              disabled={!canManage}
-              placeholder="Tell team members and clients about your organization..."
-              className="ws-input resize-none max-w-md"
-            />
-          </SettingsRow>
-        </SectionCard>
-
-        {/* Contact Details */}
-        <SectionCard icon={Mail} title="Contact Details" subtitle="How people can reach your organization">
-          <SettingsRow label="Work Email" htmlFor="company-email">
-            <input
-              id="company-email"
-              type="email"
-              value={formData.email}
-              onChange={e => setFormData({ ...formData, email: e.target.value })}
-              disabled={!canManage}
-              placeholder="contact@company.com"
-              className="ws-input max-w-md"
-            />
-          </SettingsRow>
-
-          <SettingsRow label="Phone Number" htmlFor="company-phone">
-            <input
-              id="company-phone"
-              type="text"
-              value={formData.phone}
-              onChange={e => setFormData({ ...formData, phone: e.target.value })}
-              disabled={!canManage}
-              placeholder="+1 (555) 000-0000"
-              className="ws-input max-w-md"
-            />
-          </SettingsRow>
-
-          <SettingsRow label="Website URL" htmlFor="company-website">
-            <input
-              id="company-website"
-              type="text"
-              value={formData.website}
-              onChange={e => setFormData({ ...formData, website: e.target.value })}
-              disabled={!canManage}
-              placeholder="https://company.com"
-              className="ws-input max-w-md"
-            />
-          </SettingsRow>
-        </SectionCard>
-
-        {/* Location & Map */}
-        <SectionCard icon={MapPin} title="Office Location" subtitle={geocoding ? 'Updating map…' : 'Shown to employees and on your public page'}>
-          <SettingsRow label="Street Address" htmlFor="company-address">
-            <input
-              id="company-address"
-              type="text"
-              value={formData.address}
-              onChange={e => {
-                setFormData({ ...formData, address: e.target.value });
-                handleAddressChange(e.target.value, formData.city, formData.country);
-              }}
-              disabled={!canManage}
-              placeholder="123 Tech Boulevard, Suite 400"
-              className="ws-input max-w-md"
-            />
-          </SettingsRow>
-
-          <SettingsRow label="City & State" htmlFor="company-city">
-            <div className="grid grid-cols-2 gap-3 max-w-md">
-              <input
-                id="company-city"
-                type="text"
-                value={formData.city}
-                onChange={e => {
-                  setFormData({ ...formData, city: e.target.value });
-                  handleAddressChange(formData.address, e.target.value, formData.country);
-                }}
-                disabled={!canManage}
-                placeholder="City"
-                className="ws-input"
-              />
-              <input
-                type="text"
-                value={formData.state}
-                onChange={e => setFormData({ ...formData, state: e.target.value })}
-                disabled={!canManage}
-                placeholder="State / Province"
-                className="ws-input"
-              />
-            </div>
-          </SettingsRow>
-
-          <SettingsRow label="Country & Postal Code" htmlFor="company-country">
-            <div className="grid grid-cols-2 gap-3 max-w-md">
-              <input
-                id="company-country"
-                type="text"
-                value={formData.country}
-                onChange={e => {
-                  setFormData({ ...formData, country: e.target.value });
-                  handleAddressChange(formData.address, formData.city, e.target.value);
-                }}
-                disabled={!canManage}
-                placeholder="Country"
-                className="ws-input"
-              />
-              <input
-                type="text"
-                value={formData.postalCode}
-                onChange={e => setFormData({ ...formData, postalCode: e.target.value })}
-                disabled={!canManage}
-                placeholder="Postal code"
-                className="ws-input"
-              />
-            </div>
-          </SettingsRow>
-
-          
-        </SectionCard>
-
-        {/* Social Links */}
-        <SectionCard icon={Globe} title="Social Media Links" subtitle="Displayed on your public company page">
-          {SOCIAL_PLATFORMS.map((social) => (
-            <SettingsRow key={social} label={social.charAt(0).toUpperCase() + social.slice(1)} htmlFor={`social-${social}`}>
-              <input
-                id={`social-${social}`}
-                type="url"
-                value={formData.socialLinks[social] || ''}
-                onChange={e => setFormData({
-                  ...formData,
-                  socialLinks: { ...formData.socialLinks, [social]: e.target.value }
-                })}
-                disabled={!canManage}
-                placeholder={`https://${social}.com/yourcompany`}
-                className="ws-input max-w-md"
-              />
             </SettingsRow>
-          ))}
-        </SectionCard>
+            {field('name', 'Company name', { required: true })}
+            {field('industry', 'Industry', { placeholder: 'Software' })}
+            <SettingsRow label="How you work" htmlFor="company-type">
+              <select id="company-type" value={formData.companyType} onChange={set('companyType')} disabled={!canManage} className="ws-input max-w-md">
+                {COMPANY_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+              </select>
+            </SettingsRow>
+            <SettingsRow label="About" description="What the company does." htmlFor="company-description">
+              <textarea id="company-description" rows={4} value={formData.description} onChange={set('description')} disabled={!canManage} className="ws-input max-w-md resize-none" />
+            </SettingsRow>
+          </SettingsSection>
 
-        {/* Sticky save bar — standard pattern for long settings forms */}
-        {canManage && (
-          <div className="sticky bottom-0 inset-x-0 md:static bg-surface/90 md:bg-transparent border-t md:border-0 border-line -mx-3 sm:-mx-4 lg:-mx-6 xl:-mx-0 px-3 sm:px-4 lg:px-6 xl:px-0 py-3 md:py-0 flex justify-end">
-            <button
-              type="submit"
-              form="company-profile-form"
-              disabled={saving}
-              className="ws-btn-primary py-2.5 px-6 text-xs disabled:opacity-50 w-full sm:w-auto justify-center"
-            >
-              <Save className="w-4 h-4" />
-              <span>{saving ? 'Saving...' : 'Save Changes'}</span>
-            </button>
-          </div>
-        )}
-      </form>
+          <SettingsSection id="contact" title="Contact">
+            {field('email', 'Work email', { type: 'email', placeholder: 'contact@company.com' })}
+            {field('phone', 'Phone', { placeholder: '+1 555 000 0000' })}
+            {field('website', 'Website', { placeholder: 'https://company.com' })}
+          </SettingsSection>
 
-      {/* Employee Directory */}
-      <SectionCard icon={Users} title="Employee Directory" subtitle={`${companyDetails?.company_members?.length || 0} members`}>
-        {companyDetails?.company_members?.map((m) => {
-          const p = m.profiles || {};
-          const isVisible = m.directory_visible !== false;
-          const isSelf = m.user_id === user?.id;
+          <SettingsSection id="location" title="Location" description="Shown to employees and on your public page.">
+            {field('address', 'Street address')}
+            {field('city', 'City')}
+            {field('state', 'State or province')}
+            {field('country', 'Country')}
+            {field('postalCode', 'Postal code')}
+          </SettingsSection>
 
-          return (
-            <div key={m.id} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3 sm:gap-4 hover:bg-surface-2/60 rounded-xl px-2 -mx-2 transition">
-              <div className="flex items-center gap-3 min-w-0">
-                <Avatar name={p?.name || p?.username} src={p?.avatar_url} size="md" />
-                <div className="min-w-0">
-                  <p className="text-xs font-extrabold text-fg truncate">{getDisplayName(p, 'Member')}</p>
-                  <p className="text-[10px] text-fg-3 font-mono truncate">@{getHandle(p, 'user')} • <strong className="text-fg-2">{m.role}</strong></p>
+          <SettingsSection id="links" title="Links" description="Shown on your public company page.">
+            {SOCIAL_PLATFORMS.map((social) => (
+              <SettingsRow key={social} label={social.charAt(0).toUpperCase() + social.slice(1)} htmlFor={`social-${social}`}>
+                <input
+                  id={`social-${social}`}
+                  type="url"
+                  value={formData.socialLinks[social] || ''}
+                  onChange={(e) => setFormData({ ...formData, socialLinks: { ...formData.socialLinks, [social]: e.target.value } })}
+                  disabled={!canManage}
+                  placeholder="https://"
+                  className="ws-input max-w-md"
+                />
+              </SettingsRow>
+            ))}
+          </SettingsSection>
+
+          {canManage && (
+            <div className="sticky bottom-20 z-10 flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-pop md:bottom-4">
+              <p className="text-xs text-fg-3">{logoFile ? 'The new logo uploads when you save.' : 'Changes apply when you save.'}</p>
+              <button type="submit" disabled={saving} className="ws-btn-primary shrink-0 whitespace-nowrap">{saving ? 'Saving…' : 'Save changes'}</button>
+            </div>
+          )}
+        </form>
+
+        <SettingsSection id="directory" title="Directory" description="Choose who is listed for this company.">
+          {people.map((m) => {
+            const p = m.profiles || {};
+            const isVisible = m.directory_visible !== false;
+            const name = getDisplayName(p, 'Member');
+            return (
+              <div key={m.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                <Avatar name={p.name || p.username} src={p.avatar_url} size="md" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-fg">{name}</p>
+                  <p className="truncate text-xs text-fg-3">@{getHandle(p, 'user')} · {roleLabel(m.role)}</p>
                 </div>
-              </div>
-
-              <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-                <span className={`ws-badge text-[9px] hidden sm:inline-flex ${isVisible ? 'ws-badge-neon' : 'ws-badge-gray'}`}>
-                  {isVisible ? 'Visible in Directory' : 'Hidden'}
-                </span>
-
-                {(isSelf || canManage) && (
+                <span className="hidden text-xs text-fg-3 sm:inline">{isVisible ? 'Listed' : 'Hidden'}</span>
+                {(m.user_id === user?.id || canManage) && (
                   <button
+                    type="button"
                     onClick={() => handleToggleMemberVisibility(m.id, isVisible)}
-                    className="p-1.5 rounded-lg hover:bg-surface-3/60 text-fg-3 transition"
+                    className="rounded-lg p-1.5 text-fg-3 hover:bg-surface-2 hover:text-fg"
+                    aria-label={isVisible ? `Hide ${name} from the directory` : `List ${name} in the directory`}
                     title={isVisible ? 'Hide from directory' : 'Show in directory'}
                   >
-                    {isVisible ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4 text-fg-3" />}
+                    {isVisible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
                   </button>
                 )}
               </div>
-            </div>
-          );
-        })}
-      </SectionCard>
+            );
+          })}
+        </SettingsSection>
+      </SettingsLayout>
     </div>
   );
 }
