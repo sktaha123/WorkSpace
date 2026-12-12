@@ -111,3 +111,20 @@ The brief: WorkSphere's own look and layouts, shaped by its own workflow, unders
 
 Checked: lint, production build, and screens in a browser against a local fake API (dark and light, desktop and phone width, owner, employee and no-company accounts, one drag and drop). **Not checked:** the real backend, screen readers, large data sets, the public and super admin pages.
 
+### Remaining pages
+
+| Page | New layout |
+|---|---|
+| Members | People list with today's status; a roles panel that explains and filters; pending invitations; inviting opens a side panel. Removing a member now asks first |
+| Departments | List beside the chosen team; creating opens a side panel |
+| Attendance | Month sheet (people by days) with the chosen day above it |
+| Leave | Waiting decisions first, then a filtered record |
+| Reviews | Queue beside the task, its note and its proof |
+| Notifications, Invitations, bell menu | Grouped by day; plain rows |
+| Chat | One left-aligned thread and a calmer conversation list. A members button that did nothing is gone |
+| Profile, Company profile, Verification | One settings layout; verification shows its three steps |
+| Dialogs | Proof of work uses the shared dialog; destructive confirmations are red |
+
+Removed from Company profile: the address was sent to OpenStreetMap on each keystroke for a map that was never drawn.
+
+Checked: lint, production build, and these screens against a local fake API (desktop and phone width; light theme and employee account on a selection). **Not checked:** the real backend, saving any form, live chat over the socket, screen readers.

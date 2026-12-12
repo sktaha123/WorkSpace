@@ -39,10 +39,25 @@ Radius: cards 10px (`rounded-2xl`), controls 7 to 8px (`rounded-xl`), badges 5px
 | A person or company | `components/ui/Avatar.jsx` |
 | Switching views or filters | `components/ui/Segmented.jsx` |
 | A number with a label | `components/ui/Stat.jsx` |
-| Cards, buttons, badges, inputs | `ws-card`, `ws-btn-primary` / `-secondary` / `-dark`, `ws-badge` + colour, `ws-input` |
+| Cards, buttons, badges, inputs | `ws-card`, `ws-btn-primary` / `-secondary` / `-dark` / `-danger` (destructive confirmations only), `ws-badge` + colour, `ws-input` |
 | Loading | `components/Brand.jsx` (`Loader`, `Spinner`), `skeleton-shimmer` |
 | Icons | `components/Icons.jsx` for navigation; `lucide-react` elsewhere until redrawn |
 | Dialogs and side panels | `components/Modal.jsx` |
+| A page edited once in a while | `components/settings/SettingsLayout.jsx` (section list, rows of label and control) |
+
+## Page shapes
+
+Pick by what the person is doing.
+
+| Doing | Shape | Used by |
+|---|---|---|
+| Choosing one thing and acting on it | List on the left, the chosen item on the right | Departments, Reviews, Chat |
+| Deciding what is waiting | Waiting items first, then the record | Leave, Home |
+| Comparing people over days | A month sheet: people down, days across, "today" marked in cobalt | Attendance |
+| Reading what happened | One narrow column grouped by day | Notifications, Invitations |
+| Changing settings | Settings layout | Profile, Company profile, Verification |
+
+Say only what the account is allowed to see. Employees receive their own attendance only, so their screens never call a colleague "not marked".
 
 ## Navigation
 
