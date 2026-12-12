@@ -52,16 +52,16 @@ export default function CycleModal({ isOpen, onClose, companyId, cycles, onChang
       {editing ? (
         <form onSubmit={save} className="space-y-4">
           <div>
-            <label htmlFor="cycle-name" className="block text-xs font-bold text-slate-600 mb-1.5">Name</label>
+            <label htmlFor="cycle-name" className="block text-xs font-bold text-fg-2 mb-1.5">Name</label>
             <input id="cycle-name" className="ws-input w-full" required maxLength={100} placeholder="2027 Q1" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="cycle-start" className="block text-xs font-bold text-slate-600 mb-1.5">Start date</label>
+              <label htmlFor="cycle-start" className="block text-xs font-bold text-fg-2 mb-1.5">Start date</label>
               <input id="cycle-start" type="date" className="ws-input w-full" required value={form.start_date} onChange={(e) => setForm({ ...form, start_date: e.target.value })} />
             </div>
             <div>
-              <label htmlFor="cycle-end" className="block text-xs font-bold text-slate-600 mb-1.5">End date</label>
+              <label htmlFor="cycle-end" className="block text-xs font-bold text-fg-2 mb-1.5">End date</label>
               <input id="cycle-end" type="date" className="ws-input w-full" required value={form.end_date} min={form.start_date || undefined} onChange={(e) => setForm({ ...form, end_date: e.target.value })} />
             </div>
           </div>
@@ -72,12 +72,12 @@ export default function CycleModal({ isOpen, onClose, companyId, cycles, onChang
         </form>
       ) : (
         <div className="space-y-3">
-          {cycles.length === 0 && <p className="text-sm text-slate-500">No cycles yet.</p>}
+          {cycles.length === 0 && <p className="text-sm text-fg-3">No cycles yet.</p>}
           {cycles.map((c) => (
-            <div key={c.id} className="flex items-center justify-between gap-3 rounded-2xl border border-slate-100 p-3">
+            <div key={c.id} className="flex items-center justify-between gap-3 rounded-2xl border border-line p-3">
               <div className="min-w-0">
-                <p className="text-sm font-extrabold text-slate-900 truncate">{c.name}</p>
-                <p className="text-xs text-slate-500">{formatRange(c)}</p>
+                <p className="text-sm font-extrabold text-fg truncate">{c.name}</p>
+                <p className="text-xs text-fg-3">{formatRange(c)}</p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <span className={`ws-badge ${c.status === 'ACTIVE' ? 'ws-badge-green' : 'ws-badge-gray'}`}>{c.status === 'ACTIVE' ? 'Active' : 'Closed'}</span>

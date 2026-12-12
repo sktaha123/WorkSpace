@@ -44,8 +44,8 @@ export default function ProjectDetail() {
   if (!project) {
     return (
       <div className="ws-card p-12 text-center space-y-3 max-w-lg mx-auto mt-8">
-        <FolderKanban className="w-12 h-12 text-slate-300 mx-auto" />
-        <h2 className="text-lg font-extrabold text-slate-900">Project Not Found</h2>
+        <FolderKanban className="w-12 h-12 text-fg-3 mx-auto" />
+        <h2 className="text-lg font-extrabold text-fg">Project Not Found</h2>
         <button onClick={() => navigate('/projects')} className="ws-btn-primary py-2 px-4 text-xs mt-2">
           Back to Projects
         </button>
@@ -67,7 +67,7 @@ export default function ProjectDetail() {
       {/* Back Button */}
       <button
         onClick={() => navigate('/projects')}
-        className="flex items-center gap-2 text-xs font-extrabold text-slate-600 hover:text-slate-900 transition"
+        className="flex items-center gap-2 text-xs font-extrabold text-fg-2 hover:text-fg transition"
       >
         <ArrowLeft className="w-4 h-4" />
         <span>Back to Projects</span>
@@ -78,14 +78,14 @@ export default function ProjectDetail() {
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">{project.name}</h1>
+              <h1 className="text-2xl sm:text-3xl font-black text-fg tracking-tight">{project.name}</h1>
               <span className={`ws-badge ${
                 project.priority === 'HIGH' || project.priority === 'CRITICAL' ? 'ws-badge-red' : 'ws-badge-amber'
               }`}>
                 {project.priority || 'MEDIUM'}
               </span>
             </div>
-            <p className="text-xs text-slate-500 font-medium max-w-2xl">{project.description || 'No description provided.'}</p>
+            <p className="text-xs text-fg-3 font-medium max-w-2xl">{project.description || 'No description provided.'}</p>
           </div>
 
           <button
@@ -98,14 +98,14 @@ export default function ProjectDetail() {
         </div>
 
         {/* Dynamic Project Completion Progress */}
-        <div className="space-y-2 pt-2 border-t border-slate-100">
+        <div className="space-y-2 pt-2 border-t border-line">
           <div className="flex items-center justify-between text-xs font-extrabold">
-            <span className="text-slate-700">Project Completion Progress</span>
-            <span className="text-brand-ink font-black text-sm">{completionPercentage}%</span>
+            <span className="text-fg-2">Project Completion Progress</span>
+            <span className="text-accent-text font-black text-sm">{completionPercentage}%</span>
           </div>
-          <div className="w-full h-3 rounded-full bg-slate-100 overflow-hidden p-0.5 border border-slate-200">
+          <div className="w-full h-3 rounded-full bg-surface-2 overflow-hidden p-0.5 border border-line">
             <div
-              className="h-full rounded-full bg-brand transition-all duration-500 ease-out shadow-xs"
+              className="h-full rounded-full bg-accent transition-all duration-500 ease-out shadow-xs"
               style={{ width: `${completionPercentage}%` }}
             />
           </div>
@@ -115,35 +115,35 @@ export default function ProjectDetail() {
       {/* Stat Cards Breakdown */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
         <div className="ws-card p-5 space-y-1">
-          <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Total Tasks</span>
-          <p className="text-2xl font-black text-slate-900">{totalTasks}</p>
+          <span className="text-[10px] font-extrabold uppercase tracking-wider text-fg-3">Total Tasks</span>
+          <p className="text-2xl font-black text-fg">{totalTasks}</p>
         </div>
         <div className="ws-card p-5 space-y-1">
-          <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Completed Tasks</span>
-          <p className="text-2xl font-black text-emerald-600">{completedTasks}</p>
+          <span className="text-[10px] font-extrabold uppercase tracking-wider text-fg-3">Completed Tasks</span>
+          <p className="text-2xl font-black text-ok">{completedTasks}</p>
         </div>
         <div className="ws-card p-5 space-y-1">
-          <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Pending Tasks</span>
-          <p className="text-2xl font-black text-amber-600">{pendingTasks}</p>
+          <span className="text-[10px] font-extrabold uppercase tracking-wider text-fg-3">Pending Tasks</span>
+          <p className="text-2xl font-black text-warn">{pendingTasks}</p>
         </div>
         <div className="ws-card p-5 space-y-1">
-          <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Overdue Tasks</span>
-          <p className="text-2xl font-black text-red-600">{overdueTasks}</p>
+          <span className="text-[10px] font-extrabold uppercase tracking-wider text-fg-3">Overdue Tasks</span>
+          <p className="text-2xl font-black text-bad">{overdueTasks}</p>
         </div>
       </div>
 
       {/* Tasks Table */}
       <div className="ws-card overflow-hidden">
-        <div className="p-4 border-b border-slate-100 flex items-center justify-between">
-          <h2 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-            <CheckSquare className="w-4 h-4 text-brand-ink" />
+        <div className="p-4 border-b border-line flex items-center justify-between">
+          <h2 className="text-sm font-extrabold text-fg flex items-center gap-2">
+            <CheckSquare className="w-4 h-4 text-accent-text" />
             <span>Tasks Belonging to {project.name}</span>
           </h2>
         </div>
 
-        <div className="divide-y divide-slate-100">
+        <div className="divide-y divide-line">
           {tasks.length === 0 ? (
-            <div className="p-8 text-center text-slate-400 font-medium text-xs">
+            <div className="p-8 text-center text-fg-3 font-medium text-xs">
               No tasks added to this project yet.
             </div>
           ) : (
@@ -158,20 +158,20 @@ export default function ProjectDetail() {
               }
 
               return (
-                <div key={t.id} className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-slate-50 transition border-b border-slate-50 last:border-0">
+                <div key={t.id} className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-surface-2 transition border-b border-line last:border-0">
                   <div className="min-w-0 flex-1 w-full">
-                    <p className="text-xs font-extrabold text-slate-900 truncate">{t.title}</p>
-                    <p className="text-[10px] text-slate-500 font-medium line-clamp-1">{t.description || 'No description'}</p>
+                    <p className="text-xs font-extrabold text-fg truncate">{t.title}</p>
+                    <p className="text-[10px] text-fg-3 font-medium line-clamp-1">{t.description || 'No description'}</p>
                     
                     {/* Task Mini Progress Bar */}
                     <div className="mt-2.5 flex items-center gap-2 max-w-xs">
-                      <div className="flex-1 h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                      <div className="flex-1 h-1.5 rounded-full bg-surface-3 overflow-hidden">
                         <div 
-                          className="h-full bg-blue-500 transition-all duration-500 ease-out" 
+                          className="h-full bg-accent transition-all duration-500 ease-out" 
                           style={{ width: `${taskProgress}%` }} 
                         />
                       </div>
-                      <span className="text-[9px] font-black text-slate-500 w-6 text-right">{taskProgress}%</span>
+                      <span className="text-[9px] font-black text-fg-3 w-6 text-right">{taskProgress}%</span>
                     </div>
                   </div>
 
@@ -182,7 +182,7 @@ export default function ProjectDetail() {
                       {t.status}
                     </span>
                     {t.assignee && (
-                      <div className="w-6 h-6 rounded-full bg-slate-900 text-white text-[9px] font-bold flex items-center justify-center">
+                      <div className="w-6 h-6 rounded-full bg-inverse text-inverse-fg text-[9px] font-bold flex items-center justify-center">
                         {t.assignee.name?.charAt(0)}
                       </div>
                     )}

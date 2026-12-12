@@ -122,11 +122,11 @@ export default function LeavesPage() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <CalendarDays className="w-7 h-7 text-brand-ink shrink-0" />
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-fg tracking-tight flex items-center gap-2.5">
+            <CalendarDays className="w-7 h-7 text-accent-text shrink-0" />
             <span>Leave</span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
+          <p className="text-xs sm:text-sm text-fg-3 font-medium mt-1">
             {isOwner
               ? `Review leave requests from ${activeCompany?.name} employees`
               : `Submit and track your leave requests for ${activeCompany?.name}`}
@@ -145,9 +145,9 @@ export default function LeavesPage() {
       {canApproveLeave && (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {[
-            { label: 'Total Requests', value: displayedLeaves.length, cls: 'bg-slate-100 text-slate-700' },
-            { label: 'Pending', value: displayedLeaves.filter(l => l.status === 'PENDING').length, cls: 'bg-brand/20 text-brand-ink' },
-            { label: 'Approved', value: displayedLeaves.filter(l => l.status === 'APPROVED').length, cls: 'bg-emerald-100 text-emerald-700' },
+            { label: 'Total Requests', value: displayedLeaves.length, cls: 'bg-surface-2 text-fg-2' },
+            { label: 'Pending', value: displayedLeaves.filter(l => l.status === 'PENDING').length, cls: 'bg-accent/20 text-accent-text' },
+            { label: 'Approved', value: displayedLeaves.filter(l => l.status === 'APPROVED').length, cls: 'bg-ok-soft text-ok' },
           ].map(stat => (
             <div key={stat.label} className={`ws-card p-4 flex items-center gap-3 ${stat.cls}`}>
               <div>
@@ -163,9 +163,9 @@ export default function LeavesPage() {
       <div className="space-y-3">
         {displayedLeaves.length === 0 ? (
           <div className="ws-card p-12 text-center border-dashed">
-            <CalendarDays className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-            <p className="font-extrabold text-slate-700 text-base">No leave requests</p>
-            <p className="text-xs text-slate-500 mt-1">
+            <CalendarDays className="w-12 h-12 text-fg-3 mx-auto mb-3" />
+            <p className="font-extrabold text-fg-2 text-base">No leave requests</p>
+            <p className="text-xs text-fg-3 mt-1">
               {isOwner ? 'No employee leave requests found.' : 'Submit an application to request time off.'}
             </p>
           </div>
@@ -187,7 +187,7 @@ export default function LeavesPage() {
               >
                 {/* Left Side: Avatar & Details */}
                 <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                  <div className="w-10 h-10 rounded-full bg-slate-900 text-white flex items-center justify-center font-bold text-sm shrink-0 mt-0.5">
+                  <div className="w-10 h-10 rounded-full bg-inverse text-inverse-fg flex items-center justify-center font-bold text-sm shrink-0 mt-0.5">
                     {emp.avatar_url ? (
                       <img src={emp.avatar_url} alt="" className="w-full h-full object-cover rounded-full" />
                     ) : (
@@ -197,11 +197,11 @@ export default function LeavesPage() {
 
                   <div className="space-y-1.5 min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-extrabold text-slate-900 text-sm">
+                      <span className="font-extrabold text-fg text-sm">
                         {emp.name || 'Employee'}
                       </span>
                       {isOwnLeave && (
-                        <span className="text-[9px] bg-brand/20 text-brand-ink font-bold px-1.5 py-0.5 rounded-full">
+                        <span className="text-[9px] bg-accent/20 text-accent-text font-bold px-1.5 py-0.5 rounded-full">
                           You
                         </span>
                       )}
@@ -213,17 +213,17 @@ export default function LeavesPage() {
                       </span>
                     </div>
 
-                    <p className="text-xs text-slate-600 font-medium leading-relaxed">{l.reason}</p>
+                    <p className="text-xs text-fg-2 font-medium leading-relaxed">{l.reason}</p>
                   </div>
                 </div>
 
                 {/* Right Side: Dates & Action Buttons (Fills the blank space) */}
-                <div className="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-3 pt-3 sm:pt-0 border-t sm:border-t-0 border-slate-100 shrink-0">
+                <div className="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-3 pt-3 sm:pt-0 border-t sm:border-t-0 border-line shrink-0">
                   {/* Date Range Badge */}
-                  <div className="flex items-center gap-2 bg-slate-50 border border-slate-200/80 px-3 py-1.5 rounded-xl text-slate-600">
-                    <Clock className="w-3.5 h-3.5 text-slate-400 shrink-0" />
+                  <div className="flex items-center gap-2 bg-surface-2 border border-line px-3 py-1.5 rounded-xl text-fg-2">
+                    <Clock className="w-3.5 h-3.5 text-fg-3 shrink-0" />
                     <span className="text-[11px] font-mono font-semibold">{startDate} → {endDate}</span>
-                    <span className="text-[10px] bg-slate-200/70 text-slate-700 font-bold px-1.5 py-0.5 rounded-md ml-1">
+                    <span className="text-[10px] bg-surface-3/70 text-fg-2 font-bold px-1.5 py-0.5 rounded-md ml-1">
                       {totalDays} {totalDays === 1 ? 'day' : 'days'}
                     </span>
                   </div>
@@ -234,7 +234,7 @@ export default function LeavesPage() {
                       <button
                         onClick={() => handleReviewLeave(l.id, 'APPROVED')}
                         disabled={reviewingId === l.id}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-100 text-emerald-700 hover:bg-emerald-200 font-bold rounded-full text-xs transition disabled:opacity-50"
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-ok-soft text-ok hover:bg-ok-soft font-bold rounded-full text-xs transition disabled:opacity-50"
                       >
                         <CheckCircle className="w-3.5 h-3.5" />
                         Approve
@@ -242,7 +242,7 @@ export default function LeavesPage() {
                       <button
                         onClick={() => handleReviewLeave(l.id, 'REJECTED')}
                         disabled={reviewingId === l.id}
-                        className="flex items-center gap-1.5 px-3 py-1.5 bg-red-100 text-red-700 hover:bg-red-200 font-bold rounded-full text-xs transition disabled:opacity-50"
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-bad-soft text-bad hover:bg-bad-soft font-bold rounded-full text-xs transition disabled:opacity-50"
                       >
                         <XCircle className="w-3.5 h-3.5" />
                         Reject
@@ -281,7 +281,7 @@ export default function LeavesPage() {
       >
         <form id="leave-form" onSubmit={handleApplyLeave} className="space-y-4 text-xs">
           <div className="space-y-1">
-            <label className="block text-slate-700 font-bold uppercase tracking-wide">Leave Type</label>
+            <label className="block text-fg-2 font-bold uppercase tracking-wide">Leave Type</label>
             <select
               value={newLeave.leaveType}
               onChange={e => setNewLeave({ ...newLeave, leaveType: e.target.value })}
@@ -296,7 +296,7 @@ export default function LeavesPage() {
 
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="block text-slate-700 font-bold uppercase tracking-wide">Start Date *</label>
+              <label className="block text-fg-2 font-bold uppercase tracking-wide">Start Date *</label>
               <input
                 type="date" required
                 value={newLeave.startDate}
@@ -306,7 +306,7 @@ export default function LeavesPage() {
               />
             </div>
             <div className="space-y-1">
-              <label className="block text-slate-700 font-bold uppercase tracking-wide">End Date *</label>
+              <label className="block text-fg-2 font-bold uppercase tracking-wide">End Date *</label>
               <input
                 type="date" required
                 value={newLeave.endDate}
@@ -318,7 +318,7 @@ export default function LeavesPage() {
           </div>
 
           <div className="space-y-1">
-            <label className="block text-slate-700 font-bold uppercase tracking-wide">Reason *</label>
+            <label className="block text-fg-2 font-bold uppercase tracking-wide">Reason *</label>
             <textarea
               rows={3} required
               value={newLeave.reason}

@@ -98,8 +98,8 @@ export default function ObjectiveDetail() {
   if (state.notFound) {
     return (
       <div className="px-4 sm:px-6 lg:px-8 py-10 text-center">
-        <p className="text-base font-extrabold text-slate-900 mb-1">Objective not found</p>
-        <p className="text-xs text-slate-500 mb-4">It may have been deleted, or it belongs to another company.</p>
+        <p className="text-base font-extrabold text-fg mb-1">Objective not found</p>
+        <p className="text-xs text-fg-3 mb-4">It may have been deleted, or it belongs to another company.</p>
         <Link to="/okrs" className="ws-btn-secondary">Back to OKRs</Link>
       </div>
     );
@@ -107,8 +107,8 @@ export default function ObjectiveDetail() {
   if (state.error) {
     return (
       <div className="px-4 sm:px-6 lg:px-8 py-10 text-center" role="alert">
-        <p className="text-sm font-bold text-slate-900 mb-1">Something went wrong</p>
-        <p className="text-xs text-slate-500 mb-4">{state.error}</p>
+        <p className="text-sm font-bold text-fg mb-1">Something went wrong</p>
+        <p className="text-xs text-fg-3 mb-4">{state.error}</p>
         <button type="button" className="ws-btn-secondary" onClick={load}>Try again</button>
       </div>
     );
@@ -117,12 +117,12 @@ export default function ObjectiveDetail() {
   const p = objective.progress;
   return (
     <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 animate-fade-in">
-      <Link to="/okrs" className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-500 hover:text-slate-900">
+      <Link to="/okrs" className="inline-flex items-center gap-1.5 text-xs font-bold text-fg-3 hover:text-fg">
         <ArrowLeft className="w-4 h-4" aria-hidden="true" /> All OKRs
       </Link>
 
       {(isArchived || isClosed) && (
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-600" role="status">
+        <div className="rounded-2xl border border-line bg-surface-2 px-4 py-3 text-xs font-semibold text-fg-2" role="status">
           {isArchived ? 'This objective is archived and read-only.' : 'This cycle is closed.'}
           {isClosed && !ownerOverride ? ' Changes are limited to Owners.' : ''}
         </div>
@@ -132,16 +132,16 @@ export default function ObjectiveDetail() {
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div className="min-w-0">
             {objective.parent && (
-              <Link to={`/okrs/${objective.parent.id}`} className="text-xs font-bold text-slate-500 hover:text-slate-900 block mb-1 truncate">
+              <Link to={`/okrs/${objective.parent.id}`} className="text-xs font-bold text-fg-3 hover:text-fg block mb-1 truncate">
                 Supports: {objective.parent.title}
               </Link>
             )}
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight break-words">{objective.title}</h1>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-fg tracking-tight break-words">{objective.title}</h1>
             <div className="flex flex-wrap items-center gap-2 mt-2">
               <span className="ws-badge ws-badge-gray">{LEVEL_LABELS[objective.level]}</span>
               {objective.status !== 'ACTIVE' && <span className="ws-badge ws-badge-gray">{STATUS_LABELS[objective.status]}</span>}
               <HealthBadge health={p?.health} />
-              {objective.health_override && <span className="text-[11px] text-slate-400 font-semibold">set manually</span>}
+              {objective.health_override && <span className="text-[11px] text-fg-3 font-semibold">set manually</span>}
             </div>
           </div>
           {canManage && (
@@ -172,27 +172,27 @@ export default function ObjectiveDetail() {
         </div>
 
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs font-bold text-slate-600">
+          <div className="flex items-center justify-between text-xs font-bold text-fg-2">
             <span>{formatPct(p?.progress_pct ?? 0)} complete</span>
-            {p && <span className="text-slate-500">{formatPct(p.elapsed_pct)} of the cycle has passed</span>}
+            {p && <span className="text-fg-3">{formatPct(p.elapsed_pct)} of the cycle has passed</span>}
           </div>
           <ProgressBar value={p?.progress_pct ?? 0} elapsed={p?.elapsed_pct} health={p?.health} label="Objective progress" />
         </div>
 
-        {objective.description && <p className="text-sm text-slate-600 whitespace-pre-wrap break-words">{objective.description}</p>}
+        {objective.description && <p className="text-sm text-fg-2 whitespace-pre-wrap break-words">{objective.description}</p>}
 
         <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-          <div><dt className="text-slate-400 font-bold">Owner</dt><dd className="font-bold text-slate-800 mt-0.5">{objective.owner?.name || 'None'}</dd></div>
-          <div><dt className="text-slate-400 font-bold">Cycle</dt><dd className="font-bold text-slate-800 mt-0.5">{cycle?.name || ''}</dd></div>
-          <div><dt className="text-slate-400 font-bold">Starts</dt><dd className="font-bold text-slate-800 mt-0.5">{formatDate(cycle?.start_date)}</dd></div>
-          <div><dt className="text-slate-400 font-bold">Ends</dt><dd className="font-bold text-slate-800 mt-0.5">{formatDate(cycle?.end_date)}</dd></div>
+          <div><dt className="text-fg-3 font-bold">Owner</dt><dd className="font-bold text-fg mt-0.5">{objective.owner?.name || 'None'}</dd></div>
+          <div><dt className="text-fg-3 font-bold">Cycle</dt><dd className="font-bold text-fg mt-0.5">{cycle?.name || ''}</dd></div>
+          <div><dt className="text-fg-3 font-bold">Starts</dt><dd className="font-bold text-fg mt-0.5">{formatDate(cycle?.start_date)}</dd></div>
+          <div><dt className="text-fg-3 font-bold">Ends</dt><dd className="font-bold text-fg mt-0.5">{formatDate(cycle?.end_date)}</dd></div>
         </dl>
       </div>
 
       <section aria-labelledby="kr-heading" className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 id="kr-heading" className="text-sm font-extrabold text-slate-900">
-            Key results <span className="text-slate-400 font-bold">{objective.keyResults.length}</span>
+          <h2 id="kr-heading" className="text-sm font-extrabold text-fg">
+            Key results <span className="text-fg-3 font-bold">{objective.keyResults.length}</span>
           </h2>
           {canEditStructure && objective.keyResults.length < MAX_KEY_RESULTS && (
             <button type="button" className="ws-btn-secondary" onClick={() => openKr()}>
@@ -203,13 +203,13 @@ export default function ObjectiveDetail() {
 
         {objective.keyResults.length === 0 ? (
           <div className="ws-card p-8 text-center border-dashed">
-            <p className="text-sm font-bold text-slate-900 mb-1">No key results yet</p>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm font-bold text-fg mb-1">No key results yet</p>
+            <p className="text-xs text-fg-3">
               {canEditStructure ? 'Add the measurable results that show this objective is achieved.' : 'Key results will appear here once they are added.'}
             </p>
           </div>
         ) : (
-          <div className="ws-card divide-y divide-slate-100">
+          <div className="ws-card divide-y divide-line">
             {objective.keyResults.map((k) => {
               const open = Boolean(expanded[k.id]);
               const pct = k.progress?.progress_pct ?? 0;
@@ -219,13 +219,13 @@ export default function ObjectiveDetail() {
                 <div key={k.id} className="p-4">
                   <div className="flex flex-col md:flex-row md:items-center gap-3 justify-between">
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-bold text-slate-900 break-words">{k.title}</p>
-                      <p className="text-[11px] text-slate-400 font-semibold mt-0.5">
+                      <p className="text-sm font-bold text-fg break-words">{k.title}</p>
+                      <p className="text-[11px] text-fg-3 font-semibold mt-0.5">
                         {KR_TYPE_LABELS[k.type]} · weight {k.weight}
                         {k.owner?.name ? ` · ${k.owner.name}` : ''}
                         {k.due_date ? ` · due ${formatDate(k.due_date)}` : ''}
                       </p>
-                      <p className="text-[11px] text-slate-500 font-semibold mt-1 flex items-center gap-2 flex-wrap">
+                      <p className="text-[11px] text-fg-3 font-semibold mt-1 flex items-center gap-2 flex-wrap">
                         <span>{checkinAgeLabel(k)}</span>
                         {needsUpdate(k, { objectiveStatus: objective.status, cycleStatus: cycle?.status }) && (
                           <span className="ws-badge ws-badge-amber whitespace-nowrap">Needs update</span>
@@ -235,10 +235,10 @@ export default function ObjectiveDetail() {
                     </div>
                     <div className="flex items-center gap-3 shrink-0 flex-wrap">
                       <div className="text-left md:text-right">
-                        <p className="text-xs font-extrabold text-slate-800">
-                          {formatValue(k, k.current_value)} <span className="text-slate-400 font-bold">/ {formatValue(k, k.target_value)}</span>
+                        <p className="text-xs font-extrabold text-fg">
+                          {formatValue(k, k.current_value)} <span className="text-fg-3 font-bold">/ {formatValue(k, k.target_value)}</span>
                         </p>
-                        <p className="text-[11px] text-slate-500 font-semibold">
+                        <p className="text-[11px] text-fg-3 font-semibold">
                           {formatPct(pct)}{showRaw ? ` (${formatPct(raw)} raw)` : ''}
                         </p>
                       </div>
@@ -259,7 +259,7 @@ export default function ObjectiveDetail() {
                   </div>
                   <button
                     type="button" aria-expanded={open}
-                    className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-slate-500 hover:text-slate-900"
+                    className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-fg-3 hover:text-fg"
                     onClick={() => setExpanded((e) => ({ ...e, [k.id]: !e[k.id] }))}
                   >
                     {open ? <ChevronDown className="w-4 h-4" aria-hidden="true" /> : <ChevronRight className="w-4 h-4" aria-hidden="true" />}
@@ -275,18 +275,18 @@ export default function ObjectiveDetail() {
 
       {objective.children.length > 0 && (
         <section aria-labelledby="child-heading" className="space-y-3">
-          <h2 id="child-heading" className="text-sm font-extrabold text-slate-900">
-            Supported by <span className="text-slate-400 font-bold">{objective.children.length}</span>
+          <h2 id="child-heading" className="text-sm font-extrabold text-fg">
+            Supported by <span className="text-fg-3 font-bold">{objective.children.length}</span>
           </h2>
-          <div className="ws-card divide-y divide-slate-100">
+          <div className="ws-card divide-y divide-line">
             {objective.children.map((c) => (
-              <Link key={c.id} to={`/okrs/${c.id}`} className="p-4 flex items-center justify-between gap-3 hover:bg-slate-50 transition">
+              <Link key={c.id} to={`/okrs/${c.id}`} className="p-4 flex items-center justify-between gap-3 hover:bg-surface-2 transition">
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-slate-900 truncate">{c.title}</p>
-                  <p className="text-[11px] text-slate-400 font-semibold">{LEVEL_LABELS[c.level]}{c.owner?.name ? ` · ${c.owner.name}` : ''}</p>
+                  <p className="text-sm font-bold text-fg truncate">{c.title}</p>
+                  <p className="text-[11px] text-fg-3 font-semibold">{LEVEL_LABELS[c.level]}{c.owner?.name ? ` · ${c.owner.name}` : ''}</p>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
-                  <span className="text-xs font-bold text-slate-600">{formatPct(c.progress?.progress_pct ?? 0)}</span>
+                  <span className="text-xs font-bold text-fg-2">{formatPct(c.progress?.progress_pct ?? 0)}</span>
                   <HealthBadge health={c.progress?.health} />
                 </div>
               </Link>

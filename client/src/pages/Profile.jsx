@@ -24,11 +24,11 @@ function SettingsRow({ label, description, children, htmlFor }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-8 py-5 first:pt-0 last:pb-0">
       <div className="md:col-span-4">
-        <label htmlFor={htmlFor} className="text-sm font-bold text-slate-900 block">
+        <label htmlFor={htmlFor} className="text-sm font-bold text-fg block">
           {label}
         </label>
         {description && (
-          <p className="text-xs text-slate-500 mt-1 leading-relaxed max-w-xs">{description}</p>
+          <p className="text-xs text-fg-3 mt-1 leading-relaxed max-w-xs">{description}</p>
         )}
       </div>
       <div className="md:col-span-8 flex flex-col justify-center min-w-0">
@@ -43,13 +43,13 @@ function SectionCard({ icon: Icon, title, subtitle, children, formId, onSubmit }
   return (
     <Tag {...(formId ? { id: formId, onSubmit } : {})} className="ws-card p-5 sm:p-6 lg:p-8">
       <div className="flex items-center gap-2.5 pb-2">
-        <Icon className="w-5 h-5 text-brand-ink shrink-0" />
+        <Icon className="w-5 h-5 text-accent-text shrink-0" />
         <div className="min-w-0">
-          <h2 className="text-sm font-extrabold text-slate-900 truncate">{title}</h2>
-          {subtitle && <p className="text-[11px] text-slate-500 font-medium">{subtitle}</p>}
+          <h2 className="text-sm font-extrabold text-fg truncate">{title}</h2>
+          {subtitle && <p className="text-[11px] text-fg-3 font-medium">{subtitle}</p>}
         </div>
       </div>
-      <div className="divide-y divide-slate-100">{children}</div>
+      <div className="divide-y divide-line">{children}</div>
     </Tag>
   );
 }
@@ -203,11 +203,11 @@ export default function Profile() {
       {/* Header Banner */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
         <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2 sm:gap-2.5">
-            <User className="w-6 h-6 sm:w-7 sm:h-7 text-brand-ink shrink-0" />
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-fg tracking-tight flex items-center gap-2 sm:gap-2.5">
+            <User className="w-6 h-6 sm:w-7 sm:h-7 text-accent-text shrink-0" />
             <span className="truncate">Account & Privacy Settings</span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
+          <p className="text-xs sm:text-sm text-fg-3 font-medium mt-1">
             Manage your personal details, profile picture, privacy controls & follow requests
           </p>
         </div>
@@ -218,7 +218,7 @@ export default function Profile() {
         <div className="space-y-4 sm:space-y-6 lg:sticky lg:top-6 lg:self-start">
           <div className="ws-card p-5 sm:p-6 text-center space-y-4">
             <div className="relative w-24 h-24 sm:w-28 sm:h-28 mx-auto group">
-              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-slate-900 text-white font-black text-2xl sm:text-3xl flex items-center justify-center shadow-xl overflow-hidden">
+              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-inverse text-inverse-fg font-black text-2xl sm:text-3xl flex items-center justify-center shadow-xl overflow-hidden">
                 {avatarPreview ? (
                   <img src={avatarPreview} alt="Avatar" className="w-full h-full object-cover" />
                 ) : (
@@ -229,7 +229,7 @@ export default function Profile() {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="absolute bottom-0 right-0 p-2 rounded-full bg-brand text-white shadow-md hover:scale-110 transition"
+                className="absolute bottom-0 right-0 p-2 rounded-full bg-accent text-white shadow-md hover:scale-110 transition"
                 title="Upload Photo"
               >
                 <Camera className="w-4 h-4" />
@@ -244,8 +244,8 @@ export default function Profile() {
             </div>
 
             <div className="min-w-0">
-              <h2 className="text-base sm:text-lg font-black text-slate-900 truncate">{user?.name}</h2>
-              <p className="text-xs font-mono font-bold text-slate-500 truncate">@{user?.username}</p>
+              <h2 className="text-base sm:text-lg font-black text-fg truncate">{user?.name}</h2>
+              <p className="text-xs font-mono font-bold text-fg-3 truncate">@{user?.username}</p>
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
@@ -258,7 +258,7 @@ export default function Profile() {
             {avatarPreview && (
               <button
                 onClick={handleRemoveAvatar}
-                className="text-xs font-extrabold text-red-600 hover:underline flex items-center justify-center gap-1 mx-auto"
+                className="text-xs font-extrabold text-bad hover:underline flex items-center justify-center gap-1 mx-auto"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 Remove photo
@@ -268,35 +268,35 @@ export default function Profile() {
 
           {/* Pending Follow Requests */}
           {connectionsData.pendingRequests.length > 0 && (
-            <div className="ws-card p-4 sm:p-5 space-y-3 bg-amber-50/60 border-amber-200">
+            <div className="ws-card p-4 sm:p-5 space-y-3 bg-warn-soft border-warn/30">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold text-amber-900 uppercase tracking-wider flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
+                <span className="text-xs font-extrabold text-warn uppercase tracking-wider flex items-center gap-1.5">
+                  <Clock className="w-3.5 h-3.5 text-warn shrink-0" />
                   <span>Follow Requests</span>
                 </span>
-                <span className="text-[10px] font-bold bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full shrink-0">
+                <span className="text-[10px] font-bold bg-warn-soft text-warn px-2 py-0.5 rounded-full shrink-0">
                   {connectionsData.pendingRequests.length}
                 </span>
               </div>
 
               <div className="space-y-2">
                 {connectionsData.pendingRequests.map(req => (
-                  <div key={req.connectionId} className="p-3 rounded-xl bg-white border border-amber-200/80 flex items-center justify-between gap-2">
+                  <div key={req.connectionId} className="p-3 rounded-xl bg-surface border border-warn/30 flex items-center justify-between gap-2">
                     <div className="min-w-0 text-xs">
-                      <p className="font-extrabold text-slate-900 truncate">{req.name}</p>
-                      <p className="text-[10px] text-slate-500 font-mono truncate">@{req.username}</p>
+                      <p className="font-extrabold text-fg truncate">{req.name}</p>
+                      <p className="text-[10px] text-fg-3 font-mono truncate">@{req.username}</p>
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <button
                         onClick={() => handleRespondFollowRequest(req.connectionId, 'ACCEPT')}
-                        className="p-1.5 rounded-lg bg-brand text-white font-bold hover:bg-slate-700 transition"
+                        className="p-1.5 rounded-lg bg-accent text-white font-bold hover:bg-fg-3 transition"
                         title="Accept"
                       >
                         <Check className="w-3.5 h-3.5" />
                       </button>
                       <button
                         onClick={() => handleRespondFollowRequest(req.connectionId, 'REJECT')}
-                        className="p-1.5 rounded-lg bg-slate-100 text-slate-600 font-bold hover:bg-slate-200 transition"
+                        className="p-1.5 rounded-lg bg-surface-2 text-fg-2 font-bold hover:bg-surface-3 transition"
                         title="Decline"
                       >
                         <X className="w-3.5 h-3.5" />
@@ -382,10 +382,10 @@ export default function Profile() {
                 type="button"
                 onClick={() => setIsPublic(v => !v)}
                 className={`w-12 h-6 rounded-full p-1 transition-colors duration-300 shrink-0 ${
-                  isPublic ? 'bg-brand' : 'bg-slate-300'
+                  isPublic ? 'bg-accent' : 'bg-surface-3'
                 }`}
               >
-                <div className={`w-4 h-4 rounded-full bg-slate-900 transition-transform duration-300 ${
+                <div className={`w-4 h-4 rounded-full bg-inverse transition-transform duration-300 ${
                   isPublic ? 'translate-x-6' : 'translate-x-0'
                 }`} />
               </button>
@@ -398,9 +398,9 @@ export default function Profile() {
                     type="checkbox"
                     checked={privacySettings[item.key] || false}
                     onChange={e => setPrivacySettings({ ...privacySettings, [item.key]: e.target.checked })}
-                    className="w-4 h-4 accent-brand rounded shrink-0"
+                    className="w-4 h-4 accent-accent rounded shrink-0"
                   />
-                  <span className="text-xs font-bold text-slate-500">Hide from non-followers</span>
+                  <span className="text-xs font-bold text-fg-3">Hide from non-followers</span>
                 </label>
               </SettingsRow>
             ))}
@@ -410,7 +410,7 @@ export default function Profile() {
                 type="button"
                 onClick={handleSavePrivacy}
                 disabled={privacyLoading}
-                className="px-5 py-2 rounded-full bg-slate-900 hover:bg-slate-800 text-white font-extrabold text-xs transition shadow-xs disabled:opacity-50 w-full sm:w-auto"
+                className="px-5 py-2 rounded-full bg-inverse hover:opacity-90 text-inverse-fg font-extrabold text-xs transition shadow-xs disabled:opacity-50 w-full sm:w-auto"
               >
                 {privacyLoading ? 'Saving Settings...' : 'Save Privacy Controls'}
               </button>

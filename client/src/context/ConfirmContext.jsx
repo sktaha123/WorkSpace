@@ -59,7 +59,7 @@ export function ConfirmProvider({ children }) {
           </>
         )}
       >
-        {request?.message && <p className="text-sm text-slate-600 leading-relaxed">{request.message}</p>}
+        {request?.message && <p className="text-sm text-fg-2 leading-relaxed">{request.message}</p>}
       </Modal>
     </ConfirmContext.Provider>
   );

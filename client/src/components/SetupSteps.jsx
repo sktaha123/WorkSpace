@@ -21,13 +21,13 @@ export default function SetupSteps({ done = {}, values = {} }) {
           const isDone = Boolean(done[step.key]);
           const isCurrent = step.key === current;
           return (
-            <li key={step.key} className={`ws-card flex flex-wrap items-center gap-3.5 p-4 ${isCurrent ? '!border-slate-900' : ''} ${!isDone && !isCurrent ? 'opacity-55' : ''}`}>
-              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${isDone ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-300 text-slate-700'}`}>
+            <li key={step.key} className={`ws-card flex flex-wrap items-center gap-3.5 p-4 ${isCurrent ? '!border-fg' : ''} ${!isDone && !isCurrent ? 'opacity-55' : ''}`}>
+              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${isDone ? 'border-fg bg-inverse text-white' : 'border-line-strong text-fg-2'}`}>
                 {isDone ? <Check className="h-4 w-4" aria-label="Done" /> : i + 1}
               </span>
               <span className="min-w-[180px] flex-1">
-                <span className="block text-sm font-semibold text-slate-900">{step.title}</span>
-                <span className="block text-xs text-slate-500">{step.text}</span>
+                <span className="block text-sm font-semibold text-fg">{step.title}</span>
+                <span className="block text-xs text-fg-3">{step.text}</span>
               </span>
               {isCurrent && (
                 <Link to={step.to} state={step.state} className="ws-btn-primary ml-auto shrink-0 !px-3 !py-1.5 !text-xs">
@@ -39,11 +39,11 @@ export default function SetupSteps({ done = {}, values = {} }) {
         })}
       </ol>
 
-      <dl className="ws-card divide-y divide-slate-200 px-5 py-1">
+      <dl className="ws-card divide-y divide-line px-5 py-1">
         {STEPS.map((step) => (
           <div key={step.key} className="flex min-h-[60px] items-center justify-between gap-4">
-            <dt className="text-xs text-slate-500">{step.row}</dt>
-            <dd className={`truncate text-sm ${done[step.key] ? 'font-medium text-slate-900' : 'text-xs text-slate-400'}`}>
+            <dt className="text-xs text-fg-3">{step.row}</dt>
+            <dd className={`truncate text-sm ${done[step.key] ? 'font-medium text-fg' : 'text-xs text-fg-3'}`}>
               {done[step.key] ? values[step.key] || 'Done' : 'Not added yet'}
             </dd>
           </div>

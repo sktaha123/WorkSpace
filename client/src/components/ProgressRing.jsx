@@ -15,10 +15,10 @@ export default function ProgressRing({ value = 0, label = 'Progress' }) {
 
   return (
     <svg viewBox="0 0 48 48" className="h-12 w-12 shrink-0" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(pct)}>
-      <circle cx="24" cy="24" r={RADIUS} className="fill-none stroke-slate-200" strokeWidth="4" />
+      <circle cx="24" cy="24" r={RADIUS} className="fill-none stroke-line" strokeWidth="4" />
       <circle
         cx="24" cy="24" r={RADIUS}
-        className="fill-none stroke-slate-900"
+        className="fill-none stroke-fg"
         strokeWidth="4"
         strokeLinecap="round"
         strokeDasharray={LENGTH}
@@ -27,7 +27,7 @@ export default function ProgressRing({ value = 0, label = 'Progress' }) {
         transform="rotate(-90 24 24)"
         style={{ transition: 'stroke-dashoffset 1s var(--ease-ws)' }}
       />
-      <text x="24" y="24" textAnchor="middle" dominantBaseline="central" className="fill-slate-900 font-mono text-[11px]">{Math.round(pct)}%</text>
+      <text x="24" y="24" textAnchor="middle" dominantBaseline="central" className="fill-fg font-mono text-[11px]">{Math.round(pct)}%</text>
     </svg>
   );
 }

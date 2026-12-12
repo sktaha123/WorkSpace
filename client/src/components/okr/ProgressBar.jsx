@@ -11,7 +11,7 @@ export default function ProgressBar({ value = 0, elapsed = null, health = null, 
   const pct = clamp(value);
   return (
     <div
-      className={`relative w-full rounded-full bg-slate-100 ${thin ? 'h-1.5' : 'h-2.5'}`}
+      className={`relative w-full rounded-full bg-surface-2 ${thin ? 'h-1.5' : 'h-2.5'}`}
       role="progressbar"
       aria-label={label}
       aria-valuemin={0}
@@ -21,7 +21,7 @@ export default function ProgressBar({ value = 0, elapsed = null, health = null, 
       <div className={`h-full rounded-full transition-all duration-500 ${healthMeta(health).bar}`} style={{ width: `${pct}%` }} />
       {elapsed !== null && elapsed !== undefined && (
         <span
-          className="absolute -top-1 -bottom-1 w-0.5 rounded bg-slate-900/60"
+          className="absolute -top-1 -bottom-1 w-0.5 rounded bg-black/60"
           style={{ left: `calc(${clamp(elapsed)}% - 1px)` }}
           title={`${Math.round(clamp(elapsed))}% of the cycle has passed`}
         />

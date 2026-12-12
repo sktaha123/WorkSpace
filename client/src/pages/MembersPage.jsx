@@ -222,7 +222,7 @@ export default function MembersPage() {
       name,
       locked,
       avatar: (
-        <div className="w-9 h-9 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
+        <div className="w-9 h-9 rounded-full bg-inverse text-inverse-fg font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
           {profile.avatar_url
             ? <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
             : <span>{getInitials(name, 'M')}</span>}
@@ -235,7 +235,7 @@ export default function MembersPage() {
           aria-label={`Role of ${name}`}
           value={m.role}
           onChange={e => handleRoleChange(m.id, e.target.value)}
-          className="text-xs font-bold bg-white border border-slate-200 rounded-lg px-2 py-1.5 cursor-pointer"
+          className="text-xs font-bold bg-surface border border-line rounded-lg px-2 py-1.5 cursor-pointer"
         >
           {roles.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
         </select>
@@ -244,22 +244,22 @@ export default function MembersPage() {
       ),
       attendance: att?.clock_in && !att?.clock_out ? (
         <span className="ws-badge ws-badge-neon text-[11px] flex items-center gap-1.5 w-fit">
-          <span className="w-2 h-2 rounded-full bg-brand-ink" />
+          <span className="w-2 h-2 rounded-full bg-accent" />
           In since {new Date(att.clock_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
         </span>
       ) : att?.clock_out ? (
         <span className="ws-badge ws-badge-gray text-[11px] flex items-center gap-1.5 w-fit">
-          <Circle className="w-2 h-2 text-slate-400 fill-slate-400" />
+          <Circle className="w-2 h-2 text-fg-3 fill-line-strong" />
           Done ({att.duration_minutes || 0}m)
         </span>
       ) : (
-        <span className="text-xs text-slate-500">Not clocked in</span>
+        <span className="text-xs text-fg-3">Not clocked in</span>
       ),
       remove: canManageMembers && !locked ? (
         <button
           onClick={() => handleRemoveMember(m.id)}
           disabled={removingId === m.id}
-          className="p-2 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-600 transition disabled:opacity-50"
+          className="p-2 rounded-lg hover:bg-bad-soft text-fg-3 hover:text-bad transition disabled:opacity-50"
           aria-label={`Remove ${name}`}
           title="Remove member"
         >
@@ -290,20 +290,20 @@ export default function MembersPage() {
 
       {/* ── Vercel-style Invite Panel ── */}
       {showInvitePanel && (
-        <div className="ws-card p-5 sm:p-6 space-y-5 animate-slide-down border-2 border-brand/40">
+        <div className="ws-card p-5 sm:p-6 space-y-5 animate-slide-down border-2 border-accent/40">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-sm font-extrabold text-slate-900">Add Members</h2>
-              <p className="text-[11px] text-slate-500 font-medium mt-0.5">Search for users and add them to your invite list before sending.</p>
+              <h2 className="text-sm font-extrabold text-fg">Add Members</h2>
+              <p className="text-[11px] text-fg-3 font-medium mt-0.5">Search for users and add them to your invite list before sending.</p>
             </div>
-            <button onClick={() => setShowInvitePanel(false)} className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400">
+            <button onClick={() => setShowInvitePanel(false)} className="p-1.5 rounded-lg hover:bg-surface-2 text-fg-3">
               <X className="w-4 h-4" />
             </button>
           </div>
 
           {/* Search bar wrapper with constrained width */}
 <div className="relative w-full max-w-md">
-  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
+  <Search className="w-4 h-4 text-fg-3 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
   <input
     type="text"
     value={inviteSearch}
@@ -314,35 +314,35 @@ export default function MembersPage() {
 
   {/* Dropdown results */}
   {(inviteSearchResults.length > 0 || inviteSearching) && (
-    <div className="absolute left-0 top-full mt-1 w-full bg-white rounded-2xl p-2 shadow-2xl border border-slate-200 z-50 space-y-1 max-h-60 overflow-y-auto scrollbar-thin">
+    <div className="absolute left-0 top-full mt-1 w-full bg-surface rounded-2xl p-2 shadow-2xl border border-line z-50 space-y-1 max-h-60 overflow-y-auto scrollbar-thin">
       {inviteSearching ? (
-        <p className="px-3 py-2 text-xs text-slate-400 font-medium">Searching...</p>
+        <p className="px-3 py-2 text-xs text-fg-3 font-medium">Searching...</p>
       ) : (
         inviteSearchResults.map(u => {
           const inQueue = inviteQueue.some(q => q.user.id === u.id);
           return (
-            <div key={u.id} className="p-2.5 rounded-xl hover:bg-slate-50 flex items-center justify-between gap-3">
+            <div key={u.id} className="p-2.5 rounded-xl hover:bg-surface-2 flex items-center justify-between gap-3">
               <button
                 type="button"
                 onClick={() => { navigate(`/users/${u.username}`); }}
                 className="flex items-center gap-2.5 min-w-0 text-left"
               >
-                <div className="w-8 h-8 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
+                <div className="w-8 h-8 rounded-full bg-inverse text-inverse-fg font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
                   {u.avatar_url ? <img src={u.avatar_url} alt="" className="w-full h-full object-cover" /> : <span>{getInitials(getDisplayName(u), 'U')}</span>}
                 </div>
                 <div className="text-xs min-w-0">
-                  <p className="font-extrabold text-slate-900 truncate">{getDisplayName(u)}</p>
-                  <p className="text-[10px] text-slate-500 font-mono truncate">@{getHandle(u)}</p>
+                  <p className="font-extrabold text-fg truncate">{getDisplayName(u)}</p>
+                  <p className="text-[10px] text-fg-3 font-mono truncate">@{getHandle(u)}</p>
                 </div>
               </button>
 
               {inQueue ? (
-                <span className="text-[10px] font-bold text-slate-400 shrink-0">Added</span>
+                <span className="text-[10px] font-bold text-fg-3 shrink-0">Added</span>
               ) : (
                 <button
                   type="button"
                   onClick={() => addToQueue(u)}
-                  className="text-[10px] font-extrabold text-brand-ink bg-brand/20 hover:bg-brand/40 px-3 py-1 rounded-full transition shrink-0"
+                  className="text-[10px] font-extrabold text-accent-text bg-accent/20 hover:bg-accent/40 px-3 py-1 rounded-full transition shrink-0"
                 >
                   + Invite
                 </button>
@@ -358,27 +358,27 @@ export default function MembersPage() {
           {/* Invite Queue */}
           {inviteQueue.length > 0 && (
             <div className="space-y-2">
-              <p className="text-[11px] font-extrabold text-slate-500 uppercase tracking-wider">Pending Invite List</p>
+              <p className="text-[11px] font-extrabold text-fg-3 uppercase tracking-wider">Pending Invite List</p>
               <div className="space-y-2">
                 {inviteQueue.map(({ user: u, role }) => (
-                  <div key={u.id} className="flex items-center gap-3 p-3 rounded-xl bg-slate-50 border border-slate-100">
-                    <div className="w-8 h-8 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
+                  <div key={u.id} className="flex items-center gap-3 p-3 rounded-xl bg-surface-2 border border-line">
+                    <div className="w-8 h-8 rounded-full bg-inverse text-inverse-fg font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
                       {u.avatar_url ? <img src={u.avatar_url} alt="" className="w-full h-full object-cover" /> : <span>{getInitials(getDisplayName(u), 'U')}</span>}
                     </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-extrabold text-slate-900 truncate">{getDisplayName(u)}</p>
-                      <p className="text-[10px] text-slate-500 font-mono truncate">@{getHandle(u)}</p>
+                      <p className="text-xs font-extrabold text-fg truncate">{getDisplayName(u)}</p>
+                      <p className="text-[10px] text-fg-3 font-mono truncate">@{getHandle(u)}</p>
                     </div>
                     {/* Role selector per user */}
                     <select
                       aria-label={`Role for ${getDisplayName(u)}`}
                       value={role}
                       onChange={e => updateQueueRole(u.id, e.target.value)}
-                      className="text-[11px] font-bold bg-white border border-slate-200 rounded-lg px-2 py-1 cursor-pointer shrink-0"
+                      className="text-[11px] font-bold bg-surface border border-line rounded-lg px-2 py-1 cursor-pointer shrink-0"
                     >
                       {roles.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
                     </select>
-                    <button onClick={() => removeFromQueue(u.id)} className="p-1 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-500 transition shrink-0">
+                    <button onClick={() => removeFromQueue(u.id)} className="p-1 rounded-lg hover:bg-bad-soft text-fg-3 hover:text-bad transition shrink-0">
                       <X className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -402,9 +402,9 @@ export default function MembersPage() {
       {/* Members Table Card */}
       <div className="ws-card overflow-hidden">
         {/* Toolbar: search + role filter */}
-        <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div className="p-4 sm:p-5 border-b border-line flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           <div className="relative sm:flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
+            <Search className="w-4 h-4 text-fg-3 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
             <input
               type="text"
               value={memberSearchQuery}
@@ -415,7 +415,7 @@ export default function MembersPage() {
             />
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <Filter className="w-4 h-4 text-slate-400 shrink-0" />
+            <Filter className="w-4 h-4 text-fg-3 shrink-0" />
             <select
               aria-label="Filter by role"
               value={roleFilter}
@@ -436,7 +436,7 @@ export default function MembersPage() {
         ) : (
           <>
             {/* Phones: one card per member, so nothing is cut off */}
-            <ul className="md:hidden divide-y divide-slate-100">
+            <ul className="md:hidden divide-y divide-line">
               {filteredMembers.map((m) => {
                 const v = memberView(m);
                 return (
@@ -444,8 +444,8 @@ export default function MembersPage() {
                     <div className="flex items-center gap-3">
                       {v.avatar}
                       <div className="min-w-0 flex-1">
-                        <p className="font-extrabold text-sm text-slate-900 truncate">{v.name}</p>
-                        <p className="text-[11px] text-slate-500 font-mono truncate">{v.handle}</p>
+                        <p className="font-extrabold text-sm text-fg truncate">{v.name}</p>
+                        <p className="text-[11px] text-fg-3 font-mono truncate">{v.handle}</p>
                       </div>
                       {v.remove}
                     </div>
@@ -453,7 +453,7 @@ export default function MembersPage() {
                       {v.role}
                       {v.attendance}
                     </div>
-                    <p className="text-[11px] text-slate-500">Joined {v.joined}</p>
+                    <p className="text-[11px] text-fg-3">Joined {v.joined}</p>
                   </li>
                 );
               })}
@@ -461,7 +461,7 @@ export default function MembersPage() {
 
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left text-sm">
-                <thead className="text-xs font-bold bg-slate-50 text-slate-500 border-b border-slate-200/80">
+                <thead className="text-xs font-bold bg-surface-2 text-fg-3 border-b border-line">
                   <tr>
                     <th className="px-4 py-3">Member</th>
                     <th className="px-4 py-3">Role</th>
@@ -470,23 +470,23 @@ export default function MembersPage() {
                     {canManageMembers && <th className="px-4 py-3 text-right">Actions</th>}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-line">
                   {filteredMembers.map((m) => {
                     const v = memberView(m);
                     return (
-                      <tr key={m.id} className="hover:bg-slate-50/80 transition-colors">
+                      <tr key={m.id} className="hover:bg-surface-2/80 transition-colors">
                         <td className="p-4">
                           <div className="flex items-center gap-3">
                             {v.avatar}
                             <div className="min-w-0">
-                              <p className="font-extrabold text-slate-900">{v.name}</p>
-                              <p className="text-[11px] text-slate-500 font-mono">{v.handle}</p>
+                              <p className="font-extrabold text-fg">{v.name}</p>
+                              <p className="text-[11px] text-fg-3 font-mono">{v.handle}</p>
                             </div>
                           </div>
                         </td>
                         <td className="p-4">{v.role}</td>
                         <td className="p-4">{v.attendance}</td>
-                        <td className="p-4 text-xs text-slate-500">{v.joined}</td>
+                        <td className="p-4 text-xs text-fg-3">{v.joined}</td>
                         {canManageMembers && <td className="p-4 text-right">{v.remove}</td>}
                       </tr>
                     );

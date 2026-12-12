@@ -11,7 +11,7 @@ const HUB_RING = { COMPANY: 95, DEPARTMENT: 150, INDIVIDUAL: 285 };
 const NODE = { COMPANY: 32, DEPARTMENT: 27, INDIVIDUAL: 23 };
 const HUB_NODE = 46;
 const ROOM_PER_LEAF = 96; // arc length each outermost goal needs so labels do not collide
-const RING_STROKE = { ON_TRACK: 'stroke-emerald-500', AT_RISK: 'stroke-amber-500', OFF_TRACK: 'stroke-red-500' };
+const RING_STROKE = { ON_TRACK: 'stroke-ok', AT_RISK: 'stroke-warn', OFF_TRACK: 'stroke-bad' };
 
 const short = (text, max = 16) => (text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text);
 const pct = (objective) => Math.max(0, Math.min(100, Number(objective.progress?.progress_pct) || 0));
@@ -116,7 +116,7 @@ export default function GoalMap({ objectives, companyName }) {
           onPointerLeave={() => setHovered(null)}
         >
           {map.rings.map((r) => (
-            <circle key={r} cx={map.centre} cy={map.centre} r={r} className="fill-none stroke-slate-200" strokeDasharray="2 7" />
+            <circle key={r} cx={map.centre} cy={map.centre} r={r} className="fill-none stroke-line" strokeDasharray="2 7" />
           ))}
 
           {map.nodes.filter((n) => n.objective.id !== map.hubId).map(({ objective, x, y }) => {
@@ -126,7 +126,7 @@ export default function GoalMap({ objectives, companyName }) {
               <line
                 key={objective.id}
                 x1={x} y1={y} x2={parent ? parent.x : map.centre} y2={parent ? parent.y : map.centre}
-                className={`transition-opacity ${on ? 'stroke-slate-900' : 'stroke-slate-300'} ${lit && !on ? 'opacity-20' : ''}`}
+                className={`transition-opacity ${on ? 'stroke-fg' : 'stroke-line-strong'} ${lit && !on ? 'opacity-20' : ''}`}
                 strokeWidth={on ? 2 : 1.3}
               />
             );
@@ -134,8 +134,8 @@ export default function GoalMap({ objectives, companyName }) {
 
           {!map.hubId && (
             <g transform={`translate(${map.centre} ${map.centre})`}>
-              <circle r="40" className="fill-slate-900" />
-              <text className="fill-white text-[15px] font-semibold" textAnchor="middle" dominantBaseline="central">
+              <circle r="40" className="fill-fg" />
+              <text className="fill-surface text-[15px] font-semibold" textAnchor="middle" dominantBaseline="central">
                 {initials({ name: companyName })}
               </text>
             </g>
@@ -152,16 +152,16 @@ export default function GoalMap({ objectives, companyName }) {
                   tabIndex={0}
                   aria-label={`${objective.title}, ${Math.round(value)}% complete`}
                   aria-pressed={current.id === objective.id}
-                  className={`cursor-pointer outline-none transition-opacity [&:focus-visible>circle:first-child]:stroke-slate-900 ${lit && !lit.has(objective.id) ? 'opacity-25' : ''}`}
+                  className={`cursor-pointer outline-none transition-opacity [&:focus-visible>circle:first-child]:stroke-fg ${lit && !lit.has(objective.id) ? 'opacity-25' : ''}`}
                   onPointerEnter={() => setHovered(objective.id)}
                   onFocus={() => setSelected(objective.id)}
                   onClick={() => setSelected(objective.id)}
                 >
-                  <circle r={r} className={`fill-white ${current.id === objective.id ? 'stroke-slate-900' : 'stroke-slate-300'}`} />
+                  <circle r={r} className={`fill-surface ${current.id === objective.id ? 'stroke-fg' : 'stroke-line-strong'}`} />
                   <circle
                     r={r + 5}
                     transform="rotate(-90)"
-                    className={`fill-none ${RING_STROKE[objective.progress?.health] || 'stroke-slate-400'}`}
+                    className={`fill-none ${RING_STROKE[objective.progress?.health] || 'stroke-line-strong'}`}
                     strokeWidth="3.5"
                     strokeLinecap="round"
                     strokeDasharray={length}
@@ -169,8 +169,8 @@ export default function GoalMap({ objectives, companyName }) {
                     style={{ transition: 'stroke-dashoffset 1s var(--ease-ws)' }}
                     opacity={value > 0 ? 1 : 0}
                   />
-                  <text className="fill-slate-900 font-mono text-[12px]" textAnchor="middle" dominantBaseline="central">{Math.round(value)}%</text>
-                  <text y={r + 21} className="fill-slate-600 text-[12px]" textAnchor="middle">{short(objective.title)}</text>
+                  <text className="fill-fg font-mono text-[12px]" textAnchor="middle" dominantBaseline="central">{Math.round(value)}%</text>
+                  <text y={r + 21} className="fill-fg-2 text-[12px]" textAnchor="middle">{short(objective.title)}</text>
                 </g>
               </g>
             );
@@ -179,24 +179,24 @@ export default function GoalMap({ objectives, companyName }) {
       </div>
 
       <aside className="ws-card p-5 lg:sticky lg:top-4" aria-live="polite">
-        <p className="text-xs text-slate-500">{LEVEL_LABELS[current.level]} goal · {current.owner?.name || 'No owner'}</p>
-        <h2 className="mb-3 mt-1.5 text-lg font-semibold leading-snug text-slate-900">{current.title}</h2>
+        <p className="text-xs text-fg-3">{LEVEL_LABELS[current.level]} goal · {current.owner?.name || 'No owner'}</p>
+        <h2 className="mb-3 mt-1.5 text-lg font-semibold leading-snug text-fg">{current.title}</h2>
         <HealthBadge health={current.progress?.health} />
-        <p className="mb-2 mt-4 font-mono text-4xl text-slate-900">{formatPct(current.progress?.progress_pct ?? 0)}</p>
+        <p className="mb-2 mt-4 font-mono text-4xl text-fg">{formatPct(current.progress?.progress_pct ?? 0)}</p>
         <ProgressBar value={pct(current)} elapsed={current.progress?.elapsed_pct} health={current.progress?.health} label={`Progress of ${current.title}`} thin />
-        <p className="mt-2 text-xs text-slate-500">
+        <p className="mt-2 text-xs text-fg-3">
           {current.progress?.key_result_count ?? 0} key results
           {current.progress?.elapsed_pct != null && ` · ${formatPct(Math.round(current.progress.elapsed_pct))} of the cycle passed`}
         </p>
 
         {supports.length > 0 && (
           <div className="mt-4">
-            <p className="text-xs text-slate-500">Supports</p>
-            {supports.map((o) => <p key={o.id} className="mt-1 text-sm text-slate-800">{o.title}</p>)}
+            <p className="text-xs text-fg-3">Supports</p>
+            {supports.map((o) => <p key={o.id} className="mt-1 text-sm text-fg">{o.title}</p>)}
           </div>
         )}
         {supportedBy > 0 && (
-          <p className="mt-3 text-xs text-slate-500">{supportedBy} goal{supportedBy === 1 ? ' supports' : 's support'} this one.</p>
+          <p className="mt-3 text-xs text-fg-3">{supportedBy} goal{supportedBy === 1 ? ' supports' : 's support'} this one.</p>
         )}
         <Link to={`/okrs/${current.id}`} className="ws-btn-secondary mt-5 w-full justify-center">Open goal</Link>
       </aside>

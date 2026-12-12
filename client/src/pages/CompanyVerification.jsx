@@ -16,11 +16,11 @@ function SettingsRow({ label, description, children, htmlFor }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-8 py-5 first:pt-0 last:pb-0">
       <div className="md:col-span-4">
-        <label htmlFor={htmlFor} className="text-sm font-bold text-slate-900 block">
+        <label htmlFor={htmlFor} className="text-sm font-bold text-fg block">
           {label}
         </label>
         {description && (
-          <p className="text-xs text-slate-500 mt-1 leading-relaxed max-w-xs">{description}</p>
+          <p className="text-xs text-fg-3 mt-1 leading-relaxed max-w-xs">{description}</p>
         )}
       </div>
       <div className="md:col-span-8 flex flex-col justify-center min-w-0">
@@ -34,24 +34,24 @@ function SettingsRow({ label, description, children, htmlFor }) {
 // section above/below by a single hairline rather than its own card shell.
 function Section({ icon: Icon, title, subtitle, bordered = true, children }) {
   return (
-    <div className={`px-5 sm:px-6 lg:px-8 py-6 sm:py-7 ${bordered ? 'border-b border-slate-100' : ''}`}>
+    <div className={`px-5 sm:px-6 lg:px-8 py-6 sm:py-7 ${bordered ? 'border-b border-line' : ''}`}>
       <div className="flex items-center gap-2.5 pb-2">
-        <Icon className="w-5 h-5 text-brand-ink shrink-0" />
+        <Icon className="w-5 h-5 text-accent-text shrink-0" />
         <div className="min-w-0">
-          <h2 className="text-sm font-extrabold text-slate-900 truncate">{title}</h2>
-          {subtitle && <p className="text-[11px] text-slate-500 font-medium">{subtitle}</p>}
+          <h2 className="text-sm font-extrabold text-fg truncate">{title}</h2>
+          {subtitle && <p className="text-[11px] text-fg-3 font-medium">{subtitle}</p>}
         </div>
       </div>
-      <div className="divide-y divide-slate-100">{children}</div>
+      <div className="divide-y divide-line">{children}</div>
     </div>
   );
 }
 
 const STATUS_BADGE = {
-  VERIFIED: { icon: ShieldCheck, className: 'ws-badge ws-badge-neon', iconColor: 'text-brand-ink', label: 'Verified Company' },
-  PENDING: { icon: Clock, className: 'bg-amber-50 text-amber-800 border border-amber-200', iconColor: 'text-amber-600', label: 'Pending Review' },
-  REJECTED: { icon: AlertCircle, className: 'bg-red-50 text-red-800 border border-red-200', iconColor: 'text-red-600', label: 'Declined' },
-  UNVERIFIED: { icon: Shield, className: 'ws-badge ws-badge-gray', iconColor: 'text-slate-400', label: 'Unverified' },
+  VERIFIED: { icon: ShieldCheck, className: 'ws-badge ws-badge-neon', iconColor: 'text-accent-text', label: 'Verified Company' },
+  PENDING: { icon: Clock, className: 'bg-warn-soft text-warn border border-warn/30', iconColor: 'text-warn', label: 'Pending Review' },
+  REJECTED: { icon: AlertCircle, className: 'bg-bad-soft text-bad border border-bad/30', iconColor: 'text-bad', label: 'Declined' },
+  UNVERIFIED: { icon: Shield, className: 'ws-badge ws-badge-gray', iconColor: 'text-fg-3', label: 'Unverified' },
 };
 
 export default function CompanyVerification() {
@@ -157,11 +157,11 @@ export default function CompanyVerification() {
       {/* Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
         <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2 sm:gap-2.5">
-            <ShieldCheck className="w-6 h-6 sm:w-7 sm:h-7 text-brand-ink shrink-0" />
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-fg tracking-tight flex items-center gap-2 sm:gap-2.5">
+            <ShieldCheck className="w-6 h-6 sm:w-7 sm:h-7 text-accent-text shrink-0" />
             <span className="truncate">Company Verification</span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
+          <p className="text-xs sm:text-sm text-fg-3 font-medium mt-1">
             Submit business credentials for official Super Admin verification & green badge activation
           </p>
         </div>
@@ -179,7 +179,7 @@ export default function CompanyVerification() {
         <div className="ws-card overflow-hidden">
           {statusKey === 'VERIFIED' && (
             <Section icon={CheckCircle2} title="Verification Complete" subtitle="Your organization is fully verified" bordered={false}>
-              <p className="text-xs text-slate-600 font-medium leading-relaxed py-2">
+              <p className="text-xs text-fg-2 font-medium leading-relaxed py-2">
                 '{activeCompany?.name}' has completed official platform verification. A green verified badge is active across all company views.
               </p>
             </Section>
@@ -187,7 +187,7 @@ export default function CompanyVerification() {
 
           {statusKey === 'PENDING' && (
             <Section icon={Clock} title="Verification Under Review" subtitle="Queued for Super Admin review" bordered={false}>
-              <p className="text-xs text-slate-600 font-medium leading-relaxed py-2">
+              <p className="text-xs text-fg-2 font-medium leading-relaxed py-2">
                 Your application is currently queued for Super Admin review. You will receive a notification once reviewed.
               </p>
             </Section>
@@ -195,7 +195,7 @@ export default function CompanyVerification() {
 
           {statusKey === 'REJECTED' && (
             <Section icon={AlertCircle} title="Verification Request Declined" subtitle="Correct the details below and re-apply">
-              <p className="text-xs text-red-800 font-bold py-2">
+              <p className="text-xs text-bad font-bold py-2">
                 Reason: {verificationRecord?.rejection_reason || 'Information provided did not match official business records.'}
               </p>
             </Section>
@@ -219,7 +219,7 @@ export default function CompanyVerification() {
                       ))}
                     </select>
                   ) : (
-                    <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-600">
+                    <div className="rounded-xl border border-line bg-surface-2 px-3 py-2 text-xs font-semibold text-fg-2">
                       You do not own any companies yet. Create or own a company to apply for verification.
                     </div>
                   )}
@@ -278,8 +278,8 @@ export default function CompanyVerification() {
               </SettingsRow>
 
               <SettingsRow label="Document Handling" description="How submitted links are stored and accessed">
-                <div className="flex items-center gap-2 text-xs font-semibold text-amber-900">
-                  <Lock className="w-4 h-4 text-amber-600 shrink-0" />
+                <div className="flex items-center gap-2 text-xs font-semibold text-warn">
+                  <Lock className="w-4 h-4 text-warn shrink-0" />
                   <span>Document links only. No raw files are stored on WorkSphere servers, and no personal ID numbers are collected. Your application is visible to your company's Owners and Admins and to Super Admin.</span>
                 </div>
               </SettingsRow>
@@ -290,7 +290,7 @@ export default function CompanyVerification() {
 
       {/* Sticky save bar — sits below the unified card, standard pattern for settings forms */}
       {showForm && (
-        <div className="sticky bottom-0 inset-x-0 md:static bg-white/90 md:bg-transparent border-t md:border-0 border-slate-200 px-3 sm:px-4 py-3 md:py-0 flex justify-end">
+        <div className="sticky bottom-0 inset-x-0 md:static bg-surface/90 md:bg-transparent border-t md:border-0 border-line px-3 sm:px-4 py-3 md:py-0 flex justify-end">
           <button
             type="submit"
             form="company-verification-form"

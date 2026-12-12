@@ -33,23 +33,23 @@ const GRAPH_FILTERS = [
 ];
 
 const ROLE_BADGE = {
-  OWNER: 'bg-slate-900 text-white',
-  ADMIN: 'bg-blue-100 text-blue-700',
-  MANAGER: 'bg-amber-100 text-amber-700',
-  EMPLOYEE: 'bg-slate-100 text-slate-600',
+  OWNER: 'bg-inverse text-inverse-fg',
+  ADMIN: 'bg-accent-soft text-accent-text',
+  MANAGER: 'bg-warn-soft text-warn',
+  EMPLOYEE: 'bg-surface-2 text-fg-2',
 };
 
 /* ─── Tooltip ─────────────────────────────────────────────────── */
 const CustomTooltip = ({ active, payload, label }) => {
   if (!active || !payload?.length) return null;
   return (
-    <div className="p-3 rounded-2xl bg-slate-900/95 border border-slate-700 text-xs shadow-2xl text-white space-y-1.5">
-      <p className="text-slate-400 font-semibold tracking-wide uppercase text-[10px]">{label}</p>
+    <div className="p-3 rounded-2xl bg-inverse border border-line-strong text-xs shadow-2xl text-white space-y-1.5">
+      <p className="text-fg-3 font-semibold tracking-wide uppercase text-[10px]">{label}</p>
       {payload.map((p, i) => (
         <div key={i} className="flex items-center gap-2">
           <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: p.color }} />
           <p className="font-black text-sm" style={{ color: p.color }}>
-            {p.value} <span className="text-slate-400 font-normal text-xs">{p.name}</span>
+            {p.value} <span className="text-fg-3 font-normal text-xs">{p.name}</span>
           </p>
         </div>
       ))}
@@ -58,19 +58,19 @@ const CustomTooltip = ({ active, payload, label }) => {
 };
 
 /* ─── KPI Card ─────────────────────────────────────────────────── */
-function KpiCard({ label, value, sub, icon: Icon, valueColor = 'text-slate-900', accent, accentMax = 100, isLastOnMobile }) {
+function KpiCard({ label, value, sub, icon: Icon, valueColor = 'text-fg', accent, accentMax = 100, isLastOnMobile }) {
   return (
-    <div className={`p-3 sm:p-5 space-y-1 sm:space-y-2 bg-slate-50/70 sm:bg-transparent rounded-none border border-slate-100 sm:border-none transition-colors ${isLastOnMobile ? 'col-span-2 xl:col-span-1' : ''}`}>
+    <div className={`p-3 sm:p-5 space-y-1 sm:space-y-2 bg-surface-2/70 sm:bg-transparent rounded-none border border-line sm:border-none transition-colors ${isLastOnMobile ? 'col-span-2 xl:col-span-1' : ''}`}>
       <div className="flex items-center justify-between gap-1">
-        <span className="text-[11px] sm:text-xs font-semibold text-slate-500 leading-tight">{label}</span>
-        <div className="p-1 sm:p-1.5 rounded-lg bg-slate-100 shrink-0">
-          <Icon className="w-3 h-3 sm:w-4 sm:h-4 text-slate-500" aria-hidden="true" />
+        <span className="text-[11px] sm:text-xs font-semibold text-fg-3 leading-tight">{label}</span>
+        <div className="p-1 sm:p-1.5 rounded-lg bg-surface-2 shrink-0">
+          <Icon className="w-3 h-3 sm:w-4 sm:h-4 text-fg-3" aria-hidden="true" />
         </div>
       </div>
       <p className={`text-xl sm:text-3xl font-black tracking-tight ${valueColor}`}>{value}</p>
-      <p className="text-[11px] text-slate-500 font-medium leading-snug">{sub}</p>
+      <p className="text-[11px] text-fg-3 font-medium leading-snug">{sub}</p>
       {accent != null && (
-        <div className="w-full h-1 sm:h-1.5 bg-slate-200/60 rounded-full overflow-hidden mt-1">
+        <div className="w-full h-1 sm:h-1.5 bg-surface-3/60 rounded-full overflow-hidden mt-1">
           <div
             className="h-full rounded-full transition-all duration-700"
             style={{
@@ -107,8 +107,8 @@ function SortableTable({ data }) {
     else { setSortKey(key); setSortDir('desc'); }
   };
 
-  const getRateColor = (val) => val >= 80 ? 'text-brand-ink' : val >= 50 ? 'text-amber-600' : 'text-red-500';
-  const avatarColors = ['bg-slate-900', 'bg-slate-700', 'bg-slate-600', 'bg-slate-500'];
+  const getRateColor = (val) => val >= 80 ? 'text-accent-text' : val >= 50 ? 'text-warn' : 'text-bad';
+  const avatarColors = ['bg-inverse', 'bg-fg-3', 'bg-fg-3', 'bg-fg-3'];
 
   const totals = useMemo(() => ({
     assignedTasks: data.reduce((s, m) => s + (m.assignedTasks || 0), 0),
@@ -118,15 +118,15 @@ function SortableTable({ data }) {
   return (
     <div>
       {data.length > 0 && (
-        <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2.5 sm:py-3 bg-slate-50 border-b border-slate-100 text-[11px] sm:text-xs font-bold text-slate-500 flex-wrap">
+        <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2.5 sm:py-3 bg-surface-2 border-b border-line text-[11px] sm:text-xs font-bold text-fg-3 flex-wrap">
           <span>{data.length} members</span>
           <div className="flex items-center gap-3 ml-auto">
             <span className="flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-400 inline-block" />
+              <span className="w-1.5 h-1.5 rounded-full bg-accent inline-block" />
               {totals.assignedTasks} assigned
             </span>
             <span className="flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-brand inline-block" />
+              <span className="w-1.5 h-1.5 rounded-full bg-accent inline-block" />
               {totals.completed} done
             </span>
           </div>
@@ -135,12 +135,12 @@ function SortableTable({ data }) {
       <div className="overflow-x-auto scrollbar-thin" data-lenis-prevent>
         <table className="w-full text-left border-collapse min-w-[540px]">
           <thead>
-            <tr className="border-b border-slate-100 text-[10px] sm:text-xs">
-              <th className="py-2.5 px-3 sm:px-4 font-bold text-slate-400 uppercase tracking-wider">Member</th>
+            <tr className="border-b border-line text-[10px] sm:text-xs">
+              <th className="py-2.5 px-3 sm:px-4 font-bold text-fg-3 uppercase tracking-wider">Member</th>
               {cols.map(c => (
                 <th
                   key={c.key}
-                  className="text-right py-2.5 px-3 sm:px-4 font-bold text-slate-400 uppercase tracking-wider cursor-pointer select-none hover:text-slate-700 transition-colors"
+                  className="text-right py-2.5 px-3 sm:px-4 font-bold text-fg-3 uppercase tracking-wider cursor-pointer select-none hover:text-fg-2 transition-colors"
                   onClick={() => handleSort(c.key)}
                 >
                   <span className="flex items-center justify-end gap-1">
@@ -155,7 +155,7 @@ function SortableTable({ data }) {
             {sorted.map((m, idx) => {
               const initials = m.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
               return (
-                <tr key={m.id} className="border-b border-slate-50 hover:bg-slate-50/60 transition-colors">
+                <tr key={m.id} className="border-b border-line hover:bg-surface-2/60 transition-colors">
                   <td className="py-2.5 px-3 sm:px-4">
                     <div className="flex items-center gap-2">
                       {m.avatar_url
@@ -163,21 +163,21 @@ function SortableTable({ data }) {
                         : <div className={`w-6 h-6 sm:w-7 sm:h-7 rounded-full ${avatarColors[idx % avatarColors.length]} text-white text-[9px] sm:text-[10px] font-black flex items-center justify-center shrink-0`}>{initials}</div>
                       }
                       <div className="min-w-0">
-                        <p className="font-bold text-slate-800 truncate max-w-[110px] sm:max-w-[140px]">{m.name}</p>
+                        <p className="font-bold text-fg truncate max-w-[110px] sm:max-w-[140px]">{m.name}</p>
                         <span className={`text-[8px] sm:text-[9px] font-bold px-1.5 py-0.2 rounded-full ${ROLE_BADGE[m.role] || ROLE_BADGE.EMPLOYEE}`}>{m.role}</span>
                       </div>
                     </div>
                   </td>
-                  <td className="py-2.5 px-3 sm:px-4 text-right font-bold text-slate-700">{m.assignedTasks}</td>
-                  <td className="py-2.5 px-3 sm:px-4 text-right font-bold text-slate-700">{m.completed}</td>
+                  <td className="py-2.5 px-3 sm:px-4 text-right font-bold text-fg-2">{m.assignedTasks}</td>
+                  <td className="py-2.5 px-3 sm:px-4 text-right font-bold text-fg-2">{m.completed}</td>
                   <td className={`py-2.5 px-3 sm:px-4 text-right font-black ${getRateColor(m.firstPassRate)}`}>{m.firstPassRate}%</td>
-                  <td className={`py-2.5 px-3 sm:px-4 text-right font-black ${m.rejectionRate > 30 ? 'text-red-500' : 'text-slate-600'}`}>{m.rejectionRate}%</td>
+                  <td className={`py-2.5 px-3 sm:px-4 text-right font-black ${m.rejectionRate > 30 ? 'text-bad' : 'text-fg-2'}`}>{m.rejectionRate}%</td>
                   <td className={`py-2.5 px-3 sm:px-4 text-right font-black ${getRateColor(m.onTimeRate)}`}>{m.onTimeRate}%</td>
                 </tr>
               );
             })}
             {sorted.length === 0 && (
-              <tr><td colSpan="6" className="py-8 text-center text-slate-400 text-xs font-semibold">No team data for this period</td></tr>
+              <tr><td colSpan="6" className="py-8 text-center text-fg-3 text-xs font-semibold">No team data for this period</td></tr>
             )}
           </tbody>
         </table>
@@ -190,23 +190,23 @@ function SortableTable({ data }) {
 function HealthBar({ label, rate, isHighRisk, effortTotal }) {
   const barColor = isHighRisk ? '#ef4444' : rate >= 80 ? '#16a34a' : rate >= 50 ? '#f59e0b' : '#94a3b8';
   return (
-    <div className="py-2.5 sm:py-3 border-b border-slate-50 last:border-b-0 space-y-1.5">
+    <div className="py-2.5 sm:py-3 border-b border-line last:border-b-0 space-y-1.5">
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5 min-w-0">
-          {isHighRisk && <AlertTriangle className="w-3 h-3 text-red-500 shrink-0" />}
-          <span className="text-[11px] sm:text-xs font-bold text-slate-800 truncate">{label}</span>
+          {isHighRisk && <AlertTriangle className="w-3 h-3 text-bad shrink-0" />}
+          <span className="text-[11px] sm:text-xs font-bold text-fg truncate">{label}</span>
           {effortTotal > 0 && (
-            <span className="text-[9px] text-slate-400 font-semibold shrink-0">{effortTotal} pts</span>
+            <span className="text-[9px] text-fg-3 font-semibold shrink-0">{effortTotal} pts</span>
           )}
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
           {isHighRisk && (
-            <span className="text-[8px] sm:text-[9px] font-bold text-red-500 bg-red-50 px-1.5 py-0.5 rounded-full">High Risk</span>
+            <span className="text-[8px] sm:text-[9px] font-bold text-bad bg-bad-soft px-1.5 py-0.5 rounded-full">High Risk</span>
           )}
           <span className="text-[11px] sm:text-xs font-black" style={{ color: barColor }}>{rate}%</span>
         </div>
       </div>
-      <div className="w-full h-1.5 sm:h-2 bg-slate-100 rounded-full overflow-hidden">
+      <div className="w-full h-1.5 sm:h-2 bg-surface-2 rounded-full overflow-hidden">
         <div
           className="h-full rounded-full transition-all duration-700"
           style={{ width: `${rate}%`, backgroundColor: barColor }}
@@ -221,21 +221,21 @@ function DonutLegend({ data }) {
   // 'Overdue' tasks are already counted in their stage, so leave them out of the total.
   const total = data.filter(d => d.name !== 'Overdue').reduce((s, d) => s + d.value, 0);
   return (
-    <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 pt-3 border-t border-slate-100 text-[10px] sm:text-[11px]">
+    <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 pt-3 border-t border-line text-[10px] sm:text-[11px]">
       {data.map(item => {
         const color = STAGE_COLORS[item.name] || '#94a3b8';
         return (
           <div key={item.name} className="flex items-center gap-1.5 min-w-0">
             <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: color }} />
-            <span className="text-slate-600 font-semibold truncate">{item.name}</span>
-            <span className="ml-auto font-black text-slate-800 shrink-0">{item.value}</span>
+            <span className="text-fg-2 font-semibold truncate">{item.name}</span>
+            <span className="ml-auto font-black text-fg shrink-0">{item.value}</span>
           </div>
         );
       })}
       {total > 0 && (
-        <div className="col-span-2 pt-1 border-t border-slate-100 flex items-center justify-between">
-          <span className="text-slate-400 font-semibold">Total</span>
-          <span className="font-black text-slate-800">{total}</span>
+        <div className="col-span-2 pt-1 border-t border-line flex items-center justify-between">
+          <span className="text-fg-3 font-semibold">Total</span>
+          <span className="font-black text-fg">{total}</span>
         </div>
       )}
     </div>
@@ -329,10 +329,10 @@ export default function Dashboard() {
 
   if (loading) return (
     <div className="space-y-3 sm:space-y-5 animate-pulse w-full">
-      <div className="h-24 sm:h-28 rounded-2xl sm:rounded-3xl bg-slate-200" />
-      <div className="h-32 sm:h-24 rounded-2xl bg-slate-100" />
-      <div className="h-10 sm:h-12 rounded-2xl bg-slate-100" />
-      <div className="h-64 sm:h-80 rounded-2xl bg-slate-100" />
+      <div className="h-24 sm:h-28 rounded-2xl sm:rounded-3xl bg-surface-3" />
+      <div className="h-32 sm:h-24 rounded-2xl bg-surface-2" />
+      <div className="h-10 sm:h-12 rounded-2xl bg-surface-2" />
+      <div className="h-64 sm:h-80 rounded-2xl bg-surface-2" />
     </div>
   );
 
@@ -370,7 +370,7 @@ export default function Dashboard() {
       label: 'Review SLA Breaches',
       value: stats.reviewSlaBreaches ?? 0,
       icon: Zap,
-      valueColor: (stats.reviewSlaBreaches ?? 0) > 0 ? 'text-red-600' : 'text-slate-900',
+      valueColor: (stats.reviewSlaBreaches ?? 0) > 0 ? 'text-bad' : 'text-fg',
       sub: 'In review > 48 hours',
       isLastOnMobile: true,
     },
@@ -381,13 +381,13 @@ export default function Dashboard() {
   return (
     <div className="animate-fade-in w-full min-h-full">
       {/* ── UNIFIED MOBILE & DESKTOP APP CANVAS ── */}
-      <div className="ws-panel-container w-full min-h-full bg-white overflow-hidden">
+      <div className="ws-panel-container w-full min-h-full bg-surface overflow-hidden">
 
         {/* 1. Header */}
-        <div className="p-4 sm:p-6 border-b border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="p-4 sm:p-6 border-b border-line flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-2xl sm:text-[28px] font-extrabold text-slate-900 tracking-tight leading-tight">
+              <h1 className="text-2xl sm:text-[28px] font-extrabold text-fg tracking-tight leading-tight">
                 Reports
               </h1>
               {data?.company?.isVerified && (
@@ -396,9 +396,9 @@ export default function Dashboard() {
                 </span>
               )}
             </div>
-            <p className="text-sm text-slate-500 font-medium mt-1">
+            <p className="text-sm text-fg-3 font-medium mt-1">
               {activeCompany?.name} · {stats.completedTasksCount ?? 0} done, {stats.activeTasks ?? 0} active
-              {(stats.overdueTasksCount ?? 0) > 0 && <span className="text-red-600 font-bold">, {stats.overdueTasksCount} overdue</span>}
+              {(stats.overdueTasksCount ?? 0) > 0 && <span className="text-bad font-bold">, {stats.overdueTasksCount} overdue</span>}
             </p>
           </div>
           {isAdmin && (
@@ -409,17 +409,17 @@ export default function Dashboard() {
         </div>
 
         {/* 2. Embedded Executive Telemetry Ribbon (2-column App Grid on Mobile) */}
-        <div className="border-b border-slate-200/80 bg-white p-2.5 sm:p-0">
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 divide-y-0 sm:divide-y-0 sm:divide-x divide-slate-100 gap-2 sm:gap-0">
+        <div className="border-b border-line bg-surface p-2.5 sm:p-0">
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 divide-y-0 sm:divide-y-0 sm:divide-x divide-line gap-2 sm:gap-0">
             {kpiCards.map(k => <KpiCard key={k.label} {...k} />)}
           </div>
         </div>
 
         {/* 3. Control & Navigation Toolbar (Mobile App Segmented Control) */}
-        <div className="p-3 sm:px-5 sm:py-3.5 bg-slate-50/90 border-b border-slate-200/80 space-y-2.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
+        <div className="p-3 sm:px-5 sm:py-3.5 bg-surface-2/90 border-b border-line space-y-2.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
 
           {/* Segmented Control Bar on Mobile */}
-          <div className="w-full sm:w-auto flex items-center gap-1 bg-slate-200/70 p-1 rounded-xl sm:order-2 sm:ml-auto">
+          <div className="w-full sm:w-auto flex items-center gap-1 bg-surface-3/70 p-1 rounded-xl sm:order-2 sm:ml-auto">
             {[
               { id: 'overview', label: 'Overview' },
               ...(isAdmin ? [{ id: 'team', label: 'Team Matrix' }, { id: 'health', label: 'System Health' }] : []),
@@ -427,7 +427,7 @@ export default function Dashboard() {
               <button
                 key={t.id}
                 onClick={() => setActiveTab(t.id)}
-                className={`flex-1 sm:flex-none text-center px-3 py-1.5 sm:py-1 text-[11px] sm:text-xs font-bold rounded-lg transition-all ${activeTab === t.id ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'}`}
+                className={`flex-1 sm:flex-none text-center px-3 py-1.5 sm:py-1 text-[11px] sm:text-xs font-bold rounded-lg transition-all ${activeTab === t.id ? 'bg-surface text-fg shadow-xs' : 'text-fg-2 hover:text-fg'}`}
               >
                 {t.label}
               </button>
@@ -441,11 +441,11 @@ export default function Dashboard() {
                 aria-label="Time range"
                 value={graphFilter}
                 onChange={e => setGraphFilter(e.target.value)}
-                className="w-full appearance-none pl-3 pr-7 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-white text-slate-800 border border-slate-200/90 shadow-2xs cursor-pointer focus:outline-none focus:border-slate-400 transition"
+                className="w-full appearance-none pl-3 pr-7 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-surface text-fg border border-line shadow-2xs cursor-pointer focus:outline-none focus:border-line-strong transition"
               >
                 {GRAPH_FILTERS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
               </select>
-              <ChevronDown className="w-3 h-3 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <ChevronDown className="w-3 h-3 text-fg-3 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             </div>
 
             {isAdmin && (
@@ -454,55 +454,55 @@ export default function Dashboard() {
                   aria-label="Project"
                   value={selectedProject}
                   onChange={e => setSelectedProject(e.target.value)}
-                  className="w-full appearance-none pl-3 pr-7 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-white text-slate-800 border border-slate-200/90 shadow-2xs cursor-pointer focus:outline-none focus:border-slate-400 transition"
+                  className="w-full appearance-none pl-3 pr-7 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-surface text-fg border border-line shadow-2xs cursor-pointer focus:outline-none focus:border-line-strong transition"
                 >
                   <option value="all">All Projects</option>
                   {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
-                <ChevronDown className="w-3 h-3 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="w-3 h-3 text-fg-3 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             )}
           </div>
 
           {graphFilter === 'custom' && (
-            <div className="w-full mt-2 flex items-center gap-2 bg-white px-3 py-1.5 rounded-xl border border-slate-200/90 shadow-2xs">
-              <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-              <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="flex-1 bg-transparent text-slate-700 text-xs font-bold focus:outline-none" />
-              <span className="text-slate-300 font-bold">→</span>
-              <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="flex-1 bg-transparent text-slate-700 text-xs font-bold focus:outline-none" />
+            <div className="w-full mt-2 flex items-center gap-2 bg-surface px-3 py-1.5 rounded-xl border border-line shadow-2xs">
+              <Calendar className="w-3.5 h-3.5 text-fg-3 shrink-0" />
+              <input type="date" value={startDate} onChange={e => setStartDate(e.target.value)} className="flex-1 bg-transparent text-fg-2 text-xs font-bold focus:outline-none" />
+              <span className="text-fg-3 font-bold">→</span>
+              <input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} className="flex-1 bg-transparent text-fg-2 text-xs font-bold focus:outline-none" />
             </div>
           )}
         </div>
 
         {/* 4. Main Section Area */}
-        <div className="bg-white">
+        <div className="bg-surface">
 
           {/* ── TAB: OVERVIEW ── */}
           {activeTab === 'overview' && (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-line">
               {/* Analytics Section: Velocity Chart + Stage Distribution */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-slate-100">
+              <div className="grid grid-cols-1 lg:grid-cols-3 divide-y lg:divide-y-0 lg:divide-x divide-line">
 
                 {/* Task Velocity Trend */}
                 <div className="p-4 sm:p-6 lg:col-span-2 space-y-3 sm:space-y-4">
                   <div className="flex items-start justify-between gap-2 flex-wrap">
                     <div>
-                      <h2 className="text-xs sm:text-sm font-extrabold text-slate-900">Task Velocity Trend</h2>
-                      <p className="text-[10px] sm:text-xs text-slate-400 font-medium mt-0.5">
+                      <h2 className="text-xs sm:text-sm font-extrabold text-fg">Task Velocity Trend</h2>
+                      <p className="text-[10px] sm:text-xs text-fg-3 font-medium mt-0.5">
                         Created, completed and rejected: {selectedProjectName}
                       </p>
                     </div>
                     {hasChartActivity && (
                       <div className="flex items-center gap-2.5 text-[10px] sm:text-[11px] font-bold shrink-0">
-                        <span className="flex items-center gap-1 text-brand-ink">
-                          <span className="w-1.5 h-1.5 rounded-full bg-brand" />{chartTotals.completed}
+                        <span className="flex items-center gap-1 text-accent-text">
+                          <span className="w-1.5 h-1.5 rounded-full bg-accent" />{chartTotals.completed}
                         </span>
-                        <span className="flex items-center gap-1 text-blue-500">
-                          <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />{chartTotals.created}
+                        <span className="flex items-center gap-1 text-accent-text">
+                          <span className="w-1.5 h-1.5 rounded-full bg-accent" />{chartTotals.created}
                         </span>
                         {chartTotals.rejected > 0 && (
-                          <span className="flex items-center gap-1 text-red-500">
-                            <span className="w-1.5 h-1.5 rounded-full bg-red-400" />{chartTotals.rejected}
+                          <span className="flex items-center gap-1 text-bad">
+                            <span className="w-1.5 h-1.5 rounded-full bg-bad" />{chartTotals.rejected}
                           </span>
                         )}
                       </div>
@@ -515,9 +515,9 @@ export default function Dashboard() {
                         <Spinner className="w-7" />
                       </div>
                     ) : !hasChartActivity ? (
-                      <div className="h-full flex flex-col items-center justify-center gap-2 text-slate-400">
-                        <TrendingUp className="w-8 h-8 sm:w-10 sm:h-10 text-slate-200" />
-                        <p className="text-xs sm:text-sm font-bold text-slate-500">No task activity in this period</p>
+                      <div className="h-full flex flex-col items-center justify-center gap-2 text-fg-3">
+                        <TrendingUp className="w-8 h-8 sm:w-10 sm:h-10 text-fg-3" />
+                        <p className="text-xs sm:text-sm font-bold text-fg-3">No task activity in this period</p>
                         <p className="text-[10px] sm:text-xs font-medium">Try a different date range or project</p>
                       </div>
                     ) : (
@@ -549,15 +549,15 @@ export default function Dashboard() {
                     )}
                   </div>
 
-                  <div className="flex items-center gap-4 text-[10px] sm:text-[11px] font-bold text-slate-500 pt-2 border-t border-slate-100">
+                  <div className="flex items-center gap-4 text-[10px] sm:text-[11px] font-bold text-fg-3 pt-2 border-t border-line">
                     <span className="flex items-center gap-1">
-                      <span className="w-2.5 h-0.5 rounded-full bg-brand inline-block" />Completed
+                      <span className="w-2.5 h-0.5 rounded-full bg-accent inline-block" />Completed
                     </span>
                     <span className="flex items-center gap-1">
-                      <span className="w-2.5 h-0.5 rounded-full bg-blue-400 inline-block" />Created
+                      <span className="w-2.5 h-0.5 rounded-full bg-accent inline-block" />Created
                     </span>
                     <span className="flex items-center gap-1">
-                      <span className="w-2.5 h-0.5 border-t-2 border-dashed border-red-400 inline-block" style={{ display: 'inline-block', width: '10px' }} />Rejected
+                      <span className="w-2.5 h-0.5 border-t-2 border-dashed border-bad inline-block" style={{ display: 'inline-block', width: '10px' }} />Rejected
                     </span>
                   </div>
                 </div>
@@ -565,8 +565,8 @@ export default function Dashboard() {
                 {/* Stage Distribution Donut */}
                 <div className="p-4 sm:p-6 space-y-3 sm:space-y-4">
                   <div>
-                    <h2 className="text-xs sm:text-sm font-extrabold text-slate-900">Stage Distribution</h2>
-                    <p className="text-[10px] sm:text-xs text-slate-400 font-medium mt-0.5">Current pipeline snapshot</p>
+                    <h2 className="text-xs sm:text-sm font-extrabold text-fg">Stage Distribution</h2>
+                    <p className="text-[10px] sm:text-xs text-fg-3 font-medium mt-0.5">Current pipeline snapshot</p>
                   </div>
 
                   {(rawChartData.taskDistribution?.length ?? 0) > 0 ? (
@@ -596,8 +596,8 @@ export default function Dashboard() {
                       <DonutLegend data={rawChartData.taskDistribution} />
                     </>
                   ) : (
-                    <div className="flex flex-col items-center justify-center h-40 text-slate-400 gap-2">
-                      <BarChart2 className="w-7 h-7 text-slate-200" />
+                    <div className="flex flex-col items-center justify-center h-40 text-fg-3 gap-2">
+                      <BarChart2 className="w-7 h-7 text-fg-3" />
                       <p className="text-xs font-semibold text-center">No tasks in this period</p>
                     </div>
                   )}
@@ -611,10 +611,10 @@ export default function Dashboard() {
                 <div className="p-4 sm:p-6 space-y-3 sm:space-y-4">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-xs sm:text-sm font-extrabold text-slate-900">Productivity Leaderboard</h2>
-                      <p className="text-[10px] sm:text-xs text-slate-400 font-medium mt-0.5">Ranked by tasks completed</p>
+                      <h2 className="text-xs sm:text-sm font-extrabold text-fg">Productivity Leaderboard</h2>
+                      <p className="text-[10px] sm:text-xs text-fg-3 font-medium mt-0.5">Ranked by tasks completed</p>
                     </div>
-                    <span className="text-[9px] sm:text-[10px] font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+                    <span className="text-[9px] sm:text-[10px] font-bold text-fg-3 bg-surface-2 px-2 py-0.5 rounded-full">
                       {rawChartData.productivity.length} members
                     </span>
                   </div>
@@ -625,27 +625,27 @@ export default function Dashboard() {
                       .map((emp, idx) => {
                         const rate = emp.total > 0 ? Math.round((emp.completed / emp.total) * 100) : 0;
                         const initials = emp.name.split(' ').map(n => n[0]).join('').slice(0, 2).toUpperCase();
-                        const colors = ['bg-slate-900', 'bg-slate-700', 'bg-slate-600', 'bg-slate-500'];
+                        const colors = ['bg-inverse', 'bg-fg-3', 'bg-fg-3', 'bg-fg-3'];
                         const isFirst = idx === 0;
                         return (
                           <div
                             key={emp.name}
-                            className={`relative rounded-xl p-3 sm:p-4 border transition-all ${isFirst ? 'bg-slate-50 border-slate-300' : 'bg-slate-50/50 border-slate-200/70 hover:bg-slate-50'}`}
+                            className={`relative rounded-xl p-3 sm:p-4 border transition-all ${isFirst ? 'bg-surface-2 border-line-strong' : 'bg-surface-2/50 border-line hover:bg-surface-2'}`}
                           >
                             <div className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3">
-                              <span className="text-[9px] font-black text-slate-400 bg-white border border-slate-200 rounded-full w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center">{idx + 1}</span>
+                              <span className="text-[9px] font-black text-fg-3 bg-surface border border-line rounded-full w-4 h-4 sm:w-5 sm:h-5 flex items-center justify-center">{idx + 1}</span>
                             </div>
                             <div className="flex items-center gap-2.5 mb-2 sm:mb-3">
                               {emp.avatar_url
-                                ? <img src={emp.avatar_url} alt={emp.name} className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover shrink-0 border border-slate-200" />
+                                ? <img src={emp.avatar_url} alt={emp.name} className="w-8 h-8 sm:w-9 sm:h-9 rounded-full object-cover shrink-0 border border-line" />
                                 : <div className={`w-8 h-8 sm:w-9 sm:h-9 rounded-full ${colors[idx % colors.length]} text-white text-[10px] sm:text-xs font-black flex items-center justify-center shrink-0`}>{initials}</div>
                               }
                               <div className="min-w-0 pr-6">
-                                <p className="text-xs font-extrabold text-slate-900 truncate">{emp.name}</p>
-                                <p className="text-[9px] sm:text-[10px] text-slate-400 font-semibold">{emp.completed} of {emp.total} done</p>
+                                <p className="text-xs font-extrabold text-fg truncate">{emp.name}</p>
+                                <p className="text-[9px] sm:text-[10px] text-fg-3 font-semibold">{emp.completed} of {emp.total} done</p>
                               </div>
                             </div>
-                            <div className="w-full h-1.5 bg-slate-200/80 rounded-full overflow-hidden mb-1.5">
+                            <div className="w-full h-1.5 bg-surface-3/80 rounded-full overflow-hidden mb-1.5">
                               <div
                                 className="h-full rounded-full transition-all duration-700"
                                 style={{
@@ -655,8 +655,8 @@ export default function Dashboard() {
                               />
                             </div>
                             <div className="flex items-center justify-between">
-                              <span className="text-[9px] sm:text-[10px] font-bold text-slate-400">Completion rate</span>
-                              <span className={`text-[10px] sm:text-[11px] font-black ${rate >= 80 ? 'text-brand-ink' : rate >= 50 ? 'text-amber-600' : 'text-slate-500'}`}>{rate}%</span>
+                              <span className="text-[9px] sm:text-[10px] font-bold text-fg-3">Completion rate</span>
+                              <span className={`text-[10px] sm:text-[11px] font-black ${rate >= 80 ? 'text-accent-text' : rate >= 50 ? 'text-warn' : 'text-fg-3'}`}>{rate}%</span>
                             </div>
                           </div>
                         );
@@ -669,15 +669,15 @@ export default function Dashboard() {
 
           {/* ── TAB: TEAM MATRIX ── */}
           {activeTab === 'team' && isAdmin && (
-            <div className="divide-y divide-slate-100">
+            <div className="divide-y divide-line">
               <div className="p-4 sm:p-6 flex items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-xs sm:text-sm font-extrabold text-slate-900">Team Quality Matrix</h2>
-                  <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5">Sortable performance breakdown</p>
+                  <h2 className="text-xs sm:text-sm font-extrabold text-fg">Team Quality Matrix</h2>
+                  <p className="text-[10px] sm:text-xs text-fg-3 mt-0.5">Sortable performance breakdown</p>
                 </div>
                 <button
                   onClick={() => exportCSV(rawChartData.teamMatrix || [])}
-                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition-all shrink-0"
+                  className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold bg-surface-2 text-fg-2 hover:bg-surface-3 transition-all shrink-0"
                 >
                   <Download className="w-3 h-3 sm:w-3.5 sm:h-3.5" /> Export
                 </button>
@@ -690,31 +690,31 @@ export default function Dashboard() {
           {activeTab === 'health' && isAdmin && (
             <div className="p-4 sm:p-6 grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
               <div className="space-y-2 sm:space-y-3">
-                <div className="pb-2 sm:pb-3 border-b border-slate-100">
-                  <h2 className="text-xs sm:text-sm font-extrabold text-slate-900">Department Health</h2>
-                  <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5">Completion velocity by department</p>
+                <div className="pb-2 sm:pb-3 border-b border-line">
+                  <h2 className="text-xs sm:text-sm font-extrabold text-fg">Department Health</h2>
+                  <p className="text-[10px] sm:text-xs text-fg-3 mt-0.5">Completion velocity by department</p>
                 </div>
                 <div>
                   {(rawChartData.deptHealth?.length ?? 0) > 0
                     ? rawChartData.deptHealth.map(d => (
                       <HealthBar key={d.id} label={d.name} rate={d.completionRate} isHighRisk={d.isHighRisk} effortTotal={d.effortTotal} />
                     ))
-                    : <p className="text-xs text-slate-400 text-center py-8 font-medium">No department data for this period</p>
+                    : <p className="text-xs text-fg-3 text-center py-8 font-medium">No department data for this period</p>
                   }
                 </div>
               </div>
 
               <div className="space-y-2 sm:space-y-3">
-                <div className="pb-2 sm:pb-3 border-b border-slate-100">
-                  <h2 className="text-xs sm:text-sm font-extrabold text-slate-900">Project Health</h2>
-                  <p className="text-[10px] sm:text-xs text-slate-400 mt-0.5">Progress weighted by effort points</p>
+                <div className="pb-2 sm:pb-3 border-b border-line">
+                  <h2 className="text-xs sm:text-sm font-extrabold text-fg">Project Health</h2>
+                  <p className="text-[10px] sm:text-xs text-fg-3 mt-0.5">Progress weighted by effort points</p>
                 </div>
                 <div>
                   {(rawChartData.projectHealth?.length ?? 0) > 0
                     ? rawChartData.projectHealth.map(p => (
                       <HealthBar key={p.id} label={p.name} rate={p.completionRate} isHighRisk={p.isHighRisk} effortTotal={p.effortTotal} />
                     ))
-                    : <p className="text-xs text-slate-400 text-center py-8 font-medium">No project health data for this period</p>
+                    : <p className="text-xs text-fg-3 text-center py-8 font-medium">No project health data for this period</p>
                   }
                 </div>
               </div>

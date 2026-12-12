@@ -50,14 +50,14 @@ function TypingBubble({ names }) {
   if (!names.length) return null;
   return (
     <div className="flex items-end gap-2 px-4 py-1">
-      <div className="w-7 h-7 rounded-full bg-slate-200 flex items-center justify-center text-[10px] font-bold text-slate-500 shrink-0">
+      <div className="w-7 h-7 rounded-full bg-surface-3 flex items-center justify-center text-[10px] font-bold text-fg-3 shrink-0">
         {names[0]?.charAt(0)?.toUpperCase() || '?'}
       </div>
       <div className="flex flex-col gap-0.5">
-        <span className="text-[10px] text-slate-400 font-semibold px-1">
+        <span className="text-[10px] text-fg-3 font-semibold px-1">
           {names.join(', ')} {names.length === 1 ? 'is' : 'are'} typing
         </span>
-        <div className="inline-flex items-center gap-1 px-3.5 py-2.5 bg-white border border-slate-200 rounded-2xl rounded-bl-sm shadow-xs">
+        <div className="inline-flex items-center gap-1 px-3.5 py-2.5 bg-surface border border-line rounded-2xl rounded-bl-sm shadow-xs">
           <span className="typing-dot" />
           <span className="typing-dot" />
           <span className="typing-dot" />
@@ -78,11 +78,11 @@ function MessageBubble({ msg, isMe, prevMsg, onReact, activeReactionId, setActiv
   return (
     <div className={`flex items-end gap-2 px-3 sm:px-4 ${isMe ? 'flex-row-reverse' : ''} ${isGrouped ? 'mt-0.5' : 'mt-3'} group msg-pop-in`}>
       {/* Avatar */}
-      <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full shrink-0 overflow-hidden ${isGrouped ? 'invisible' : ''} ${isMe ? 'bg-slate-900' : 'bg-white border border-slate-200 shadow-xs'} flex items-center justify-center`}>
+      <div className={`w-7 h-7 sm:w-8 sm:h-8 rounded-full shrink-0 overflow-hidden ${isGrouped ? 'invisible' : ''} ${isMe ? 'bg-inverse' : 'bg-surface border border-line shadow-xs'} flex items-center justify-center`}>
         {sender.avatar_url ? (
           <img src={sender.avatar_url} alt="" className="w-full h-full object-cover" />
         ) : (
-          <span className={`text-[11px] font-black ${isMe ? 'text-white' : 'text-slate-700'}`}>
+          <span className={`text-[11px] font-black ${isMe ? 'text-white' : 'text-fg-2'}`}>
             {sender.name?.charAt(0)?.toUpperCase() || <User className="w-3.5 h-3.5" />}
           </span>
         )}
@@ -90,7 +90,7 @@ function MessageBubble({ msg, isMe, prevMsg, onReact, activeReactionId, setActiv
 
       <div className={`flex flex-col max-w-[75%] sm:max-w-[60%] lg:max-w-[50%] ${isMe ? 'items-end' : 'items-start'}`}>
         {!isGrouped && !isMe && (
-          <span className="text-[10px] font-bold text-slate-500 mb-1 px-1">{sender.name || 'Team Member'}</span>
+          <span className="text-[10px] font-bold text-fg-3 mb-1 px-1">{sender.name || 'Team Member'}</span>
         )}
 
         <div className="relative">
@@ -98,18 +98,18 @@ function MessageBubble({ msg, isMe, prevMsg, onReact, activeReactionId, setActiv
             px-3.5 py-2.5 text-sm leading-relaxed whitespace-pre-wrap break-words shadow-xs transition-opacity
             ${isSending ? 'msg-sending' : ''}
             ${isMe
-              ? 'bg-brand text-white font-medium rounded-2xl rounded-br-sm'
-              : 'bg-white text-slate-900 border border-slate-200/80 rounded-2xl rounded-bl-sm'
+              ? 'bg-accent text-white font-medium rounded-2xl rounded-br-sm'
+              : 'bg-surface text-fg border border-line rounded-2xl rounded-bl-sm'
             }
           `}>
             {msg.content}
-            {msg._failed && <span className="ml-1 text-red-500 text-[10px]">⚠ Failed</span>}
+            {msg._failed && <span className="ml-1 text-bad text-[10px]">⚠ Failed</span>}
           </div>
 
           {/* Reaction picker trigger */}
           <button
             onClick={(e) => { e.stopPropagation(); setActiveReactionId(activeReactionId === msg.id ? null : msg.id); }}
-            className={`absolute opacity-0 group-hover:opacity-100 transition-opacity top-0 p-1 rounded-full bg-white border border-slate-200 text-slate-400 hover:text-slate-700 shadow-sm z-10
+            className={`absolute opacity-0 group-hover:opacity-100 transition-opacity top-0 p-1 rounded-full bg-surface border border-line text-fg-3 hover:text-fg-2 shadow-sm z-10
               ${isMe ? '-left-7' : '-right-7'}`}
           >
             <Smile className="w-3.5 h-3.5" />
@@ -119,11 +119,11 @@ function MessageBubble({ msg, isMe, prevMsg, onReact, activeReactionId, setActiv
           {activeReactionId === msg.id && (
             <div
               onClick={(e) => e.stopPropagation()}
-              className={`absolute z-30 bottom-full mb-1 bg-white border border-slate-200 rounded-2xl px-2 py-1.5 shadow-xl flex items-center gap-1 msg-pop-in
+              className={`absolute z-30 bottom-full mb-1 bg-surface border border-line rounded-2xl px-2 py-1.5 shadow-xl flex items-center gap-1 msg-pop-in
                 ${isMe ? 'right-0' : 'left-0'}`}
             >
               {EMOJI_OPTIONS.map((emoji) => (
-                <button key={emoji} onClick={() => onReact(msg.id, emoji)} className="p-1.5 hover:bg-slate-100 rounded-xl text-base transition-transform hover:scale-125">
+                <button key={emoji} onClick={() => onReact(msg.id, emoji)} className="p-1.5 hover:bg-surface-2 rounded-xl text-base transition-transform hover:scale-125">
                   {emoji}
                 </button>
               ))}
@@ -135,7 +135,7 @@ function MessageBubble({ msg, isMe, prevMsg, onReact, activeReactionId, setActiv
         {reactions.length > 0 && (
           <div className="flex flex-wrap gap-1 mt-1 px-1">
             {reactions.map((r, i) => (
-              <button key={i} onClick={() => onReact(msg.id, r.emoji)} className="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-[11px] font-bold text-slate-700 hover:bg-slate-100 transition shadow-xs flex items-center gap-1">
+              <button key={i} onClick={() => onReact(msg.id, r.emoji)} className="px-2 py-0.5 rounded-full bg-surface border border-line text-[11px] font-bold text-fg-2 hover:bg-surface-2 transition shadow-xs flex items-center gap-1">
                 {r.emoji} {r.count > 1 && <span>{r.count}</span>}
               </button>
             ))}
@@ -144,8 +144,8 @@ function MessageBubble({ msg, isMe, prevMsg, onReact, activeReactionId, setActiv
 
         {/* Timestamp + delivery */}
         <div className={`flex items-center gap-1 mt-0.5 px-1 ${isMe ? 'flex-row-reverse' : ''}`}>
-          <span className="text-[10px] text-slate-400">{getMsgTime(msg)}</span>
-          {isMe && (isSending ? <Check className="w-3 h-3 text-slate-300" /> : <CheckCheck className="w-3 h-3 text-emerald-600" />)}
+          <span className="text-[10px] text-fg-3">{getMsgTime(msg)}</span>
+          {isMe && (isSending ? <Check className="w-3 h-3 text-fg-3" /> : <CheckCheck className="w-3 h-3 text-ok" />)}
         </div>
       </div>
     </div>
@@ -389,14 +389,14 @@ export default function RealtimeChat() {
   /* ─── RENDER ─────────────────────────────────────────────────── */
   return (
     <div
-      className="flex h-full overflow-hidden bg-white animate-fade-in"
+      className="flex h-full overflow-hidden bg-surface animate-fade-in"
       onClick={() => setActiveReactionId(null)}
     >
 
       {/* ══ SIDEBAR ══════════════════════════════════════════════════ */}
       {/* Mobile: slide-over. Tablet+: persistent pane */}
       <div className={`
-        shrink-0 bg-[#f8fafc] border-r border-slate-200/80 flex flex-col
+        shrink-0 bg-surface-2 border-r border-line flex flex-col
         transition-all duration-300 ease-in-out overflow-hidden
         ${showSidebar ? 'w-full absolute inset-0 z-30 rounded-xl' : 'w-0 absolute'}
         md:static md:w-56 md:block md:z-auto
@@ -404,30 +404,30 @@ export default function RealtimeChat() {
       `}>
 
         {/* Workspace header */}
-        <div className="px-4 py-4 border-b border-slate-200/60 shrink-0 flex items-center justify-between">
+        <div className="px-4 py-4 border-b border-line shrink-0 flex items-center justify-between">
           <div>
-            <h2 className="font-black text-sm text-slate-900 tracking-tight truncate">{activeCompany?.name || 'Workspace'}</h2>
-            <p className="text-[10px] text-emerald-600 font-semibold mt-0.5 flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />{onlineCount} online
+            <h2 className="font-black text-sm text-fg tracking-tight truncate">{activeCompany?.name || 'Workspace'}</h2>
+            <p className="text-[10px] text-ok font-semibold mt-0.5 flex items-center gap-1">
+              <span className="w-1.5 h-1.5 rounded-full bg-ok inline-block" />{onlineCount} online
             </p>
           </div>
-          <button onClick={() => setShowSidebar(false)} className="md:hidden p-1.5 rounded-xl hover:bg-slate-200 transition text-slate-500">
+          <button onClick={() => setShowSidebar(false)} className="md:hidden p-1.5 rounded-xl hover:bg-surface-3 transition text-fg-3">
             <ArrowLeft className="w-4 h-4" />
           </button>
         </div>
 
         {/* Channels */}
         <div className="px-3 pt-4 pb-2 shrink-0">
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 px-1">Channels</p>
+          <p className="text-[10px] font-black text-fg-3 uppercase tracking-widest mb-2 px-1">Channels</p>
           <div className="space-y-0.5">
             {channelChats.map(c => (
               <button
                 key={c.id}
                 onClick={() => { setActiveChat(c); setShowSidebar(false); }}
                 className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-all
-                  ${activeChat?.id === c.id ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'}`}
+                  ${activeChat?.id === c.id ? 'bg-inverse text-white' : 'text-fg-2 hover:bg-surface-3/70 hover:text-fg'}`}
               >
-                <Hash className={`w-3.5 h-3.5 shrink-0 ${activeChat?.id === c.id ? 'text-white' : 'text-slate-400'}`} />
+                <Hash className={`w-3.5 h-3.5 shrink-0 ${activeChat?.id === c.id ? 'text-white' : 'text-fg-3'}`} />
                 <span className="truncate">{c.name || 'general'}</span>
               </button>
             ))}
@@ -435,8 +435,8 @@ export default function RealtimeChat() {
         </div>
 
         {/* DMs */}
-        <div className="px-3 flex-1 overflow-y-auto scrollbar-thin pt-3 border-t border-slate-200/60 mt-1">
-          <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 px-1">Direct Messages</p>
+        <div className="px-3 flex-1 overflow-y-auto scrollbar-thin pt-3 border-t border-line mt-1">
+          <p className="text-[10px] font-black text-fg-3 uppercase tracking-widest mb-2 px-1">Direct Messages</p>
           <div className="space-y-0.5">
             {teamMembers.filter(m => m.user_id !== user?.id).map(m => {
               const prof = m.profiles || {};
@@ -448,17 +448,17 @@ export default function RealtimeChat() {
                   key={m.user_id}
                   onClick={() => handleOpenDM(m.user_id, prof.name || 'Member')}
                   className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium transition-all
-                    ${isActive ? 'bg-slate-900 text-white font-semibold' : 'text-slate-700 hover:bg-slate-200/70'}`}
+                    ${isActive ? 'bg-inverse text-white font-semibold' : 'text-fg-2 hover:bg-surface-3/70'}`}
                 >
                   <div className="relative shrink-0">
                     <div className={`w-6 h-6 rounded-full overflow-hidden flex items-center justify-center font-bold text-[10px]
-                      ${isActive ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'}`}>
+                      ${isActive ? 'bg-surface/20 text-white' : 'bg-surface-3 text-fg-2'}`}>
                       {prof.avatar_url ? <img src={prof.avatar_url} alt="" className="w-full h-full object-cover" /> : prof.name?.charAt(0)?.toUpperCase() || 'U'}
                     </div>
-                    <span className={`w-2 h-2 rounded-full absolute -bottom-0.5 -right-0.5 ring-1 ring-[#f8fafc] ${isOnline ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+                    <span className={`w-2 h-2 rounded-full absolute -bottom-0.5 -right-0.5 ring-1 ring-surface-2 ${isOnline ? 'bg-ok' : 'bg-surface-3'}`} />
                   </div>
                   <span className="truncate flex-1">{prof.name || 'Team Member'}</span>
-                  {isOnline && !isActive && <span className="text-[9px] font-black text-emerald-500 shrink-0">●</span>}
+                  {isOnline && !isActive && <span className="text-[9px] font-black text-ok shrink-0">●</span>}
                 </button>
               );
             })}
@@ -470,17 +470,17 @@ export default function RealtimeChat() {
       <div className={`flex-1 flex flex-col min-w-0 overflow-hidden ${showSidebar ? 'hidden md:flex' : 'flex'}`}>
 
         {/* Header */}
-        <div className="shrink-0 h-14 px-4 flex items-center justify-between border-b border-slate-100 bg-white/95">
+        <div className="shrink-0 h-14 px-4 flex items-center justify-between border-b border-line bg-surface/95">
           <div className="flex items-center gap-2.5">
-            <button onClick={() => setShowSidebar(true)} className="md:hidden p-2 -ml-1 rounded-xl text-slate-500 hover:bg-slate-100 transition">
+            <button onClick={() => setShowSidebar(true)} className="md:hidden p-2 -ml-1 rounded-xl text-fg-3 hover:bg-surface-2 transition">
               <MessageSquare className="w-4 h-4" />
             </button>
-            <div className={`hidden sm:flex w-8 h-8 rounded-xl items-center justify-center ${activeChat?.type === 'DIRECT' ? 'bg-blue-50' : 'bg-brand/15'}`}>
-              {activeChat?.type === 'DIRECT' ? <User className="w-4 h-4 text-slate-700" /> : <Hash className="w-4 h-4 text-slate-700" />}
+            <div className={`hidden sm:flex w-8 h-8 rounded-xl items-center justify-center ${activeChat?.type === 'DIRECT' ? 'bg-accent-soft' : 'bg-accent/15'}`}>
+              {activeChat?.type === 'DIRECT' ? <User className="w-4 h-4 text-fg-2" /> : <Hash className="w-4 h-4 text-fg-2" />}
             </div>
             <div>
-              <h1 className="font-black text-sm text-slate-900 leading-tight">{activeChat?.name || 'Chat'}</h1>
-              <p className="text-[10px] text-slate-400 font-medium leading-tight hidden sm:block">
+              <h1 className="font-black text-sm text-fg leading-tight">{activeChat?.name || 'Chat'}</h1>
+              <p className="text-[10px] text-fg-3 font-medium leading-tight hidden sm:block">
                 {activeChat?.type === 'DIRECT' ? 'Direct Message' : 'Team channel'}
               </p>
             </div>
@@ -488,11 +488,11 @@ export default function RealtimeChat() {
 
           <div className="flex items-center gap-2">
             {onlineCount > 0 && (
-              <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-100 text-emerald-700 text-[10px] font-bold">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />{onlineCount} online
+              <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-ok-soft border border-ok/30 text-ok text-[10px] font-bold">
+                <span className="w-1.5 h-1.5 rounded-full bg-ok" />{onlineCount} online
               </div>
             )}
-            <button type="button" aria-label="Show members" className="p-2 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition">
+            <button type="button" aria-label="Show members" className="p-2 rounded-xl text-fg-3 hover:text-fg-2 hover:bg-surface-2 transition">
               <Users className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
@@ -501,10 +501,10 @@ export default function RealtimeChat() {
         {/* Messages Feed — only this scrolls */}
         <div
           data-lenis-prevent
-          className="flex-1 overflow-y-auto py-4 bg-slate-50/40 scrollbar-thin"
+          className="flex-1 overflow-y-auto py-4 bg-surface-2/40 scrollbar-thin"
         >
           {groupedItems.length === 0 && (
-            <div className="flex flex-col items-center justify-center h-full gap-3 text-slate-400 px-4">
+            <div className="flex flex-col items-center justify-center h-full gap-3 text-fg-3 px-4">
               <MessageSquare className="w-10 h-10 opacity-20" />
               <p className="text-sm font-semibold text-center">No messages yet.</p>
             </div>
@@ -514,11 +514,11 @@ export default function RealtimeChat() {
             if (item.type === 'date') {
               return (
                 <div key={item.id} className="flex items-center gap-3 my-4 px-4">
-                  <div className="flex-1 h-px bg-slate-200/80" />
-                  <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest bg-white px-3 py-1 rounded-full border border-slate-200/70 shadow-xs shrink-0">
+                  <div className="flex-1 h-px bg-surface-3/80" />
+                  <span className="text-[10px] font-extrabold text-fg-3 uppercase tracking-widest bg-surface px-3 py-1 rounded-full border border-line shadow-xs shrink-0">
                     {item.dateLabel}
                   </span>
-                  <div className="flex-1 h-px bg-slate-200/80" />
+                  <div className="flex-1 h-px bg-surface-3/80" />
                 </div>
               );
             }
@@ -544,7 +544,7 @@ export default function RealtimeChat() {
         </div>
 
         {/* Input Bar — always docked to bottom */}
-        <div className="shrink-0 px-3 py-3 sm:px-4 sm:py-3.5 bg-white border-t border-slate-100">
+        <div className="shrink-0 px-3 py-3 sm:px-4 sm:py-3.5 bg-surface border-t border-line">
           <form onSubmit={handleSendMessage} className="flex items-end gap-2">
             <textarea
               ref={inputRef}
@@ -554,15 +554,15 @@ export default function RealtimeChat() {
               onChange={handleInputChange}
               onKeyDown={handleKeyDown}
               placeholder={`Message ${activeChat?.type === 'DIRECT' ? (activeChat?.name || 'member') : `#${activeChat?.name || 'chat'}`}…`}
-              className="flex-1 resize-none bg-slate-100 text-slate-900 text-sm rounded-2xl px-4 py-2.5 placeholder:text-slate-400 border border-transparent focus:outline-none focus:border-slate-300 focus:bg-white transition-all leading-relaxed scrollbar-thin min-h-[40px] max-h-32"
+              className="flex-1 resize-none bg-surface-2 text-fg text-sm rounded-2xl px-4 py-2.5 placeholder:text-fg-3 border border-transparent focus:outline-none focus:border-line-strong focus:bg-surface transition-all leading-relaxed scrollbar-thin min-h-[40px] max-h-32"
             />
             <button
               type="submit"
               aria-label="Send message"
               disabled={!inputText.trim()}
               className="shrink-0 w-10 h-10 rounded-2xl flex items-center justify-center transition-all
-                disabled:bg-slate-100 disabled:text-slate-300 disabled:cursor-not-allowed
-                enabled:bg-slate-900 enabled:text-white enabled:hover:bg-slate-700 enabled:shadow-sm enabled:active:scale-95"
+                disabled:bg-surface-2 disabled:text-fg-3 disabled:cursor-not-allowed
+                enabled:bg-inverse enabled:text-white enabled:hover:bg-fg-3 enabled:shadow-sm enabled:active:scale-95"
             >
               <Send className="w-4 h-4" aria-hidden="true" />
             </button>

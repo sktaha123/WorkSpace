@@ -94,15 +94,15 @@ function doNext(data, userId, canReview, today) {
 function DoNextRow({ item, onCheckin }) {
   const body = (
     <>
-      <item.icon className="h-[18px] w-[18px] shrink-0 text-slate-500" />
+      <item.icon className="h-[18px] w-[18px] shrink-0 text-fg-3" />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm text-slate-900">{item.title}</span>
-        <span className="block truncate text-xs text-slate-500">{item.meta}</span>
+        <span className="block truncate text-sm text-fg">{item.title}</span>
+        <span className="block truncate text-xs text-fg-3">{item.meta}</span>
       </span>
       {item.tag && <span className={`ws-badge ${item.tag.className} shrink-0`}>{item.tag.text}</span>}
     </>
   );
-  const className = 'flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-slate-50 sm:px-5';
+  const className = 'flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2 sm:px-5';
 
   if (item.keyResult) {
     return (
@@ -115,7 +115,7 @@ function DoNextRow({ item, onCheckin }) {
   return <Link to={item.to} className={className}>{body}</Link>;
 }
 
-const LoadError = ({ what }) => <p className="px-5 py-4 text-sm text-slate-500" role="alert">{what} did not load.</p>;
+const LoadError = ({ what }) => <p className="px-5 py-4 text-sm text-fg-3" role="alert">{what} did not load.</p>;
 
 export default function Home() {
   const { user, activeCompany } = useAuth();
@@ -193,7 +193,7 @@ export default function Home() {
 
       {showSetup && (
         <section aria-labelledby="setup" className="space-y-3">
-          <h2 id="setup" className="text-sm font-semibold text-slate-900">Finish setting up</h2>
+          <h2 id="setup" className="text-sm font-semibold text-fg">Finish setting up</h2>
           <SetupSteps
             done={done}
             values={{
@@ -209,21 +209,21 @@ export default function Home() {
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-4">
           <section className="ws-card overflow-hidden" aria-labelledby="do-next">
-            <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3.5 sm:px-5">
-              <h2 id="do-next" className="text-sm font-semibold text-slate-900">Do next</h2>
-              <span className="text-xs text-slate-500">Most urgent first</span>
+            <div className="flex items-center justify-between border-b border-line px-4 py-3.5 sm:px-5">
+              <h2 id="do-next" className="text-sm font-semibold text-fg">Do next</h2>
+              <span className="text-xs text-fg-3">Most urgent first</span>
             </div>
             {data.tasks === null ? <LoadError what="Your tasks" /> : items.length === 0 ? (
-              <p className="px-5 py-8 text-center text-sm text-slate-500">Nothing is assigned to you right now.</p>
+              <p className="px-5 py-8 text-center text-sm text-fg-3">Nothing is assigned to you right now.</p>
             ) : (
-              <ul className="divide-y divide-slate-100">
+              <ul className="divide-y divide-line">
                 {items.slice(0, DO_NEXT_LIMIT).map((item) => (
                   <li key={item.key}><DoNextRow item={item} onCheckin={setCheckinFor} /></li>
                 ))}
               </ul>
             )}
             {items.length > DO_NEXT_LIMIT && (
-              <Link to="/tasks" className="block border-t border-slate-200 px-5 py-2.5 text-xs font-medium text-slate-600 hover:text-slate-900">
+              <Link to="/tasks" className="block border-t border-line px-5 py-2.5 text-xs font-medium text-fg-2 hover:text-fg">
                 {items.length - DO_NEXT_LIMIT} more in My work
               </Link>
             )}
@@ -231,21 +231,21 @@ export default function Home() {
 
           <section className="ws-card p-4 sm:p-5" aria-labelledby="goal-progress">
             <div className="mb-4 flex items-center justify-between">
-              <h2 id="goal-progress" className="text-sm font-semibold text-slate-900">Company goals</h2>
-              <Link to="/okrs" className="text-xs font-medium text-slate-500 hover:text-slate-900">Open Goals</Link>
+              <h2 id="goal-progress" className="text-sm font-semibold text-fg">Company goals</h2>
+              <Link to="/okrs" className="text-xs font-medium text-fg-3 hover:text-fg">Open Goals</Link>
             </div>
-            {data.objectives === null ? <p className="text-sm text-slate-500" role="alert">Goals did not load.</p> : companyGoals.length === 0 ? (
-              <p className="text-sm text-slate-500">No company goal in this cycle yet.</p>
+            {data.objectives === null ? <p className="text-sm text-fg-3" role="alert">Goals did not load.</p> : companyGoals.length === 0 ? (
+              <p className="text-sm text-fg-3">No company goal in this cycle yet.</p>
             ) : (
               <ul className="space-y-4">
                 {companyGoals.map((goal) => (
                   <li key={goal.id}>
                     <Link to={`/okrs/${goal.id}`} className="block space-y-2">
                       <span className="flex items-center justify-between gap-3">
-                        <span className="truncate text-sm text-slate-900">{goal.title}</span>
+                        <span className="truncate text-sm text-fg">{goal.title}</span>
                         <span className="flex shrink-0 items-center gap-2.5">
                           <HealthBadge health={goal.progress?.health} />
-                          <span className="font-mono text-xs text-slate-700">{Math.round(goal.progress?.progress_pct ?? 0)}%</span>
+                          <span className="font-mono text-xs text-fg-2">{Math.round(goal.progress?.progress_pct ?? 0)}%</span>
                         </span>
                       </span>
                       <ProgressBar value={goal.progress?.progress_pct ?? 0} elapsed={goal.progress?.elapsed_pct} health={goal.progress?.health} label={`Progress of ${goal.title}`} thin />
@@ -259,10 +259,10 @@ export default function Home() {
 
         <div className="space-y-4">
           <section className="ws-card p-5" aria-labelledby="your-day">
-            <h2 id="your-day" className="text-sm font-semibold text-slate-900">Your day</h2>
-            <p className="mt-1 text-xs text-slate-500">{now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
-            {data.attendance === null ? <p className="mt-3 text-sm text-slate-500" role="alert">Attendance did not load.</p> : myLog ? (
-              <p className="mt-4 text-sm font-medium text-slate-900">
+            <h2 id="your-day" className="text-sm font-semibold text-fg">Your day</h2>
+            <p className="mt-1 text-xs text-fg-3">{now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+            {data.attendance === null ? <p className="mt-3 text-sm text-fg-3" role="alert">Attendance did not load.</p> : myLog ? (
+              <p className="mt-4 text-sm font-medium text-fg">
                 Present{myLog.clock_in ? ` since ${timeOf(myLog.clock_in)}` : ''}
               </p>
             ) : (
@@ -270,20 +270,20 @@ export default function Home() {
                 {marking ? 'Saving…' : 'Mark present'}
               </button>
             )}
-            <Link to="/leaves" className="mt-3 block text-xs font-medium text-slate-500 hover:text-slate-900">Request leave</Link>
+            <Link to="/leaves" className="mt-3 block text-xs font-medium text-fg-3 hover:text-fg">Request leave</Link>
           </section>
 
           {canManage && data.members !== null && data.attendance !== null && (
             <section className="ws-card p-5" aria-labelledby="team-today">
-              <h2 id="team-today" className="mb-3 text-sm font-semibold text-slate-900">Team today</h2>
+              <h2 id="team-today" className="mb-3 text-sm font-semibold text-fg">Team today</h2>
               <ul className="space-y-2.5">
                 {members.slice(0, 8).map((member) => {
                   const log = todayLogs.find((l) => l.user_id === member.user_id);
                   const name = member.profiles?.name || member.profiles?.username || 'Member';
                   return (
                     <li key={member.user_id} className="flex items-center gap-2.5">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[10px] font-semibold text-slate-700">{initials({ name })}</span>
-                      <span className="min-w-0 flex-1 truncate text-sm text-slate-800">{name}</span>
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-2 text-[10px] font-semibold text-fg-2">{initials({ name })}</span>
+                      <span className="min-w-0 flex-1 truncate text-sm text-fg">{name}</span>
                       <span className={`ws-badge shrink-0 ${log ? 'ws-badge-green' : onLeave.has(member.user_id) ? 'ws-badge-amber' : 'ws-badge-gray'}`}>
                         {log ? `In ${timeOf(log.clock_in)}`.trim() : onLeave.has(member.user_id) ? 'On leave' : 'Not marked'}
                       </span>
@@ -291,7 +291,7 @@ export default function Home() {
                   );
                 })}
               </ul>
-              {members.length > 8 && <Link to="/attendance" className="mt-3 block text-xs font-medium text-slate-500 hover:text-slate-900">See all {members.length}</Link>}
+              {members.length > 8 && <Link to="/attendance" className="mt-3 block text-xs font-medium text-fg-3 hover:text-fg">See all {members.length}</Link>}
             </section>
           )}
         </div>

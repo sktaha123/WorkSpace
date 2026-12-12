@@ -64,11 +64,11 @@ function SettingsRow({ label, description, children, htmlFor }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-12 gap-2 md:gap-8 py-5 first:pt-0 last:pb-0">
       <div className="md:col-span-4">
-        <label htmlFor={htmlFor} className="text-sm font-bold text-slate-900 block">
+        <label htmlFor={htmlFor} className="text-sm font-bold text-fg block">
           {label}
         </label>
         {description && (
-          <p className="text-xs text-slate-500 mt-1 leading-relaxed max-w-xs">{description}</p>
+          <p className="text-xs text-fg-3 mt-1 leading-relaxed max-w-xs">{description}</p>
         )}
       </div>
       <div className="md:col-span-8 flex flex-col justify-center min-w-0">
@@ -82,13 +82,13 @@ function SectionCard({ icon: Icon, title, subtitle, children }) {
   return (
     <div className="ws-card p-5 sm:p-6 lg:p-8">
       <div className="flex items-center gap-2.5 pb-2">
-        <Icon className="w-5 h-5 text-brand-ink shrink-0" />
+        <Icon className="w-5 h-5 text-accent-text shrink-0" />
         <div className="min-w-0">
-          <h2 className="text-sm font-extrabold text-slate-900 truncate">{title}</h2>
-          {subtitle && <p className="text-[11px] text-slate-500 font-medium">{subtitle}</p>}
+          <h2 className="text-sm font-extrabold text-fg truncate">{title}</h2>
+          {subtitle && <p className="text-[11px] text-fg-3 font-medium">{subtitle}</p>}
         </div>
       </div>
-      <div className="divide-y divide-slate-100">{children}</div>
+      <div className="divide-y divide-line">{children}</div>
     </div>
   );
 }
@@ -282,11 +282,11 @@ export default function CompanyProfile() {
       {/* Header Banner */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
         <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2 sm:gap-2.5">
-            <Building2 className="w-6 h-6 sm:w-7 sm:h-7 text-brand-ink shrink-0" />
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-fg tracking-tight flex items-center gap-2 sm:gap-2.5">
+            <Building2 className="w-6 h-6 sm:w-7 sm:h-7 text-accent-text shrink-0" />
             <span className="truncate">Company profile</span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
+          <p className="text-xs sm:text-sm text-fg-3 font-medium mt-1">
             Manage organization info, location map, social presence & employee directory visibility
           </p>
         </div>
@@ -294,12 +294,12 @@ export default function CompanyProfile() {
         <div className="flex items-center gap-2 shrink-0">
           {companyDetails?.is_verified ? (
             <span className="ws-badge ws-badge-neon flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-black">
-              <ShieldCheck className="w-4 h-4 text-brand-ink" />
+              <ShieldCheck className="w-4 h-4 text-accent-text" />
               <span>Verified Company</span>
             </span>
           ) : (
             <span className="ws-badge ws-badge-gray flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-extrabold">
-              <Shield className="w-4 h-4 text-slate-400" />
+              <Shield className="w-4 h-4 text-fg-3" />
               <span>Unverified</span>
             </span>
           )}
@@ -314,7 +314,7 @@ export default function CompanyProfile() {
             description="Square image recommended. JPG, PNG or WEBP, up to 500KB."
           >
             <div className="flex items-center gap-4">
-              <div className="relative w-16 h-16 rounded-full text-white font-black text-xl flex items-center justify-center shadow-lg overflow-hidden shrink-0 bg-slate-900">
+              <div className="relative w-16 h-16 rounded-full text-inverse-fg font-black text-xl flex items-center justify-center shadow-lg overflow-hidden shrink-0 bg-inverse">
                 {logoPreview ? (
                   <img src={logoPreview} alt="Company Logo" className="w-full h-full object-cover" />
                 ) : (
@@ -325,7 +325,7 @@ export default function CompanyProfile() {
                 <button
                   type="button"
                   onClick={() => logoInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface-2 hover:bg-surface-3 text-fg-2 font-bold text-xs transition"
                 >
                   <Camera className="w-3.5 h-3.5" />
                   <span>Change logo</span>
@@ -527,7 +527,7 @@ export default function CompanyProfile() {
 
         {/* Sticky save bar — standard pattern for long settings forms */}
         {canManage && (
-          <div className="sticky bottom-0 inset-x-0 md:static bg-white/90 md:bg-transparent border-t md:border-0 border-slate-200 -mx-3 sm:-mx-4 lg:-mx-6 xl:-mx-0 px-3 sm:px-4 lg:px-6 xl:px-0 py-3 md:py-0 flex justify-end">
+          <div className="sticky bottom-0 inset-x-0 md:static bg-surface/90 md:bg-transparent border-t md:border-0 border-line -mx-3 sm:-mx-4 lg:-mx-6 xl:-mx-0 px-3 sm:px-4 lg:px-6 xl:px-0 py-3 md:py-0 flex justify-end">
             <button
               type="submit"
               form="company-profile-form"
@@ -549,9 +549,9 @@ export default function CompanyProfile() {
           const isSelf = m.user_id === user?.id;
 
           return (
-            <div key={m.id} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3 sm:gap-4 hover:bg-slate-50/60 rounded-xl px-2 -mx-2 transition">
+            <div key={m.id} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between gap-3 sm:gap-4 hover:bg-surface-2/60 rounded-xl px-2 -mx-2 transition">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
+                <div className="w-9 h-9 rounded-full bg-inverse text-inverse-fg font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
                   {p.avatar_url ? (
                     <img src={p.avatar_url} alt="" className="w-full h-full object-cover" />
                   ) : (
@@ -559,8 +559,8 @@ export default function CompanyProfile() {
                   )}
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-extrabold text-slate-900 truncate">{getDisplayName(p, 'Member')}</p>
-                  <p className="text-[10px] text-slate-500 font-mono truncate">@{getHandle(p, 'user')} • <strong className="text-slate-700">{m.role}</strong></p>
+                  <p className="text-xs font-extrabold text-fg truncate">{getDisplayName(p, 'Member')}</p>
+                  <p className="text-[10px] text-fg-3 font-mono truncate">@{getHandle(p, 'user')} • <strong className="text-fg-2">{m.role}</strong></p>
                 </div>
               </div>
 
@@ -572,10 +572,10 @@ export default function CompanyProfile() {
                 {(isSelf || canManage) && (
                   <button
                     onClick={() => handleToggleMemberVisibility(m.id, isVisible)}
-                    className="p-1.5 rounded-lg hover:bg-slate-200/60 text-slate-500 transition"
+                    className="p-1.5 rounded-lg hover:bg-surface-3/60 text-fg-3 transition"
                     title={isVisible ? 'Hide from directory' : 'Show in directory'}
                   >
-                    {isVisible ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4 text-slate-400" />}
+                    {isVisible ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4 text-fg-3" />}
                   </button>
                 )}
               </div>

@@ -59,27 +59,27 @@ export default function AuthLayout() {
   }
 
   const field = 'ws-input mt-1.5 w-full';
-  const label = 'block text-xs font-medium text-slate-600';
+  const label = 'block text-xs font-medium text-fg-2';
 
   return (
     // The page root never scrolls (see index.css), so this frame scrolls itself.
-    <div className="fixed inset-0 overflow-y-auto bg-white">
+    <div className="fixed inset-0 overflow-y-auto bg-surface">
       <div className="grid min-h-full lg:grid-cols-[1.15fr_1fr]">
-        <aside className="hidden lg:flex flex-col items-center justify-center gap-8 border-r border-slate-200 bg-slate-50 px-10 py-12">
+        <aside className="hidden lg:flex flex-col items-center justify-center gap-8 border-r border-line bg-surface-2 px-10 py-12">
           <div className="w-full max-w-md">
-            <h2 className="text-balance text-3xl font-semibold leading-tight tracking-tight text-slate-900">Goals and daily work, in one place.</h2>
-            <p className="mt-2.5 text-sm text-slate-600">Set quarterly goals, update them with check-ins and see progress against time.</p>
+            <h2 className="text-balance text-3xl font-semibold leading-tight tracking-tight text-fg">Goals and daily work, in one place.</h2>
+            <p className="mt-2.5 text-sm text-fg-2">Set quarterly goals, update them with check-ins and see progress against time.</p>
           </div>
           <GoalPreview />
         </aside>
 
         <main className="flex items-center justify-center px-6 py-12">
           <div className="w-full max-w-[350px]">
-            <Mark className="w-11 text-slate-900" />
-            <h1 className="mt-6 text-2xl font-semibold tracking-tight text-slate-900">
+            <Mark className="w-11 text-fg" />
+            <h1 className="mt-6 text-2xl font-semibold tracking-tight text-fg">
               {isSignUp ? 'Create your account' : 'Welcome back'}
             </h1>
-            <p className="mt-1 text-sm text-slate-500">
+            <p className="mt-1 text-sm text-fg-3">
               {isSignUp ? 'Then create a workspace or accept an invite.' : 'Sign in to your workspace.'}
             </p>
 
@@ -108,10 +108,10 @@ export default function AuthLayout() {
                   <input type="password" id="auth-password" name="password" required minLength={isSignUp ? 8 : undefined} autoComplete={isSignUp ? 'new-password' : 'current-password'} value={formData.password} onChange={handleChange} className={field} />
                 </label>
                 {isSignUp ? (
-                  <p className="mt-1.5 text-xs text-slate-500">Use at least 8 characters.</p>
+                  <p className="mt-1.5 text-xs text-fg-3">Use at least 8 characters.</p>
                 ) : (
                   <p className="mt-1.5 text-right">
-                    <Link to="/forgot-password" className="text-xs text-slate-600 hover:text-slate-900 hover:underline">
+                    <Link to="/forgot-password" className="text-xs text-fg-2 hover:text-fg hover:underline">
                       Forgot password?
                     </Link>
                   </p>
@@ -146,9 +146,9 @@ export default function AuthLayout() {
               Continue with Google
             </button>
 
-            <p className="mt-5 text-xs text-slate-500">
+            <p className="mt-5 text-xs text-fg-3">
               {isSignUp ? 'Already have an account?' : 'New here?'}{' '}
-              <button type="button" onClick={() => setIsSignUp((value) => !value)} className="font-medium text-slate-900 underline underline-offset-2">
+              <button type="button" onClick={() => setIsSignUp((value) => !value)} className="font-medium text-fg underline underline-offset-2">
                 {isSignUp ? 'Sign in' : 'Create an account'}
               </button>
             </p>

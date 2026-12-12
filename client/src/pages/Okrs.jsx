@@ -158,24 +158,24 @@ export default function Okrs() {
 
       {cycle && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="bg-slate-100 p-1 rounded-xl flex items-center gap-1 text-xs font-bold self-start" role="tablist" aria-label="View">
+          <div className="bg-surface-2 p-1 rounded-xl flex items-center gap-1 text-xs font-bold self-start" role="tablist" aria-label="View">
             {[['ALL', 'All objectives'], ['MINE', 'My OKRs']].map(([k, label]) => (
               <button
                 key={k} type="button" role="tab" aria-selected={view === k} onClick={() => setView(k)}
-                className={`px-3 py-1.5 rounded-lg transition ${view === k ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-900'}`}
+                className={`px-3 py-1.5 rounded-lg transition ${view === k ? 'bg-surface text-fg shadow-2xs' : 'text-fg-3 hover:text-fg'}`}
               >
                 {label}
               </button>
             ))}
           </div>
           <div className="flex flex-wrap items-center gap-3">
-            <p className="text-xs text-slate-500 font-medium">{formatRange(cycle)}</p>
+            <p className="text-xs text-fg-3 font-medium">{formatRange(cycle)}</p>
             {view === 'ALL' && (
-              <div className="bg-slate-100 p-1 rounded-xl flex items-center gap-1 text-xs font-bold" role="group" aria-label="Layout">
+              <div className="bg-surface-2 p-1 rounded-xl flex items-center gap-1 text-xs font-bold" role="group" aria-label="Layout">
                 {[['MAP', 'Map'], ['LIST', 'List']].map(([k, label]) => (
                   <button
                     key={k} type="button" aria-pressed={layout === k} onClick={() => chooseLayout(k)}
-                    className={`px-3 py-1.5 rounded-lg transition ${layout === k ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-900'}`}
+                    className={`px-3 py-1.5 rounded-lg transition ${layout === k ? 'bg-surface text-fg shadow-2xs' : 'text-fg-3 hover:text-fg'}`}
                   >
                     {label}
                   </button>
@@ -187,7 +187,7 @@ export default function Okrs() {
       )}
 
       {closed && (
-        <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs font-semibold text-slate-600" role="status">
+        <div className="rounded-2xl border border-line bg-surface-2 px-4 py-3 text-xs font-semibold text-fg-2" role="status">
           This cycle is closed. Objectives are read-only{ownerOverride ? ' (as an Owner you can still make changes)' : ''}.
         </div>
       )}
@@ -197,7 +197,7 @@ export default function Okrs() {
           {['ALL', ...LEVELS].map((l) => (
             <button
               key={l} type="button" aria-pressed={level === l} onClick={() => setLevel(l)}
-              className={`px-3 py-1.5 rounded-full text-xs font-bold border transition ${level === l ? 'bg-slate-900 text-white border-slate-900' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-300'}`}
+              className={`px-3 py-1.5 rounded-full text-xs font-bold border transition ${level === l ? 'bg-inverse text-white border-fg' : 'bg-surface text-fg-2 border-line hover:border-line-strong'}`}
             >
               {l === 'ALL' ? 'All levels' : LEVEL_LABELS[l]}
             </button>
@@ -207,8 +207,8 @@ export default function Okrs() {
 
       {state.error ? (
         <div className="ws-card p-8 text-center max-w-lg mx-auto" role="alert">
-          <p className="text-sm font-bold text-slate-900 mb-1">Something went wrong</p>
-          <p className="text-xs text-slate-500 mb-4">{state.error}</p>
+          <p className="text-sm font-bold text-fg mb-1">Something went wrong</p>
+          <p className="text-xs text-fg-3 mb-4">{state.error}</p>
           <button type="button" className="ws-btn-secondary" onClick={loadAll}>
             <RefreshCw className="w-4 h-4" aria-hidden="true" /><span>Try again</span>
           </button>
@@ -231,7 +231,7 @@ export default function Okrs() {
       ) : showMap && mapObjectives.length > 0 ? (
         <>
           <GoalMap key={cycleId} objectives={mapObjectives} companyName={activeCompany?.name} />
-          {truncated && <p className="text-xs text-slate-500">Showing the first 500 goals.</p>}
+          {truncated && <p className="text-xs text-fg-3">Showing the first 500 goals.</p>}
         </>
       ) : grouped.length === 0 || showMap ? (
         <EmptyState
@@ -248,15 +248,15 @@ export default function Okrs() {
         <div className="space-y-8">
           {grouped.map((g) => (
             <section key={g.level} aria-labelledby={`lvl-${g.level}`}>
-              <h2 id={`lvl-${g.level}`} className="text-sm font-extrabold text-slate-900 mb-3">
-                {LEVEL_LABELS[g.level]} <span className="text-slate-400 font-bold">{g.items.length}</span>
+              <h2 id={`lvl-${g.level}`} className="text-sm font-extrabold text-fg mb-3">
+                {LEVEL_LABELS[g.level]} <span className="text-fg-3 font-bold">{g.items.length}</span>
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
                 {g.items.map((o) => <ObjectiveCard key={o.id} objective={o} />)}
               </div>
             </section>
           ))}
-          {truncated && <p className="text-xs text-slate-500">Showing the first 500 objectives. Narrow the list with a level filter.</p>}
+          {truncated && <p className="text-xs text-fg-3">Showing the first 500 objectives. Narrow the list with a level filter.</p>}
         </div>
       )}
 
@@ -290,8 +290,8 @@ function MineView({ mine, cycleStatus, canCheckin, canCreate, onCheckin, onNew }
     <div className="space-y-8">
       {mine.objectives.length > 0 && (
         <section aria-labelledby="mine-obj">
-          <h2 id="mine-obj" className="text-sm font-extrabold text-slate-900 mb-3">
-            Objectives I own <span className="text-slate-400 font-bold">{mine.objectives.length}</span>
+          <h2 id="mine-obj" className="text-sm font-extrabold text-fg mb-3">
+            Objectives I own <span className="text-fg-3 font-bold">{mine.objectives.length}</span>
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
             {/* /me returns only the caller's own objectives and no owner profile, so label them "You". */}
@@ -301,16 +301,16 @@ function MineView({ mine, cycleStatus, canCheckin, canCreate, onCheckin, onNew }
       )}
       {mine.keyResults.length > 0 && (
         <section aria-labelledby="mine-kr">
-          <h2 id="mine-kr" className="text-sm font-extrabold text-slate-900 mb-3">
-            Key results I own <span className="text-slate-400 font-bold">{mine.keyResults.length}</span>
+          <h2 id="mine-kr" className="text-sm font-extrabold text-fg mb-3">
+            Key results I own <span className="text-fg-3 font-bold">{mine.keyResults.length}</span>
           </h2>
-          <div className="ws-card divide-y divide-slate-100">
+          <div className="ws-card divide-y divide-line">
             {mine.keyResults.map((k) => (
               <div key={k.id} className="p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-slate-900 truncate">{k.title}</p>
-                  <Link to={`/okrs/${k.objective.id}`} className="text-xs text-slate-500 hover:text-slate-900 truncate block">{k.objective.title}</Link>
-                  <p className="text-[11px] text-slate-500 font-semibold mt-1 flex items-center gap-2 flex-wrap">
+                  <p className="text-sm font-bold text-fg truncate">{k.title}</p>
+                  <Link to={`/okrs/${k.objective.id}`} className="text-xs text-fg-3 hover:text-fg truncate block">{k.objective.title}</Link>
+                  <p className="text-[11px] text-fg-3 font-semibold mt-1 flex items-center gap-2 flex-wrap">
                     <span>{checkinAgeLabel(k)}</span>
                     {needsUpdate(k, { objectiveStatus: k.objective.status, cycleStatus }) && (
                       <span className="ws-badge ws-badge-amber whitespace-nowrap">Needs update</span>
@@ -319,7 +319,7 @@ function MineView({ mine, cycleStatus, canCheckin, canCreate, onCheckin, onNew }
                   <div className="mt-2 max-w-xs"><ProgressBar value={k.progress?.progress_pct ?? 0} thin label={`Progress of ${k.title}`} /></div>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
-                  <span className="text-xs font-bold text-slate-600">{formatValue(k, k.current_value)} / {formatValue(k, k.target_value)}</span>
+                  <span className="text-xs font-bold text-fg-2">{formatValue(k, k.current_value)} / {formatValue(k, k.target_value)}</span>
                   {canCheckin && <button type="button" className="ws-btn-secondary" onClick={() => onCheckin(k)}>Check in</button>}
                 </div>
               </div>

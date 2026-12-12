@@ -84,10 +84,10 @@ function Palette({ onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-slate-900/40 px-4 pt-[12vh] animate-fade-in" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div role="dialog" aria-modal="true" aria-label="Search or jump to" className="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
-        <div className="flex items-center gap-3 border-b border-slate-200 px-4">
-          <SearchIcon className="h-4 w-4 text-slate-400" />
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 px-4 pt-[12vh] animate-fade-in" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div role="dialog" aria-modal="true" aria-label="Search or jump to" className="w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
+        <div className="flex items-center gap-3 border-b border-line px-4">
+          <SearchIcon className="h-4 w-4 text-fg-3" />
           <input
             autoFocus
             value={query}
@@ -95,22 +95,22 @@ function Palette({ onClose }) {
             onKeyDown={onKeyDown}
             placeholder="Type a command, a person or a company…"
             aria-label="Command"
-            className="h-12 w-full border-none bg-transparent text-sm !outline-none !shadow-none !ring-0 placeholder:text-slate-400"
+            className="h-12 w-full border-none bg-transparent text-sm !outline-none !shadow-none !ring-0 placeholder:text-fg-3"
           />
         </div>
         <div ref={listRef} className="max-h-80 overflow-y-auto p-1.5 scrollbar-thin" data-lenis-prevent>
-          {items.length === 0 && <p className="px-3 py-4 text-sm text-slate-500">No match.</p>}
+          {items.length === 0 && <p className="px-3 py-4 text-sm text-fg-3">No match.</p>}
           {items.map((item, i) => (
             <button
               key={`${item.label}-${item.path}`}
               type="button"
               onClick={() => run(item)}
               onMouseEnter={() => setSelected(i)}
-              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] ${i === index ? 'bg-slate-100 text-slate-950' : 'text-slate-700'}`}
+              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] ${i === index ? 'bg-surface-2 text-fg' : 'text-fg-2'}`}
             >
               <item.icon className="h-4 w-4 shrink-0" />
               <span className="flex-1 truncate">{item.label}</span>
-              {item.hint && <span className="truncate text-xs text-slate-400">{item.hint}</span>}
+              {item.hint && <span className="truncate text-xs text-fg-3">{item.hint}</span>}
             </button>
           ))}
         </div>

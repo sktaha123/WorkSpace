@@ -38,8 +38,8 @@ function useCountUp(target) {
 }
 
 const Bar = ({ value, className }) => (
-  <div className={`rounded-full bg-slate-100 ${className}`}>
-    <div className="h-full rounded-full bg-slate-900 transition-[width] duration-700 ease-ws" style={{ width: `${value}%` }} />
+  <div className={`rounded-full bg-surface-2 ${className}`}>
+    <div className="h-full rounded-full bg-inverse transition-[width] duration-700 ease-ws" style={{ width: `${value}%` }} />
   </div>
 );
 
@@ -60,26 +60,26 @@ export default function GoalPreview() {
   return (
     <div className="ws-card w-full max-w-md p-5">
       <div className="flex items-center justify-between gap-3 text-xs">
-        <span className="text-slate-500">Company goal (example)</span>
+        <span className="text-fg-3">Company goal (example)</span>
         <span className={`ws-badge ${onTrack ? 'ws-badge-green' : 'ws-badge-amber'}`}>{onTrack ? 'On track' : 'At risk'}</span>
       </div>
-      <p className="mt-1.5 text-[15px] font-semibold text-slate-900">Grow revenue sustainably</p>
+      <p className="mt-1.5 text-[15px] font-semibold text-fg">Grow revenue sustainably</p>
 
       <div className="mt-4 flex items-end justify-between gap-3">
-        <span className="text-4xl font-semibold leading-none tracking-tight text-slate-900 tabular-nums">{shown}%</span>
-        <span className="text-xs text-slate-500">{ELAPSED}% of the quarter has passed</span>
+        <span className="text-4xl font-semibold leading-none tracking-tight text-fg tabular-nums">{shown}%</span>
+        <span className="text-xs text-fg-3">{ELAPSED}% of the quarter has passed</span>
       </div>
       <div className="relative mt-3">
         <Bar value={total} className="h-1.5" />
-        <span className="absolute -inset-y-1 w-0.5 bg-slate-500" style={{ left: `${ELAPSED}%` }} />
+        <span className="absolute -inset-y-1 w-0.5 bg-fg-3" style={{ left: `${ELAPSED}%` }} />
       </div>
 
-      <ul className="mt-5 divide-y divide-slate-200 border-y border-slate-200">
+      <ul className="mt-5 divide-y divide-line border-y border-line">
         {KEY_RESULTS.map((kr) => (
           <li key={kr.name} className="py-3">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-sm text-slate-900">{kr.name}</span>
-              <span className="text-xs text-slate-500 tabular-nums">{kr.show(kr[key])}</span>
+              <span className="text-sm text-fg">{kr.name}</span>
+              <span className="text-xs text-fg-3 tabular-nums">{kr.show(kr[key])}</span>
             </div>
             <Bar value={percent(kr, kr[key])} className="mt-2 h-[3px]" />
           </li>
@@ -87,7 +87,7 @@ export default function GoalPreview() {
       </ul>
 
       <div className="mt-3.5 flex items-center justify-between gap-3">
-        <span className="text-xs text-slate-500" aria-live="polite">
+        <span className="text-xs text-fg-3" aria-live="polite">
           {done ? 'Check-in saved' : 'Paying customers is due for a check-in'}
         </span>
         <button

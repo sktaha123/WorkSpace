@@ -69,8 +69,8 @@ export default function ResetPassword() {
         <Link to="/forgot-password" className="ws-btn-primary w-full py-3 text-sm flex items-center justify-center gap-2 font-bold">
           Request a new link
         </Link>
-        <div className="text-center pt-3 border-t border-slate-100">
-          <Link to="/login" className="text-xs text-slate-900 font-bold hover:underline">Back to sign in</Link>
+        <div className="text-center pt-3 border-t border-line">
+          <Link to="/login" className="text-xs text-fg font-bold hover:underline">Back to sign in</Link>
         </div>
       </AuthShell>
     );
@@ -80,9 +80,9 @@ export default function ResetPassword() {
     <AuthShell title="Choose a new password" subtitle={`At least ${MIN_LENGTH} characters`}>
       <form onSubmit={handleSubmit} className="space-y-4 text-xs">
         <div>
-          <label className="block text-slate-700 font-bold uppercase mb-1" htmlFor="new-password">New password</label>
+          <label className="block text-fg-2 font-bold uppercase mb-1" htmlFor="new-password">New password</label>
           <div className="relative">
-            <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Lock className="w-4 h-4 text-fg-3 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               id="new-password" type="password" required minLength={MIN_LENGTH} autoComplete="new-password"
               value={password} onChange={(e) => setPassword(e.target.value)}
@@ -91,9 +91,9 @@ export default function ResetPassword() {
           </div>
         </div>
         <div>
-          <label className="block text-slate-700 font-bold uppercase mb-1" htmlFor="confirm-password">Confirm password</label>
+          <label className="block text-fg-2 font-bold uppercase mb-1" htmlFor="confirm-password">Confirm password</label>
           <div className="relative">
-            <Lock className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Lock className="w-4 h-4 text-fg-3 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               id="confirm-password" type="password" required minLength={MIN_LENGTH} autoComplete="new-password"
               value={confirm} onChange={(e) => setConfirm(e.target.value)}
@@ -101,7 +101,7 @@ export default function ResetPassword() {
             />
           </div>
         </div>
-        {error && <p className="text-red-600 font-semibold" role="alert">{error}</p>}
+        {error && <p className="text-bad font-semibold" role="alert">{error}</p>}
         <button
           type="submit"
           disabled={saving}

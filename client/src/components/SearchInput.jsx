@@ -26,9 +26,9 @@ export default function SearchInput({
     <div className={`relative flex items-center ${className}`}>
       <span className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none flex items-center">
         {loading ? (
-          <Spinner className="w-4 text-slate-500" />
+          <Spinner className="w-4 text-fg-3" />
         ) : (
-          <Search className="w-4 h-4 text-slate-400" />
+          <Search className="w-4 h-4 text-fg-3" />
         )}
       </span>
       <input

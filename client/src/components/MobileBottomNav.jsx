@@ -15,7 +15,7 @@ export default function MobileBottomNav() {
   const { pathname } = useLocation();
 
   return (
-    <nav aria-label="Main, phone" className="grid shrink-0 grid-cols-5 border-t border-slate-200 bg-white px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden">
+    <nav aria-label="Main, phone" className="grid shrink-0 grid-cols-5 border-t border-line bg-surface px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden">
       {ITEMS.map((item) => {
         const paths = item.section ? SECTIONS[item.section].map((tab) => tab.path) : [item.path];
         const active = paths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
@@ -24,7 +24,7 @@ export default function MobileBottomNav() {
             key={item.path}
             to={item.path}
             aria-current={active ? 'page' : undefined}
-            className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 text-[10.5px] ${active ? 'font-semibold text-slate-950' : 'text-slate-500'}`}
+            className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 text-[10.5px] ${active ? 'font-semibold text-fg' : 'text-fg-3'}`}
           >
             <item.icon className="h-5 w-5" />
             {item.label}

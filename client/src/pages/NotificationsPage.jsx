@@ -107,27 +107,27 @@ export default function NotificationsPage() {
       case 'COMPANY_INVITATION':
       case 'INVITATION_ACCEPTED':
       case 'INVITATION_REJECTED':
-        return { accent: 'bg-amber-100 text-amber-700 border-amber-200', icon: 'bg-amber-100 text-amber-700 border-amber-200/50' };
+        return { accent: 'bg-warn-soft text-warn border-warn/30', icon: 'bg-warn-soft text-warn border-warn/30' };
       case 'TASK_ASSIGNED':
       case 'SUBTASK_ASSIGNED':
-        return { accent: 'bg-blue-100 text-blue-700 border-blue-200', icon: 'bg-blue-100 text-blue-700 border-blue-200/50' };
+        return { accent: 'bg-accent-soft text-accent-text border-accent/30', icon: 'bg-accent-soft text-accent-text border-accent/30' };
       case 'TASK_COMPLETED':
       case 'PROJECT_COMPLETED':
-        return { accent: 'bg-emerald-100 text-emerald-700 border-emerald-200', icon: 'bg-emerald-100 text-emerald-700 border-emerald-200/50' };
+        return { accent: 'bg-ok-soft text-ok border-ok/30', icon: 'bg-ok-soft text-ok border-ok/30' };
       case 'TASK_REVIEW':
-        return { accent: 'bg-slate-100 text-slate-700 border-slate-200', icon: 'bg-slate-100 text-slate-700 border-slate-200' };
+        return { accent: 'bg-surface-2 text-fg-2 border-line', icon: 'bg-surface-2 text-fg-2 border-line' };
       case 'TASK_COMMENT_ADDED':
-        return { accent: 'bg-slate-100 text-slate-700 border-slate-200', icon: 'bg-slate-100 text-slate-700 border-slate-200' };
+        return { accent: 'bg-surface-2 text-fg-2 border-line', icon: 'bg-surface-2 text-fg-2 border-line' };
       case 'COMPANY_VERIFICATION_APPROVED':
       case 'COMPANY_VERIFICATION_SUBMITTED':
-        return { accent: 'bg-emerald-100 text-emerald-700 border-emerald-200', icon: 'bg-emerald-100 text-emerald-700 border-emerald-200/50' };
+        return { accent: 'bg-ok-soft text-ok border-ok/30', icon: 'bg-ok-soft text-ok border-ok/30' };
       case 'COMPANY_VERIFICATION_REJECTED':
-        return { accent: 'bg-red-100 text-red-700 border-red-200', icon: 'bg-red-100 text-red-700 border-red-200/50' };
+        return { accent: 'bg-bad-soft text-bad border-bad/30', icon: 'bg-bad-soft text-bad border-bad/30' };
       case 'EMPLOYEE_ADDED':
       case 'ROLE_CHANGED':
-        return { accent: 'bg-slate-100 text-slate-700 border-slate-200', icon: 'bg-slate-100 text-slate-700 border-slate-200' };
+        return { accent: 'bg-surface-2 text-fg-2 border-line', icon: 'bg-surface-2 text-fg-2 border-line' };
       default:
-        return { accent: 'bg-slate-100 text-slate-700 border-slate-200', icon: 'bg-slate-100 text-slate-700 border-slate-200/50' };
+        return { accent: 'bg-surface-2 text-fg-2 border-line', icon: 'bg-surface-2 text-fg-2 border-line' };
     }
   };
 
@@ -148,34 +148,34 @@ export default function NotificationsPage() {
       {/* Header Banner */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <Bell className="w-7 h-7 text-brand-ink shrink-0" />
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-fg tracking-tight flex items-center gap-2.5">
+            <Bell className="w-7 h-7 text-accent-text shrink-0" />
             <span>Notifications</span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
+          <p className="text-xs sm:text-sm text-fg-3 font-medium mt-1">
             Real-time updates across workspace invitations, task assignments, company verifications & system events
           </p>
         </div>
 
         <button
           onClick={handleMarkAllAsRead}
-          className="px-4 py-2.5 rounded-full bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-extrabold text-xs flex items-center gap-2 shadow-xs transition shrink-0"
+          className="px-4 py-2.5 rounded-full bg-surface border border-line hover:bg-surface-2 text-fg-2 font-extrabold text-xs flex items-center gap-2 shadow-xs transition shrink-0"
         >
-          <Check className="w-4 h-4 text-brand-ink" />
+          <Check className="w-4 h-4 text-accent-text" />
           <span>Mark All Read</span>
         </button>
       </div>
 
       {/* Filter Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none border-b border-slate-200">
+      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none border-b border-line">
         {TABS.map(tab => (
           <button
             key={tab.id}
             onClick={() => setActiveTab(tab.id)}
             className={`px-4 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${
               activeTab === tab.id
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                ? 'bg-inverse text-white shadow-xs'
+                : 'text-fg-2 hover:text-fg hover:bg-surface-2'
             }`}
           >
             {tab.label}
@@ -187,9 +187,9 @@ export default function NotificationsPage() {
       <div className="space-y-3">
         {filtered.length === 0 ? (
           <div className="ws-card p-12 text-center space-y-2">
-            <Bell className="w-10 h-10 text-slate-300 mx-auto" />
-            <p className="text-sm font-extrabold text-slate-700">No notifications found</p>
-            <p className="text-xs text-slate-400 font-medium">You're all caught up for this filter category.</p>
+            <Bell className="w-10 h-10 text-fg-3 mx-auto" />
+            <p className="text-sm font-extrabold text-fg-2">No notifications found</p>
+            <p className="text-xs text-fg-3 font-medium">You're all caught up for this filter category.</p>
           </div>
         ) : (
           filtered.map(n => {
@@ -201,7 +201,7 @@ export default function NotificationsPage() {
                 className={`p-4 rounded-2xl border transition cursor-pointer flex items-start gap-4 ${
                   !n.is_read
                     ? `${theme.accent} shadow-sm hover:translate-y-[-1px]`
-                    : 'bg-white border-slate-200/80 hover:bg-slate-50'
+                    : 'bg-surface border-line hover:bg-surface-2'
                 }`}
               >
                 <div className={`p-2.5 rounded-xl border shrink-0 mt-0.5 ${theme.icon}`}>
@@ -227,7 +227,7 @@ export default function NotificationsPage() {
 
                 <button
                   onClick={(e) => handleDelete(n.id, e)}
-                  className="p-1.5 rounded-xl hover:bg-white/40 text-current/70 hover:text-red-600 transition shrink-0"
+                  className="p-1.5 rounded-xl hover:bg-surface/40 text-current/70 hover:text-bad transition shrink-0"
                   title="Delete notification"
                 >
                   <Trash2 className="w-4 h-4" />

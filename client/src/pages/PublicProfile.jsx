@@ -80,9 +80,9 @@ export default function PublicProfile() {
   if (!profile) {
     return (
       <div className="ws-card p-12 text-center space-y-3 max-w-lg mx-auto mt-8">
-        <User className="w-12 h-12 text-slate-300 mx-auto" />
-        <h2 className="text-lg font-extrabold text-slate-900">User Not Found</h2>
-        <p className="text-xs text-slate-500 font-medium">The requested username @{username} does not exist on WorkSphere.</p>
+        <User className="w-12 h-12 text-fg-3 mx-auto" />
+        <h2 className="text-lg font-extrabold text-fg">User Not Found</h2>
+        <p className="text-xs text-fg-3 font-medium">The requested username @{username} does not exist on WorkSphere.</p>
         <button onClick={() => navigate('/dashboard')} className="ws-btn-primary py-2 px-4 text-xs mt-2">
           Back to Dashboard
         </button>
@@ -104,7 +104,7 @@ export default function PublicProfile() {
       {/* Back button */}
       <button
         onClick={() => navigate(-1)}
-        className="flex items-center gap-2 text-xs font-extrabold text-slate-600 hover:text-slate-900 transition"
+        className="flex items-center gap-2 text-xs font-extrabold text-fg-2 hover:text-fg transition"
       >
         <ArrowLeft className="w-4 h-4" />
         <span>Back</span>
@@ -114,7 +114,7 @@ export default function PublicProfile() {
       <div className="ws-card p-6 sm:p-8 space-y-6">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div className="flex items-center gap-4">
-            <div className="w-20 h-20 rounded-full bg-slate-900 text-white font-black text-2xl flex items-center justify-center shadow-lg overflow-hidden shrink-0">
+            <div className="w-20 h-20 rounded-full bg-inverse text-inverse-fg font-black text-2xl flex items-center justify-center shadow-lg overflow-hidden shrink-0">
               {profile.avatar_url ? (
                 <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
               ) : (
@@ -124,22 +124,22 @@ export default function PublicProfile() {
 
             <div className="space-y-1">
               <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">{profile.name}</h1>
+                <h1 className="text-xl sm:text-2xl font-black text-fg tracking-tight">{profile.name}</h1>
                 {profile.is_public ? (
                   <span className="ws-badge ws-badge-neon text-[9px]">Public Profile</span>
                 ) : (
                   <span className="ws-badge ws-badge-gray text-[9px] flex items-center gap-1">
-                    <Lock className="w-3 h-3 text-slate-500" />
+                    <Lock className="w-3 h-3 text-fg-3" />
                     Private
                   </span>
                 )}
               </div>
 
-              <p className="text-xs font-mono font-bold text-slate-500">@{profile.username}</p>
+              <p className="text-xs font-mono font-bold text-fg-3">@{profile.username}</p>
 
-              <div className="flex items-center gap-4 pt-2 text-xs font-bold text-slate-700">
-                <span><strong className="text-slate-900">{profile.followers_count}</strong> Followers</span>
-                <span><strong className="text-slate-900">{profile.following_count}</strong> Following</span>
+              <div className="flex items-center gap-4 pt-2 text-xs font-bold text-fg-2">
+                <span><strong className="text-fg">{profile.followers_count}</strong> Followers</span>
+                <span><strong className="text-fg">{profile.following_count}</strong> Following</span>
               </div>
             </div>
           </div>
@@ -151,20 +151,20 @@ export default function PublicProfile() {
               disabled={actionLoading}
               className={`px-6 py-2.5 rounded-full text-xs font-extrabold flex items-center gap-2 transition shadow-xs disabled:opacity-50 ${
                 isFollowing
-                  ? 'bg-slate-100 text-slate-700 hover:bg-red-50 hover:text-red-600 hover:border-red-200 border border-slate-200'
+                  ? 'bg-surface-2 text-fg-2 hover:bg-bad-soft hover:text-bad hover:border-bad/30 border border-line'
                   : isPending
-                  ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                  ? 'bg-warn-soft text-warn border border-warn/30'
                   : 'ws-btn-primary'
               }`}
             >
               {isFollowing ? (
                 <>
-                  <UserCheck className="w-4 h-4 text-brand-ink" />
+                  <UserCheck className="w-4 h-4 text-accent-text" />
                   <span>Following</span>
                 </>
               ) : isPending ? (
                 <>
-                  <Clock className="w-4 h-4 text-amber-700" />
+                  <Clock className="w-4 h-4 text-warn" />
                   <span>Requested</span>
                 </>
               ) : (
@@ -179,10 +179,10 @@ export default function PublicProfile() {
 
         {/* Private Lock Notice if profile is private & viewer is not follower */}
         {!profile.canViewFull && (
-          <div className="p-6 rounded-2xl bg-slate-50 border border-slate-200 text-center space-y-2">
-            <Lock className="w-8 h-8 text-slate-400 mx-auto" />
-            <h3 className="text-sm font-extrabold text-slate-900">This Account is Private</h3>
-            <p className="text-xs text-slate-500 max-w-md mx-auto font-medium">
+          <div className="p-6 rounded-2xl bg-surface-2 border border-line text-center space-y-2">
+            <Lock className="w-8 h-8 text-fg-3 mx-auto" />
+            <h3 className="text-sm font-extrabold text-fg">This Account is Private</h3>
+            <p className="text-xs text-fg-3 max-w-md mx-auto font-medium">
               Follow this user to see their full profile details, bio, skills, and contact information.
             </p>
           </div>
@@ -190,22 +190,22 @@ export default function PublicProfile() {
 
         {/* Details section if allowed */}
         {profile.canViewFull && (
-          <div className="space-y-6 pt-4 border-t border-slate-100">
+          <div className="space-y-6 pt-4 border-t border-line">
             {/* Bio */}
             {profile.bio && (
               <div className="space-y-1">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">About</span>
-                <p className="text-xs text-slate-700 font-medium leading-relaxed">{profile.bio}</p>
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-fg-3">About</span>
+                <p className="text-xs text-fg-2 font-medium leading-relaxed">{profile.bio}</p>
               </div>
             )}
 
             {/* Skills */}
             {skillsList.length > 0 && (
               <div className="space-y-2">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Skills & Expertise</span>
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-fg-3">Skills & Expertise</span>
                 <div className="flex flex-wrap gap-1.5">
                   {skillsList.map((skill, i) => (
-                    <span key={i} className="px-3 py-1 rounded-xl bg-slate-100 text-slate-800 font-bold text-xs">
+                    <span key={i} className="px-3 py-1 rounded-xl bg-surface-2 text-fg font-bold text-xs">
                       {typeof skill === 'string' ? skill : String(skill)}
                     </span>
                   ))}
@@ -216,16 +216,16 @@ export default function PublicProfile() {
             {/* Shared Workspaces */}
             {profile.sharedCompanies?.length > 0 && (
               <div className="space-y-2">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">Mutual Workspaces</span>
+                <span className="text-[10px] font-extrabold uppercase tracking-wider text-fg-3">Mutual Workspaces</span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {profile.sharedCompanies.map((c) => (
                     <div
                       key={c.id}
                       onClick={() => navigate(`/companies/${c.id}`)}
-                      className="p-3 rounded-2xl bg-slate-50 border border-slate-200/60 flex items-center gap-3 cursor-pointer hover:bg-slate-100 transition"
+                      className="p-3 rounded-2xl bg-surface-2 border border-line flex items-center gap-3 cursor-pointer hover:bg-surface-2 transition"
                     >
                       <div className="relative shrink-0">
-                        <div className="w-8 h-8 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center overflow-hidden">
+                        <div className="w-8 h-8 rounded-full bg-inverse text-inverse-fg font-bold text-xs flex items-center justify-center overflow-hidden">
                           {c.logo ? (
                             <img src={c.logo} alt="" className="w-full h-full object-cover" />
                           ) : (
@@ -233,16 +233,16 @@ export default function PublicProfile() {
                           )}
                         </div>
                         {c.is_verified && (
-                          <span className="absolute -bottom-1 -right-1 bg-white rounded-full p-px">
-                            <BadgeCheck className="w-3 h-3 text-emerald-500" />
+                          <span className="absolute -bottom-1 -right-1 bg-surface rounded-full p-px">
+                            <BadgeCheck className="w-3 h-3 text-ok" />
                           </span>
                         )}
                       </div>
                       <div className="min-w-0 text-xs flex-1">
                         <div className="flex items-center gap-1">
-                          <p className="font-extrabold text-slate-900 truncate">{c.name}</p>
+                          <p className="font-extrabold text-fg truncate">{c.name}</p>
                         </div>
-                        <p className="text-[10px] text-slate-500 font-semibold">{c.role}</p>
+                        <p className="text-[10px] text-fg-3 font-semibold">{c.role}</p>
                       </div>
                     </div>
                   ))}

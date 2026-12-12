@@ -98,11 +98,11 @@ export default function SuperAdmin() {
       {/* Header Banner */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <ShieldAlert className="w-7 h-7 text-amber-600 shrink-0" />
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-fg tracking-tight flex items-center gap-2.5">
+            <ShieldAlert className="w-7 h-7 text-warn shrink-0" />
             <span>Super Admin Global Control Panel</span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
+          <p className="text-xs sm:text-sm text-fg-3 font-medium mt-1">
             Platform governance, tenant moderation & company verification request processing
           </p>
         </div>
@@ -111,31 +111,31 @@ export default function SuperAdmin() {
       {/* Metric Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
         <div className="ws-card p-5 space-y-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Total Companies</span>
-          <p className="text-3xl font-black tracking-tight text-slate-900">{stats.totalCompanies || 0}</p>
+          <span className="text-xs font-bold uppercase tracking-wider text-fg-3">Total Companies</span>
+          <p className="text-3xl font-black tracking-tight text-fg">{stats.totalCompanies || 0}</p>
         </div>
         <div className="ws-card p-5 space-y-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Verified Companies</span>
-          <p className="text-3xl font-black tracking-tight text-emerald-600">{stats.verifiedCompanies || 0}</p>
+          <span className="text-xs font-bold uppercase tracking-wider text-fg-3">Verified Companies</span>
+          <p className="text-3xl font-black tracking-tight text-ok">{stats.verifiedCompanies || 0}</p>
         </div>
         <div className="ws-card p-5 space-y-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Pending Verifications</span>
-          <p className="text-3xl font-black tracking-tight text-amber-600">{stats.pendingVerifications || 0}</p>
+          <span className="text-xs font-bold uppercase tracking-wider text-fg-3">Pending Verifications</span>
+          <p className="text-3xl font-black tracking-tight text-warn">{stats.pendingVerifications || 0}</p>
         </div>
         <div className="ws-card p-5 space-y-2">
-          <span className="text-xs font-bold uppercase tracking-wider text-slate-500">Platform Users</span>
-          <p className="text-3xl font-black tracking-tight text-slate-900">{stats.totalUsers || 0}</p>
+          <span className="text-xs font-bold uppercase tracking-wider text-fg-3">Platform Users</span>
+          <p className="text-3xl font-black tracking-tight text-fg">{stats.totalUsers || 0}</p>
         </div>
       </div>
 
       {/* Tabs */}
-      <div className="flex items-center gap-2 border-b border-slate-200">
+      <div className="flex items-center gap-2 border-b border-line">
         <button
           onClick={() => setActiveTab('companies')}
           className={`px-4 py-2.5 rounded-t-xl text-xs font-extrabold transition border-b-2 ${
             activeTab === 'companies'
-              ? 'border-slate-900 text-slate-900 bg-white'
-              : 'border-transparent text-slate-500 hover:text-slate-900'
+              ? 'border-fg text-fg bg-surface'
+              : 'border-transparent text-fg-3 hover:text-fg'
           }`}
         >
           All Companies ({companies.length})
@@ -145,13 +145,13 @@ export default function SuperAdmin() {
           onClick={() => setActiveTab('verifications')}
           className={`px-4 py-2.5 rounded-t-xl text-xs font-extrabold transition border-b-2 flex items-center gap-2 ${
             activeTab === 'verifications'
-              ? 'border-slate-900 text-slate-900 bg-white'
-              : 'border-transparent text-slate-500 hover:text-slate-900'
+              ? 'border-fg text-fg bg-surface'
+              : 'border-transparent text-fg-3 hover:text-fg'
           }`}
         >
           <span>Verification Applications</span>
           {stats.pendingVerifications > 0 && (
-            <span className="text-[10px] font-bold bg-amber-200 text-amber-900 px-2 py-0.5 rounded-full">
+            <span className="text-[10px] font-bold bg-warn-soft text-warn px-2 py-0.5 rounded-full">
               {stats.pendingVerifications} Pending
             </span>
           )}
@@ -163,7 +163,7 @@ export default function SuperAdmin() {
         <div className="ws-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs font-bold uppercase tracking-wider bg-slate-50 text-slate-500 border-b border-slate-200/80">
+              <thead className="text-xs font-bold uppercase tracking-wider bg-surface-2 text-fg-3 border-b border-line">
                 <tr>
                   <th className="p-4">Company Name</th>
                   <th className="p-4">Owner</th>
@@ -173,20 +173,20 @@ export default function SuperAdmin() {
                   <th className="p-4">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line">
                 {companies.map((c) => {
                   const owner = c.owner || {};
                   const isActive = c.status === 'ACTIVE';
                   return (
-                    <tr key={c.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="p-4 font-extrabold text-slate-900 flex items-center gap-2">
-                        <Building2 className="w-4 h-4 text-brand-ink" />
+                    <tr key={c.id} className="hover:bg-surface-2/80 transition-colors">
+                      <td className="p-4 font-extrabold text-fg flex items-center gap-2">
+                        <Building2 className="w-4 h-4 text-accent-text" />
                         <span>{c.name}</span>
                       </td>
-                      <td className="p-4 text-slate-600 font-medium">
+                      <td className="p-4 text-fg-2 font-medium">
                         {owner.name || 'Owner'} ({owner.email || '—'})
                       </td>
-                      <td className="p-4 font-mono text-xs font-bold text-slate-700">
+                      <td className="p-4 font-mono text-xs font-bold text-fg-2">
                         {c.uniqueId || c.unique_id}
                       </td>
                       <td className="p-4">
@@ -204,8 +204,8 @@ export default function SuperAdmin() {
                           onClick={() => handleToggleStatus(c.id, c.status)}
                           className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition ${
                             isActive
-                              ? 'bg-red-100 text-red-700 hover:bg-red-200'
-                              : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'
+                              ? 'bg-bad-soft text-bad hover:bg-bad-soft'
+                              : 'bg-ok-soft text-ok hover:bg-ok-soft'
                           }`}
                         >
                           {isActive ? 'Suspend' : 'Activate'}
@@ -225,7 +225,7 @@ export default function SuperAdmin() {
         <div className="ws-card overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead className="text-xs font-bold uppercase tracking-wider bg-slate-50 text-slate-500 border-b border-slate-200/80">
+              <thead className="text-xs font-bold uppercase tracking-wider bg-surface-2 text-fg-3 border-b border-line">
                 <tr>
                   <th className="p-4">Company</th>
                   <th className="p-4">Identity Holder</th>
@@ -235,27 +235,27 @@ export default function SuperAdmin() {
                   <th className="p-4">Review Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-line">
                 {verifications.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="p-8 text-center text-slate-400 font-medium text-xs">
+                    <td colSpan={6} className="p-8 text-center text-fg-3 font-medium text-xs">
                       No verification requests submitted yet.
                     </td>
                   </tr>
                 ) : (
                   verifications.map((v) => (
-                    <tr key={v.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="p-4 font-extrabold text-slate-900">
+                    <tr key={v.id} className="hover:bg-surface-2/80 transition-colors">
+                      <td className="p-4 font-extrabold text-fg">
                         {v.company?.name}
-                        <span className="block text-[10px] text-slate-400 font-mono font-normal">{v.company?.unique_id}</span>
+                        <span className="block text-[10px] text-fg-3 font-mono font-normal">{v.company?.unique_id}</span>
                       </td>
 
-                      <td className="p-4 text-slate-700 font-semibold">
+                      <td className="p-4 text-fg-2 font-semibold">
                         {v.identity_holder_name}
-                        <span className="block text-[10px] text-slate-400">By: {v.applicant?.name || v.applicant?.username}</span>
+                        <span className="block text-[10px] text-fg-3">By: {v.applicant?.name || v.applicant?.username}</span>
                       </td>
 
-                      <td className="p-4 font-mono text-xs font-bold text-slate-800">
+                      <td className="p-4 font-mono text-xs font-bold text-fg">
                         {v.business_registration_number}
                       </td>
 
@@ -265,7 +265,7 @@ export default function SuperAdmin() {
                             href={v.company_document_link}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-brand-ink font-bold hover:underline flex items-center gap-1"
+                            className="text-accent-text font-bold hover:underline flex items-center gap-1"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                             Company Doc
@@ -287,7 +287,7 @@ export default function SuperAdmin() {
                             <button
                               onClick={() => handleReviewVerification(v.id, 'APPROVED')}
                               disabled={submittingReview}
-                              className="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs flex items-center gap-1 shadow-2xs transition disabled:opacity-50"
+                              className="px-3 py-1.5 rounded-lg bg-ok hover:bg-ok text-white font-extrabold text-xs flex items-center gap-1 shadow-2xs transition disabled:opacity-50"
                             >
                               <Check className="w-3.5 h-3.5" />
                               Approve
@@ -295,14 +295,14 @@ export default function SuperAdmin() {
                             <button
                               onClick={() => setRejectingId(v.id)}
                               disabled={submittingReview}
-                              className="px-3 py-1.5 rounded-lg bg-red-100 hover:bg-red-200 text-red-700 font-extrabold text-xs flex items-center gap-1 transition disabled:opacity-50"
+                              className="px-3 py-1.5 rounded-lg bg-bad-soft hover:bg-bad-soft text-bad font-extrabold text-xs flex items-center gap-1 transition disabled:opacity-50"
                             >
                               <X className="w-3.5 h-3.5" />
                               Reject
                             </button>
                           </div>
                         ) : (
-                          <span className="text-xs text-slate-400 font-medium">Reviewed</span>
+                          <span className="text-xs text-fg-3 font-medium">Reviewed</span>
                         )}
                       </td>
                     </tr>
@@ -318,7 +318,7 @@ export default function SuperAdmin() {
       {rejectingId && (
         <Modal isOpen={true} onClose={() => setRejectingId(null)} title="Decline Verification Request">
           <div className="space-y-4">
-            <p className="text-xs text-slate-600 font-medium">
+            <p className="text-xs text-fg-2 font-medium">
               Please provide a reason for declining this verification request. This reason will be sent to company admins.
             </p>
 
@@ -338,7 +338,7 @@ export default function SuperAdmin() {
               <button
                 type="button"
                 onClick={() => setRejectingId(null)}
-                className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100"
+                className="px-4 py-2 rounded-xl text-xs font-bold text-fg-2 hover:bg-surface-2"
               >
                 Cancel
               </button>
@@ -346,7 +346,7 @@ export default function SuperAdmin() {
                 type="button"
                 onClick={() => handleReviewVerification(rejectingId, 'REJECTED', rejectionReason)}
                 disabled={submittingReview || !rejectionReason.trim()}
-                className="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs transition disabled:opacity-50"
+                className="px-4 py-2 rounded-xl bg-bad hover:bg-bad text-white font-extrabold text-xs transition disabled:opacity-50"
               >
                 Confirm Rejection
               </button>

@@ -47,52 +47,52 @@ export default function KeyResultFormModal({ isOpen, onClose, companyId, objecti
     <Modal isOpen={isOpen} onClose={onClose} title={editing ? 'Edit key result' : 'New key result'} maxWidth="max-w-xl">
       <form onSubmit={submit} className="space-y-4">
         <div>
-          <label htmlFor="kr-title" className="block text-xs font-bold text-slate-600 mb-1.5">Key result</label>
+          <label htmlFor="kr-title" className="block text-xs font-bold text-fg-2 mb-1.5">Key result</label>
           <input id="kr-title" className="ws-input w-full" required maxLength={200} placeholder="How will we measure it?" value={form.title || ''} onChange={set('title')} />
         </div>
         <div>
-          <label htmlFor="kr-type" className="block text-xs font-bold text-slate-600 mb-1.5">Type</label>
+          <label htmlFor="kr-type" className="block text-xs font-bold text-fg-2 mb-1.5">Type</label>
           <select id="kr-type" className="ws-input w-full" value={form.type || 'NUMERIC'} onChange={set('type')} disabled={editing}>
             {Object.entries(KR_TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
-          {editing && <p className="text-[11px] text-slate-400 mt-1">The type cannot be changed after creation.</p>}
+          {editing && <p className="text-[11px] text-fg-3 mt-1">The type cannot be changed after creation.</p>}
         </div>
         {!isBinary && (
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label htmlFor="kr-start" className="block text-xs font-bold text-slate-600 mb-1.5">Start value</label>
+              <label htmlFor="kr-start" className="block text-xs font-bold text-fg-2 mb-1.5">Start value</label>
               <input id="kr-start" type="number" step="any" className="ws-input w-full" required min={isPercent ? 0 : undefined} max={isPercent ? 100 : undefined} value={form.start_value ?? ''} onChange={set('start_value')} />
             </div>
             <div>
-              <label htmlFor="kr-target" className="block text-xs font-bold text-slate-600 mb-1.5">Target value</label>
+              <label htmlFor="kr-target" className="block text-xs font-bold text-fg-2 mb-1.5">Target value</label>
               <input id="kr-target" type="number" step="any" className="ws-input w-full" required min={isPercent ? 0 : undefined} max={isPercent ? 100 : undefined} value={form.target_value ?? ''} onChange={set('target_value')} />
             </div>
           </div>
         )}
         {form.type === 'NUMERIC' && (
           <div>
-            <label htmlFor="kr-unit" className="block text-xs font-bold text-slate-600 mb-1.5">Unit (optional)</label>
+            <label htmlFor="kr-unit" className="block text-xs font-bold text-fg-2 mb-1.5">Unit (optional)</label>
             <input id="kr-unit" className="ws-input w-full" maxLength={20} placeholder="customers, USD, hours" value={form.unit || ''} onChange={set('unit')} />
           </div>
         )}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label htmlFor="kr-weight" className="block text-xs font-bold text-slate-600 mb-1.5">Weight</label>
+            <label htmlFor="kr-weight" className="block text-xs font-bold text-fg-2 mb-1.5">Weight</label>
             <input id="kr-weight" type="number" step="any" min="0.01" max="100" className="ws-input w-full" required value={form.weight ?? 1} onChange={set('weight')} />
           </div>
           <div>
-            <label htmlFor="kr-due" className="block text-xs font-bold text-slate-600 mb-1.5">Due date</label>
+            <label htmlFor="kr-due" className="block text-xs font-bold text-fg-2 mb-1.5">Due date</label>
             <input id="kr-due" type="date" className="ws-input w-full" value={form.due_date || ''} onChange={set('due_date')} />
           </div>
           <div>
-            <label htmlFor="kr-owner" className="block text-xs font-bold text-slate-600 mb-1.5">Owner</label>
+            <label htmlFor="kr-owner" className="block text-xs font-bold text-fg-2 mb-1.5">Owner</label>
             <select id="kr-owner" className="ws-input w-full" value={form.owner_id || ''} onChange={set('owner_id')}>
               <option value="">No owner</option>
               {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
             </select>
           </div>
         </div>
-        <p className="text-[11px] text-slate-400">A higher weight makes this key result count more toward the objective's progress.</p>
+        <p className="text-[11px] text-fg-3">A higher weight makes this key result count more toward the objective's progress.</p>
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" className="ws-btn-secondary" onClick={onClose}>Cancel</button>
           <button type="submit" className="ws-btn-primary" disabled={busy}>{busy ? 'Saving...' : editing ? 'Save changes' : 'Add key result'}</button>

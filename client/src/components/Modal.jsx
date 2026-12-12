@@ -73,7 +73,7 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
 
   return createPortal(
     <div
-      className={`fixed inset-0 z-50 flex bg-slate-900/50 animate-fade-in ${sheet ? 'justify-end' : 'items-center justify-center p-4'}`}
+      className={`fixed inset-0 z-50 flex bg-black/50 animate-fade-in ${sheet ? 'justify-end' : 'items-center justify-center p-4'}`}
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div
@@ -84,13 +84,13 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
         className={`ws-card w-full p-0 shadow-2xl flex flex-col overflow-hidden ${sheet ? 'h-full max-w-lg !rounded-none animate-sheet-in' : `${maxWidth} max-h-[90vh]`}`}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">
-          <h2 id={titleId} className="text-base font-extrabold text-slate-900">{title}</h2>
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line shrink-0">
+          <h2 id={titleId} className="text-base font-extrabold text-fg">{title}</h2>
           <button
             type="button"
             data-modal-close
             onClick={onClose}
-            className="p-1.5 rounded-full hover:bg-slate-100 text-slate-500 hover:text-slate-700 transition-colors"
+            className="p-1.5 rounded-full hover:bg-surface-2 text-fg-3 hover:text-fg-2 transition-colors"
             aria-label="Close dialog"
           >
             <X className="w-5 h-5" aria-hidden="true" />
@@ -104,7 +104,7 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
 
         {/* Footer */}
         {footer && (
-          <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-slate-100 bg-slate-50/80 shrink-0">
+          <div className="flex items-center justify-end gap-3 px-6 py-4 border-t border-line bg-surface-2/80 shrink-0">
             {footer}
           </div>
         )}

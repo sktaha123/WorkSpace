@@ -7,7 +7,7 @@ const LoginButton = () => {
   return (
     <button 
       onClick={() => navigate('/login')}
-      className="rounded-md bg-blue-600 px-6 py-3 text-white font-medium hover:bg-blue-700 transition-colors"
+      className="rounded-md bg-accent px-6 py-3 text-white font-medium hover:bg-accent transition-colors"
     >
       Log In
     </button>

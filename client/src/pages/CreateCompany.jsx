@@ -34,18 +34,18 @@ export default function CreateCompany() {
   return (
     <div className="max-w-xl mx-auto py-8 space-y-6 animate-fade-in">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-          <Building2 className="w-7 h-7 text-brand-ink" />
+        <h1 className="text-2xl sm:text-3xl font-extrabold text-fg tracking-tight flex items-center gap-2.5">
+          <Building2 className="w-7 h-7 text-accent-text" />
           <span>Create New Company Workspace</span>
         </h1>
-        <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
+        <p className="text-xs sm:text-sm text-fg-3 font-medium mt-1">
           Initialize an isolated workspace for your team and organization
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="ws-card p-6 sm:p-8 space-y-4">
         <div className="space-y-1 text-xs">
-          <label className="block text-slate-700 font-bold uppercase mb-1">
+          <label className="block text-fg-2 font-bold uppercase mb-1">
             Company Name
           </label>
           <input
@@ -59,7 +59,7 @@ export default function CreateCompany() {
         </div>
 
         <div className="space-y-1 text-xs">
-          <label className="block text-slate-700 font-bold uppercase mb-1">
+          <label className="block text-fg-2 font-bold uppercase mb-1">
             Description
           </label>
           <textarea
@@ -73,7 +73,7 @@ export default function CreateCompany() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-1 text-xs">
-            <label className="block text-slate-700 font-bold uppercase mb-1">
+            <label className="block text-fg-2 font-bold uppercase mb-1">
               Website
             </label>
             <input
@@ -86,7 +86,7 @@ export default function CreateCompany() {
           </div>
 
           <div className="space-y-1 text-xs">
-            <label className="block text-slate-700 font-bold uppercase mb-1">
+            <label className="block text-fg-2 font-bold uppercase mb-1">
               Industry
             </label>
             <input
