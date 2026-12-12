@@ -411,6 +411,15 @@ html, body {
   animation: fadeIn var(--duration-slow) var(--ease-ws) both;
 }
 
+@keyframes sheetIn {
+  from { transform: translateX(32px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.animate-sheet-in {
+  animation: sheetIn var(--duration-slow) var(--ease-ws) both;
+}
+
 @keyframes slideDown {
   from { opacity: 0; transform: translateY(-6px); }
   to { opacity: 1; transform: none; }

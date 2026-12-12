@@ -10,6 +10,8 @@ import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';
 import TaskVerificationModal from '../components/TaskVerificationModal';
 import PageHeader from '../components/PageHeader';
+import Modal from '../components/Modal';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 const COLUMNS = [
   { id: 'TODO', title: 'To Do', colorClass: 'bg-slate-100 text-slate-600', dotClass: 'bg-slate-400' },
@@ -68,6 +70,13 @@ export default function Tasks() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [newTask, setNewTask] = useState(EMPTY_TASK);
   const [submitting, setSubmitting] = useState(false);
+
+  // Board view: whose tasks, and which card is being dragged. Employees only ever receive their own tasks.
+  const [scope, setScope] = useState(null); // 'MINE' | 'ALL'; null picks for you
+  const [dragId, setDragId] = useState(null);
+  const [overColumn, setOverColumn] = useState(null);
+  const location = useLocation();
+  const navigate = useNavigate();
 
   // Subtask Inline State
   const [activeSubtaskTaskId, setActiveSubtaskTaskId] = useState(null);
@@ -274,21 +283,51 @@ export default function Tasks() {
     }
   };
 
+  // "Create a task" from the top bar, Home or the command menu lands here.
+  useEffect(() => {
+    if (!location.state?.create || loading) return;
+    if (canCreateTask) handleOpenCreateModal();
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location.state, loading]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (loading) {
     return <CardSkeleton count={4} />;
   }
 
+  const isCompanyAdmin = ['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '');
+  const activeScope = scope || (tasks.some(task => task.assigned_to === user?.id) ? 'MINE' : 'ALL');
+  const boardTasks = isCompanyAdmin && activeScope === 'MINE' ? tasks.filter(task => task.assigned_to === user?.id) : tasks;
+
+  // Dropping a card runs the same status change as the menu on the card, so the same rules apply.
+  const canDropIn = (columnId) => isCompanyAdmin || columnId !== 'COMPLETED';
+  const handleDrop = (columnId) => {
+    const task = tasks.find(item => item.id === dragId);
+    setDragId(null);
+    setOverColumn(null);
+    if (task && task.status !== columnId && canDropIn(columnId)) handleUpdateStatus(task.id, columnId);
+  };
+
   return (
     <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
       
-      {/* --- Main Dashboard Content (Hidden when Create Task is Open) --- */}
-      {!isCreateOpen && (
-        <div className="space-y-5 sm:space-y-6 animate-fade-in">
+        <div className="space-y-5 sm:space-y-6">
           <PageHeader
-            title="Tasks"
-            description="Plan and track work across projects"
+            title="My work"
+            description="Drag a card to move it, or use the menu on the card."
             actions={
               <>
+                {isCompanyAdmin && (
+                  <div className="bg-slate-100 p-1 rounded-xl flex items-center gap-1 text-xs font-bold" role="group" aria-label="Whose tasks">
+                    {[['MINE', 'Assigned to me'], ['ALL', 'Everyone']].map(([key, label]) => (
+                      <button
+                        key={key} type="button" aria-pressed={activeScope === key} onClick={() => setScope(key)}
+                        className={`px-3 py-1.5 rounded-lg transition ${activeScope === key ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-900'}`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <select
                   aria-label="Project"
                   value={selectedProjectId}
@@ -313,12 +352,15 @@ export default function Tasks() {
           {/* Kanban Board Columns */}
           <div className="flex md:grid md:grid-cols-2 xl:grid-cols-4 gap-4 overflow-x-auto md:overflow-visible snap-x snap-mandatory -mx-3 px-3 md:mx-0 md:px-0 pb-2 md:pb-0 scrollbar-thin" data-lenis-prevent>
             {COLUMNS.map(col => {
-              const colTasks = tasks.filter(t => t.status === col.id);
+              const colTasks = boardTasks.filter(t => t.status === col.id);
 
               return (
                 <div
                   key={col.id}
-                  className="ws-card p-4 space-y-3 bg-slate-100/60 border-slate-200/80 shrink-0 snap-start w-[85vw] xs:w-[75vw] sm:w-[360px] md:w-auto md:shrink"
+                  onDragOver={(e) => { if (dragId && canDropIn(col.id)) { e.preventDefault(); setOverColumn(col.id); } }}
+                  onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOverColumn(null); }}
+                  onDrop={(e) => { e.preventDefault(); handleDrop(col.id); }}
+                  className={`ws-card p-4 space-y-3 bg-slate-100/60 shrink-0 snap-start w-[85vw] xs:w-[75vw] sm:w-[360px] md:w-auto md:shrink ${overColumn === col.id ? '!border-slate-900' : 'border-slate-200/80'}`}
                 >
                   <div className="flex items-center justify-between pb-2 border-b border-slate-200">
                     <div className="flex items-center gap-2 min-w-0">
@@ -337,10 +379,17 @@ export default function Tasks() {
                       </div>
                     ) : (
                       colTasks.map(task => {
-                        const isOverdue = task.deadline && new Date(task.deadline) < new Date() && task.status !== 'COMPLETED';
+                        // Compared by calendar day: a task due today is not overdue yet.
+                        const isOverdue = task.deadline && String(task.deadline).slice(0, 10) < new Date().toLocaleDateString('en-CA') && task.status !== 'COMPLETED';
 
                         return (
-                          <div key={task.id} className="p-4 rounded-2xl bg-white border border-slate-200/80 shadow-2xs hover:shadow-md transition space-y-3">
+                          <div
+                            key={task.id}
+                            draggable
+                            onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', task.id); setDragId(task.id); }}
+                            onDragEnd={() => { setDragId(null); setOverColumn(null); }}
+                            className={`p-4 rounded-2xl bg-white border border-slate-200/80 shadow-2xs hover:shadow-md transition space-y-3 cursor-grab active:cursor-grabbing ${dragId === task.id ? 'opacity-40' : ''}`}
+                          >
                             <div className="space-y-1.5">
                               <span className={`inline-block text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full ${PRIORITY_STYLES[String(task.priority).toUpperCase()] || 'bg-slate-100 text-slate-700'}`}>
                                 {task.priority}
@@ -520,27 +569,11 @@ export default function Tasks() {
             Swipe sideways to see more columns →
           </p>
         </div>
-        
-      )}
 
 
 
 
-      {/* --- Dedicated Clean Create Task Section (Visible ONLY when isCreateOpen is true) --- */}
-      {isCreateOpen && (
-        <div className="w-full max-w-2xl mx-auto py-4 animate-fade-in">
-          <div className="bg-white border border-slate-200 rounded-[24px] shadow-sm p-5 sm:p-6 space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <h2 className="text-lg font-bold text-slate-900">Create New Task</h2>
-              <button
-                type="button"
-                onClick={() => setIsCreateOpen(false)}
-                className="text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-lg hover:bg-slate-100"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
+      <Modal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} title="New task" variant="sheet">
             <form onSubmit={handleCreateTask} className="space-y-6">
               {/* --- Section 1: Task Details --- */}
               <div className="space-y-4">
@@ -573,10 +606,10 @@ export default function Tasks() {
                     type="text"
                     value={newTask.title}
                     onChange={e => setNewTask({ ...newTask, title: e.target.value })}
-                    placeholder="e.g. Implement Supabase RLS Policies"
+                    placeholder="e.g. Draft the launch email"
                     className="w-full h-9 px-3 text-xs bg-white border border-slate-200 rounded-lg shadow-sm placeholder:text-slate-400 transition-colors focus:border-slate-900 focus:outline-none focus:ring-1 focus:ring-slate-900 font-medium text-slate-800"
                     required
-                    autoFocus
+                    data-autofocus
                   />
                 </div>
 
@@ -685,15 +718,13 @@ export default function Tasks() {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="h-9 px-4 rounded-3xl text-xs font-medium bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-50 transition-colors shadow-sm w-full sm:w-auto flex items-center justify-center"
+                  className="ws-btn-primary text-xs w-full sm:w-auto justify-center disabled:opacity-50"
                 >
-                  {submitting ? 'Creating Task...' : 'Create Task'}
+                  {submitting ? 'Creating…' : 'Create task'}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Modal>
 
       {/* Proof of Work Modal */}
       <TaskVerificationModal

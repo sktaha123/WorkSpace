@@ -1,13 +1,15 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
-import { FolderKanban, Plus, Calendar, Users, ArrowRight, X } from 'lucide-react';
+import { FolderKanban, Plus, ArrowRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';
 import PageHeader from '../components/PageHeader';
 import EmptyState from '../components/EmptyState';
+import Modal from '../components/Modal';
+import ProgressRing from '../components/ProgressRing';
 
 const EMPTY_PROJECT = { name: '', description: '', priority: 'MEDIUM', budget: '', deadline: '' };
 
@@ -15,6 +17,7 @@ export default function Projects() {
   const { activeCompany } = useAuth();
   const { canManage } = usePermissions();
   const navigate = useNavigate();
+  const location = useLocation();
 
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -61,6 +64,13 @@ export default function Projects() {
 
   const [viewMode, setViewMode] = useState('GRID');
 
+  // "Create a project" from the top bar or the command menu lands here.
+  useEffect(() => {
+    if (!location.state?.create || loading) return;
+    if (canManage) setShowModal(true);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location.state, loading]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (loading) {
     return (
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -71,12 +81,9 @@ export default function Projects() {
 
   return (
     <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 animate-fade-in">
-      {/* --- Main Projects View (Hidden when Create View is Open) --- */}
-      {!showModal && (
-        <>
           <PageHeader
             title="Projects"
-            description={`Progress and deadlines for ${activeCompany?.name}`}
+            description="Where the work lives. Each ring shows progress from the project's tasks."
             actions={
               <>
               {/* View Toggle */}
@@ -182,91 +189,48 @@ export default function Projects() {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {projects.map((proj) => {
                 const progress = proj.calculatedProgress || proj.progress || 0;
-                  const deadline = proj.due_date || proj.deadline;
+                const deadline = proj.due_date || proj.deadline;
+                const count = proj.tasks?.length || 0;
                 return (
                   <div
                     key={proj.id}
                     onClick={() => navigate(`/projects/${proj.id}`)}
-                      role="link"
-                      tabIndex={0}
-                      onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/projects/${proj.id}`); }}
-                    className="ws-card ws-card-interactive p-5 sm:p-6 space-y-4 flex flex-col justify-between cursor-pointer group"
+                    role="link"
+                    tabIndex={0}
+                    onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/projects/${proj.id}`); }}
+                    className="ws-card ws-card-interactive p-5 flex flex-col gap-3.5 cursor-pointer group"
                   >
-                    <div className="space-y-3">
-                      <div className="flex items-center justify-between">
-                        <span className={
-                          proj.priority === 'CRITICAL' ? 'ws-badge ws-badge-red' :
-                          proj.priority === 'HIGH' ? 'ws-badge ws-badge-amber' : 'ws-badge ws-badge-gray'
-                        }>
-                          {proj.priority || 'MEDIUM'}
-                        </span>
-                        {Number(proj.budget) > 0 && (
-                          <span className="text-xs font-mono font-extrabold text-emerald-600">${Number(proj.budget).toLocaleString()}</span>
-                        )}
+                    <div className="flex items-center gap-3.5">
+                      <ProgressRing value={progress} label={`${proj.name} progress`} />
+                      <div className="min-w-0 flex-1">
+                        <h3 className="truncate text-[15px] font-semibold text-slate-900">{proj.name}</h3>
+                        <p className="text-xs text-slate-500">{deadline ? `Due ${new Date(deadline).toLocaleDateString()}` : 'No deadline'}</p>
                       </div>
-
-                      <div>
-                        <h3 className="text-lg font-extrabold text-slate-900 leading-snug group-hover:text-brand-ink transition flex items-center justify-between">
-                          <span>{proj.name}</span>
-                          <ArrowRight className="w-4 h-4 shrink-0 text-slate-400 group-hover:translate-x-1 transition" />
-                        </h3>
-                        <p className="text-xs text-slate-500 line-clamp-2 mt-1 font-medium">{proj.description || 'No description provided.'}</p>
-                      </div>
+                      <ArrowRight className="w-4 h-4 shrink-0 text-slate-400 group-hover:translate-x-1 transition" />
                     </div>
 
-                    <div className="space-y-3 pt-4 border-t border-slate-100">
-                      <div className="flex justify-between text-xs">
-                        <span className="text-slate-500 font-semibold">Completion</span>
-                        <span className="text-slate-900 font-extrabold">{progress}%</span>
-                      </div>
+                    <p className="text-xs text-slate-500 line-clamp-2 flex-1">{proj.description || 'No description.'}</p>
 
-                      <div className="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-brand rounded-full transition-all duration-300"
-                          style={{ width: `${progress}%` }}
-                        />
-                      </div>
-
-                      <div className="flex items-center justify-between text-xs text-slate-500 pt-1 font-medium">
-                        <div className="flex items-center gap-1.5">
-                          <Users className="w-3.5 h-3.5 text-slate-400" />
-                          <span>{proj.tasks?.length || 0} task{proj.tasks?.length === 1 ? '' : 's'}</span>
-                        </div>
-                        {deadline && (
-                          <div className="flex items-center gap-1.5 text-slate-400 font-mono">
-                            <Calendar className="w-3.5 h-3.5" />
-                            <span>{new Date(deadline).toLocaleDateString()}</span>
-                          </div>
-                        )}
-                      </div>
+                    <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                      <span className={
+                        proj.priority === 'CRITICAL' ? 'ws-badge ws-badge-red' :
+                        proj.priority === 'HIGH' ? 'ws-badge ws-badge-amber' : 'ws-badge ws-badge-gray'
+                      }>
+                        {proj.priority || 'MEDIUM'}
+                      </span>
+                      <span>{count} task{count === 1 ? '' : 's'}</span>
+                      {Number(proj.budget) > 0 && <span className="ml-auto font-mono">${Number(proj.budget).toLocaleString()}</span>}
                     </div>
                   </div>
                 );
               })}
             </div>
           )}
-        </>
-      )}
 
-      {/* --- Dedicated Clean Create Project Section (Visible ONLY when showModal is true) --- */}
-      {showModal && (
-        <div className="w-full max-w-2xl mx-auto py-4 animate-fade-in">
-          <div className="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 sm:p-6 space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-4">
-              <h2 className="text-lg font-bold text-slate-900">Create Company Project</h2>
-              <button
-                type="button"
-                onClick={() => { setShowModal(false); setNewProject(EMPTY_PROJECT); }}
-                className="text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-lg hover:bg-slate-100"
-                aria-label="Close"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
+      <Modal isOpen={showModal} onClose={() => { setShowModal(false); setNewProject(EMPTY_PROJECT); }} title="New project" variant="sheet">
             <form onSubmit={handleCreateProject} className="space-y-4 text-xs">
               <div className="space-y-1">
                 <label htmlFor="project-name" className="block text-slate-700 font-bold uppercase tracking-wide">Project Name *</label>
@@ -276,8 +240,8 @@ export default function Projects() {
                   value={newProject.name}
                   onChange={(e) => setNewProject({ ...newProject, name: e.target.value })}
                   className="ws-input w-full"
-                  placeholder="e.g. Mobile App Redesign"
-                  autoFocus
+                  placeholder="e.g. Mobile app redesign"
+                  data-autofocus
                 />
               </div>
 
@@ -329,13 +293,11 @@ export default function Projects() {
                   disabled={submitting || !newProject.name.trim()}
                   className="ws-btn-primary text-xs disabled:opacity-50 w-full sm:w-auto"
                 >
-                  {submitting ? 'Creating...' : 'Create Project'}
+                  {submitting ? 'Creating…' : 'Create project'}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Modal>
     </div>
   );
 }

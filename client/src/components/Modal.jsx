@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -12,12 +13,13 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([t
  *  - children: ReactNode
  *  - maxWidth: Tailwind max-w class string (default 'max-w-md')
  *  - footer: ReactNode, optional footer with action buttons
+ *  - variant: 'dialog' (centred, default) or 'sheet' (full-height panel from the right, for create forms)
  *
  * Keyboard and screen reader behaviour: Escape closes, Tab stays inside the dialog, focus moves in when it
  * opens (to the element marked data-autofocus, else the first control) and returns to where it was when it
  * closes, and the dialog is named by its title.
  */
-export default function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-md', footer }) {
+export default function Modal({ isOpen, onClose, title, children, maxWidth = 'max-w-md', footer, variant = 'dialog' }) {
   const titleId = useId();
   const dialogRef = useRef(null);
 
@@ -67,9 +69,11 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
 
   if (!isOpen) return null;
 
-  return (
+  const sheet = variant === 'sheet';
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 animate-fade-in"
+      className={`fixed inset-0 z-50 flex bg-slate-900/50 animate-fade-in ${sheet ? 'justify-end' : 'items-center justify-center p-4'}`}
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div
@@ -77,7 +81,7 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`ws-card w-full ${maxWidth} p-0 shadow-2xl max-h-[90vh] flex flex-col overflow-hidden`}
+        className={`ws-card w-full p-0 shadow-2xl flex flex-col overflow-hidden ${sheet ? 'h-full max-w-lg !rounded-none animate-sheet-in' : `${maxWidth} max-h-[90vh]`}`}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100 shrink-0">
@@ -105,6 +109,7 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
           </div>
         )}
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
