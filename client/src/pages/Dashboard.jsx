@@ -18,7 +18,7 @@ const RANGES = [
 ];
 const SERIES = [
   { key: 'completed', label: 'Completed', color: 'var(--ws-ok)' },
-  { key: 'created', label: 'Created', color: 'var(--ws-accent-text)' },
+  { key: 'created', label: 'Created', color: 'var(--ws-fg-3)' },
   { key: 'rejected', label: 'Sent back', color: 'var(--ws-bad)' },
 ];
 const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -120,7 +120,7 @@ function HealthList({ title, rows, empty }) {
                 </span>
               </div>
               <div className="mt-2 h-1.5 overflow-hidden rounded-[2px] bg-surface-3" title={`${row.effortTotal ?? 0} effort points`}>
-                <div className={`ws-fill h-full ${row.isHighRisk ? 'bg-bad' : 'bg-accent'}`} style={{ width: `${row.completionRate}%` }} />
+                <div className={`ws-fill h-full ${row.isHighRisk ? 'bg-bad' : 'bg-fg-2'}`} style={{ width: `${row.completionRate}%` }} />
               </div>
             </li>
           ))}

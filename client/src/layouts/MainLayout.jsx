@@ -13,6 +13,7 @@ import { TourProvider } from '../context/TourContext';
 import TourGuide from '../components/TourGuide';
 import { useLenisSmoothScroll } from '../hooks/useLenisSmoothScroll';
 import { Loader } from '../components/Brand';
+import Aurora from '../components/Aurora';
 
 export default function MainLayout() {
   const { user, loading } = useAuth();
@@ -56,7 +57,8 @@ export default function MainLayout() {
 
   return (
     <TourProvider openMobileMenu={openMobileMenu}>
-      <div className="fixed inset-0 flex h-dvh w-screen overflow-hidden bg-canvas text-fg antialiased">
+      <div className="fixed inset-0 flex h-dvh w-screen overflow-hidden ws-ambient text-fg antialiased">
+        <Aurora />
         <Sidebar isMobileMenuOpen={isMobileMenuOpen} onCloseMobileMenu={closeMobileMenu} onSearch={openCommand} />
 
         <div className="flex min-w-0 flex-1 flex-col">

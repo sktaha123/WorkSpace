@@ -62,7 +62,7 @@ export default function Navbar({ onMobileMenuToggle, onSearch }) {
   const page = titleFor(pathname).split(' · ')[0];
 
   return (
-      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-canvas px-4 lg:px-6">
+      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-4 lg:px-6">
         <button onClick={onMobileMenuToggle} className="-ml-1 rounded-lg p-2 text-fg-2 hover:bg-surface-2 lg:hidden" aria-label="Open menu">
           <Menu className="h-5 w-5" />
         </button>

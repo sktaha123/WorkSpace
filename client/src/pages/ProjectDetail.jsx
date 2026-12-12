@@ -7,7 +7,7 @@ import { ProjectsIcon, TasksIcon } from '../components/Icons';
 
 const STAGES = {
   TODO: { label: 'To do', dot: 'bg-fg-3' },
-  IN_PROGRESS: { label: 'In progress', dot: 'bg-accent' },
+  IN_PROGRESS: { label: 'In progress', dot: 'bg-fg-2' },
   REVIEW: { label: 'In review', dot: 'bg-warn' },
   COMPLETED: { label: 'Done', dot: 'bg-ok' },
 };

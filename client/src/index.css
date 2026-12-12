@@ -4,7 +4,7 @@
 /* ==========================================================================
    WORKSPHERE DESIGN SYSTEM
    Built around one idea: progress against time. Flat neutral surfaces with hairline borders, tight
-   corners taken from the angular mark, and one accent (ink: near-white on dark, near-black on light)
+   corners taken from the angular mark, and one accent (deep red)
    for actions, selection and "today".
    Green, amber and red are only ever status. Dark is the default, light is a user choice
    (utils/theme.js sets data-theme on <html>). See docs/design-system.md.
@@ -35,10 +35,18 @@
   --ws-shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.03);
   --ws-shadow-pop: 0 18px 48px rgb(0 0 0 / 0.55);
 
-  --ws-accent: #e6e8ec;
-  --ws-accent-hover: #ffffff;
-  --ws-accent-fg: #0b0c0f;
-  --ws-accent-text: #ffffff;
+  --ws-accent: #8e1f2f;
+  --ws-accent-hover: #a32739;
+  --ws-accent-fg: #ffffff;
+  --ws-accent-text: #d9808a;
+
+  /* Aurora behind the app: red, amber and gold, softened with rose, violet and teal. */
+  --ws-glow-a: rgb(170 30 50 / 0.42);
+  --ws-glow-b: rgb(196 76 28 / 0.30);
+  --ws-glow-c: rgb(214 150 46 / 0.20);
+  --ws-glow-d: rgb(196 80 128 / 0.26);
+  --ws-glow-e: rgb(108 86 170 / 0.26);
+  --ws-glow-f: rgb(52 134 140 / 0.20);
 }
 
 :root[data-theme="light"] {
@@ -60,10 +68,16 @@
   --ws-bad: #c9252d;
   --ws-shadow-card: 0 1px 2px rgb(16 18 24 / 0.05);
   --ws-shadow-pop: 0 18px 48px rgb(16 18 24 / 0.16);
-  --ws-accent: #191c22;
-  --ws-accent-hover: #31353e;
+  --ws-accent: #8b1a2b;
+  --ws-accent-hover: #731322;
   --ws-accent-fg: #ffffff;
-  --ws-accent-text: #14161a;
+  --ws-accent-text: #8b1a2b;
+  --ws-glow-a: rgb(175 32 52 / 0.20);
+  --ws-glow-b: rgb(226 104 40 / 0.20);
+  --ws-glow-c: rgb(238 176 48 / 0.24);
+  --ws-glow-d: rgb(222 100 150 / 0.17);
+  --ws-glow-e: rgb(128 108 200 / 0.16);
+  --ws-glow-f: rgb(60 164 168 / 0.16);
 }
 
 :root {
@@ -159,7 +173,7 @@ html, body {
   outline-offset: 2px;
 }
 :where(input, textarea):focus-visible {
-  outline: 2px solid var(--ws-accent);
+  outline: 2px solid var(--ws-fg-3);
   outline-offset: 1px;
 }
 @media (pointer: coarse) {
@@ -179,8 +193,13 @@ html, body {
    ========================================================================== */
 
 @layer components {
+  /* The aurora itself is drawn by components/Aurora.jsx behind each shell. */
+  body { background-color: var(--ws-canvas); }
+  .ws-ambient { background-color: var(--ws-canvas); isolation: isolate; }
+  .ws-aurora { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+
   .ws-card {
-    background: var(--ws-surface);
+    background: color-mix(in srgb, var(--ws-surface) 74%, transparent);
     border: 1px solid var(--ws-line);
     border-radius: 10px;
     box-shadow: var(--ws-shadow-card);
@@ -191,7 +210,7 @@ html, body {
 
   /* A card you can open: the border answers the pointer and the focus ring. */
   .ws-card-interactive {
-    background: var(--ws-surface);
+    background: color-mix(in srgb, var(--ws-surface) 74%, transparent);
     border: 1px solid var(--ws-line);
     border-radius: 10px;
     box-shadow: var(--ws-shadow-card);
@@ -229,8 +248,9 @@ html, body {
   }
   .ws-btn-primary, .ws-btn-dark { background: var(--ws-accent); color: var(--ws-accent-fg); }
   .ws-btn-primary:hover:not(:disabled), .ws-btn-dark:hover:not(:disabled) { background: var(--ws-accent-hover); }
-  .ws-btn-danger { background: #c9252d; color: #fff; }
-  .ws-btn-danger:hover:not(:disabled) { background: #ad1f26; }
+  /* Outlined, so deleting never looks like the normal red action. */
+  .ws-btn-danger { background: var(--ws-surface); color: var(--ws-bad); border-color: var(--ws-bad); }
+  .ws-btn-danger:hover:not(:disabled) { background: var(--ws-bad-soft); }
   .ws-btn-secondary { background: var(--ws-surface); color: var(--ws-fg); border-color: var(--ws-line-strong); }
   .ws-btn-secondary:hover:not(:disabled) { background: var(--ws-surface-2); }
   .ws-btn-primary:active:not(:disabled), .ws-btn-dark:active:not(:disabled), .ws-btn-secondary:active:not(:disabled) { transform: scale(0.97); }
@@ -269,7 +289,8 @@ html, body {
   }
   .ws-input:hover { border-color: var(--ws-fg-3); }
   .ws-input::placeholder { color: var(--ws-fg-3); }
-  .ws-input:focus { border-color: var(--ws-accent); box-shadow: 0 0 0 3px var(--ws-accent-soft); }
+  /* Neutral, so a focused field never looks like a failed one. */
+  .ws-input:focus { border-color: var(--ws-fg-3); box-shadow: 0 0 0 3px var(--ws-surface-3); }
 
   select option { background: var(--ws-surface); color: var(--ws-fg); }
 }

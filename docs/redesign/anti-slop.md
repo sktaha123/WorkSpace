@@ -5,8 +5,8 @@
 These rules are a working checklist drawn from community catalogues ([ban list](https://github.com/Laith0003/ux-skill/wiki/Anti-AI-slop-ban-list), [de-slopify guide](https://uxdesign.cc/how-to-de-slopify-your-designs-4c40c57c1dc9)), not an established standard.
 
 ## Colour
-- Greys and near-black, plus one accent (ink: near-white on dark, near-black on light) for actions, selection and "today". Green, amber and red mean status only; red also marks destructive actions.
-- No purple, violet, indigo, pink or cyan accents. No gradients. No coloured glows or shadows.
+- Greys and near-black, plus one accent (deep red) for actions, selection and "today". Green, amber and red mean status only; red also marks destructive actions.
+- No purple, violet, indigo, pink or cyan accents. (The aurora background may use soft rose, violet and teal; components may not.) The only gradient is the slow aurora behind the app, the one ambient motion allowed besides loaders (the product owner's choice). No coloured shadows on components.
 - No tinted background behind an icon just to decorate it.
 
 ## Visuals

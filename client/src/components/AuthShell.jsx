@@ -1,12 +1,14 @@
 import React from 'react';
 import { Mark } from './Brand';
+import Aurora from './Aurora';
 
 // Page frame for the standalone auth pages (forgot and reset password). It matches the sign-in screen
 // but has no redirect: a recovery link signs the user in briefly, and AuthLayout would send them to
 // the dashboard before they could choose a new password.
 export default function AuthShell({ title, subtitle, children }) {
   return (
-    <div className="fixed inset-0 overflow-y-auto bg-surface-2">
+    <div className="fixed inset-0 overflow-y-auto ws-ambient">
+      <Aurora />
       <div className="flex min-h-full items-center justify-center px-4 py-12">
         <div className="w-full max-w-sm">
           <Mark className="mx-auto mb-6 w-11 text-fg" />
