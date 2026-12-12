@@ -80,7 +80,7 @@ export default function ResetPassword() {
     <AuthShell title="Choose a new password" subtitle={`At least ${MIN_LENGTH} characters`}>
       <form onSubmit={handleSubmit} className="space-y-4 text-xs">
         <div>
-          <label className="block text-fg-2 font-bold uppercase mb-1" htmlFor="new-password">New password</label>
+          <label className="mb-1.5 block text-xs font-medium text-fg-2" htmlFor="new-password">New password</label>
           <div className="relative">
             <Lock className="w-4 h-4 text-fg-3 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
@@ -91,7 +91,7 @@ export default function ResetPassword() {
           </div>
         </div>
         <div>
-          <label className="block text-fg-2 font-bold uppercase mb-1" htmlFor="confirm-password">Confirm password</label>
+          <label className="mb-1.5 block text-xs font-medium text-fg-2" htmlFor="confirm-password">Confirm password</label>
           <div className="relative">
             <Lock className="w-4 h-4 text-fg-3 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input

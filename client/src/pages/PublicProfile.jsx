@@ -1,18 +1,15 @@
 import Avatar from '../components/ui/Avatar';
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import API from '../services/api';
 import {
-  User, Lock, UserPlus, UserCheck, Clock,
-  Sparkles, ArrowLeft, Check, BadgeCheck
+  Lock, UserPlus, UserCheck, Clock, ArrowLeft, BadgeCheck
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ProfileSkeleton } from '../components/SkeletonLoader';
 
 export default function PublicProfile() {
   const { username } = useParams();
-  const { user: currentUser } = useAuth();
   const navigate = useNavigate();
 
   const [profile, setProfile] = useState(null);
@@ -80,13 +77,10 @@ export default function PublicProfile() {
 
   if (!profile) {
     return (
-      <div className="ws-card p-12 text-center space-y-3 max-w-lg mx-auto mt-8">
-        <User className="w-12 h-12 text-fg-3 mx-auto" />
-        <h2 className="text-lg font-extrabold text-fg">User Not Found</h2>
-        <p className="text-xs text-fg-3 font-medium">The requested username @{username} does not exist on WorkSphere.</p>
-        <button onClick={() => navigate('/dashboard')} className="ws-btn-primary py-2 px-4 text-xs mt-2">
-          Back to Dashboard
-        </button>
+      <div className="mx-auto max-w-md px-4 py-12 text-center">
+        <p className="text-base font-semibold text-fg">Person not found</p>
+        <p className="mt-1 text-sm text-fg-3">There is no one with the username @{username}.</p>
+        <button type="button" onClick={() => navigate('/dashboard')} className="ws-btn-primary mt-4">Back to Home</button>
       </div>
     );
   }
@@ -101,152 +95,76 @@ export default function PublicProfile() {
     : (Array.isArray(profile.skills) ? profile.skills : []);
 
   return (
-    <div className="space-y-6 animate-fade-in max-w-4xl mx-auto">
-      {/* Back button */}
-      <button
-        onClick={() => navigate(-1)}
-        className="flex items-center gap-2 text-xs font-extrabold text-fg-2 hover:text-fg transition"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        <span>Back</span>
+    <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4 sm:px-6 sm:py-6">
+      <button type="button" onClick={() => navigate(-1)} className="inline-flex items-center gap-1.5 text-xs text-fg-3 hover:text-fg">
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
       </button>
 
-      {/* Main Profile Header Card */}
-      <div className="ws-card p-6 sm:p-8 space-y-6">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
-          <div className="flex items-center gap-4">
-            <div className="w-20 h-20 rounded-full bg-inverse text-inverse-fg font-black text-2xl flex items-center justify-center shadow-lg overflow-hidden shrink-0">
-              {profile.avatar_url ? (
-                <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
-              ) : (
-                profile.name?.charAt(0)?.toUpperCase() || 'U'
-              )}
-            </div>
+      <header className="flex flex-wrap items-center gap-4">
+        <Avatar name={profile.name} src={profile.avatar_url} size="2xl" />
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate text-2xl font-semibold tracking-tight text-fg sm:text-[28px]">{profile.name}</h1>
+          <p className="text-sm text-fg-3">@{profile.username}{!profile.is_public && ' · Private account'}</p>
+          <p className="mt-1 text-sm text-fg-2">
+            <strong className="font-semibold text-fg">{profile.followers_count}</strong> followers
+            <span className="mx-2 text-fg-3">·</span>
+            <strong className="font-semibold text-fg">{profile.following_count}</strong> following
+          </p>
+        </div>
+        {!isSelf && (
+          <button type="button" onClick={handleFollowToggle} disabled={actionLoading} className={isFollowing || isPending ? 'ws-btn-secondary' : 'ws-btn-primary'}>
+            {isFollowing ? <><UserCheck className="h-4 w-4" /> Following</>
+              : isPending ? <><Clock className="h-4 w-4" /> Requested</>
+                : <><UserPlus className="h-4 w-4" /> {profile.is_public ? 'Follow' : 'Request to follow'}</>}
+          </button>
+        )}
+      </header>
 
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl sm:text-2xl font-black text-fg tracking-tight">{profile.name}</h1>
-                {profile.is_public ? (
-                  <span className="ws-badge ws-badge-neon text-[9px]">Public Profile</span>
-                ) : (
-                  <span className="ws-badge ws-badge-gray text-[9px] flex items-center gap-1">
-                    <Lock className="w-3 h-3 text-fg-3" />
-                    Private
-                  </span>
-                )}
-              </div>
+      {!profile.canViewFull && (
+        <div className="ws-card p-8 text-center">
+          <Lock className="mx-auto h-6 w-6 text-fg-3" />
+          <p className="mt-2 text-sm font-semibold text-fg">This account is private</p>
+          <p className="mt-1 text-sm text-fg-3">Follow them to see their bio and skills.</p>
+        </div>
+      )}
 
-              <p className="text-xs font-mono font-bold text-fg-3">@{profile.username}</p>
-
-              <div className="flex items-center gap-4 pt-2 text-xs font-bold text-fg-2">
-                <span><strong className="text-fg">{profile.followers_count}</strong> Followers</span>
-                <span><strong className="text-fg">{profile.following_count}</strong> Following</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Action Button */}
-          {!isSelf && (
-            <button
-              onClick={handleFollowToggle}
-              disabled={actionLoading}
-              className={`px-6 py-2.5 rounded-full text-xs font-extrabold flex items-center gap-2 transition shadow-xs disabled:opacity-50 ${
-                isFollowing
-                  ? 'bg-surface-2 text-fg-2 hover:bg-bad-soft hover:text-bad hover:border-bad/30 border border-line'
-                  : isPending
-                  ? 'bg-warn-soft text-warn border border-warn/30'
-                  : 'ws-btn-primary'
-              }`}
-            >
-              {isFollowing ? (
-                <>
-                  <UserCheck className="w-4 h-4 text-accent-text" />
-                  <span>Following</span>
-                </>
-              ) : isPending ? (
-                <>
-                  <Clock className="w-4 h-4 text-warn" />
-                  <span>Requested</span>
-                </>
-              ) : (
-                <>
-                  <UserPlus className="w-4 h-4" />
-                  <span>{profile.is_public ? 'Follow' : 'Request to Follow'}</span>
-                </>
-              )}
-            </button>
+      {profile.canViewFull && (
+        <div className="ws-card divide-y divide-line">
+          <section className="p-4 sm:p-5">
+            <h2 className="text-sm font-semibold text-fg">About</h2>
+            <p className="mt-2 text-sm leading-relaxed text-fg-2">{profile.bio || 'Nothing written yet.'}</p>
+          </section>
+          {skillsList.length > 0 && (
+            <section className="p-4 sm:p-5">
+              <h2 className="text-sm font-semibold text-fg">Skills</h2>
+              <ul className="mt-2 flex flex-wrap gap-1.5">
+                {skillsList.map((skill, i) => <li key={i} className="ws-badge ws-badge-gray">{String(skill)}</li>)}
+              </ul>
+            </section>
+          )}
+          {profile.sharedCompanies?.length > 0 && (
+            <section className="p-4 sm:p-5">
+              <h2 className="text-sm font-semibold text-fg">Companies you are both in</h2>
+              <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+                {profile.sharedCompanies.map((c) => (
+                  <li key={c.id}>
+                    <Link to={`/companies/${c.id}`} className="flex items-center gap-3 rounded-lg border border-line p-2.5 transition-colors hover:border-line-strong">
+                      <Avatar name={c.name} src={c.logo} size="md" square />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-1">
+                          <span className="truncate text-sm text-fg">{c.name}</span>
+                          {c.is_verified && <BadgeCheck className="h-3.5 w-3.5 shrink-0 text-ok" aria-label="Verified" />}
+                        </span>
+                        <span className="block text-xs capitalize text-fg-3">{c.role?.toLowerCase()}</span>
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
         </div>
-
-        {/* Private Lock Notice if profile is private & viewer is not follower */}
-        {!profile.canViewFull && (
-          <div className="p-6 rounded-2xl bg-surface-2 border border-line text-center space-y-2">
-            <Lock className="w-8 h-8 text-fg-3 mx-auto" />
-            <h3 className="text-sm font-extrabold text-fg">This Account is Private</h3>
-            <p className="text-xs text-fg-3 max-w-md mx-auto font-medium">
-              Follow this user to see their full profile details, bio, skills, and contact information.
-            </p>
-          </div>
-        )}
-
-        {/* Details section if allowed */}
-        {profile.canViewFull && (
-          <div className="space-y-6 pt-4 border-t border-line">
-            {/* Bio */}
-            {profile.bio && (
-              <div className="space-y-1">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-fg-3">About</span>
-                <p className="text-xs text-fg-2 font-medium leading-relaxed">{profile.bio}</p>
-              </div>
-            )}
-
-            {/* Skills */}
-            {skillsList.length > 0 && (
-              <div className="space-y-2">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-fg-3">Skills & Expertise</span>
-                <div className="flex flex-wrap gap-1.5">
-                  {skillsList.map((skill, i) => (
-                    <span key={i} className="px-3 py-1 rounded-xl bg-surface-2 text-fg font-bold text-xs">
-                      {typeof skill === 'string' ? skill : String(skill)}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Shared Workspaces */}
-            {profile.sharedCompanies?.length > 0 && (
-              <div className="space-y-2">
-                <span className="text-[10px] font-extrabold uppercase tracking-wider text-fg-3">Mutual Workspaces</span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {profile.sharedCompanies.map((c) => (
-                    <div
-                      key={c.id}
-                      onClick={() => navigate(`/companies/${c.id}`)}
-                      className="p-3 rounded-2xl bg-surface-2 border border-line flex items-center gap-3 cursor-pointer hover:bg-surface-2 transition"
-                    >
-                      <div className="relative shrink-0">
-                        <Avatar name={c?.name} src={c?.logo} size="sm" square />
-                        {c.is_verified && (
-                          <span className="absolute -bottom-1 -right-1 bg-surface rounded-full p-px">
-                            <BadgeCheck className="w-3 h-3 text-ok" />
-                          </span>
-                        )}
-                      </div>
-                      <div className="min-w-0 text-xs flex-1">
-                        <div className="flex items-center gap-1">
-                          <p className="font-extrabold text-fg truncate">{c.name}</p>
-                        </div>
-                        <p className="text-[10px] text-fg-3 font-semibold">{c.role}</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
+      )}
     </div>
   );
 }
