@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useBackgroundEffects } from '../utils/theme';
 
 /**
  * Aurora curtains behind the app: wavy bright lower edges with rays fading upward, drifting slowly.
@@ -44,6 +45,8 @@ function raySprite(colour) {
 
 export default function Aurora() {
   const canvasRef = useRef(null);
+  // Switched off, there is no canvas at all, so no last frame can stay on screen.
+  const enabled = useBackgroundEffects() !== 'off';
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -100,8 +103,6 @@ export default function Aurora() {
 
     const start = () => {
       cancelAnimationFrame(frame);
-      // Switched off: stop drawing altogether, not just hide.
-      if (root.dataset.effects === 'off') return;
       readColours();
       // A fixed moment for the still picture, so it looks the same each visit.
       if (reduced.matches) draw(20000);
@@ -114,7 +115,7 @@ export default function Aurora() {
 
     start();
     const theme = new MutationObserver(start);
-    theme.observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-effects'] });
+    theme.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
     reduced.addEventListener('change', start);
 
     return () => {
@@ -122,7 +123,8 @@ export default function Aurora() {
       theme.disconnect();
       reduced.removeEventListener('change', start);
     };
-  }, []);
+  }, [enabled]);
 
+  if (!enabled) return null;
   return <canvas ref={canvasRef} width={WIDTH} height={HEIGHT} aria-hidden="true" className="ws-aurora" />;
 }

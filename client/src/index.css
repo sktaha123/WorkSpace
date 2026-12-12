@@ -420,5 +420,4 @@ a:hover .ws-ic .node, button:hover .ws-ic .node { transform: scale(1.3); }
 
 /* Background effects switched off (Profile, Appearance): no aurora, every panel solid. */
 :root[data-effects="off"] { --ws-card-mix: 100%; }
-:root[data-effects="off"] .ws-aurora { display: none; }
 :root[data-effects="off"] .ws-auth-aside { background: var(--ws-surface-2); }
