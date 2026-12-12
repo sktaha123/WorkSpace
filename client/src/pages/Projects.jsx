@@ -6,6 +6,8 @@ import API from '../services/api';
 import { FolderKanban, Plus, Calendar, Users, ArrowRight, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';
+import PageHeader from '../components/PageHeader';
+import EmptyState from '../components/EmptyState';
 
 const EMPTY_PROJECT = { name: '', description: '', priority: 'MEDIUM', budget: '', deadline: '' };
 
@@ -72,75 +74,74 @@ export default function Projects() {
       {/* --- Main Projects View (Hidden when Create View is Open) --- */}
       {!showModal && (
         <>
-          {/* Header Banner */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-                <FolderKanban className="w-7 h-7 text-brand-ink shrink-0" />
-                <span>Company Projects</span>
-              </h1>
-              <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-                Project progress tracking & management for <span className="text-slate-900 font-bold">{activeCompany?.name}</span>
-              </p>
-            </div>
-
-            <div className="flex items-center gap-2 self-stretch sm:self-auto">
+          <PageHeader
+            title="Projects"
+            description={`Progress and deadlines for ${activeCompany?.name}`}
+            actions={
+              <>
               {/* View Toggle */}
               <div className="bg-slate-100 p-1 rounded-xl flex items-center gap-1 text-xs font-bold">
                 <button
                   onClick={() => setViewMode('GRID')}
                   className={`px-3 py-1.5 rounded-lg transition ${viewMode === 'GRID' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-900'}`}
                 >
-                  Grid View
+                  Grid
                 </button>
                 <button
                   onClick={() => setViewMode('TIMELINE')}
                   className={`px-3 py-1.5 rounded-lg transition ${viewMode === 'TIMELINE' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-900'}`}
                 >
-                  Gantt Timeline
+                  Timeline
                 </button>
               </div>
 
               {canManage && (
                 <button onClick={() => setShowModal(true)} className="ws-btn-primary shrink-0">
                   <Plus className="w-4 h-4" />
-                  <span>New Project</span>
+                  <span>New project</span>
                 </button>
               )}
-            </div>
-          </div>
+              </>
+            }
+          />
 
           {/* Grid or Timeline View */}
           {projects.length === 0 ? (
-            <div className="ws-card p-12 text-center max-w-lg mx-auto border-dashed">
-              <FolderKanban className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-              <h3 className="text-base font-extrabold text-slate-900 mb-1">No Projects Yet</h3>
-              <p className="text-xs text-slate-500 mb-5">Create your first company project to start tracking work.</p>
-              {canManage && (
-                <button onClick={() => setShowModal(true)} className="ws-btn-primary">
-                  <Plus className="w-4 h-4" />
-                  <span>Create Project</span>
-                </button>
-              )}
+            <div className="ws-card">
+              <EmptyState
+                icon={FolderKanban}
+                title="No projects yet"
+                description={canManage ? 'Create a project to group tasks and track progress.' : 'Projects appear here once a manager creates one.'}
+                action={canManage && (
+                  <button onClick={() => setShowModal(true)} className="ws-btn-primary">
+                    <Plus className="w-4 h-4" />
+                    <span>Create project</span>
+                  </button>
+                )}
+              />
             </div>
           ) : viewMode === 'TIMELINE' ? (
-            /* Gantt Timeline View */
+            /* Timeline View */
             <div className="ws-card p-6 space-y-6">
               <div className="flex items-center justify-between pb-3 border-b border-slate-100">
                 <div>
-                  <h3 className="text-base font-extrabold text-slate-900">Project Milestones & Timeline</h3>
-                  <p className="text-xs text-slate-500">Visual progress velocity and deadline timelines</p>
+                  <h3 className="text-base font-extrabold text-slate-900">Timeline</h3>
+                  <p className="text-xs text-slate-500">Progress against each deadline</p>
                 </div>
-                <span className="ws-badge ws-badge-neon text-xs">{projects.length} Active Projects</span>
+                <span className="ws-badge ws-badge-neon text-xs">{projects.length} project{projects.length === 1 ? '' : 's'}</span>
               </div>
 
               <div className="space-y-5">
                 {projects.map((proj) => {
                   const progress = proj.calculatedProgress || proj.progress || 0;
+                  const deadline = proj.due_date || proj.deadline;
                   return (
                     <div
                       key={proj.id}
                       onClick={() => navigate(`/projects/${proj.id}`)}
+                      role="link"
+                      tabIndex={0}
+                      onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/projects/${proj.id}`); }}
                       className="p-4 rounded-2xl bg-slate-50 hover:bg-slate-100/80 border border-slate-200/80 space-y-3 cursor-pointer transition"
                     >
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
@@ -162,17 +163,17 @@ export default function Projects() {
                         </div>
                       </div>
 
-                      {/* Gantt Timeline Bar */}
+                      {/* Timeline Bar */}
                       <div className="space-y-1">
                         <div className="w-full h-4 bg-slate-200 rounded-full overflow-hidden relative">
                           <div
-                            className="h-full bg-gradient-to-r from-brand to-emerald-500 rounded-full transition-all duration-500"
+                            className="h-full bg-brand rounded-full transition-all duration-500"
                             style={{ width: `${progress}%` }}
                           />
                         </div>
                         <div className="flex justify-between text-[10px] text-slate-400 font-mono pt-0.5">
                           <span>Created: {new Date(proj.created_at || Date.now()).toLocaleDateString()}</span>
-                          {proj.deadline ? <span>Deadline: {new Date(proj.deadline).toLocaleDateString()}</span> : <span>No Deadline</span>}
+                          {deadline ? <span>Deadline: {new Date(deadline).toLocaleDateString()}</span> : <span>No deadline</span>}
                         </div>
                       </div>
                     </div>
@@ -184,11 +185,15 @@ export default function Projects() {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {projects.map((proj) => {
                 const progress = proj.calculatedProgress || proj.progress || 0;
+                  const deadline = proj.due_date || proj.deadline;
                 return (
                   <div
                     key={proj.id}
                     onClick={() => navigate(`/projects/${proj.id}`)}
-                    className="ws-card p-6 space-y-4 flex flex-col justify-between hover:shadow-md transition cursor-pointer group"
+                      role="link"
+                      tabIndex={0}
+                      onKeyDown={(e) => { if (e.key === 'Enter') navigate(`/projects/${proj.id}`); }}
+                    className="ws-card ws-card-interactive p-5 sm:p-6 space-y-4 flex flex-col justify-between cursor-pointer group"
                   >
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
@@ -196,17 +201,17 @@ export default function Projects() {
                           proj.priority === 'CRITICAL' ? 'ws-badge ws-badge-red' :
                           proj.priority === 'HIGH' ? 'ws-badge ws-badge-amber' : 'ws-badge ws-badge-gray'
                         }>
-                          {proj.priority || 'MEDIUM'} PRIORITY
+                          {proj.priority || 'MEDIUM'}
                         </span>
-                        {proj.budget && (
-                          <span className="text-xs font-mono font-extrabold text-emerald-600">${proj.budget}</span>
+                        {Number(proj.budget) > 0 && (
+                          <span className="text-xs font-mono font-extrabold text-emerald-600">${Number(proj.budget).toLocaleString()}</span>
                         )}
                       </div>
 
                       <div>
                         <h3 className="text-lg font-extrabold text-slate-900 leading-snug group-hover:text-brand-ink transition flex items-center justify-between">
                           <span>{proj.name}</span>
-                          <ArrowRight className="w-4 h-4 text-slate-400 group-hover:translate-x-1 transition" />
+                          <ArrowRight className="w-4 h-4 shrink-0 text-slate-400 group-hover:translate-x-1 transition" />
                         </h3>
                         <p className="text-xs text-slate-500 line-clamp-2 mt-1 font-medium">{proj.description || 'No description provided.'}</p>
                       </div>
@@ -214,7 +219,7 @@ export default function Projects() {
 
                     <div className="space-y-3 pt-4 border-t border-slate-100">
                       <div className="flex justify-between text-xs">
-                        <span className="text-slate-500 font-semibold">Completion %</span>
+                        <span className="text-slate-500 font-semibold">Completion</span>
                         <span className="text-slate-900 font-extrabold">{progress}%</span>
                       </div>
 
@@ -228,12 +233,12 @@ export default function Projects() {
                       <div className="flex items-center justify-between text-xs text-slate-500 pt-1 font-medium">
                         <div className="flex items-center gap-1.5">
                           <Users className="w-3.5 h-3.5 text-slate-400" />
-                          <span>{proj.tasks?.length || 0} Tasks</span>
+                          <span>{proj.tasks?.length || 0} task{proj.tasks?.length === 1 ? '' : 's'}</span>
                         </div>
-                        {proj.deadline && (
+                        {deadline && (
                           <div className="flex items-center gap-1.5 text-slate-400 font-mono">
                             <Calendar className="w-3.5 h-3.5" />
-                            <span>{new Date(proj.deadline).toLocaleDateString()}</span>
+                            <span>{new Date(deadline).toLocaleDateString()}</span>
                           </div>
                         )}
                       </div>
@@ -256,6 +261,7 @@ export default function Projects() {
                 type="button"
                 onClick={() => { setShowModal(false); setNewProject(EMPTY_PROJECT); }}
                 className="text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-lg hover:bg-slate-100"
+                aria-label="Close"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -263,8 +269,8 @@ export default function Projects() {
 
             <form onSubmit={handleCreateProject} className="space-y-4 text-xs">
               <div className="space-y-1">
-                <label className="block text-slate-700 font-bold uppercase tracking-wide">Project Name *</label>
-                <input
+                <label htmlFor="project-name" className="block text-slate-700 font-bold uppercase tracking-wide">Project Name *</label>
+                <input id="project-name"
                   type="text"
                   required
                   value={newProject.name}
@@ -276,8 +282,8 @@ export default function Projects() {
               </div>
 
               <div className="space-y-1">
-                <label className="block text-slate-700 font-bold uppercase tracking-wide">Description</label>
-                <textarea
+                <label htmlFor="project-description" className="block text-slate-700 font-bold uppercase tracking-wide">Description</label>
+                <textarea id="project-description"
                   rows={3}
                   value={newProject.description}
                   onChange={(e) => setNewProject({ ...newProject, description: e.target.value })}
@@ -288,8 +294,8 @@ export default function Projects() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
-                  <label className="block text-slate-700 font-bold uppercase tracking-wide">Budget ($)</label>
-                  <input
+                  <label htmlFor="project-budget" className="block text-slate-700 font-bold uppercase tracking-wide">Budget ($)</label>
+                  <input id="project-budget"
                     type="number"
                     value={newProject.budget}
                     onChange={(e) => setNewProject({ ...newProject, budget: e.target.value })}
@@ -299,8 +305,8 @@ export default function Projects() {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="block text-slate-700 font-bold uppercase tracking-wide">Deadline</label>
-                  <input
+                  <label htmlFor="project-deadline" className="block text-slate-700 font-bold uppercase tracking-wide">Deadline</label>
+                  <input id="project-deadline"
                     type="date"
                     value={newProject.deadline}
                     onChange={(e) => setNewProject({ ...newProject, deadline: e.target.value })}

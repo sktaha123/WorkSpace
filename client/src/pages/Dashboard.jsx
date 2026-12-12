@@ -57,17 +57,17 @@ const CustomTooltip = ({ active, payload, label }) => {
 };
 
 /* ─── KPI Card ─────────────────────────────────────────────────── */
-function KpiCard({ label, value, sub, icon: Icon, iconBg, iconColor, valueColor = 'text-slate-900', accent, accentMax = 100, isLastOnMobile }) {
+function KpiCard({ label, value, sub, icon: Icon, valueColor = 'text-slate-900', accent, accentMax = 100, isLastOnMobile }) {
   return (
-    <div className={`p-3 sm:p-5 space-y-1 sm:space-y-2 bg-slate-50/70 sm:bg-transparent rounded-none border border-slate-100 sm:border-none transition-colors ${isLastOnMobile ? 'col-span-2 sm:col-span-1' : ''}`}>
+    <div className={`p-3 sm:p-5 space-y-1 sm:space-y-2 bg-slate-50/70 sm:bg-transparent rounded-none border border-slate-100 sm:border-none transition-colors ${isLastOnMobile ? 'col-span-2 xl:col-span-1' : ''}`}>
       <div className="flex items-center justify-between gap-1">
-        <span className="text-[9px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-400 truncate">{label}</span>
-        <div className={`p-1 sm:p-2 rounded-md sm:rounded-xl ${iconBg} shrink-0`}>
-          <Icon className={`w-3 h-3 sm:w-4 sm:h-4 ${iconColor}`} />
+        <span className="text-[11px] sm:text-xs font-semibold text-slate-500 leading-tight">{label}</span>
+        <div className="p-1 sm:p-1.5 rounded-lg bg-slate-100 shrink-0">
+          <Icon className="w-3 h-3 sm:w-4 sm:h-4 text-slate-500" aria-hidden="true" />
         </div>
       </div>
       <p className={`text-xl sm:text-3xl font-black tracking-tight ${valueColor}`}>{value}</p>
-      <p className="text-[9px] sm:text-[11px] text-slate-400 font-semibold leading-snug line-clamp-1">{sub}</p>
+      <p className="text-[11px] text-slate-500 font-medium leading-snug">{sub}</p>
       {accent != null && (
         <div className="w-full h-1 sm:h-1.5 bg-slate-200/60 rounded-full overflow-hidden mt-1">
           <div
@@ -217,7 +217,8 @@ function HealthBar({ label, rate, isHighRisk, effortTotal }) {
 
 /* ─── Donut Legend ─────────────────────────────────────────────── */
 function DonutLegend({ data }) {
-  const total = data.reduce((s, d) => s + d.value, 0);
+  // 'Overdue' tasks are already counted in their stage, so leave them out of the total.
+  const total = data.filter(d => d.name !== 'Overdue').reduce((s, d) => s + d.value, 0);
   return (
     <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 pt-3 border-t border-slate-100 text-[10px] sm:text-[11px]">
       {data.map(item => {
@@ -350,14 +351,12 @@ export default function Dashboard() {
       label: 'Active Tasks',
       value: stats.activeTasks ?? 0,
       icon: Activity,
-      iconBg: 'bg-blue-50', iconColor: 'text-blue-600',
       sub: `${stats.completedTasksCount ?? 0} done · ${stats.totalTasks ?? 0} total`,
     },
     {
       label: 'Completion Rate',
       value: `${taskCompletionRate}%`,
       icon: Target,
-      iconBg: 'bg-brand/15', iconColor: 'text-brand-ink',
       sub: `${stats.completedTasksCount ?? 0} of ${stats.totalTasks ?? 0} tasks`,
       accent: taskCompletionRate,
     },
@@ -365,7 +364,6 @@ export default function Dashboard() {
       label: '1st-Pass Approval',
       value: `${stats.firstTimeApprovalRate ?? 0}%`,
       icon: Award,
-      iconBg: 'bg-purple-50', iconColor: 'text-purple-600',
       sub: 'Approved 1st try',
       accent: stats.firstTimeApprovalRate,
     },
@@ -373,15 +371,12 @@ export default function Dashboard() {
       label: 'Avg Resolution',
       value: (stats.avgResolutionHours ?? 0) > 0 ? `${stats.avgResolutionHours}h` : '—',
       icon: Clock,
-      iconBg: 'bg-amber-50', iconColor: 'text-amber-600',
       sub: 'Hours to complete',
     },
     {
       label: 'Review SLA Breaches',
       value: stats.reviewSlaBreaches ?? 0,
       icon: Zap,
-      iconBg: (stats.reviewSlaBreaches ?? 0) > 0 ? 'bg-red-50' : 'bg-slate-100',
-      iconColor: (stats.reviewSlaBreaches ?? 0) > 0 ? 'text-red-500' : 'text-slate-400',
       valueColor: (stats.reviewSlaBreaches ?? 0) > 0 ? 'text-red-600' : 'text-slate-900',
       sub: 'In review > 48 hours',
       isLastOnMobile: true,
@@ -395,69 +390,40 @@ export default function Dashboard() {
       {/* ── UNIFIED MOBILE & DESKTOP APP CANVAS ── */}
       <div className="ws-panel-container w-full min-h-full bg-white overflow-hidden">
 
-        {/* 1. Header Command Bar */}
-        <div className="bg-slate-900 text-white p-4 sm:p-6 relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-900 to-[#1a2410] opacity-90 pointer-events-none" />
-          <div className="absolute top-0 right-0 w-48 sm:w-72 h-48 sm:h-72 bg-brand/10 rounded-full -translate-y-1/3 translate-x-1/3 pointer-events-none blur-2xl animate-float-shimmer" />
-
-          <div className="relative z-10 space-y-3 sm:space-y-0 sm:flex sm:items-center sm:justify-between">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2.5">
-                <h1 className="text-lg sm:text-2xl font-black tracking-tight">
-                  {timeGreeting}, {user?.name?.split(' ')[0]}
-                </h1>
-                {data?.company?.isVerified && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand/20 text-brand border border-brand/60 text-[10px] sm:text-xs font-black shadow-xs tracking-wide animate-pulse-glow hover:scale-105 transition-transform cursor-default select-none">
-                    <ShieldCheck className="w-3.5 h-3.5 text-brand shrink-0 drop-shadow-[0_0_4px_rgba(163,230,53,0.8)]" />
-                    <span className="drop-shadow-[0_0_4px_rgba(163,230,53,0.5)]">Verified</span>
-                  </span>
-                )}
-              </div>
-              <p className="text-[11px] sm:text-xs text-slate-400 font-medium">
-                Executive Analytics — <strong className="text-white">{activeCompany?.name}</strong>
-              </p>
-            </div>
-
-            {/* Telemetry bar + Export button */}
-            <div className="flex items-center justify-between sm:justify-end gap-2.5 pt-2 sm:pt-0 border-t border-slate-800/80 sm:border-none">
-              <div className="flex items-center gap-2.5 px-2.5 py-1 rounded-lg sm:rounded-xl bg-white/5 border border-white/10 text-[10px] sm:text-xs font-semibold text-slate-300">
-                <span className="flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-brand" />
-                  {stats.completedTasksCount ?? 0} done
+        {/* 1. Header */}
+        <div className="p-4 sm:p-6 border-b border-slate-200/80 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-2xl sm:text-[28px] font-extrabold text-slate-900 tracking-tight leading-tight">
+                {timeGreeting}, {user?.name?.split(' ')[0]}
+              </h1>
+              {data?.company?.isVerified && (
+                <span className="ws-badge ws-badge-neon text-[11px] inline-flex items-center gap-1">
+                  <ShieldCheck className="w-3.5 h-3.5" /> Verified
                 </span>
-                <span className="flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
-                  {stats.activeTasks ?? 0} active
-                </span>
-                {(stats.overdueTasksCount ?? 0) > 0 && (
-                  <span className="flex items-center gap-1 text-red-400">
-                    <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
-                    {stats.overdueTasksCount} overdue
-                  </span>
-                )}
-              </div>
-
-              {isAdmin && (
-                <button
-                  onClick={() => exportCSV(rawChartData.teamMatrix || [])}
-                  className="flex items-center gap-1 px-2.5 py-1 sm:px-3 sm:py-1.5 rounded-lg sm:rounded-xl text-[10px] sm:text-xs font-bold bg-white/10 text-white border border-white/20 hover:bg-white/20 transition-all shrink-0"
-                >
-                  <Download className="w-3 h-3 sm:w-3.5 sm:h-3.5" /> CSV
-                </button>
               )}
             </div>
+            <p className="text-sm text-slate-500 font-medium mt-1">
+              {activeCompany?.name} · {stats.completedTasksCount ?? 0} done, {stats.activeTasks ?? 0} active
+              {(stats.overdueTasksCount ?? 0) > 0 && <span className="text-red-600 font-bold">, {stats.overdueTasksCount} overdue</span>}
+            </p>
           </div>
+          {isAdmin && (
+            <button onClick={() => exportCSV(rawChartData.teamMatrix || [])} className="ws-btn-secondary text-xs shrink-0 self-start lg:self-auto">
+              <Download className="w-3.5 h-3.5" /> Export CSV
+            </button>
+          )}
         </div>
 
         {/* 2. Embedded Executive Telemetry Ribbon (2-column App Grid on Mobile) */}
         <div className="border-b border-slate-200/80 bg-white p-2.5 sm:p-0">
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 divide-y-0 sm:divide-y-0 sm:divide-x divide-slate-100 gap-2 sm:gap-0">
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 divide-y-0 sm:divide-y-0 sm:divide-x divide-slate-100 gap-2 sm:gap-0">
             {kpiCards.map(k => <KpiCard key={k.label} {...k} />)}
           </div>
         </div>
 
         {/* 3. Control & Navigation Toolbar (Mobile App Segmented Control) */}
-        <div className="p-3 sm:px-5 sm:py-3.5 bg-slate-50/90 border-b border-slate-200/80 space-y-2.5 sm:space-y-0 sm:flex sm:items-center sm:gap-3">
+        <div className="p-3 sm:px-5 sm:py-3.5 bg-slate-50/90 border-b border-slate-200/80 space-y-2.5 sm:space-y-0 sm:flex sm:flex-wrap sm:items-center sm:gap-3">
 
           {/* Segmented Control Bar on Mobile */}
           <div className="w-full sm:w-auto flex items-center gap-1 bg-slate-200/70 p-1 rounded-xl sm:order-2 sm:ml-auto">
@@ -495,12 +461,12 @@ export default function Dashboard() {
                   aria-label="Project"
                   value={selectedProject}
                   onChange={e => setSelectedProject(e.target.value)}
-                  className="w-full appearance-none pl-3 pr-7 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-900 text-white border border-slate-800 shadow-2xs cursor-pointer focus:outline-none transition"
+                  className="w-full appearance-none pl-3 pr-7 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-white text-slate-800 border border-slate-200/90 shadow-2xs cursor-pointer focus:outline-none focus:border-slate-400 transition"
                 >
                   <option value="all">All Projects</option>
                   {projects.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
-                <ChevronDown className="w-3 h-3 text-slate-300 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                <ChevronDown className="w-3 h-3 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               </div>
             )}
           </div>
@@ -616,14 +582,14 @@ export default function Dashboard() {
                         <ResponsiveContainer width="100%" height="100%">
                           <PieChart>
                             <Pie
-                              data={rawChartData.taskDistribution}
+                              data={rawChartData.taskDistribution.filter(d => d.name !== 'Overdue')}
                               cx="50%" cy="50%"
                               innerRadius={42} outerRadius={64}
                               paddingAngle={3}
                               dataKey="value"
                               strokeWidth={0}
                             >
-                              {rawChartData.taskDistribution.map((entry, index) => (
+                              {rawChartData.taskDistribution.filter(d => d.name !== 'Overdue').map((entry, index) => (
                                 <Cell key={`cell-${index}`} fill={STAGE_COLORS[entry.name] || PIE_COLORS[index % PIE_COLORS.length]} />
                               ))}
                             </Pie>

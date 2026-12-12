@@ -9,6 +9,8 @@ import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../context/confirmStore';
 import { TableSkeleton } from '../components/SkeletonLoader';
+import PageHeader from '../components/PageHeader';
+import EmptyState from '../components/EmptyState';
 import { assignableRoles, roleLabel, OWNER_WARNING } from '../utils/roles';
 
 const ROLE_COLORS = {
@@ -211,39 +213,80 @@ export default function MembersPage() {
     return matchesSearch && matchesRole;
   });
 
+  const memberView = (m) => {
+    const profile = m.profiles || {};
+    const name = getDisplayName(profile, 'Member');
+    const locked = m.role === 'OWNER' || m.user_id === user?.id;
+    const att = attendanceMap[m.user_id];
+    return {
+      name,
+      locked,
+      avatar: (
+        <div className="w-9 h-9 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
+          {profile.avatar_url
+            ? <img src={profile.avatar_url} alt="" className="w-full h-full object-cover" />
+            : <span>{getInitials(name, 'M')}</span>}
+        </div>
+      ),
+      handle: `@${getHandle(profile, 'user')}`,
+      joined: new Date(m.joined_at || Date.now()).toLocaleDateString(),
+      role: canManageMembers && !locked && (roles.includes('ADMIN') || m.role !== 'ADMIN') ? (
+        <select
+          aria-label={`Role of ${name}`}
+          value={m.role}
+          onChange={e => handleRoleChange(m.id, e.target.value)}
+          className="text-xs font-bold bg-white border border-slate-200 rounded-lg px-2 py-1.5 cursor-pointer"
+        >
+          {roles.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
+        </select>
+      ) : (
+        <span className={ROLE_COLORS[m.role] || 'ws-badge'}>{roleLabel(m.role)}</span>
+      ),
+      attendance: att?.clock_in && !att?.clock_out ? (
+        <span className="ws-badge ws-badge-neon text-[11px] flex items-center gap-1.5 w-fit">
+          <span className="w-2 h-2 rounded-full bg-brand-ink" />
+          In since {new Date(att.clock_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+        </span>
+      ) : att?.clock_out ? (
+        <span className="ws-badge ws-badge-gray text-[11px] flex items-center gap-1.5 w-fit">
+          <Circle className="w-2 h-2 text-slate-400 fill-slate-400" />
+          Done ({att.duration_minutes || 0}m)
+        </span>
+      ) : (
+        <span className="text-xs text-slate-500">Not clocked in</span>
+      ),
+      remove: canManageMembers && !locked ? (
+        <button
+          onClick={() => handleRemoveMember(m.id)}
+          disabled={removingId === m.id}
+          className="p-2 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-600 transition disabled:opacity-50"
+          aria-label={`Remove ${name}`}
+          title="Remove member"
+        >
+          <Trash2 className="w-4 h-4" />
+        </button>
+      ) : null,
+    };
+  };
+
   if (loading) return <TableSkeleton rows={6} />;
 
   return (
     <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6 animate-fade-in">
 
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
-        <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2 sm:gap-2.5">
-            <Users className="w-6 h-6 sm:w-7 sm:h-7 text-brand-ink shrink-0" />
-            <span className="truncate">Team Members</span>
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-            Manage roles, workspace permissions &amp; live attendance status for <span className="text-slate-900 font-bold">{activeCompany?.name}</span>
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="ws-badge ws-badge-gray flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-extrabold">
-            <Users className="w-3.5 h-3.5 text-slate-400" />
-            {members.length} member{members.length === 1 ? '' : 's'}
-          </span>
-          {canInviteMembers && (
-            <button
-              onClick={() => { setShowInvitePanel(v => !v); setInviteQueue([]); setInviteSearch(''); setInviteSearchResults([]); }}
-              className="ws-btn-primary flex items-center gap-2 py-2 px-4 text-xs"
-            >
-              <UserPlus className="w-3.5 h-3.5" />
-              Add Member
-            </button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="Members"
+        description={`${members.length} ${members.length === 1 ? 'person' : 'people'} in ${activeCompany?.name}`}
+        actions={canInviteMembers && (
+          <button
+            onClick={() => { setShowInvitePanel(v => !v); setInviteQueue([]); setInviteSearch(''); setInviteSearchResults([]); }}
+            className="ws-btn-primary flex items-center gap-2 py-2 px-4 text-xs"
+          >
+            <UserPlus className="w-3.5 h-3.5" />
+            Add member
+          </button>
+        )}
+      />
 
       {/* ── Vercel-style Invite Panel ── */}
       {showInvitePanel && (
@@ -360,7 +403,7 @@ export default function MembersPage() {
       <div className="ws-card overflow-hidden">
         {/* Toolbar: search + role filter */}
         <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <div className="relative flex-1">
+          <div className="relative sm:flex-1">
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
             <input
               type="text"
@@ -368,7 +411,7 @@ export default function MembersPage() {
               onChange={e => setMemberSearchQuery(e.target.value)}
               placeholder="Search members by name, username..."
               aria-label="Search members"
-              className="ws-input !pl-10 py-2 text-xs"
+              className="ws-input w-full !pl-10 py-2 text-xs"
             />
           </div>
           <div className="flex items-center gap-2 shrink-0">
@@ -388,108 +431,71 @@ export default function MembersPage() {
           </div>
         </div>
 
-        {/* Members table */}
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead className="text-xs font-bold uppercase tracking-wider bg-slate-50 text-slate-500 border-b border-slate-200/80">
-              <tr>
-                <th className="p-4">Member</th>
-                <th className="p-4">Role</th>
-                <th className="p-4">Attendance (Today)</th>
-                <th className="p-4">Joined</th>
-                {canManageMembers && <th className="p-4 text-right">Actions</th>}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {filteredMembers.length === 0 ? (
-                <tr>
-                  <td colSpan={5} className="p-8 text-center text-slate-400 font-medium text-xs">
-                    No members match your search criteria.
-                  </td>
-                </tr>
-              ) : (
-                filteredMembers.map((m) => {
-                  const p = m.profiles || {};
-                  const isOwner = m.role === 'OWNER';
-                  const isSelf = m.user_id === user?.id;
-                  const att = attendanceMap[m.user_id];
-                  const isClockedInToday = att?.clock_in && !att?.clock_out;
-                  const clockInTimeStr = att?.clock_in ? new Date(att.clock_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null;
+        {filteredMembers.length === 0 ? (
+          <EmptyState icon={Users} title="No members match" description="Try another name or role." />
+        ) : (
+          <>
+            {/* Phones: one card per member, so nothing is cut off */}
+            <ul className="md:hidden divide-y divide-slate-100">
+              {filteredMembers.map((m) => {
+                const v = memberView(m);
+                return (
+                  <li key={m.id} className="p-4 space-y-3">
+                    <div className="flex items-center gap-3">
+                      {v.avatar}
+                      <div className="min-w-0 flex-1">
+                        <p className="font-extrabold text-sm text-slate-900 truncate">{v.name}</p>
+                        <p className="text-[11px] text-slate-500 font-mono truncate">{v.handle}</p>
+                      </div>
+                      {v.remove}
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      {v.role}
+                      {v.attendance}
+                    </div>
+                    <p className="text-[11px] text-slate-500">Joined {v.joined}</p>
+                  </li>
+                );
+              })}
+            </ul>
 
-                  return (
-                    <tr key={m.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="p-4 font-bold text-slate-900">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-slate-900 text-white font-bold text-xs flex items-center justify-center overflow-hidden shrink-0">
-                            {p.avatar_url ? (
-                              <img src={p.avatar_url} alt="" className="w-full h-full object-cover" />
-                            ) : (
-                              <span>{getInitials(getDisplayName(p, 'Member'), 'M')}</span>
-                            )}
+            <div className="hidden md:block overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="text-xs font-bold bg-slate-50 text-slate-500 border-b border-slate-200/80">
+                  <tr>
+                    <th className="px-4 py-3">Member</th>
+                    <th className="px-4 py-3">Role</th>
+                    <th className="px-4 py-3">Today</th>
+                    <th className="px-4 py-3">Joined</th>
+                    {canManageMembers && <th className="px-4 py-3 text-right">Actions</th>}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredMembers.map((m) => {
+                    const v = memberView(m);
+                    return (
+                      <tr key={m.id} className="hover:bg-slate-50/80 transition-colors">
+                        <td className="p-4">
+                          <div className="flex items-center gap-3">
+                            {v.avatar}
+                            <div className="min-w-0">
+                              <p className="font-extrabold text-slate-900">{v.name}</p>
+                              <p className="text-[11px] text-slate-500 font-mono">{v.handle}</p>
+                            </div>
                           </div>
-                          <div>
-                            <p className="font-extrabold text-slate-900">{getDisplayName(p, 'Member')}</p>
-                            <p className="text-[10px] text-slate-500 font-mono font-normal">@{getHandle(p, 'user')}</p>
-                          </div>
-                        </div>
-                      </td>
-
-                      <td className="p-4">
-                        {canManageMembers && !isOwner && !isSelf && (roles.includes('ADMIN') || m.role !== 'ADMIN') ? (
-                          <select
-                            aria-label={`Role of ${getDisplayName(p, 'member')}`}
-                            value={m.role}
-                            onChange={e => handleRoleChange(m.id, e.target.value)}
-                            className="text-xs font-extrabold bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 cursor-pointer"
-                          >
-                            {roles.map((r) => <option key={r} value={r}>{r}</option>)}
-                          </select>
-                        ) : (
-                          <span className={ROLE_COLORS[m.role] || 'ws-badge'}>{m.role}</span>
-                        )}
-                      </td>
-
-                      <td className="p-4">
-                        {isClockedInToday ? (
-                          <span className="ws-badge ws-badge-neon text-[10px] flex items-center gap-1.5 w-fit">
-                            <span className="w-2 h-2 rounded-full bg-brand-ink animate-pulse" />
-                            Present ({clockInTimeStr})
-                          </span>
-                        ) : att?.clock_out ? (
-                          <span className="ws-badge ws-badge-gray text-[10px] flex items-center gap-1.5 w-fit">
-                            <Circle className="w-2 h-2 text-slate-400 fill-slate-400" />
-                            Done ({att.duration_minutes || 0}m)
-                          </span>
-                        ) : (
-                          <span className="text-[11px] text-slate-400 font-medium">Not Present</span>
-                        )}
-                      </td>
-
-                      <td className="p-4 text-xs text-slate-500 font-mono">
-                        {new Date(m.joined_at || Date.now()).toLocaleDateString()}
-                      </td>
-
-                      {canManageMembers && (
-                        <td className="p-4 text-right">
-                          {!isOwner && !isSelf && (
-                            <button
-                              onClick={() => handleRemoveMember(m.id)}
-                              disabled={removingId === m.id}
-                              className="p-1.5 rounded-lg hover:bg-red-50 text-slate-400 hover:text-red-600 transition"
-                              title="Remove member"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </button>
-                          )}
                         </td>
-                      )}
-                    </tr>
-                  );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
+                        <td className="p-4">{v.role}</td>
+                        <td className="p-4">{v.attendance}</td>
+                        <td className="p-4 text-xs text-slate-500">{v.joined}</td>
+                        {canManageMembers && <td className="p-4 text-right">{v.remove}</td>}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
