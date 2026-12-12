@@ -290,7 +290,7 @@ export default function CompanyVerification() {
 
       {/* Sticky save bar — sits below the unified card, standard pattern for settings forms */}
       {showForm && (
-        <div className="sticky bottom-0 inset-x-0 md:static bg-white/90 md:bg-transparent border-t md:border-0 border-slate-200 -mx-3 sm:-mx-4 px-3 sm:px-4 py-3 md:py-0 flex justify-end">
+        <div className="sticky bottom-0 inset-x-0 md:static bg-white/90 md:bg-transparent border-t md:border-0 border-slate-200 px-3 sm:px-4 py-3 md:py-0 flex justify-end">
           <button
             type="submit"
             form="company-verification-form"

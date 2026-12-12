@@ -284,7 +284,7 @@ export default function CompanyProfile() {
         <div className="min-w-0">
           <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2 sm:gap-2.5">
             <Building2 className="w-6 h-6 sm:w-7 sm:h-7 text-brand-ink shrink-0" />
-            <span className="truncate">Company Profile & Directory</span>
+            <span className="truncate">Company profile</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
             Manage organization info, location map, social presence & employee directory visibility

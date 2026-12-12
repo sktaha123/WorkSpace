@@ -1,13 +1,15 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { NavLink, useNavigate, useLocation } from 'react-router-dom';
+import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import {
-  LogOut, ChevronDown, ChevronRight, Crown, Users, Plus, Check, ShieldAlert, X,
+  LogOut, ChevronDown, Crown, Users, Plus, Check, ShieldAlert, X,
   User, BadgeCheck
 } from 'lucide-react';
+import { Mark } from './Brand';
+import { SECTIONS } from '../utils/sections';
 import {
-  HomeIcon, GoalsIcon, ProjectsIcon, TasksIcon, ReviewIcon, DepartmentsIcon,
-  AttendanceIcon, LeaveIcon, ChatIcon, PeopleIcon, CompanyIcon, ShieldIcon, BellIcon
+  HomeIcon, GoalsIcon, ProjectsIcon, TasksIcon, ReviewIcon,
+  AttendanceIcon, ChatIcon, PeopleIcon, SettingsIcon
 } from './Icons';
 
 const getInitials = (value, fallback = 'U') => {
@@ -23,102 +25,46 @@ const getDisplayName = (person, fallback = 'User') => {
   return person.name?.trim() || person.username?.trim() || person.email?.split('@')[0] || fallback;
 };
 
-const NAV_GROUPS = [
-  {
-    label: 'Dashboards',
-    key: 'dashboards',
-    items: [
-      { label: 'Overview', path: '/dashboard', icon: HomeIcon },
-      { label: 'OKRs', path: '/okrs', icon: GoalsIcon, tourClass: 'tour-okrs' },
-      { label: 'Projects', path: '/projects', icon: ProjectsIcon, tourClass: 'tour-projects' },
-      { label: 'Tasks Board', path: '/tasks', icon: TasksIcon, tourClass: 'tour-tasks' },
-      { label: 'Task Verifications', path: '/verifications', icon: ReviewIcon, roles: ['OWNER', 'ADMIN', 'MANAGER'] },
-      { label: 'Departments', path: '/departments', icon: DepartmentsIcon },
-    ],
-  },
-  {
-    label: 'Operations',
-    key: 'operations',
-    items: [
-      { label: 'Attendance', path: '/attendance', icon: AttendanceIcon },
-      { label: 'Leave Requests', path: '/leaves', icon: LeaveIcon },
-      { label: 'Realtime Chat', path: '/chat', icon: ChatIcon, tourClass: 'tour-chat' },
-      { label: 'Members', path: '/members', icon: PeopleIcon, tourClass: 'tour-members' },
-    ],
-  },
-  {
-    label: 'Company',
-    key: 'company',
-    items: [
-      { label: 'Company Profile', path: '/company-profile', icon: CompanyIcon },
-      { label: 'Verification', path: '/company-verification', icon: ShieldIcon, badge: 'verify', tourClass: 'tour-verify', roles: ['OWNER'] },
-      { label: 'Notifications', path: '/notifications', icon: BellIcon, badge: 'notifications' },
-    ],
-  },
+// One place per thing. Items with `section` cover every tab in that section (utils/sections.js).
+const MAIN_NAV = [
+  { label: 'Home', path: '/dashboard', icon: HomeIcon, section: 'home' },
+  { label: 'My work', path: '/tasks', icon: TasksIcon, tourClass: 'tour-tasks' },
+  { label: 'Goals', path: '/okrs', icon: GoalsIcon, tourClass: 'tour-okrs' },
+  { label: 'Projects', path: '/projects', icon: ProjectsIcon, tourClass: 'tour-projects' },
+  { label: 'Inbox', path: '/notifications', icon: ReviewIcon, section: 'inbox', badge: 'notifications' },
 ];
+const TEAM_NAV = [
+  { label: 'People', path: '/members', icon: PeopleIcon, section: 'people', tourClass: 'tour-members' },
+  { label: 'Time', path: '/attendance', icon: AttendanceIcon, section: 'time' },
+  { label: 'Chat', path: '/chat', icon: ChatIcon, tourClass: 'tour-chat' },
+];
+const SETTINGS_NAV = { label: 'Settings', path: '/company-profile', icon: SettingsIcon, section: 'settings', badge: 'verify', tourClass: 'tour-verify' };
 
-/* ---------- Nav item: left accent bar instead of filled pill ---------- */
-function NavItem({ item, unreadCount, verifyPending }) {
+const isActivePath = (item, pathname) => {
+  const paths = item.section ? SECTIONS[item.section].map((tab) => tab.path) : [item.path];
+  return paths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+};
+
+function NavItem({ item, active, unreadCount, verifyPending }) {
   const Icon = item.icon;
-  const showNotifBadge = item.badge === 'notifications' && unreadCount > 0;
-  const showVerifyBadge = item.badge === 'verify' && verifyPending > 0;
+  const count = item.badge === 'notifications' ? unreadCount : item.badge === 'verify' ? verifyPending : 0;
   return (
-    <NavLink
+    <Link
       to={item.path}
-      className={({ isActive }) =>
-        `flex items-center gap-2.5 px-2.5 py-2 rounded-lg text-[13px] font-semibold transition-colors duration-150 ${
-          isActive
-            ? 'bg-slate-100 text-slate-950'
-            : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
-        } ${item.tourClass || ''}`
-      }
+      aria-current={active ? 'page' : undefined}
+      data-active={active ? 'true' : undefined}
+      className={`relative z-10 flex items-center gap-3 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors duration-150 ${
+        active ? 'text-slate-950' : 'text-slate-500 hover:text-slate-900'
+      } ${item.tourClass || ''}`}
     >
-      {({ isActive }) => (
-        <>
-          <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-brand-ink' : 'text-slate-400'}`} />
-          <span className="truncate flex-1">{item.label}</span>
-          {showNotifBadge && (
-            <span className="text-[9px] font-extrabold bg-red-500 text-white px-1.5 py-0.5 rounded-full">
-              {unreadCount > 99 ? '99+' : unreadCount}
-            </span>
-          )}
-          {showVerifyBadge && (
-            <span className="text-[9px] font-extrabold bg-amber-500 text-white px-1.5 py-0.5 rounded-full">
-              {verifyPending}
-            </span>
-          )}
-        </>
+      <Icon className="h-[18px] w-[18px] shrink-0" />
+      <span className="flex-1 truncate">{item.label}</span>
+      {count > 0 && (
+        <span className="rounded-full border border-slate-300 bg-white px-1.5 text-[10px] font-semibold text-slate-900">
+          {count > 99 ? '99+' : count}
+        </span>
       )}
-    </NavLink>
-  );
-}
-
-/* ---------- Collapsible section ---------- */
-function NavSection({ group, open, onToggle, unreadCount, verifyPending, userRole, isSuperAdmin }) {
-  const visibleItems = group.items.filter(
-    item => !item.roles || item.roles.includes(userRole || '') || isSuperAdmin
-  );
-  if (visibleItems.length === 0) return null;
-
-  return (
-    <div>
-      <button
-        onClick={onToggle}
-        className="w-full flex items-center gap-1 px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-widest text-slate-400 hover:text-slate-600 transition-colors"
-      >
-        <ChevronRight
-          className={`w-3 h-3 transition-transform duration-150 ${open ? 'rotate-90' : ''}`}
-        />
-        <span>{group.label}</span>
-      </button>
-      {open && (
-        <div className="space-y-0.5 mt-0.5">
-          {visibleItems.map(item => (
-            <NavItem key={item.path} item={item} unreadCount={unreadCount} verifyPending={verifyPending} />
-          ))}
-        </div>
-      )}
-    </div>
+    </Link>
   );
 }
 
@@ -327,41 +273,49 @@ function AccountMenu({ onNavigate }) {
 
 /* ---------- Shared sidebar body (used by both desktop and mobile) ---------- */
 function SidebarBody({ onClose, isMobile, unreadCount, verifyPending }) {
-  const { userRole, isSuperAdmin } = useAuth();
-  const navigate = useNavigate();
-  const [openSections, setOpenSections] = useState({ dashboards: true, operations: true, company: true });
+  const { pathname } = useLocation();
+  const navRef = useRef(null);
+  const [marker, setMarker] = useState(null);
 
-  const toggleSection = (key) => setOpenSections(s => ({ ...s, [key]: !s[key] }));
+  // The grey marker behind the current item slides to it.
+  useLayoutEffect(() => {
+    const current = navRef.current?.querySelector('[data-active]');
+    setMarker(current ? { top: current.offsetTop, height: current.offsetHeight } : null);
+  }, [pathname]);
+
+  const item = (entry) => (
+    <NavItem key={entry.path} item={entry} active={isActivePath(entry, pathname)} unreadCount={unreadCount} verifyPending={verifyPending} />
+  );
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
-      {isMobile && (
-        <div className="flex items-center justify-end px-2 pt-2">
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500 transition-colors"
-            aria-label="Close sidebar"
-          >
-            <X className="w-5 h-5" />
+    <div className="flex h-full flex-col overflow-hidden">
+      <div className="flex items-center justify-between px-4 pt-4 pb-1">
+        <Link to="/dashboard" className="flex items-center gap-2.5 text-slate-900">
+          <Mark className="w-7" />
+          <span className="text-[15px] font-semibold tracking-tight">WorkSphere</span>
+        </Link>
+        {isMobile && (
+          <button onClick={onClose} className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100" aria-label="Close menu">
+            <X className="h-5 w-5" />
           </button>
-        </div>
-      )}
+        )}
+      </div>
 
       <WorkspaceSwitcher onNavigate={onClose} />
 
-      <nav className="flex-1 overflow-y-auto px-2 py-2 space-y-3 scrollbar-thin" data-lenis-prevent>
-        {NAV_GROUPS.map(group => (
-          <NavSection
-            key={group.key}
-            group={group}
-            open={openSections[group.key]}
-            onToggle={() => toggleSection(group.key)}
-            unreadCount={unreadCount}
-            verifyPending={verifyPending}
-            userRole={userRole}
-            isSuperAdmin={isSuperAdmin}
+      <nav ref={navRef} aria-label="Main" className="relative flex flex-1 flex-col gap-0.5 overflow-y-auto px-3 py-2 scrollbar-thin" data-lenis-prevent>
+        {marker && (
+          <span
+            aria-hidden="true"
+            className="absolute left-3 right-3 top-0 rounded-lg bg-slate-100 transition-[transform,height] duration-300 ease-ws"
+            style={{ transform: `translateY(${marker.top}px)`, height: marker.height }}
           />
-        ))}
+        )}
+        {MAIN_NAV.map(item)}
+        <p className="px-2.5 pt-5 pb-1.5 text-[11px] font-medium text-slate-400">Team</p>
+        {TEAM_NAV.map(item)}
+        <div className="flex-1" />
+        {item(SETTINGS_NAV)}
       </nav>
 
       <AccountMenu onNavigate={onClose} />
@@ -392,7 +346,7 @@ export default function Sidebar({ isMobileMenuOpen, onCloseMobileMenu }) {
   return (
     <>
       {/* Desktop: persistent full sidebar, fixed width, no hover-resize */}
-      <aside className="hidden lg:flex flex-col w-[248px] h-[calc(100vh-74px)] sticky top-[74px] bg-white border-r border-slate-200/60 shadow-xs z-30 shrink-0">
+      <aside className="hidden lg:flex flex-col w-[240px] h-full bg-white border-r border-slate-200 z-30 shrink-0">
         <SidebarBody isMobile={false} {...sharedProps} />
       </aside>
 

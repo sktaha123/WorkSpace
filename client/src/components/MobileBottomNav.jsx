@@ -1,43 +1,36 @@
-import React from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
-import { HomeIcon, TasksIcon, ProjectsIcon, ChatIcon, AttendanceIcon } from './Icons';
+import { Link, useLocation } from 'react-router-dom';
+import { HomeIcon, TasksIcon, GoalsIcon, ProjectsIcon, ReviewIcon } from './Icons';
+import { SECTIONS } from '../utils/sections';
 
-const NAV_ITEMS = [
-  { path: '/dashboard', label: 'Home', icon: HomeIcon },
-  { path: '/tasks', label: 'Tasks', icon: TasksIcon },
+// Phone bar: the five main destinations. Team screens and Settings are in the menu (top left).
+const ITEMS = [
+  { path: '/dashboard', label: 'Home', icon: HomeIcon, section: 'home' },
+  { path: '/tasks', label: 'My work', icon: TasksIcon },
+  { path: '/okrs', label: 'Goals', icon: GoalsIcon },
   { path: '/projects', label: 'Projects', icon: ProjectsIcon },
-  { path: '/chat', label: 'Chat', icon: ChatIcon },
-  { path: '/attendance', label: 'Time', icon: AttendanceIcon },
+  { path: '/notifications', label: 'Inbox', icon: ReviewIcon, section: 'inbox' },
 ];
 
 export default function MobileBottomNav() {
-  const location = useLocation();
+  const { pathname } = useLocation();
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-40 bg-white/90 border-t border-slate-200/80 px-2 py-1.5 md:hidden shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
-      <nav className="flex items-center justify-around">
-        {NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const isActive = location.pathname === item.path;
-
-          return (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              className={`flex flex-col items-center justify-center py-1 px-3 rounded-2xl transition-all duration-200 min-w-[56px] min-h-[44px] ${
-                isActive
-                  ? 'text-slate-950 font-extrabold scale-105'
-                  : 'text-slate-400 hover:text-slate-600 font-semibold'
-              }`}
-            >
-              <div className={`p-1 rounded-xl transition ${isActive ? 'bg-brand text-white' : ''}`}>
-                <Icon className="w-5 h-5" />
-              </div>
-              <span className="text-[10px] mt-0.5 tracking-tight">{item.label}</span>
-            </NavLink>
-          );
-        })}
-      </nav>
-    </div>
+    <nav aria-label="Main, phone" className="grid shrink-0 grid-cols-5 border-t border-slate-200 bg-white px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden">
+      {ITEMS.map((item) => {
+        const paths = item.section ? SECTIONS[item.section].map((tab) => tab.path) : [item.path];
+        const active = paths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+        return (
+          <Link
+            key={item.path}
+            to={item.path}
+            aria-current={active ? 'page' : undefined}
+            className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 text-[10.5px] ${active ? 'font-semibold text-slate-950' : 'text-slate-500'}`}
+          >
+            <item.icon className="h-5 w-5" />
+            {item.label}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }

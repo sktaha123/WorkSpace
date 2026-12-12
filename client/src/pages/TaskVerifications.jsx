@@ -104,7 +104,7 @@ export default function TaskVerifications() {
           <div>
             <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
               <ShieldCheck className="w-6 h-6 text-brand-ink" />
-              <span>Task Verifications</span>
+              <span>Needs your review</span>
               {verifications.length > 0 && (
                 <span className="text-xs font-extrabold bg-brand text-white px-2.5 py-0.5 rounded-full">
                   {verifications.length} Pending

@@ -80,7 +80,7 @@ export default function InvitesPage() {
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
             <Mail className="w-7 h-7 text-brand-ink shrink-0" />
-            <span>Workspace Invitations</span>
+            <span>Invitations</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
             Review company invites and decide whether to join the workspace.

@@ -15,7 +15,7 @@ const TOUR_STEPS = [
   },
   {
     target: '.tour-okrs',
-    title: 'Set Goals With OKRs',
+    title: 'Set goals',
     body: 'Define objectives and measurable key results for the company, departments and individuals, then check in on progress each cycle.',
     side: 'right',
   },
@@ -27,7 +27,7 @@ const TOUR_STEPS = [
   },
   {
     target: '.tour-tasks',
-    title: 'Assign & Track Tasks',
+    title: 'My work',
     body: 'Create tasks, assign them and move them across the board.',
     side: 'right',
   },

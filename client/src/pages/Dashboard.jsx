@@ -257,24 +257,16 @@ function exportCSV(teamMatrix) {
 
 /* ─── Main Dashboard ───────────────────────────────────────────── */
 export default function Dashboard() {
-  const { activeCompany, user } = useAuth();
+  const { activeCompany } = useAuth();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [chartFetching, setChartFetching] = useState(false);
-  const [timeGreeting, setTimeGreeting] = useState('Good morning');
 
   const [graphFilter, setGraphFilter] = useState('this_month');
   const [startDate, setStartDate] = useState('');
   const [endDate, setEndDate] = useState('');
   const [selectedProject, setSelectedProject] = useState('all');
   const [activeTab, setActiveTab] = useState('overview');
-
-  useEffect(() => {
-    const hour = new Date().getHours();
-    if (hour < 12) setTimeGreeting('Good morning');
-    else if (hour < 18) setTimeGreeting('Good afternoon');
-    else setTimeGreeting('Good evening');
-  }, []);
 
   const hasLoadedOnceRef = useRef(false);
 
@@ -396,7 +388,7 @@ export default function Dashboard() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl sm:text-[28px] font-extrabold text-slate-900 tracking-tight leading-tight">
-                {timeGreeting}, {user?.name?.split(' ')[0]}
+                Reports
               </h1>
               {data?.company?.isVerified && (
                 <span className="ws-badge ws-badge-neon text-[11px] inline-flex items-center gap-1">

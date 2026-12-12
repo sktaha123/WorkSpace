@@ -107,6 +107,27 @@ export const CompanyIcon = (props) => (
   </Icon>
 );
 
+export const SettingsIcon = (props) => (
+  <Icon {...props}>
+    <path d="M4 7.5h16M4 16.5h16" />
+    <Node x={9} y={7.5} r={2.6} />
+    <Node x={15} y={16.5} r={2.6} />
+  </Icon>
+);
+
+export const SearchIcon = (props) => (
+  <Icon {...props}>
+    <circle cx="11" cy="11" r="6.5" />
+    <path d="M16 16l4 4" />
+  </Icon>
+);
+
+export const PlusIcon = (props) => (
+  <Icon {...props}>
+    <path d="M12 5v14M5 12h14" />
+  </Icon>
+);
+
 export const ShieldIcon = (props) => (
   <Icon {...props}>
     <path d="M12 3.5 19.5 6v6c0 4.5-3.2 7.3-7.5 8.5C7.7 19.3 4.5 16.5 4.5 12V6z" />
