@@ -189,7 +189,7 @@ function SidebarBody({ onClose, isMobile, counts, onSearch }) {
 
   const { activeCompany } = useAuth();
   return (
-    <div className="flex h-full min-w-0 flex-1 flex-col bg-surface lg:bg-surface/65">
+    <div className="flex h-full min-w-0 flex-1 flex-col ws-sidebar">
       <div className="flex items-center gap-2 px-3 pt-3">
         <Link to="/dashboard" className="flex items-center gap-2 px-1.5 text-fg" aria-label="WorkSphere home">
           <Mark className="w-7" />

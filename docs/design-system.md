@@ -8,7 +8,7 @@ WorkSphere is about **progress against time**, and the interface is built around
 
 - **The pace bar** is the signature: a bar (how much is done) with a marker (today, the share of time that has passed). Goals, key results, projects and the top bar all use it. A bar that reaches the mark is keeping pace.
 - Flat neutral surfaces, hairline borders, tight corners taken from the angular logo mark.
-- One accent, deep red, for actions, selection and "today". Ordinary progress and stages are neutral, delete buttons are outlined, and slow, soft aurora curtains (red, amber, rose, violet, teal) (`components/Aurora.jsx`) drift behind the app; they hold still for reduced motion. Green, amber and red only ever mean status.
+- One accent, deep red, for actions, selection and "today". Ordinary progress and stages are neutral, delete buttons are outlined, and slow, soft aurora curtains (red, amber, rose, violet, teal) (`components/Aurora.jsx`) drift behind the app; they hold still for reduced motion, and people can turn them and the see-through panels off (account menu, or Profile, Appearance). Green, amber and red only ever mean status.
 - Read `docs/redesign/anti-slop.md` before adding visuals or copy.
 
 ## Tokens

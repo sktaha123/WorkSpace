@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import SettingsLayout, { SettingsSection, SettingsRow } from '../components/settings/SettingsLayout';
+import { EffectsSwitch, ThemeSwitch } from '../components/ui/AppearancePanel';
 import toast from 'react-hot-toast';
 import { Spinner } from '../components/Brand';
 
@@ -171,6 +172,7 @@ export default function Profile() {
     ...(requests.length ? [{ id: 'requests', label: 'Follow requests' }] : []),
     { id: 'details', label: 'Your details' },
     { id: 'privacy', label: 'Who can see it' },
+    { id: 'appearance', label: 'Appearance' },
   ];
 
   return (
@@ -274,6 +276,15 @@ export default function Profile() {
               </label>
             </SettingsRow>
           ))}
+        </SettingsSection>
+
+        <SettingsSection id="appearance" title="Appearance" description="Applies to this browser only, as soon as you choose.">
+          <SettingsRow label="Theme">
+            <div><ThemeSwitch /></div>
+          </SettingsRow>
+          <SettingsRow label="Background effects" description="The moving aurora and see-through panels. Turn off for a plain, still background.">
+            <div><EffectsSwitch /></div>
+          </SettingsRow>
         </SettingsSection>
       </SettingsLayout>
     </div>

@@ -100,6 +100,8 @@ export default function Aurora() {
 
     const start = () => {
       cancelAnimationFrame(frame);
+      // Switched off: stop drawing altogether, not just hide.
+      if (root.dataset.effects === 'off') return;
       readColours();
       // A fixed moment for the still picture, so it looks the same each visit.
       if (reduced.matches) draw(20000);
@@ -112,7 +114,7 @@ export default function Aurora() {
 
     start();
     const theme = new MutationObserver(start);
-    theme.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+    theme.observe(root, { attributes: true, attributeFilter: ['data-theme', 'data-effects'] });
     reduced.addEventListener('change', start);
 
     return () => {

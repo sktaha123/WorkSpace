@@ -67,7 +67,7 @@ export default function AuthLayout() {
     <div className="fixed inset-0 overflow-y-auto ws-ambient">
       <Aurora />
       <div className="grid min-h-full lg:grid-cols-[1.15fr_1fr]">
-        <aside className="hidden lg:flex flex-col items-center justify-center gap-8 border-r border-line bg-surface-2/40 px-10 py-12">
+        <aside className="ws-auth-aside hidden lg:flex flex-col items-center justify-center gap-8 border-r border-line bg-surface-2/40 px-10 py-12">
           <div className="w-full max-w-md">
             <h2 className="text-balance text-3xl font-semibold leading-tight tracking-tight text-fg">Goals and daily work, in one place.</h2>
             <p className="mt-2.5 text-sm text-fg-2">Set quarterly goals, update them with check-ins and see progress against time.</p>
