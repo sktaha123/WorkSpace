@@ -115,7 +115,7 @@ export default function Okrs() {
     setState({ loading: true, error: null });
     loadContent()
       .then(() => { if (!cancelled) setState({ loading: false, error: null }); })
-      .catch((err) => { if (!cancelled) setState({ loading: false, error: errorMessage(err, 'Could not load objectives.') }); });
+      .catch((err) => { if (!cancelled) setState({ loading: false, error: errorMessage(err, 'Could not load goals.') }); });
     return () => { cancelled = true; };
   }, [companyId, cyclesLoaded, cycleId, loadContent]);
 
@@ -210,7 +210,7 @@ export default function Okrs() {
       ) : cycles.length === 0 ? (
         <EmptyState
           title="No OKR cycle yet"
-          body={canManageCycles ? 'Create a cycle, such as a quarter, to start setting objectives.' : 'Your Owner or an Admin needs to create an OKR cycle first.'}
+          body={canManageCycles ? 'Create a cycle, such as a quarter, to start setting goals.' : 'Your Owner or an Admin needs to create an OKR cycle first.'}
         >
           {canManageCycles && (
             <button type="button" className="ws-btn-primary" onClick={() => setShowCycles(true)}>
@@ -262,7 +262,7 @@ export default function Okrs() {
 function MineView({ mine, cycle, cycleStatus, canCheckin, canCreate, onCheckin, onNew }) {
   if (mine.objectives.length === 0 && mine.keyResults.length === 0) {
     return (
-      <EmptyState title="Nothing assigned to you in this cycle" body="Objectives you own and key results assigned to you appear here.">
+      <EmptyState title="Nothing assigned to you in this cycle" body="Goals you own and key results assigned to you appear here.">
         {canCreate && (
           <button type="button" className="ws-btn-primary" onClick={onNew}>
             <Plus className="w-4 h-4" aria-hidden="true" /><span>New goal</span>

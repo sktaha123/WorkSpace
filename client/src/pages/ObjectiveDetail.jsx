@@ -46,7 +46,7 @@ export default function ObjectiveDetail() {
       setState({ loading: false, error: null, notFound: false });
     } catch (err) {
       if (err.response?.status === 404) setState({ loading: false, error: null, notFound: true });
-      else setState({ loading: false, error: errorMessage(err, 'Could not load this objective.'), notFound: false });
+      else setState({ loading: false, error: errorMessage(err, 'Could not load this goal.'), notFound: false });
     }
   }, [companyId, objectiveId]);
 
@@ -75,17 +75,17 @@ export default function ObjectiveDetail() {
   };
 
   const archive = async () => {
-    if (!(await confirm({ title: 'Archive this objective?', message: 'It becomes read-only and can be restored later.', confirmLabel: 'Archive' }))) return;
-    try { await okrApi.archiveObjective(companyId, objective.id); toast.success('Objective archived.'); await load(); }
+    if (!(await confirm({ title: 'Archive this goal?', message: 'It becomes read-only and can be restored later.', confirmLabel: 'Archive' }))) return;
+    try { await okrApi.archiveObjective(companyId, objective.id); toast.success('Goal archived.'); await load(); }
     catch (err) { toast.error(errorMessage(err, 'Could not archive.')); }
   };
   const restore = async () => {
-    try { await okrApi.updateObjective(companyId, objective.id, { status: 'ACTIVE' }); toast.success('Objective restored.'); await load(); }
+    try { await okrApi.updateObjective(companyId, objective.id, { status: 'ACTIVE' }); toast.success('Goal restored.'); await load(); }
     catch (err) { toast.error(errorMessage(err, 'Could not restore.')); }
   };
   const remove = async () => {
-    if (!(await confirm({ title: 'Delete this draft objective?', message: 'This cannot be undone.', confirmLabel: 'Delete', tone: 'danger' }))) return;
-    try { await okrApi.deleteObjective(companyId, objective.id); toast.success('Objective deleted.'); navigate('/okrs'); }
+    if (!(await confirm({ title: 'Delete this draft goal?', message: 'This cannot be undone.', confirmLabel: 'Delete', tone: 'danger' }))) return;
+    try { await okrApi.deleteObjective(companyId, objective.id); toast.success('Goal deleted.'); navigate('/okrs'); }
     catch (err) { toast.error(errorMessage(err, 'Could not delete.')); }
   };
   const removeKr = async (kr) => {
@@ -98,7 +98,7 @@ export default function ObjectiveDetail() {
   if (state.notFound) {
     return (
       <div className="px-4 sm:px-6 lg:px-8 py-10 text-center">
-        <p className="text-base font-extrabold text-fg mb-1">Objective not found</p>
+        <p className="text-base font-extrabold text-fg mb-1">Goal not found</p>
         <p className="text-xs text-fg-3 mb-4">It may have been deleted, or it belongs to another company.</p>
         <Link to="/okrs" className="ws-btn-secondary">Back to goals</Link>
       </div>
@@ -123,7 +123,7 @@ export default function ObjectiveDetail() {
 
       {(isArchived || isClosed) && (
         <div className="rounded-2xl border border-line bg-surface-2 px-4 py-3 text-xs font-semibold text-fg-2" role="status">
-          {isArchived ? 'This objective is archived and read-only.' : 'This cycle is closed.'}
+          {isArchived ? 'This goal is archived and read-only.' : 'This cycle is closed.'}
           {isClosed && !ownerOverride ? ' Changes are limited to Owners.' : ''}
         </div>
       )}
@@ -206,7 +206,7 @@ export default function ObjectiveDetail() {
           <div className="ws-card p-8 text-center border-dashed">
             <p className="text-sm font-bold text-fg mb-1">No key results yet</p>
             <p className="text-xs text-fg-3">
-              {canEditStructure ? 'Add the measurable results that show this objective is achieved.' : 'Key results will appear here once they are added.'}
+              {canEditStructure ? 'Add the measurable results that show this goal is achieved.' : 'Key results will appear here once they are added.'}
             </p>
           </div>
         ) : (

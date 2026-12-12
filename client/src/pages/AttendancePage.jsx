@@ -250,7 +250,7 @@ export default function AttendancePage() {
             <span>{selectedDateLogs.length} Present Member{selectedDateLogs.length !== 1 ? 's' : ''}</span>
             {selectedDate && <span className="font-mono text-fg-3 font-normal">({selectedDate})</span>}
           </div>
-          <span className="ws-badge ws-badge-neon text-[10px]">
+          <span className="ws-badge ws-badge-green text-[10px]">
             {selectedDateLogs.length} Present
           </span>
         </div>
@@ -273,7 +273,7 @@ export default function AttendancePage() {
                       <p className="text-xs font-extrabold text-fg truncate">{emp.name || 'Member'}</p>
                       <p className="text-[10px] font-mono text-fg-3 truncate">{log.date}</p>
                     </div>
-                    <span className="ws-badge ws-badge-neon text-[9px] shrink-0">
+                    <span className="ws-badge ws-badge-green text-[9px] shrink-0">
                       Present
                     </span>
                   </div>
@@ -310,7 +310,7 @@ export default function AttendancePage() {
                         </td>
                         <td className="p-3.5 text-fg-2 font-mono text-xs">{log.date}</td>
                         <td className="p-3.5">
-                          <span className="ws-badge ws-badge-neon text-[10px]">
+                          <span className="ws-badge ws-badge-green text-[10px]">
                             Present
                           </span>
                         </td>

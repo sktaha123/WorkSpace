@@ -92,7 +92,7 @@ export default function KeyResultFormModal({ isOpen, onClose, companyId, objecti
             </select>
           </div>
         </div>
-        <p className="text-[11px] text-fg-3">A higher weight makes this key result count more toward the objective's progress.</p>
+        <p className="text-[11px] text-fg-3">A higher weight makes this key result count more toward the goal's progress.</p>
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" className="ws-btn-secondary" onClick={onClose}>Cancel</button>
           <button type="submit" className="ws-btn-primary" disabled={busy}>{busy ? 'Saving...' : editing ? 'Save changes' : 'Add key result'}</button>

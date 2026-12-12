@@ -43,7 +43,7 @@ export default function PaceBoard({ cycle, goals, depths, detail = false }) {
           <span className="absolute top-0 -translate-x-1/2 rounded-[4px] bg-accent px-1.5 py-px text-[10px] font-medium text-white" style={{ left: `${Math.max(6, Math.min(94, today))}%` }}>Today</span>
         </span>
       </div>
-      <ul className="border-t border-line">
+      <ul className="ws-stagger border-t border-line">
         {goals.map((goal) => {
           const pct = Math.round(clamp(goal.progress?.progress_pct));
           const depth = depths?.get(goal.id) || 0;
@@ -61,7 +61,7 @@ export default function PaceBoard({ cycle, goals, depths, detail = false }) {
                   <span className="relative block h-2.5 w-full rounded-[2px] bg-surface-3">
                     <span className={`ws-fill block h-full rounded-[2px] ${healthMeta(goal.progress?.health).bar}`} style={{ width: `${pct}%` }} />
                   </span>
-                  <span className="absolute -bottom-px -top-px w-0.5 bg-accent-text" style={{ left: `calc(${today}% - 1px)` }} />
+                  <span className="ws-today absolute -bottom-px -top-px w-0.5 bg-accent-text" style={{ left: `calc(${today}% - 1px)` }} />
                 </span>
                 <span className="flex items-center justify-between gap-3 sm:contents">
                   <span className="self-center font-mono text-xs text-fg-2 sm:text-right">{pct}%</span>

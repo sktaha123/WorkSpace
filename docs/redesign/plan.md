@@ -1,6 +1,6 @@
 # WorkSphere redesign plan
 
-Status: **R1 built on `redesign-r1-foundation`. The R2 to R5 layouts are built on `redesign-r2-r5-layouts` (section 8). R6 is proposed.** Writing and visual rules: `anti-slop.md`.
+Status: **The interface was rebuilt on `redesign-v2-interface` (section 9), which replaces the colour and navigation choices in sections 3 to 5 and 8.** Those sections are kept as history. Writing and visual rules: `anti-slop.md`.
 
 ## 1. What is wrong today
 
@@ -94,3 +94,20 @@ Different from the prototype, on purpose:
 - No new database or API work: every screen uses existing endpoints.
 
 Checked: lint, production build, and the screens in a browser against a local fake API (desktop and phone width, owner, employee and no-company accounts). **Not checked:** against the real backend, with screen readers, or with several hundred goals on the map. Inside pages (goal detail, members, chat and others) still use the old layout; that is R6.
+
+## 9. Version 2 (`redesign-v2-interface`)
+
+The brief: WorkSphere's own look and layouts, shaped by its own workflow, understandable to a first-time user.
+
+| Area | What changed |
+|---|---|
+| Identity | The pace bar (progress against time) is used for goals, key results, projects and the top bar. Cobalt accent, dark and light themes. See `docs/design-system.md` |
+| Navigation | Grouped by the work: Plan, Work, Team. "Task Verifications" is now "Reviews". Without a company only Home and Inbox show |
+| Home | A four-step strip (set goals, check in, do the work, review) with live counts, then "Do next" and where the goals stand |
+| Reports | Charts and tables moved here from Home. The separate employee leaderboard card is now part of the team table |
+| Goals | List by default: who supports whom, on one time axis with one "today" line. Map is the second view |
+| My work, Projects | Board with status columns; projects as one list with progress against time |
+| Inside pages | One header style, one avatar, plain copy, "goal" instead of "objective" |
+
+Checked: lint, production build, and screens in a browser against a local fake API (dark and light, desktop and phone width, owner, employee and no-company accounts, one drag and drop). **Not checked:** the real backend, screen readers, large data sets, the public and super admin pages.
+

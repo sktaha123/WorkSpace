@@ -1,3 +1,4 @@
+import Avatar from '../components/ui/Avatar';
 import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
@@ -210,14 +211,8 @@ export default function Profile() {
         {/* Left Column: Avatar & Quick Info */}
         <div className="space-y-4 sm:space-y-6 lg:sticky lg:top-6 lg:self-start">
           <div className="ws-card p-5 sm:p-6 text-center space-y-4">
-            <div className="relative w-24 h-24 sm:w-28 sm:h-28 mx-auto group">
-              <div className="w-24 h-24 sm:w-28 sm:h-28 rounded-full bg-inverse text-inverse-fg font-black text-2xl sm:text-3xl flex items-center justify-center shadow-xl overflow-hidden">
-                {avatarPreview ? (
-                  <img src={avatarPreview} alt="Avatar" className="w-full h-full object-cover" />
-                ) : (
-                  user?.name?.charAt(0)?.toUpperCase() || 'U'
-                )}
-              </div>
+            <div className="relative mx-auto h-24 w-24 group">
+              <Avatar name={user?.name} src={avatarPreview} size="2xl" />
 
               <button
                 type="button"
@@ -245,7 +240,7 @@ export default function Profile() {
               <span className={`ws-badge ${isPublic ? 'ws-badge-neon' : 'ws-badge-gray'}`}>
                 {isPublic ? 'Public Profile' : 'Private Profile'}
               </span>
-              <span className="ws-badge ws-badge-dark">{role}</span>
+              <span className="ws-badge ws-badge-gray">{String(role).charAt(0) + String(role).slice(1).toLowerCase()}</span>
             </div>
 
             {avatarPreview && (
@@ -334,7 +329,7 @@ export default function Profile() {
                 rows={3}
                 value={formData.bio}
                 onChange={e => setFormData({ ...formData, bio: e.target.value })}
-                placeholder="Senior Full-Stack Architect specializing in React, Node & Supabase..."
+                placeholder="What you do, in one line"
                 className="ws-input resize-none max-w-md"
               />
             </SettingsRow>
@@ -378,7 +373,7 @@ export default function Profile() {
                   isPublic ? 'bg-accent' : 'bg-surface-3'
                 }`}
               >
-                <div className={`w-4 h-4 rounded-full bg-inverse transition-transform duration-300 ${
+                <div className={`w-4 h-4 rounded-full bg-white transition-transform duration-200 ${
                   isPublic ? 'translate-x-6' : 'translate-x-0'
                 }`} />
               </button>

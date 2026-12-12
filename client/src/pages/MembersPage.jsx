@@ -240,8 +240,8 @@ export default function MembersPage() {
         <span className={ROLE_COLORS[m.role] || 'ws-badge'}>{roleLabel(m.role)}</span>
       ),
       attendance: att?.clock_in && !att?.clock_out ? (
-        <span className="ws-badge ws-badge-neon text-[11px] flex items-center gap-1.5 w-fit">
-          <span className="w-2 h-2 rounded-full bg-accent" />
+        <span className="ws-badge ws-badge-green flex w-fit items-center gap-1.5">
+          <span className="h-1.5 w-1.5 rounded-full bg-ok" />
           In since {new Date(att.clock_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
         </span>
       ) : att?.clock_out ? (
@@ -250,7 +250,7 @@ export default function MembersPage() {
           Done ({att.duration_minutes || 0}m)
         </span>
       ) : (
-        <span className="text-xs text-fg-3">Not clocked in</span>
+        <span className="text-xs text-fg-3">Not marked</span>
       ),
       remove: canManageMembers && !locked ? (
         <button
@@ -396,7 +396,7 @@ export default function MembersPage() {
       <div className="ws-card overflow-hidden">
         {/* Toolbar: search + role filter */}
         <div className="p-4 sm:p-5 border-b border-line flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-          <div className="relative sm:flex-1">
+          <div className="relative min-w-0 sm:flex-1">
             <Search className="w-4 h-4 text-fg-3 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none z-10" />
             <input
               type="text"
@@ -413,7 +413,7 @@ export default function MembersPage() {
               aria-label="Filter by role"
               value={roleFilter}
               onChange={e => setRoleFilter(e.target.value)}
-              className="ws-input py-2 text-xs font-bold shrink-0 max-w-[160px]"
+              className="ws-input !w-36 shrink-0 py-2 text-xs"
             >
               <option value="ALL">All Roles</option>
               <option value="OWNER">Owner</option>

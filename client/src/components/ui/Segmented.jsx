@@ -22,7 +22,7 @@ export default function Segmented({ options, value, onChange, label, className =
       {pill && (
         <span
           aria-hidden="true"
-          className="absolute bottom-1 top-1 rounded-lg border border-line-strong bg-surface transition-[left,width] duration-300 ease-spring"
+          className="absolute bottom-1 top-1 rounded-lg border border-line-strong bg-surface transition-[left,width] duration-200 ease-ws"
           style={{ left: pill.left, width: pill.width }}
         />
       )}

@@ -37,7 +37,7 @@ export default function CycleModal({ isOpen, onClose, companyId, cycles, onChang
   };
 
   const closeCycle = async (cycle) => {
-    if (!(await confirm({ title: `Close "${cycle.name}"?`, message: 'After this, only an Owner can change its objectives.', confirmLabel: 'Close cycle', tone: 'danger' }))) return;
+    if (!(await confirm({ title: `Close "${cycle.name}"?`, message: 'After this, only an Owner can change its goals.', confirmLabel: 'Close cycle', tone: 'danger' }))) return;
     try {
       await okrApi.closeCycle(companyId, cycle.id);
       toast.success('Cycle closed.');

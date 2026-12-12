@@ -16,13 +16,13 @@ const TOUR_STEPS = [
   {
     target: '.tour-okrs',
     title: 'Set goals',
-    body: 'Define objectives and measurable key results for the company, departments and individuals, then check in on progress each cycle.',
+    body: 'Set goals with measurable key results for the company, departments and individuals, then check in on progress each cycle.',
     side: 'right',
   },
   {
     target: '.tour-projects',
     title: 'Organize With Projects',
-    body: 'Create projects to group related tasks under a single objective and track progress at a high level.',
+    body: 'Create projects to group related tasks under one deadline and see how many are finished.',
     side: 'right',
   },
   {

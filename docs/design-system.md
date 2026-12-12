@@ -4,58 +4,72 @@ Short on purpose. The source of truth is `client/src/index.css`. If this page an
 
 ## Direction
 
-**Graphite**: black, white and neutral greys. Colour only carries meaning (green on track, amber at risk, red off track or destructive). Flat surfaces with hairline borders, shadows only for things that float, short motion that shows a change. Read `docs/redesign/anti-slop.md` before adding visuals or copy.
+WorkSphere is about **progress against time**, and the interface is built around showing it.
+
+- **The pace bar** is the signature: a bar (how much is done) with a blue mark (today, the share of time that has passed). Goals, key results, projects and the top bar all use it. A bar that reaches the mark is keeping pace.
+- Flat neutral surfaces, hairline borders, tight corners taken from the angular logo mark.
+- One accent, cobalt, for actions, selection and "today". Green, amber and red only ever mean status.
+- Read `docs/redesign/anti-slop.md` before adding visuals or copy.
 
 ## Tokens
 
-Use a token or a Tailwind class, not a hex value.
+Use a Tailwind class, not a hex value. Each follows the theme.
 
-| Token | Value | Use |
-|---|---|---|
-| `bg-brand`, `border-brand`, `ring-brand` | `#171717` | Primary actions, progress fills, selected states. Text on `bg-brand` is white. |
-| `text-brand-ink` | `#171717` | Emphasised text and icons on light surfaces. |
-| `slate-50` to `slate-950` | neutral greys | The `slate` scale is overridden in `@theme`, so `slate-*` classes are neutral, not blue-grey. |
-| `--ws-bg`, `--ws-surface`, `--ws-surface-subtle` | `#fafafa`, `#fff`, `#f4f4f4` | Page, card, quiet panel. |
-| `--ws-text-primary`, `-secondary`, `-muted` | `#171717`, `#5f5f5f`, `#8f8f8f` | Body, supporting, hints. Muted is for icons and disabled text, not for information a user needs to read. |
-| `--ws-border`, `--ws-border-hover` | `#eaeaea`, `#d6d6d6` | Card and input borders. |
-| Radius | 10, 12, 14 px | `rounded-xl`, `rounded-2xl`, `rounded-3xl`. Buttons and inputs 10 px, cards 12 px. |
-| `font-sans` | Lexend 300 to 700 | All text. `font-bold` and `font-extrabold` render at 600 and `font-black` at 700. |
-| `--ease-ws` | `cubic-bezier(0.22, 1, 0.36, 1)` | The only easing curve. |
-| `--duration-fast / base / slow` | 140, 220, 320 ms | Hover and press, menus and state changes, page and modal entrances. |
+| Class | Use |
+|---|---|
+| `bg-canvas`, `bg-surface`, `bg-surface-2`, `bg-surface-3` | Page, card, quiet panel, track or selected fill |
+| `border-line`, `border-line-strong` | Hairlines, stronger edges |
+| `text-fg`, `text-fg-2`, `text-fg-3` | Body, supporting, hints |
+| `bg-accent`, `text-accent-text`, `bg-accent-soft` | Primary action (white text), accent text, soft fill |
+| `bg-inverse` + `text-inverse-fg` | High-contrast chips. Never pair `bg-inverse` with `text-white` |
+| `text-ok`, `text-warn`, `text-bad` (+ `-soft`) | Status only |
+| `shadow-pop` | Menus and dialogs |
 
-Chart colours still live in `pages/Dashboard.jsx`. There is no dark mode yet.
+Themes: dark (default) and light, chosen in the account menu (`utils/theme.js`, stored as `ws_theme`).
+
+Radius: cards 10px (`rounded-2xl`), controls 7 to 8px (`rounded-xl`), badges 5px (`rounded-md`). Font: Lexend.
 
 ## Components
 
-- **Cards:** `ws-card` (static), `ws-card-interactive` (clickable: quiet border and shadow change), `ws-card-dark`.
-- **Buttons:** `ws-btn-primary` (the one main action on a screen), `ws-btn-dark`, `ws-btn-secondary`.
-- **Badges:** `ws-badge` plus a colour: `-green`, `-amber`, `-red`, `-blue`, `-gray`, `-dark`, `-neon` (neutral).
-- **Inputs:** `ws-input`.
-- **Logo and loading:** `components/Brand.jsx`. `Mark` is the logo, `Loader` for pages and sections, `Spinner` inside buttons. Do not add ring spinners.
-- **Loading content:** `skeleton-shimmer` placeholders that mirror the layout they stand in for.
-- **Icons:** navigation uses `components/Icons.jsx`. Other places still use `lucide-react` until they are redrawn.
-- **Modals:** the shared `components/Modal.jsx`.
+| Need | Use |
+|---|---|
+| Page title | `components/PageHeader.jsx` (title, one plain sentence, actions) |
+| Progress | `components/okr/ProgressBar.jsx` (`value`, `elapsed`, `health`) |
+| Goals on one time axis | `components/okr/PaceBoard.jsx` |
+| A person or company | `components/ui/Avatar.jsx` |
+| Switching views or filters | `components/ui/Segmented.jsx` |
+| A number with a label | `components/ui/Stat.jsx` |
+| Cards, buttons, badges, inputs | `ws-card`, `ws-btn-primary` / `-secondary` / `-dark`, `ws-badge` + colour, `ws-input` |
+| Loading | `components/Brand.jsx` (`Loader`, `Spinner`), `skeleton-shimmer` |
+| Icons | `components/Icons.jsx` for navigation; `lucide-react` elsewhere until redrawn |
+| Dialogs and side panels | `components/Modal.jsx` |
 
-## Layout
+## Navigation
 
-- The shell is `layouts/MainLayout.jsx`: sidebar, top bar, content capped at 1240px, phone bottom bar.
-- Screens that belong together share tabs through `utils/sections.js`; add a tab there, not a menu entry.
-- Page tops use `PageHeader`. Create forms use `<Modal variant="sheet">`; short questions use the centred `Modal`.
+The menu follows the work, and each thing has one place:
+
+- **Home**: what needs you today
+- **Plan**: Goals, Reports
+- **Work**: My work, Projects, Reviews (owners, admins, managers)
+- **Team**: People, Time, Chat
+- Bottom: Inbox, Settings, your account
+
+Without a company only Home and Inbox are shown. Screens that belong together share tabs (`utils/sections.js`).
+
+## Words
+
+The user reads **goal** and **key result**. "Objective" stays in code and the database only.
 
 ## Motion rules
 
-1. Entrances decelerate (`--ease-ws`) and move 6 px at most.
-2. Hover and press use `--duration-fast`. Menus and state changes use `--duration-base`.
-3. Only the loader loops.
-4. No bounce, glow, confetti or hover lift.
-5. `prefers-reduced-motion: reduce` turns animation off.
+1. Motion shows a change: a bar filling, "today" landing on it, a list arriving, a highlight sliding.
+2. Under 350 ms. Only the loader loops.
+3. No bounce, glow, confetti or hover lift.
+4. `prefers-reduced-motion: reduce` turns animation off.
 
 ## Accessibility baseline
 
 - Every interactive element shows a focus ring for keyboard users.
-- Pinch zoom is allowed. On touch screens fields use 16 px text so the browser does not zoom on focus.
-- Not yet covered: see `docs/phase-4-audit-findings.md`, F5 to F8.
-
-## When adding UI
-
-Reuse a class or component above before writing utilities. Do not add a new colour, radius, shadow or easing without adding a token.
+- Pinch zoom is allowed. On touch screens fields use 16px text so the browser does not zoom on focus.
+- Status is written in words as well as colour.
+- Not yet checked: contrast of every pair, screen readers. See `docs/phase-4-audit-findings.md`, F5 to F8.

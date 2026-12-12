@@ -125,7 +125,7 @@ export default function TaskVerifications() {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="ws-stagger grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
             {verifications.map(task => {
               const isProcessing = reviewingId === task.id;
 

@@ -166,7 +166,7 @@ function NavItem({ item, active, count }) {
     <Link
       to={item.path}
       aria-current={active ? 'page' : undefined}
-      className={`relative flex items-center gap-2.5 rounded-lg px-2.5 py-[7px] text-[13px] transition-colors ${
+      className={`relative flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] transition-colors ${
         active ? 'bg-surface-2 font-medium text-fg' : 'text-fg-3 hover:bg-surface-2/60 hover:text-fg'
       } ${item.tourClass || ''}`}
     >
@@ -221,7 +221,7 @@ function SidebarBody({ onClose, isMobile, counts, onSearch }) {
             && (!entry.roles || isSuperAdmin || entry.roles.includes(role)));
           if (!items.length) return null;
           return (
-            <div key={group.title || 'top'} className="mb-3 space-y-0.5">
+            <div key={group.title || 'top'} className="mb-2 space-y-px">
               {group.title && <p className="px-2.5 pb-1 pt-1 text-[11px] text-fg-3">{group.title}</p>}
               {items.map(item)}
             </div>

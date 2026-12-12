@@ -1,3 +1,4 @@
+import Avatar from '../components/ui/Avatar';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
@@ -447,14 +448,11 @@ export default function RealtimeChat() {
                 <button
                   key={m.user_id}
                   onClick={() => handleOpenDM(m.user_id, prof.name || 'Member')}
-                  className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium transition-all
+                  className={`w-full flex items-center gap-2 px-2 py-1.5 rounded-lg text-left text-[13px] transition-colors
                     ${isActive ? 'bg-surface-3 font-medium text-fg' : 'text-fg-2 hover:bg-surface-3/70'}`}
                 >
                   <div className="relative shrink-0">
-                    <div className={`w-6 h-6 rounded-full overflow-hidden flex items-center justify-center font-bold text-[10px]
-                      ${isActive ? 'bg-surface/20 text-white' : 'bg-surface-3 text-fg-2'}`}>
-                      {prof.avatar_url ? <img src={prof.avatar_url} alt="" className="w-full h-full object-cover" /> : prof.name?.charAt(0)?.toUpperCase() || 'U'}
-                    </div>
+                    <Avatar name={prof.name} src={prof.avatar_url} size="xs" />
                     <span className={`w-2 h-2 rounded-full absolute -bottom-0.5 -right-0.5 ring-1 ring-surface-2 ${isOnline ? 'bg-ok' : 'bg-surface-3'}`} />
                   </div>
                   <span className="truncate flex-1">{prof.name || 'Team Member'}</span>

@@ -1,6 +1,6 @@
 // Initials on a tint picked from the name, so the same person or company always looks the same.
 const TINTS = ['#3553a8', '#8a4a9c', '#9c5a2e', '#2b6f73', '#a03e5c', '#5b6275', '#46703c', '#7a5c1e'];
-const SIZES = { xs: 'h-5 w-5 text-[9px]', sm: 'h-7 w-7 text-[10px]', md: 'h-9 w-9 text-xs', lg: 'h-10 w-10 text-[13px]', xl: 'h-14 w-14 text-lg' };
+const SIZES = { xs: 'h-5 w-5 text-[9px]', sm: 'h-7 w-7 text-[10px]', md: 'h-9 w-9 text-xs', lg: 'h-10 w-10 text-[13px]', xl: 'h-14 w-14 text-lg', '2xl': 'h-24 w-24 text-2xl' };
 
 const initialsOf = (name) => {
   const words = String(name || '').trim().split(/\s+/).filter(Boolean);

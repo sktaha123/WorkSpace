@@ -187,7 +187,7 @@ export default function Tasks() {
           }
           return t;
         }));
-        toast.success(`Task moved to ${newStatus.replace('_', ' ')}`);
+        toast.success(`Task moved to ${COLUMNS.find((col) => col.id === newStatus)?.title || newStatus}`);
       }
     } catch (err) {
       if (err.response?.data?.requiresProof && task) {
@@ -365,7 +365,7 @@ export default function Tasks() {
                     </div>
                   </div>
 
-                  <div className="max-h-[60vh] space-y-2 overflow-y-auto scrollbar-thin md:max-h-[calc(100vh-280px)]" data-lenis-prevent>
+                  <div className="ws-stagger max-h-[60vh] space-y-2 overflow-y-auto scrollbar-thin md:max-h-[calc(100vh-280px)]" data-lenis-prevent>
                     {colTasks.length === 0 ? (
                       <p className="rounded-lg border border-dashed border-line-strong px-3 py-6 text-center text-xs text-fg-3">{col.empty}</p>
                     ) : (

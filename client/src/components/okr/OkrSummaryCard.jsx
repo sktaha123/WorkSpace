@@ -54,7 +54,7 @@ export default function OkrSummaryCard() {
           <h2 id="dash-okr-heading" className="flex items-center gap-2 text-sm font-semibold text-fg">
             <Target className="w-4 h-4 text-accent-text" aria-hidden="true" />OKRs{cycle ? <span className="text-fg-3 font-bold">{cycle.name}</span> : null}
           </h2>
-          <p className="text-[11px] text-fg-3 font-medium mt-0.5">Objective health across the company and your own goals</p>
+          <p className="text-[11px] text-fg-3 font-medium mt-0.5">Goal health across the company and your own goals</p>
         </div>
         <Link to="/okrs" className="inline-flex items-center gap-1 text-xs font-bold text-fg-2 hover:text-fg shrink-0">
           View all <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -86,9 +86,9 @@ export default function OkrSummaryCard() {
           </div>
 
           <div className="space-y-2">
-            <p className="text-xs text-fg-3">My objectives</p>
+            <p className="text-xs text-fg-3">My goals</p>
             {myObjectives.length === 0 ? (
-              <p className="text-xs text-fg-3">You do not own an active objective in this cycle.</p>
+              <p className="text-xs text-fg-3">You do not own an active goal in this cycle.</p>
             ) : (
               myObjectives.slice(0, MAX_MINE).map((o) => (
                 <Link key={o.id} to={`/okrs/${o.id}`} className="block rounded-2xl border border-line p-3 hover:bg-surface-2 transition">

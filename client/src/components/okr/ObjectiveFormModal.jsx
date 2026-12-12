@@ -47,11 +47,11 @@ export default function ObjectiveFormModal({
         if (!body.parent_id) delete body.parent_id;
         res = await okrApi.createObjective(companyId, body);
       }
-      toast.success(editing ? 'Objective updated.' : 'Objective created.');
+      toast.success(editing ? 'Goal updated.' : 'Goal created.');
       onClose();
       await onSaved(res.objective);
     } catch (err) {
-      toast.error(errorMessage(err, 'Could not save the objective.'));
+      toast.error(errorMessage(err, 'Could not save the goal.'));
     } finally {
       setBusy(false);
     }
@@ -73,7 +73,7 @@ export default function ObjectiveFormModal({
           </div>
         )}
         <div>
-          <label htmlFor="obj-title" className="block text-xs font-bold text-fg-2 mb-1.5">Objective</label>
+          <label htmlFor="obj-title" className="block text-xs font-bold text-fg-2 mb-1.5">Goal</label>
           <input id="obj-title" className="ws-input w-full" required maxLength={200} placeholder="What do we want to achieve?" value={form.title || ''} onChange={set('title')} />
         </div>
         <div>
@@ -108,7 +108,7 @@ export default function ObjectiveFormModal({
           <div>
             <label htmlFor="obj-parent" className="block text-xs font-bold text-fg-2 mb-1.5">Supports (optional)</label>
             <select id="obj-parent" className="ws-input w-full" value={form.parent_id || ''} onChange={set('parent_id')}>
-              <option value="">No parent objective</option>
+              <option value="">No parent goal</option>
               {parents.map((o) => <option key={o.id} value={o.id}>{LEVEL_LABELS[o.level]}: {o.title}</option>)}
             </select>
           </div>
@@ -124,7 +124,7 @@ export default function ObjectiveFormModal({
         )}
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" className="ws-btn-secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="ws-btn-primary" disabled={busy}>{busy ? 'Saving...' : editing ? 'Save changes' : 'Create objective'}</button>
+          <button type="submit" className="ws-btn-primary" disabled={busy}>{busy ? 'Saving...' : editing ? 'Save changes' : 'Create goal'}</button>
         </div>
       </form>
     </Modal>

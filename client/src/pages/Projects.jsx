@@ -155,7 +155,7 @@ export default function Projects() {
             </div>
           ) : (
             <section className="ws-card overflow-hidden" aria-label="Projects">
-              <ul className="divide-y divide-line">
+              <ul className="ws-stagger divide-y divide-line">
                 {projects.map((proj) => <ProjectRow key={proj.id} project={proj} />)}
               </ul>
               <p className="border-t border-line px-4 py-2.5 text-xs text-fg-3 sm:px-5">The blue line is how much of the time to the deadline has passed. The bar is how much of the work is done.</p>
