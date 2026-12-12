@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { Search, Menu, BadgeCheck, Building2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -113,6 +113,7 @@ export default function Navbar({ onMobileMenuToggle }) {
               onChange={e => handleSearchChange(e.target.value)}
               onFocus={() => userQuery.trim() && setIsSearchOpen(true)}
               placeholder="Search users and companies..."
+              aria-label="Search users and companies"
               className="bg-transparent border-none outline-none text-slate-900 placeholder:text-slate-400 w-full text-xs font-medium"
             />
             <button
@@ -245,7 +246,7 @@ export default function Navbar({ onMobileMenuToggle }) {
           {/* User Avatar */}
           <div
             onClick={() => navigate('/profile')}
-            className="w-8 h-8 rounded-full bg-slate-900 flex items-center justify-center font-bold text-xs text-white cursor-pointer hover:ring-2 hover:ring-[#a3e635] transition-all overflow-hidden shrink-0"
+            className="w-8 h-8 rounded-full bg-slate-900 flex items-center justify-center font-bold text-xs text-white cursor-pointer hover:ring-2 hover:ring-brand transition-all overflow-hidden shrink-0"
             title="Profile"
           >
             {user?.avatar_url ? (

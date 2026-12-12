@@ -1,10 +1,10 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
 import {
   Search, LayoutDashboard, FolderKanban, CheckSquare, Building,
-  Clock, CalendarDays, MessageSquare, UserPlus, X, User, ShieldCheck, Building2, BadgeCheck, Target
+  Clock, CalendarDays, MessageSquare, UserPlus, X, ShieldCheck, Building2, BadgeCheck, Target
 } from 'lucide-react';
 
 const commands = [

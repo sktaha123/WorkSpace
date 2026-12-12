@@ -2,11 +2,11 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
 import {
-  ShieldCheck, Check, X, FileImage, User, Calendar, FolderKanban,
-  ExternalLink, MessageSquare, AlertCircle, RefreshCw, Download
+  ShieldCheck, Check, X, FileImage, Calendar, ExternalLink, AlertCircle, RefreshCw, Download
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';
+import AccessRestricted from '../components/AccessRestricted';
 
 const PRIORITY_STYLES = {
   CRITICAL: 'bg-red-100 text-red-700 border border-red-200',
@@ -24,8 +24,11 @@ export default function TaskVerifications() {
   const [rejectTarget, setRejectTarget] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
 
+  const canReview = ['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '') || isSuperAdmin;
+
   const fetchVerifications = useCallback(async () => {
-    if (!activeCompany) return;
+    // Employees get the Access restricted screen and never call the endpoint (it would answer 403).
+    if (!activeCompany || !canReview) { setLoading(false); return; }
     try {
       setLoading(true);
       const res = await API.get(`/companies/${activeCompany.id}/tasks/verifications/pending`);
@@ -38,7 +41,7 @@ export default function TaskVerifications() {
     } finally {
       setLoading(false);
     }
-  }, [activeCompany]);
+  }, [activeCompany, canReview]);
 
   useEffect(() => {
     fetchVerifications();
@@ -88,15 +91,7 @@ export default function TaskVerifications() {
   const isManagerOrAdmin = ['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '') || isSuperAdmin;
 
   if (!isManagerOrAdmin) {
-    return (
-      <div className="max-w-4xl mx-auto py-12 text-center space-y-4">
-        <ShieldCheck className="w-12 h-12 text-slate-300 mx-auto" />
-        <h2 className="text-lg font-bold text-slate-800">Access Restricted</h2>
-        <p className="text-xs text-slate-500 max-w-sm mx-auto">
-          Only Managers, Admins, and Owners have permission to review task verifications.
-        </p>
-      </div>
-    );
+    return <AccessRestricted message="Only Managers, Admins and Owners can review task verifications." />;
   }
 
   return (
@@ -108,10 +103,10 @@ export default function TaskVerifications() {
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-slate-200/80">
           <div>
             <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-              <ShieldCheck className="w-6 h-6 text-[#3f6212]" />
+              <ShieldCheck className="w-6 h-6 text-brand-ink" />
               <span>Task Verifications</span>
               {verifications.length > 0 && (
-                <span className="text-xs font-extrabold bg-[#a3e635] text-slate-950 px-2.5 py-0.5 rounded-full">
+                <span className="text-xs font-extrabold bg-brand text-slate-950 px-2.5 py-0.5 rounded-full">
                   {verifications.length} Pending
                 </span>
               )}
@@ -135,7 +130,7 @@ export default function TaskVerifications() {
           <CardSkeleton count={3} />
         ) : verifications.length === 0 ? (
           <div className="bg-white border border-slate-200/80 rounded-3xl p-12 text-center max-w-md mx-auto space-y-3 shadow-xs">
-            <div className="w-12 h-12 rounded-2xl bg-[#a3e635]/20 text-[#3f6212] flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-brand/20 text-brand-ink flex items-center justify-center mx-auto">
               <FileImage className="w-6 h-6" />
             </div>
             <h3 className="text-base font-bold text-slate-900">All Caught Up!</h3>
@@ -155,7 +150,7 @@ export default function TaskVerifications() {
 >
   {/* Top Row: Project tag */}
   {task.projects && (
-    <span className="self-start text-[10px] font-bold text-[#3f6212] bg-[#a3e635]/15 px-2 py-0.5 rounded-md mb-2.5">
+    <span className="self-start text-[10px] font-bold text-brand-ink bg-brand/15 px-2 py-0.5 rounded-md mb-2.5">
       {task.projects.name}
     </span>
   )}
@@ -221,7 +216,7 @@ export default function TaskVerifications() {
       <button
         onClick={() => handleReview(task.id, 'APPROVE')}
         disabled={isProcessing}
-        className="flex-1 py-2 rounded-lg bg-[#a3e635] hover:bg-[#8ee01a] text-slate-950 text-xs font-bold transition flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
+        className="flex-1 py-2 rounded-lg bg-brand hover:bg-[#8ee01a] text-slate-950 text-xs font-bold transition flex items-center justify-center gap-1.5 disabled:opacity-50 cursor-pointer"
       >
         <Check className="w-3.5 h-3.5" />
         <span>{isProcessing ? 'Approving...' : 'Approve'}</span>

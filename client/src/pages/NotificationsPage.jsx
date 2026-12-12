@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API from '../services/api';
 import {
-  Bell, Check, Trash2, Filter, CheckCircle2,
+  Bell, Check, Trash2, CheckCircle2,
   AlertCircle, Mail, UserPlus, FileText, ShieldCheck, ArrowUpRight, Search, MessageSquare
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -149,7 +149,7 @@ export default function NotificationsPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <Bell className="w-7 h-7 text-[#3f6212] shrink-0" />
+            <Bell className="w-7 h-7 text-brand-ink shrink-0" />
             <span>Notification Center</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
@@ -161,7 +161,7 @@ export default function NotificationsPage() {
           onClick={handleMarkAllAsRead}
           className="px-4 py-2.5 rounded-full bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-extrabold text-xs flex items-center gap-2 shadow-xs transition shrink-0"
         >
-          <Check className="w-4 h-4 text-[#3f6212]" />
+          <Check className="w-4 h-4 text-brand-ink" />
           <span>Mark All Read</span>
         </button>
       </div>

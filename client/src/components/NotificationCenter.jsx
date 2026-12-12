@@ -3,8 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
 import {
-  Bell, CheckCircle2, AlertCircle, UserPlus, Clock, Mail,
-  ShieldCheck, FileText, Check, Trash2, ArrowRight, Search, MessageSquare
+  Bell, CheckCircle2, AlertCircle, UserPlus, Mail,
+  ShieldCheck, FileText, Check, ArrowRight, Search, MessageSquare
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -150,7 +150,7 @@ export default function NotificationCenter() {
       >
         <Bell className="w-4 h-4" />
         {unreadCount > 0 && (
-          <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-[#a3e635] ring-2 ring-white animate-pulse" />
+          <span className="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-brand ring-2 ring-white animate-pulse" />
         )}
       </button>
 
@@ -161,7 +161,7 @@ export default function NotificationCenter() {
             <div className="flex items-center gap-2">
               <span className="text-xs font-extrabold text-slate-900">Notifications</span>
               {unreadCount > 0 && (
-                <span className="text-[10px] font-bold text-[#3f6212] bg-[#a3e635]/20 px-2 py-0.5 rounded-full">
+                <span className="text-[10px] font-bold text-brand-ink bg-brand/20 px-2 py-0.5 rounded-full">
                   {unreadCount} New
                 </span>
               )}
@@ -170,7 +170,7 @@ export default function NotificationCenter() {
             {unreadCount > 0 && (
               <button
                 onClick={handleMarkAllRead}
-                className="text-[11px] font-bold text-[#3f6212] hover:underline flex items-center gap-1"
+                className="text-[11px] font-bold text-brand-ink hover:underline flex items-center gap-1"
               >
                 <Check className="w-3 h-3" />
                 Mark all read
@@ -192,7 +192,7 @@ export default function NotificationCenter() {
                   onClick={() => handleMarkAsRead(n)}
                   className={`p-3 rounded-xl border transition cursor-pointer flex items-start gap-3 ${
                     !n.is_read
-                      ? 'bg-[#a3e635]/10 border-[#a3e635]/30 hover:bg-[#a3e635]/20'
+                      ? 'bg-brand/10 border-brand/30 hover:bg-brand/20'
                       : 'bg-slate-50/80 border-slate-100 hover:bg-slate-100/80'
                   }`}
                 >
@@ -211,7 +211,7 @@ export default function NotificationCenter() {
                     </p>
                   </div>
                   {!n.is_read && (
-                    <span className="w-2 h-2 rounded-full bg-[#3f6212] shrink-0 mt-1.5" />
+                    <span className="w-2 h-2 rounded-full bg-brand-ink shrink-0 mt-1.5" />
                   )}
                 </div>
               ))

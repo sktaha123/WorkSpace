@@ -3,11 +3,11 @@ import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import {
-  Building2, Save, MapPin, Globe, Mail, Phone, Users, Shield,
-  Link as LinkIcon, Camera, Eye, EyeOff, Check, AlertCircle, ShieldCheck
+  Building2, Save, MapPin, Globe, Mail, Users, Shield,
+  Camera, Eye, EyeOff, AlertCircle, ShieldCheck
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
+import { TileLayer, Popup, useMap } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { CardSkeleton } from '../components/SkeletonLoader';
@@ -82,7 +82,7 @@ function SectionCard({ icon: Icon, title, subtitle, children }) {
   return (
     <div className="ws-card p-5 sm:p-6 lg:p-8">
       <div className="flex items-center gap-2.5 pb-2">
-        <Icon className="w-5 h-5 text-[#3f6212] shrink-0" />
+        <Icon className="w-5 h-5 text-brand-ink shrink-0" />
         <div className="min-w-0">
           <h2 className="text-sm font-extrabold text-slate-900 truncate">{title}</h2>
           {subtitle && <p className="text-[11px] text-slate-500 font-medium">{subtitle}</p>}
@@ -95,7 +95,8 @@ function SectionCard({ icon: Icon, title, subtitle, children }) {
 
 export default function CompanyProfile() {
   const { activeCompany, user, updateActiveCompany, refreshProfile } = useAuth();
-  const { canManage } = usePermissions();
+  // Owners and Admins edit the profile; the server enforces the same rule. Everyone else sees it read-only.
+  const { canEditCompanyProfile: canManage } = usePermissions();
 
   const [companyDetails, setCompanyDetails] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -282,7 +283,7 @@ export default function CompanyProfile() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
         <div className="min-w-0">
           <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2 sm:gap-2.5">
-            <Building2 className="w-6 h-6 sm:w-7 sm:h-7 text-[#3f6212] shrink-0" />
+            <Building2 className="w-6 h-6 sm:w-7 sm:h-7 text-brand-ink shrink-0" />
             <span className="truncate">Company Profile & Directory</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
@@ -293,7 +294,7 @@ export default function CompanyProfile() {
         <div className="flex items-center gap-2 shrink-0">
           {companyDetails?.is_verified ? (
             <span className="ws-badge ws-badge-neon flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-black">
-              <ShieldCheck className="w-4 h-4 text-[#3f6212]" />
+              <ShieldCheck className="w-4 h-4 text-brand-ink" />
               <span>Verified Company</span>
             </span>
           ) : (

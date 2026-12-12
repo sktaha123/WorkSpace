@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
 import {
   User, Lock, UserPlus, UserCheck, Clock,
-  Building2, Sparkles, Shield, ArrowLeft, Mail, Check, X, BadgeCheck
+  Sparkles, ArrowLeft, Check, BadgeCheck
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { ProfileSkeleton } from '../components/SkeletonLoader';
@@ -159,7 +159,7 @@ export default function PublicProfile() {
             >
               {isFollowing ? (
                 <>
-                  <UserCheck className="w-4 h-4 text-[#3f6212]" />
+                  <UserCheck className="w-4 h-4 text-brand-ink" />
                   <span>Following</span>
                 </>
               ) : isPending ? (

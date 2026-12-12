@@ -3,8 +3,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import {
-  User, Save, Mail, Phone, Tag, FileText, Camera, Shield,
-  Building, Trash2, Upload, Lock, Eye, EyeOff, UserCheck, Check, X, Clock
+  User, Save, Phone, FileText, Camera, Building, Trash2, Lock, EyeOff, Check, X, Clock
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 
@@ -44,7 +43,7 @@ function SectionCard({ icon: Icon, title, subtitle, children, formId, onSubmit }
   return (
     <Tag {...(formId ? { id: formId, onSubmit } : {})} className="ws-card p-5 sm:p-6 lg:p-8">
       <div className="flex items-center gap-2.5 pb-2">
-        <Icon className="w-5 h-5 text-[#3f6212] shrink-0" />
+        <Icon className="w-5 h-5 text-brand-ink shrink-0" />
         <div className="min-w-0">
           <h2 className="text-sm font-extrabold text-slate-900 truncate">{title}</h2>
           {subtitle && <p className="text-[11px] text-slate-500 font-medium">{subtitle}</p>}
@@ -205,7 +204,7 @@ export default function Profile() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
         <div className="min-w-0">
           <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2 sm:gap-2.5">
-            <User className="w-6 h-6 sm:w-7 sm:h-7 text-[#3f6212] shrink-0" />
+            <User className="w-6 h-6 sm:w-7 sm:h-7 text-brand-ink shrink-0" />
             <span className="truncate">Account & Privacy Settings</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
@@ -230,7 +229,7 @@ export default function Profile() {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="absolute bottom-0 right-0 p-2 rounded-full bg-[#a3e635] text-slate-950 shadow-md hover:scale-110 transition"
+                className="absolute bottom-0 right-0 p-2 rounded-full bg-brand text-slate-950 shadow-md hover:scale-110 transition"
                 title="Upload Photo"
               >
                 <Camera className="w-4 h-4" />
@@ -290,7 +289,7 @@ export default function Profile() {
                     <div className="flex items-center gap-1 shrink-0">
                       <button
                         onClick={() => handleRespondFollowRequest(req.connectionId, 'ACCEPT')}
-                        className="p-1.5 rounded-lg bg-[#a3e635] text-slate-900 font-bold hover:bg-[#8fd424] transition"
+                        className="p-1.5 rounded-lg bg-brand text-slate-900 font-bold hover:bg-[#8fd424] transition"
                         title="Accept"
                       >
                         <Check className="w-3.5 h-3.5" />
@@ -383,7 +382,7 @@ export default function Profile() {
                 type="button"
                 onClick={() => setIsPublic(v => !v)}
                 className={`w-12 h-6 rounded-full p-1 transition-colors duration-300 shrink-0 ${
-                  isPublic ? 'bg-[#a3e635]' : 'bg-slate-300'
+                  isPublic ? 'bg-brand' : 'bg-slate-300'
                 }`}
               >
                 <div className={`w-4 h-4 rounded-full bg-slate-900 transition-transform duration-300 ${
@@ -399,7 +398,7 @@ export default function Profile() {
                     type="checkbox"
                     checked={privacySettings[item.key] || false}
                     onChange={e => setPrivacySettings({ ...privacySettings, [item.key]: e.target.checked })}
-                    className="w-4 h-4 accent-[#a3e635] rounded shrink-0"
+                    className="w-4 h-4 accent-brand rounded shrink-0"
                   />
                   <span className="text-xs font-bold text-slate-500">Hide from non-followers</span>
                 </label>

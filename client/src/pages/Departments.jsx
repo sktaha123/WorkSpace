@@ -4,11 +4,12 @@ import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import { Building, Plus, Users, UserPlus, UserMinus, Crown,ArrowLeft, X, Check } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useConfirm } from '../context/confirmStore';
 import { CardSkeleton } from '../components/SkeletonLoader';
-import Modal from '../components/Modal';
 import { assignableRoles, roleLabel } from '../utils/roles';
 
 export default function Departments() {
+  const confirm = useConfirm();
   const { activeCompany, userRole, isSuperAdmin } = useAuth();
   const { canManageDepartments } = usePermissions();
   // Owners are assigned from the Members page, not here.
@@ -110,7 +111,7 @@ export default function Departments() {
   };
 
   const handleRemoveMember = async (deptId, userId, userName) => {
-    if (!window.confirm(`Remove ${userName} from this department?`)) return;
+    if (!(await confirm({ title: 'Remove from department?', message: `${userName} will be removed from this department. They stay in the company.`, confirmLabel: 'Remove', tone: 'danger' }))) return;
     try {
       const res = await API.delete(`/companies/${activeCompany.id}/departments/${deptId}/members/${userId}`);
       if (res.data.success) {
@@ -162,7 +163,7 @@ export default function Departments() {
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-                <Building className="w-7 h-7 text-[#3f6212] shrink-0" />
+                <Building className="w-7 h-7 text-brand-ink shrink-0" />
                 <span>Departments</span>
               </h1>
               <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
@@ -207,7 +208,7 @@ export default function Departments() {
                             {dep.description || 'No description provided.'}
                           </p>
                         </div>
-                        <div className="w-9 h-9 rounded-2xl bg-[#a3e635]/20 text-[#3f6212] flex items-center justify-center font-bold shrink-0">
+                        <div className="w-9 h-9 rounded-2xl bg-brand/20 text-brand-ink flex items-center justify-center font-bold shrink-0">
                           <Building className="w-4.5 h-4.5" />
                         </div>
                       </div>
@@ -249,7 +250,7 @@ export default function Departments() {
 
                           <button
                             onClick={() => setSelectedDept(dep)}
-                            className="text-[11px] font-bold text-[#3f6212] hover:underline"
+                            className="text-[11px] font-bold text-brand-ink hover:underline"
                           >
                             View Members
                           </button>
@@ -283,6 +284,7 @@ export default function Departments() {
                                     Select Workspace Member
                                   </label>
                                   <select
+                                    aria-label="Member to add"
                                     value={selectedUserId}
                                     onChange={(e) => setSelectedUserId(e.target.value)}
                                     className="ws-input w-full py-1.5 text-xs bg-white"
@@ -306,6 +308,7 @@ export default function Departments() {
                                     Department Role
                                   </label>
                                   <select
+                                    aria-label="Role in this department"
                                     value={selectedUserRole}
                                     onChange={(e) => setSelectedUserRole(e.target.value)}
                                     className="ws-input w-full py-1.5 text-xs bg-white"
@@ -378,6 +381,7 @@ export default function Departments() {
               <div className="space-y-1">
                 <label className="block text-slate-700 font-bold uppercase tracking-wide">Assign Manager</label>
                 <select
+                  aria-label="Department manager"
                   value={newDep.managerId}
                   onChange={e => setNewDep({ ...newDep, managerId: e.target.value })}
                   className="ws-input w-full"

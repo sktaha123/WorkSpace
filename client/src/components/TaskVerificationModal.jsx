@@ -90,7 +90,7 @@ export default function TaskVerificationModal({ isOpen, onClose, task, activeCom
         {/* Modal Header */}
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-slate-50/50">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-full bg-[#a3e635]/20 text-[#3f6212] flex items-center justify-center shrink-0">
+            <div className="w-8 h-8 rounded-full bg-brand/20 text-brand-ink flex items-center justify-center shrink-0">
               <FileImage className="w-4 h-4" />
             </div>
             <div className="min-w-0">
@@ -132,7 +132,7 @@ export default function TaskVerificationModal({ isOpen, onClose, task, activeCom
               />
               <div className={`border-2 border-dashed rounded-2xl p-4 text-center transition-all ${
                 previewUrl 
-                  ? 'border-[#a3e635] bg-[#a3e635]/5' 
+                  ? 'border-brand bg-brand/5' 
                   : 'border-slate-200 hover:border-slate-400 bg-slate-50'
               }`}>
                 {previewUrl ? (
@@ -142,7 +142,7 @@ export default function TaskVerificationModal({ isOpen, onClose, task, activeCom
                       alt="Proof preview"
                       className="max-h-48 mx-auto rounded-xl object-contain shadow-sm border border-slate-200"
                     />
-                    <div className="flex items-center justify-center gap-2 text-xs font-bold text-[#3f6212]">
+                    <div className="flex items-center justify-center gap-2 text-xs font-bold text-brand-ink">
                       <CheckCircle2 className="w-4 h-4" />
                       <span className="truncate max-w-[200px]">{file?.name}</span>
                       <span className="text-[10px] text-slate-400">({(file.size / (1024 * 1024)).toFixed(2)} MB)</span>

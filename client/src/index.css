@@ -1,11 +1,26 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 @import "lenis/dist/lenis.css";
 @import "tailwindcss";
 
 /* ==========================================================================
-   WORKSPHERE PREMIUM LIGHT & NEON DESIGN SYSTEM
-   Soft Light Canvas + Dark Charcoal Accents + Electric Neon Green
+   WORKSPHERE DESIGN SYSTEM
+   Calm light canvas, near-black text, one brand accent used with restraint.
+   Principles: flat surfaces with hairline borders, soft shadows only for depth,
+   motion that is short and quiet and never required to understand the UI.
+   Tokens live here. See docs/design-system.md for how to use them.
    ========================================================================== */
+
+/* Fonts are loaded from index.html (preconnect + non-blocking stylesheet). */
+
+/* Tailwind theme tokens: these generate utilities such as bg-brand, text-brand-ink, ease-ws. */
+@theme {
+  --color-brand: #a3e635;        /* signature lime: fills, highlights, focus accents */
+  --color-brand-ink: #3f6212;    /* dark lime for text and icons on light surfaces (AA on white) */
+
+  --ease-ws: cubic-bezier(0.22, 1, 0.36, 1);   /* decelerate: entrances, hover, press */
+  --duration-fast: 140ms;                       /* hover, press, focus */
+  --duration-base: 220ms;                       /* menus, popovers, state changes */
+  --duration-slow: 320ms;                       /* page and modal entrance */
+}
 
 /* src/index.css */
 html, body {
@@ -27,13 +42,13 @@ html, body {
     --ws-surface-dark: #18181b;
     --ws-surface-darker: #09090b;
 
-    /* Brand Accents (Electric Lime / Neon Green from reference image) */
-    --brand-neon: #a3e635; /* Electric Neon Green */
-    --brand-neon-hover: #8ef027;
+    /* Brand accent (same values as the @theme tokens above, for plain CSS use) */
+    --brand-neon: var(--color-brand);
+    --brand-neon-hover: #96d92f;
     --brand-neon-glow: rgba(163, 230, 53, 0.25);
-    
-    /* Legacy whop variables mapped to new neon brand system */
-    --whop-orange: var(--brand-neon); 
+
+    /* Legacy variables mapped to the brand system */
+    --whop-orange: var(--brand-neon);
     --whop-orange-glow: var(--brand-neon-glow);
     --whop-border-active: rgba(163, 230, 53, 0.4);
 
@@ -44,20 +59,32 @@ html, body {
     --ws-text-muted: #94a3b8;
     --ws-text-light: #ffffff;
 
-    /* Borders & Shadows */
+    /* Borders & Shadows: hairline borders, soft and low shadows */
     --ws-border: rgba(226, 232, 240, 0.8);
     --ws-border-hover: rgba(203, 213, 225, 0.9);
-    --ws-shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.04);
-    --ws-shadow-md: 0 8px 24px rgba(0, 0, 0, 0.06);
-    --ws-shadow-lg: 0 16px 36px rgba(0, 0, 0, 0.08);
+    --ws-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04), 0 1px 1px rgba(15, 23, 42, 0.03);
+    --ws-shadow-md: 0 4px 12px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
+    --ws-shadow-lg: 0 12px 32px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+
+    /* Radius scale */
+    --ws-radius-sm: 8px;
+    --ws-radius-md: 12px;
+    --ws-radius-lg: 16px;
   }
 
   body {
     background-color: var(--ws-bg);
     color: var(--ws-text-primary);
-    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
+
+  /* Tighter tracking on headings reads as more refined; utilities still override it. */
+  h1, h2, h3 { letter-spacing: -0.015em; }
+
+  ::selection { background: rgba(163, 230, 53, 0.35); }
 
   /* Global Hide Scrollbar rules while retaining touch/mouse scrollability */
   *, *::before, *::after {
@@ -73,25 +100,56 @@ html, body {
 }
 
 /* ==========================================================================
-   FLOATING CARD SYSTEM
+   ACCESSIBILITY BASELINE (unlayered on purpose: it wins over utility classes such as outline-none)
    ========================================================================== */
 
-.ws-card {
-  background: #ffffff;
-  border: 1px solid var(--ws-border);
-  border-radius: 24px;
-  box-shadow: var(--ws-shadow-sm);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+/* A visible keyboard focus ring on every interactive element. Mouse clicks do not show it. */
+:where(a, button, summary, select, [role="button"], [role="tab"], [role="menuitem"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--color-brand-ink);
+  outline-offset: 2px;
+}
+
+/* Text fields draw their own ring (see .ws-input); make sure unstyled ones still show focus. */
+:where(input, textarea):focus-visible {
+  outline: 2px solid var(--color-brand-ink);
+  outline-offset: 1px;
+}
+
+/* Phones zoom the page when a field under 16px gets focus. Keep fields at 16px on touch screens. */
+@media (pointer: coarse) {
+  input, select, textarea { font-size: 16px; }
+}
+
+/* People who ask their system for less motion get none: no entrance animation, no loops, no transitions. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* ==========================================================================
-   UNIFIED SOFTWARE WORKSPACE CANVAS SYSTEM
+   SURFACES
    ========================================================================== */
 
-.ws-panel-container {
-  background: #ffffff;
-  border: 1px solid rgba(226, 232, 240, 0.9);
+.ws-card {
+  background: var(--ws-surface);
+  border: 1px solid var(--ws-border);
+  border-radius: 20px;
+  box-shadow: var(--ws-shadow-sm);
+  transition: border-color var(--duration-base) var(--ease-ws), box-shadow var(--duration-base) var(--ease-ws);
+}
 
+.ws-card:hover {
+  border-color: var(--ws-border-hover);
+  box-shadow: var(--ws-shadow-md);
+}
+
+.ws-panel-container {
+  background: var(--ws-surface);
+  border: 1px solid rgba(226, 232, 240, 0.9);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.03), 0 4px 16px rgba(0, 0, 0, 0.02);
   overflow: hidden;
 }
@@ -100,121 +158,124 @@ html, body {
   border-color: #f1f5f9;
 }
 
-.ws-card:hover {
-  border-color: var(--ws-border-hover);
-  box-shadow: var(--ws-shadow-md);
-}
-
+/* A card that can be clicked: a quiet border and shadow change, no movement, no glow. */
 .ws-card-interactive {
-  background: #ffffff;
+  background: var(--ws-surface);
   border: 1px solid var(--ws-border);
-  border-radius: 24px;
+  border-radius: 20px;
   box-shadow: var(--ws-shadow-sm);
-  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: border-color var(--duration-base) var(--ease-ws), box-shadow var(--duration-base) var(--ease-ws);
 }
 
 .ws-card-interactive:hover {
-  border-color: rgba(163, 230, 53, 0.5);
-  transform: translateY(-2px);
-  box-shadow: var(--ws-shadow-md), 0 0 20px rgba(163, 230, 53, 0.1);
+  border-color: rgba(63, 98, 18, 0.28);
+  box-shadow: var(--ws-shadow-md);
 }
 
 .ws-card-dark {
   background: var(--ws-surface-dark);
   color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 24px;
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.12);
+  border-radius: 20px;
+  box-shadow: var(--ws-shadow-lg);
 }
 
 /* ==========================================================================
-   BUTTON SYSTEM
+   BUTTONS
+   Shared by all variants: pill shape, short transitions, a small press response.
    ========================================================================== */
 
-/* Primary Neon Green CTA Button */
-.ws-btn-primary {
-  background: var(--brand-neon);
-  color: #09090b;
-  font-weight: 700;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  border: none;
+.ws-btn-primary,
+.ws-btn-dark,
+.ws-btn-secondary {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   border-radius: 9999px;
-  padding: 10px 20px;
-  font-size: 13.5px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  transition:
+    background-color var(--duration-fast) var(--ease-ws),
+    border-color var(--duration-fast) var(--ease-ws),
+    box-shadow var(--duration-fast) var(--ease-ws),
+    transform var(--duration-fast) var(--ease-ws),
+    opacity var(--duration-fast) var(--ease-ws);
+}
+
+.ws-btn-primary:active,
+.ws-btn-dark:active,
+.ws-btn-secondary:active {
+  transform: scale(0.98);
+}
+
+.ws-btn-primary:disabled,
+.ws-btn-dark:disabled,
+.ws-btn-secondary:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Primary: the one main action on a screen. */
+.ws-btn-primary {
+  background: var(--color-brand);
+  color: #09090b;
+  font-weight: 700;
+  border: 1px solid rgba(63, 98, 18, 0.18);
+  padding: 10px 20px;
+  font-size: 13.5px;
   gap: 8px;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 4px 16px var(--brand-neon-glow);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
 }
 
-.ws-btn-primary:hover {
+.ws-btn-primary:hover:not(:disabled) {
   background: var(--brand-neon-hover);
-  box-shadow: 0 6px 24px rgba(163, 230, 53, 0.35);
-  transform: translateY(-1px);
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
 }
 
-.ws-btn-primary:active {
-  transform: translateY(0);
-}
-
-/* Dark Charcoal Button */
+/* Dark: strong secondary action on light surfaces. */
 .ws-btn-dark {
   background: var(--ws-surface-dark);
   color: #ffffff;
   font-weight: 700;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  border: none;
-  border-radius: 9999px;
+  border: 1px solid transparent;
   padding: 10px 20px;
   font-size: 13.5px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   gap: 8px;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
 }
 
-.ws-btn-dark:hover {
+.ws-btn-dark:hover:not(:disabled) {
   background: var(--ws-surface-darker);
-  transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.18);
 }
 
-/* Secondary Light Outline Button */
+/* Secondary: everything else. */
 .ws-btn-secondary {
-  background: #ffffff;
+  background: var(--ws-surface);
   color: var(--ws-text-primary);
   font-weight: 600;
-  font-family: 'Plus Jakarta Sans', sans-serif;
   border: 1px solid var(--ws-border);
-  border-radius: 9999px;
   padding: 9px 18px;
   font-size: 13px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   gap: 6px;
-  transition: all 0.2s ease;
 }
 
-.ws-btn-secondary:hover {
+.ws-btn-secondary:hover:not(:disabled) {
   background: #f8fafc;
   border-color: var(--ws-border-hover);
   color: var(--ws-text-dark);
 }
 
-/* Soft Subtly Tinted Badges */
+/* ==========================================================================
+   BADGES
+   ========================================================================== */
+
 .ws-badge {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
   font-weight: 700;
   border-radius: 9999px;
   padding: 4px 12px;
@@ -230,7 +291,7 @@ html, body {
 
 .ws-badge-neon-bright {
   background: rgba(163, 230, 53, 0.22);
-  color: #a3e635;
+  color: var(--color-brand);
   border: 1px solid rgba(163, 230, 53, 0.6);
   font-weight: 800;
 }
@@ -275,28 +336,32 @@ html, body {
    ========================================================================== */
 
 .ws-input {
-  background: #ffffff;
+  background: var(--ws-surface);
   border: 1px solid #e2e8f0;
-  border-radius: 16px;
+  border-radius: 12px;
   color: #09090b;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  padding: 10px 16px;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  padding: 10px 14px;
   font-size: 13.5px;
   outline: none;
-  transition: all 0.2s ease;
+  transition: border-color var(--duration-fast) var(--ease-ws), box-shadow var(--duration-fast) var(--ease-ws);
+}
+
+.ws-input:hover {
+  border-color: #cbd5e1;
 }
 
 .ws-input::placeholder {
-  color: #94a3b8;
+  color: #64748b; /* AA contrast on white; the old #94a3b8 was too faint */
 }
 
 .ws-input:focus {
-  border-color: #a3e635;
-  box-shadow: 0 0 0 4px rgba(163, 230, 53, 0.2);
+  border-color: var(--color-brand-ink);
+  box-shadow: 0 0 0 3px rgba(163, 230, 53, 0.3);
 }
 
 /* ==========================================================================
-   SHIMMER SKELETON ANIMATION
+   LOADING: skeleton
    ========================================================================== */
 
 @keyframes shimmer {
@@ -305,33 +370,50 @@ html, body {
 }
 
 .skeleton-shimmer {
-  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 37%, #f1f5f9 63%);
+  background: linear-gradient(90deg, #f1f5f9 25%, #e8edf3 37%, #f1f5f9 63%);
   background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
+  animation: shimmer 1.6s linear infinite;
   border-radius: 12px;
 }
 
 /* ==========================================================================
-   ANIMATIONS & SCROLLBAR HIDING UTILITIES
+   MOTION
+   Entrances decelerate and move a few pixels at most. Nothing bounces, glows or loops
+   unless it communicates activity (skeletons, typing, a pending send).
    ========================================================================== */
 
+/* The end state is "transform: none", not translateY(0): a lingering transform would make this element
+   the containing block of every position:fixed child, so a modal's backdrop would stop at the page edge
+   instead of covering the whole window (sidebar included). */
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
 }
 
 .animate-fade-in {
-  animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: fadeIn var(--duration-slow) var(--ease-ws) both;
 }
 
 @keyframes slideDown {
-  from { opacity: 0; transform: translateY(-8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: none; }
 }
 
 .animate-slide-down {
-  animation: slideDown 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: slideDown var(--duration-base) var(--ease-ws) both;
 }
+
+/* Children enter one after another, 40 ms apart (first 8). Put on a list or grid container. */
+.ws-stagger > * {
+  animation: fadeIn var(--duration-slow) var(--ease-ws) both;
+}
+.ws-stagger > *:nth-child(2) { animation-delay: 40ms; }
+.ws-stagger > *:nth-child(3) { animation-delay: 80ms; }
+.ws-stagger > *:nth-child(4) { animation-delay: 120ms; }
+.ws-stagger > *:nth-child(5) { animation-delay: 160ms; }
+.ws-stagger > *:nth-child(6) { animation-delay: 200ms; }
+.ws-stagger > *:nth-child(7) { animation-delay: 240ms; }
+.ws-stagger > *:nth-child(8) { animation-delay: 280ms; }
 
 /* Universal scrollbar hide utilities */
 ::-webkit-scrollbar,
@@ -346,32 +428,26 @@ html, body {
   -ms-overflow-style: none !important;
 }
 
-/* Tour Guide beacon pulse animation */
+/* Tour Guide beacon pulse animation (draws the eye to the highlighted control) */
 @keyframes ws-tour-pulse {
   0%   { box-shadow: 0 0 0 0 rgba(163, 230, 53, 0.5); }
   70%  { box-shadow: 0 0 0 10px rgba(163, 230, 53, 0); }
   100% { box-shadow: 0 0 0 0 rgba(163, 230, 53, 0); }
 }
 
-/* Neon Pulse Glow Animation for Badges & Buttons */
+/* Kept for existing markup; now a slow, faint breathing outline instead of a neon glow. */
 @keyframes neonPulseGlow {
-  0%, 100% {
-    box-shadow: 0 0 8px rgba(163, 230, 53, 0.3), inset 0 0 4px rgba(163, 230, 53, 0.15);
-    border-color: rgba(163, 230, 53, 0.6);
-  }
-  50% {
-    box-shadow: 0 0 18px rgba(163, 230, 53, 0.65), inset 0 0 8px rgba(163, 230, 53, 0.3);
-    border-color: rgba(163, 230, 53, 0.95);
-  }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(163, 230, 53, 0.0); border-color: rgba(163, 230, 53, 0.6); }
+  50%      { box-shadow: 0 0 0 4px rgba(163, 230, 53, 0.18); border-color: rgba(163, 230, 53, 0.9); }
 }
 
 .animate-pulse-glow {
-  animation: neonPulseGlow 2.5s ease-in-out infinite;
+  animation: neonPulseGlow 3s ease-in-out infinite;
 }
 
 @keyframes floatShimmer {
-  0%, 100% { transform: translateY(0) scale(1); opacity: 0.7; }
-  50% { transform: translateY(-8px) scale(1.06); opacity: 1; }
+  0%, 100% { transform: translateY(0); opacity: 0.8; }
+  50% { transform: translateY(-4px); opacity: 1; }
 }
 
 .animate-float-shimmer {
@@ -381,7 +457,7 @@ html, body {
 /* ─── Chat: Typing Dot Bounce ─── */
 @keyframes typingDot {
   0%, 80%, 100% { transform: translateY(0); opacity: 0.4; }
-  40%            { transform: translateY(-5px); opacity: 1; }
+  40%            { transform: translateY(-4px); opacity: 1; }
 }
 .typing-dot {
   width: 6px;
@@ -394,13 +470,13 @@ html, body {
 .typing-dot:nth-child(2) { animation-delay: 0.2s; }
 .typing-dot:nth-child(3) { animation-delay: 0.4s; }
 
-/* ─── Chat: Message Pop-In ─── */
+/* ─── Chat: Message entrance (no overshoot) ─── */
 @keyframes msgPopIn {
-  from { opacity: 0; transform: scale(0.92) translateY(6px); }
-  to   { opacity: 1; transform: scale(1) translateY(0); }
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 .msg-pop-in {
-  animation: msgPopIn 0.18s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  animation: msgPopIn var(--duration-base) var(--ease-ws) both;
 }
 
 /* ─── Chat: Sending pulse (optimistic) ─── */

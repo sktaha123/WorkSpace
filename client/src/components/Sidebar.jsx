@@ -49,7 +49,7 @@ const NAV_GROUPS = [
     key: 'company',
     items: [
       { label: 'Company Profile', path: '/company-profile', icon: BadgeCheck },
-      { label: 'Verification', path: '/company-verification', icon: ShieldCheck, badge: 'verify', tourClass: 'tour-verify' },
+      { label: 'Verification', path: '/company-verification', icon: ShieldCheck, badge: 'verify', tourClass: 'tour-verify', roles: ['OWNER'] },
       { label: 'Notifications', path: '/notifications', icon: Bell, badge: 'notifications' },
     ],
   },
@@ -66,7 +66,7 @@ function NavItem({ item, unreadCount, verifyPending }) {
       className={({ isActive }) =>
         `relative flex items-center gap-2.5 pl-3.5 pr-2.5 py-2 rounded-lg text-[13px] font-semibold transition-colors duration-150 ${
           isActive
-            ? 'bg-[#a3e635]/15 text-slate-900'
+            ? 'bg-brand/15 text-slate-900'
             : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
         } ${item.tourClass || ''}`
       }
@@ -75,10 +75,10 @@ function NavItem({ item, unreadCount, verifyPending }) {
         <>
           <span
             className={`absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-full transition-colors duration-150 ${
-              isActive ? 'bg-[#3f6212]' : 'bg-transparent'
+              isActive ? 'bg-brand-ink' : 'bg-transparent'
             }`}
           />
-          <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-[#3f6212]' : 'text-slate-400'}`} />
+          <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-brand-ink' : 'text-slate-400'}`} />
           <span className="truncate flex-1">{item.label}</span>
           {showNotifBadge && (
             <span className="text-[9px] font-extrabold bg-red-500 text-white px-1.5 py-0.5 rounded-full">
@@ -197,13 +197,13 @@ function WorkspaceSwitcher({ onNavigate }) {
                   <button
                     key={comp.id}
                     onClick={() => { switchCompany(comp); setOpen(false); }}
-                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors ${isActive ? 'bg-[#a3e635]/20 text-slate-900 font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
+                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors ${isActive ? 'bg-brand/20 text-slate-900 font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="truncate">{comp.name}</span>
                       {comp.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />}
                     </div>
-                    {isActive && <Check className="w-3.5 h-3.5 text-[#3f6212] shrink-0" />}
+                    {isActive && <Check className="w-3.5 h-3.5 text-brand-ink shrink-0" />}
                   </button>
                 );
               })}
@@ -211,7 +211,7 @@ function WorkspaceSwitcher({ onNavigate }) {
           )}
           {joinedCompanies.length > 0 && (
             <div className="mb-1.5">
-              <div className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-[#3f6212]">
+              <div className="flex items-center gap-1.5 px-2.5 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-brand-ink">
                 <Users className="w-3 h-3" />
                 <span>Joined</span>
               </div>
@@ -223,13 +223,13 @@ function WorkspaceSwitcher({ onNavigate }) {
                   <button
                     key={comp.id}
                     onClick={() => { switchCompany(comp); setOpen(false); }}
-                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors ${isActive ? 'bg-[#a3e635]/20 text-slate-900 font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
+                    className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-semibold transition-colors ${isActive ? 'bg-brand/20 text-slate-900 font-bold' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'}`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <span className="truncate">{comp.name}</span>
                       {comp.is_verified && <BadgeCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />}
                     </div>
-                    <span className="text-[9px] bg-[#a3e635]/20 text-[#3f6212] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider shrink-0">{c.role}</span>
+                    <span className="text-[9px] bg-brand/20 text-brand-ink font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider shrink-0">{c.role}</span>
                   </button>
                 );
               })}
@@ -238,7 +238,7 @@ function WorkspaceSwitcher({ onNavigate }) {
           <hr className="my-1 border-slate-100" />
           <button
             onClick={goCreate}
-            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-bold text-[#3f6212] hover:bg-[#a3e635]/20 transition-colors"
+            className="w-full flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs font-bold text-brand-ink hover:bg-brand/20 transition-colors"
           >
             <Plus className="w-3.5 h-3.5" />
             <span>Create New Company</span>

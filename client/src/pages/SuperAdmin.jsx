@@ -1,14 +1,16 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import API from '../services/api';
 import {
-  ShieldAlert, Building2, ShieldCheck, Check, X, FileText,
-  ExternalLink, AlertCircle, Clock, Filter
+  ShieldAlert, Building2, Check, X, ExternalLink, Clock
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { TableSkeleton } from '../components/SkeletonLoader';
 import Modal from '../components/Modal';
+import AccessRestricted from '../components/AccessRestricted';
+import { useAuth } from '../context/AuthContext';
 
 export default function SuperAdmin() {
+  const { isSuperAdmin } = useAuth();
   const [activeTab, setActiveTab] = useState('companies');
   const [companies, setCompanies] = useState([]);
   const [verifications, setVerifications] = useState([]);
@@ -44,8 +46,8 @@ export default function SuperAdmin() {
   }, []);
 
   useEffect(() => {
-    fetchGlobalData();
-  }, [fetchGlobalData]);
+    if (isSuperAdmin) fetchGlobalData();
+  }, [fetchGlobalData, isSuperAdmin]);
 
   const handleToggleStatus = async (companyId, currentStatus) => {
     const nextStatus = currentStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
@@ -82,6 +84,10 @@ export default function SuperAdmin() {
       setSubmittingReview(false);
     }
   };
+
+  if (!isSuperAdmin) {
+    return <AccessRestricted message="The Super Admin panel is for platform administrators only." />;
+  }
 
   if (loading) {
     return <TableSkeleton rows={6} />;
@@ -174,7 +180,7 @@ export default function SuperAdmin() {
                   return (
                     <tr key={c.id} className="hover:bg-slate-50/80 transition-colors">
                       <td className="p-4 font-extrabold text-slate-900 flex items-center gap-2">
-                        <Building2 className="w-4 h-4 text-[#3f6212]" />
+                        <Building2 className="w-4 h-4 text-brand-ink" />
                         <span>{c.name}</span>
                       </td>
                       <td className="p-4 text-slate-600 font-medium">
@@ -259,7 +265,7 @@ export default function SuperAdmin() {
                             href={v.company_document_link}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-[#3f6212] font-bold hover:underline flex items-center gap-1"
+                            className="text-brand-ink font-bold hover:underline flex items-center gap-1"
                           >
                             <ExternalLink className="w-3.5 h-3.5" />
                             Company Doc

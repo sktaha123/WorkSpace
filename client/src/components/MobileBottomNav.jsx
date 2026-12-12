@@ -30,7 +30,7 @@ export default function MobileBottomNav() {
                   : 'text-slate-400 hover:text-slate-600 font-semibold'
               }`}
             >
-              <div className={`p-1 rounded-xl transition ${isActive ? 'bg-[#a3e635] text-slate-950' : ''}`}>
+              <div className={`p-1 rounded-xl transition ${isActive ? 'bg-brand text-slate-950' : ''}`}>
                 <Icon className="w-5 h-5 stroke-[2.2]" />
               </div>
               <span className="text-[10px] mt-0.5 tracking-tight">{item.label}</span>

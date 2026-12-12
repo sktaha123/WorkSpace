@@ -3,10 +3,11 @@ import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import {
-  Trash2, Send, Users, Search, Filter, Circle, UserPlus, X, ChevronDown, ExternalLink
+  Trash2, Send, Users, Search, Filter, Circle, UserPlus, X, ExternalLink
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { useConfirm } from '../context/confirmStore';
 import { TableSkeleton } from '../components/SkeletonLoader';
 import { assignableRoles, roleLabel, OWNER_WARNING } from '../utils/roles';
 
@@ -36,6 +37,7 @@ const getHandle = (person, fallback = 'user') => {
 };
 
 export default function MembersPage() {
+  const confirm = useConfirm();
   const { activeCompany, user, userRole, isSuperAdmin } = useAuth();
   const { canManageMembers, canInviteMembers } = usePermissions();
   const navigate = useNavigate();
@@ -137,7 +139,7 @@ export default function MembersPage() {
 
   const handleSendAllInvites = async () => {
     if (inviteQueue.length === 0) return;
-    if (inviteQueue.some(q => q.role === 'OWNER') && !window.confirm(OWNER_WARNING)) return;
+    if (inviteQueue.some(q => q.role === 'OWNER') && !(await confirm({ title: 'Invite an Owner?', message: OWNER_WARNING, confirmLabel: 'Continue', tone: 'danger' }))) return;
     setSendingInvites(true);
     let sent = 0;
     for (const { user: u, role } of inviteQueue) {
@@ -160,7 +162,7 @@ export default function MembersPage() {
   };
 
   const handleRoleChange = async (memberId, newRole) => {
-    if (newRole === 'OWNER' && !window.confirm(OWNER_WARNING)) return;
+    if (newRole === 'OWNER' && !(await confirm({ title: 'Make this member an Owner?', message: OWNER_WARNING, confirmLabel: 'Make Owner', tone: 'danger' }))) return;
     try {
       const res = await API.put(`/companies/${activeCompany.id}/members/${memberId}`, { role: newRole });
       if (res.data.success) {
@@ -218,7 +220,7 @@ export default function MembersPage() {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
         <div className="min-w-0">
           <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2 sm:gap-2.5">
-            <Users className="w-6 h-6 sm:w-7 sm:h-7 text-[#3f6212] shrink-0" />
+            <Users className="w-6 h-6 sm:w-7 sm:h-7 text-brand-ink shrink-0" />
             <span className="truncate">Team Members</span>
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
@@ -245,7 +247,7 @@ export default function MembersPage() {
 
       {/* ── Vercel-style Invite Panel ── */}
       {showInvitePanel && (
-        <div className="ws-card p-5 sm:p-6 space-y-5 animate-slide-down border-2 border-[#a3e635]/40">
+        <div className="ws-card p-5 sm:p-6 space-y-5 animate-slide-down border-2 border-brand/40">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-sm font-extrabold text-slate-900">Add Members</h2>
@@ -297,7 +299,7 @@ export default function MembersPage() {
                 <button
                   type="button"
                   onClick={() => addToQueue(u)}
-                  className="text-[10px] font-extrabold text-[#3f6212] bg-[#a3e635]/20 hover:bg-[#a3e635]/40 px-3 py-1 rounded-full transition shrink-0"
+                  className="text-[10px] font-extrabold text-brand-ink bg-brand/20 hover:bg-brand/40 px-3 py-1 rounded-full transition shrink-0"
                 >
                   + Invite
                 </button>
@@ -326,6 +328,7 @@ export default function MembersPage() {
                     </div>
                     {/* Role selector per user */}
                     <select
+                      aria-label={`Role for ${getDisplayName(u)}`}
                       value={role}
                       onChange={e => updateQueueRole(u.id, e.target.value)}
                       className="text-[11px] font-bold bg-white border border-slate-200 rounded-lg px-2 py-1 cursor-pointer shrink-0"
@@ -364,12 +367,14 @@ export default function MembersPage() {
               value={memberSearchQuery}
               onChange={e => setMemberSearchQuery(e.target.value)}
               placeholder="Search members by name, username..."
+              aria-label="Search members"
               className="ws-input !pl-10 py-2 text-xs"
             />
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <Filter className="w-4 h-4 text-slate-400 shrink-0" />
             <select
+              aria-label="Filter by role"
               value={roleFilter}
               onChange={e => setRoleFilter(e.target.value)}
               className="ws-input py-2 text-xs font-bold shrink-0 max-w-[160px]"
@@ -432,6 +437,7 @@ export default function MembersPage() {
                       <td className="p-4">
                         {canManageMembers && !isOwner && !isSelf && (roles.includes('ADMIN') || m.role !== 'ADMIN') ? (
                           <select
+                            aria-label={`Role of ${getDisplayName(p, 'member')}`}
                             value={m.role}
                             onChange={e => handleRoleChange(m.id, e.target.value)}
                             className="text-xs font-extrabold bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 cursor-pointer"
@@ -446,7 +452,7 @@ export default function MembersPage() {
                       <td className="p-4">
                         {isClockedInToday ? (
                           <span className="ws-badge ws-badge-neon text-[10px] flex items-center gap-1.5 w-fit">
-                            <span className="w-2 h-2 rounded-full bg-[#3f6212] animate-pulse" />
+                            <span className="w-2 h-2 rounded-full bg-brand-ink animate-pulse" />
                             Present ({clockInTimeStr})
                           </span>
                         ) : att?.clock_out ? (

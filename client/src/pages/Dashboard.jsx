@@ -106,7 +106,7 @@ function SortableTable({ data }) {
     else { setSortKey(key); setSortDir('desc'); }
   };
 
-  const getRateColor = (val) => val >= 80 ? 'text-[#3f6212]' : val >= 50 ? 'text-amber-600' : 'text-red-500';
+  const getRateColor = (val) => val >= 80 ? 'text-brand-ink' : val >= 50 ? 'text-amber-600' : 'text-red-500';
   const avatarColors = ['bg-violet-500', 'bg-blue-500', 'bg-emerald-500', 'bg-amber-500', 'bg-pink-500', 'bg-cyan-500'];
 
   const totals = useMemo(() => ({
@@ -125,7 +125,7 @@ function SortableTable({ data }) {
               {totals.assignedTasks} assigned
             </span>
             <span className="flex items-center gap-1">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#a3e635] inline-block" />
+              <span className="w-1.5 h-1.5 rounded-full bg-brand inline-block" />
               {totals.completed} done
             </span>
           </div>
@@ -144,7 +144,7 @@ function SortableTable({ data }) {
                 >
                   <span className="flex items-center justify-end gap-1">
                     {c.label}
-                    <ArrowUpDown className={`w-3 h-3 ${sortKey === c.key ? 'text-[#a3e635]' : 'opacity-30'}`} />
+                    <ArrowUpDown className={`w-3 h-3 ${sortKey === c.key ? 'text-brand' : 'opacity-30'}`} />
                   </span>
                 </th>
               ))}
@@ -357,7 +357,7 @@ export default function Dashboard() {
       label: 'Completion Rate',
       value: `${taskCompletionRate}%`,
       icon: Target,
-      iconBg: 'bg-[#a3e635]/15', iconColor: 'text-[#3f6212]',
+      iconBg: 'bg-brand/15', iconColor: 'text-brand-ink',
       sub: `${stats.completedTasksCount ?? 0} of ${stats.totalTasks ?? 0} tasks`,
       accent: taskCompletionRate,
     },
@@ -398,7 +398,7 @@ export default function Dashboard() {
         {/* 1. Header Command Bar */}
         <div className="bg-slate-900 text-white p-4 sm:p-6 relative overflow-hidden">
           <div className="absolute inset-0 bg-gradient-to-r from-slate-900 via-slate-900 to-[#1a2410] opacity-90 pointer-events-none" />
-          <div className="absolute top-0 right-0 w-48 sm:w-72 h-48 sm:h-72 bg-[#a3e635]/10 rounded-full -translate-y-1/3 translate-x-1/3 pointer-events-none blur-2xl animate-float-shimmer" />
+          <div className="absolute top-0 right-0 w-48 sm:w-72 h-48 sm:h-72 bg-brand/10 rounded-full -translate-y-1/3 translate-x-1/3 pointer-events-none blur-2xl animate-float-shimmer" />
 
           <div className="relative z-10 space-y-3 sm:space-y-0 sm:flex sm:items-center sm:justify-between">
             <div className="space-y-1">
@@ -407,8 +407,8 @@ export default function Dashboard() {
                   {timeGreeting}, {user?.name?.split(' ')[0]}
                 </h1>
                 {data?.company?.isVerified && (
-                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#a3e635]/20 text-[#a3e635] border border-[#a3e635]/60 text-[10px] sm:text-xs font-black shadow-xs tracking-wide animate-pulse-glow hover:scale-105 transition-transform cursor-default select-none">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#a3e635] shrink-0 drop-shadow-[0_0_4px_rgba(163,230,53,0.8)]" />
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-brand/20 text-brand border border-brand/60 text-[10px] sm:text-xs font-black shadow-xs tracking-wide animate-pulse-glow hover:scale-105 transition-transform cursor-default select-none">
+                    <ShieldCheck className="w-3.5 h-3.5 text-brand shrink-0 drop-shadow-[0_0_4px_rgba(163,230,53,0.8)]" />
                     <span className="drop-shadow-[0_0_4px_rgba(163,230,53,0.5)]">Verified</span>
                   </span>
                 )}
@@ -422,7 +422,7 @@ export default function Dashboard() {
             <div className="flex items-center justify-between sm:justify-end gap-2.5 pt-2 sm:pt-0 border-t border-slate-800/80 sm:border-none">
               <div className="flex items-center gap-2.5 px-2.5 py-1 rounded-lg sm:rounded-xl bg-white/5 border border-white/10 text-[10px] sm:text-xs font-semibold text-slate-300">
                 <span className="flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#a3e635]" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-brand" />
                   {stats.completedTasksCount ?? 0} done
                 </span>
                 <span className="flex items-center gap-1">
@@ -479,6 +479,7 @@ export default function Dashboard() {
           <div className="grid grid-cols-2 sm:flex items-center gap-2 w-full sm:w-auto sm:order-1">
             <div className="relative">
               <select
+                aria-label="Time range"
                 value={graphFilter}
                 onChange={e => setGraphFilter(e.target.value)}
                 className="w-full appearance-none pl-3 pr-7 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-white text-slate-800 border border-slate-200/90 shadow-2xs cursor-pointer focus:outline-none focus:border-slate-400 transition"
@@ -491,6 +492,7 @@ export default function Dashboard() {
             {isAdmin && (
               <div className="relative">
                 <select
+                  aria-label="Project"
                   value={selectedProject}
                   onChange={e => setSelectedProject(e.target.value)}
                   className="w-full appearance-none pl-3 pr-7 py-1.5 rounded-xl text-[11px] sm:text-xs font-bold bg-slate-900 text-white border border-slate-800 shadow-2xs cursor-pointer focus:outline-none transition"
@@ -533,8 +535,8 @@ export default function Dashboard() {
                     </div>
                     {hasChartActivity && (
                       <div className="flex items-center gap-2.5 text-[10px] sm:text-[11px] font-bold shrink-0">
-                        <span className="flex items-center gap-1 text-[#3f6212]">
-                          <span className="w-1.5 h-1.5 rounded-full bg-[#a3e635]" />{chartTotals.completed}
+                        <span className="flex items-center gap-1 text-brand-ink">
+                          <span className="w-1.5 h-1.5 rounded-full bg-brand" />{chartTotals.completed}
                         </span>
                         <span className="flex items-center gap-1 text-blue-500">
                           <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />{chartTotals.created}
@@ -551,7 +553,7 @@ export default function Dashboard() {
                   <div className="h-52 sm:h-64 w-full min-w-0">
                     {chartFetching ? (
                       <div className="h-full flex items-center justify-center">
-                        <div className="w-6 h-6 rounded-full border-2 border-[#a3e635] border-t-transparent animate-spin" />
+                        <div className="w-6 h-6 rounded-full border-2 border-brand border-t-transparent animate-spin" />
                       </div>
                     ) : !hasChartActivity ? (
                       <div className="h-full flex flex-col items-center justify-center gap-2 text-slate-400">
@@ -590,7 +592,7 @@ export default function Dashboard() {
 
                   <div className="flex items-center gap-4 text-[10px] sm:text-[11px] font-bold text-slate-500 pt-2 border-t border-slate-100">
                     <span className="flex items-center gap-1">
-                      <span className="w-2.5 h-0.5 rounded-full bg-[#a3e635] inline-block" />Completed
+                      <span className="w-2.5 h-0.5 rounded-full bg-brand inline-block" />Completed
                     </span>
                     <span className="flex items-center gap-1">
                       <span className="w-2.5 h-0.5 rounded-full bg-blue-400 inline-block" />Created
@@ -670,7 +672,7 @@ export default function Dashboard() {
                         return (
                           <div
                             key={emp.name}
-                            className={`relative rounded-xl p-3 sm:p-4 border transition-all ${isFirst ? 'bg-gradient-to-br from-[#a3e635]/10 to-[#3f6212]/5 border-[#a3e635]/40' : 'bg-slate-50/50 border-slate-200/70 hover:bg-slate-50'}`}
+                            className={`relative rounded-xl p-3 sm:p-4 border transition-all ${isFirst ? 'bg-gradient-to-br from-brand/10 to-brand-ink/5 border-brand/40' : 'bg-slate-50/50 border-slate-200/70 hover:bg-slate-50'}`}
                           >
                             <div className="absolute top-2.5 right-2.5 sm:top-3 sm:right-3">
                               {medal
@@ -699,7 +701,7 @@ export default function Dashboard() {
                             </div>
                             <div className="flex items-center justify-between">
                               <span className="text-[9px] sm:text-[10px] font-bold text-slate-400">Completion rate</span>
-                              <span className={`text-[10px] sm:text-[11px] font-black ${rate >= 80 ? 'text-[#3f6212]' : rate >= 50 ? 'text-amber-600' : 'text-slate-500'}`}>{rate}%</span>
+                              <span className={`text-[10px] sm:text-[11px] font-black ${rate >= 80 ? 'text-brand-ink' : rate >= 50 ? 'text-amber-600' : 'text-slate-500'}`}>{rate}%</span>
                             </div>
                           </div>
                         );

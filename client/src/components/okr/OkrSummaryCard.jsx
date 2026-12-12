@@ -52,7 +52,7 @@ export default function OkrSummaryCard() {
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 id="dash-okr-heading" className="text-xs sm:text-sm font-extrabold text-slate-900 flex items-center gap-2">
-            <Target className="w-4 h-4 text-[#3f6212]" aria-hidden="true" />OKRs{cycle ? <span className="text-slate-400 font-bold">{cycle.name}</span> : null}
+            <Target className="w-4 h-4 text-brand-ink" aria-hidden="true" />OKRs{cycle ? <span className="text-slate-400 font-bold">{cycle.name}</span> : null}
           </h2>
           <p className="text-[11px] text-slate-500 font-medium mt-0.5">Objective health across the company and your own goals</p>
         </div>
