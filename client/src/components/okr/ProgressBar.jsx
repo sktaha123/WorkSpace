@@ -6,7 +6,7 @@ const clamp = (n) => Math.max(0, Math.min(100, Number(n) || 0));
  * The pace bar, WorkSphere's one visual signature: progress (health colour) against the share of the
  * cycle that has passed (the blue "today" mark). value and elapsed are 0..100.
  */
-export default function ProgressBar({ value = 0, elapsed = null, health = null, label = 'Progress', thin = false }) {
+export default function ProgressBar({ value = 0, elapsed = null, health = null, label = 'Progress', thin = false, tone = null }) {
   const pct = clamp(value);
   const hasToday = elapsed !== null && elapsed !== undefined;
   return (
@@ -17,14 +17,14 @@ export default function ProgressBar({ value = 0, elapsed = null, health = null, 
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(pct)}
-      aria-valuetext={hasToday ? `${Math.round(pct)}% done, ${Math.round(clamp(elapsed))}% of the cycle passed` : undefined}
+      aria-valuetext={hasToday ? `${Math.round(pct)}% done, ${Math.round(clamp(elapsed))}% of the time passed` : undefined}
     >
-      <div className={`ws-fill h-full rounded-[2px] transition-[width] duration-500 ease-ws ${healthMeta(health).bar}`} style={{ width: `${pct}%` }} />
+      <div className={`ws-fill h-full rounded-[2px] transition-[width] duration-500 ease-ws ${tone || healthMeta(health).bar}`} style={{ width: `${pct}%` }} />
       {hasToday && (
         <span
           className="absolute -bottom-1 -top-1 w-0.5 bg-accent-text"
           style={{ left: `calc(${clamp(elapsed)}% - 1px)` }}
-          title={`Today: ${Math.round(clamp(elapsed))}% of the cycle has passed`}
+          title={`Today: ${Math.round(clamp(elapsed))}% of the time has passed`}
         />
       )}
     </div>
