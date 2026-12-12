@@ -1,14 +1,13 @@
-import React, { useState, useEffect, useCallback, memo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import {
-  CheckSquare, User, Plus, Flag, Calendar, AlertCircle,
-  ChevronDown, ChevronUp, Check, ClipboardList, Zap, X, Lock, FileText, FolderKanban, Trash2
+  CheckSquare, Plus, Calendar, AlertCircle,
+  ChevronUp, ClipboardList, X, Lock, FolderKanban, Trash2
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';
-import Modal from '../components/Modal';
 import TaskVerificationModal from '../components/TaskVerificationModal';
 
 const COLUMNS = [
@@ -299,6 +298,7 @@ export default function Tasks() {
             <div className="flex flex-col xs:flex-row sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3 w-full lg:w-auto shrink-0">
               {/* Filter by Project */}
               <select
+                aria-label="Project"
                 value={selectedProjectId}
                 onChange={e => setSelectedProjectId(e.target.value)}
                 className="ws-input py-2 text-xs font-bold flex-1 sm:flex-initial sm:max-w-[200px]"
@@ -477,6 +477,7 @@ export default function Tasks() {
                               </div>
 
                               <select
+                                aria-label={`Status of ${task.title}`}
                                 value={task.status}
                                 onChange={e => handleUpdateStatus(task.id, e.target.value)}
                                 className="text-[10px] font-extrabold bg-slate-100 border border-slate-200 rounded-lg px-2 py-1 cursor-pointer shrink-0 max-w-[110px]"

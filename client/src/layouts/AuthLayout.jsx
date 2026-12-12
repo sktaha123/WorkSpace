@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { Navigate, Link } from 'react-router-dom';
+import { Navigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import worksphereLogo from '../assets/worksphere2.png'; // Adjust relative path if needed based on component depth
 
 export default function AuthLayout() {
   const { user, loading, login, register, loginWithGoogle } = useAuth();
 
-  const [isSignUp, setIsSignUp] = useState(false);
+  const { pathname } = useLocation();
+  // /register opens on the Create Account tab; the tab switch afterwards is local state.
+  const [isSignUp, setIsSignUp] = useState(pathname === '/register');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [formData, setFormData] = useState({
@@ -115,11 +117,12 @@ export default function AuthLayout() {
               {isSignUp && (
                 <>
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                    <label htmlFor="auth-name" className="block text-xs font-bold text-slate-700 uppercase mb-1">
                       Full Name
                     </label>
                     <input
                       type="text"
+                      id="auth-name"
                       name="name"
                       required
                       value={formData.name}
@@ -130,11 +133,12 @@ export default function AuthLayout() {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                    <label htmlFor="auth-username" className="block text-xs font-bold text-slate-700 uppercase mb-1">
                       Username
                     </label>
                     <input
                       type="text"
+                      id="auth-username"
                       name="username"
                       required
                       value={formData.username}
@@ -147,11 +151,12 @@ export default function AuthLayout() {
               )}
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                <label htmlFor="auth-identifier" className="block text-xs font-bold text-slate-700 uppercase mb-1">
                   {isSignUp ? 'Email Address' : 'Email or Username'}
                 </label>
                 <input
                   type={isSignUp ? 'email' : 'text'}
+                  id="auth-identifier"
                   name="identifier"
                   required
                   value={formData.identifier}
@@ -162,11 +167,12 @@ export default function AuthLayout() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
+                <label htmlFor="auth-password" className="block text-xs font-bold text-slate-700 uppercase mb-1">
                   Password
                 </label>
                 <input
                   type="password"
+                  id="auth-password"
                   name="password"
                   required
                   minLength={isSignUp ? 8 : undefined}

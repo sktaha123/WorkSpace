@@ -74,3 +74,21 @@ Sidebar and header are consistent and responsive on phones; no horizontal page s
 3. **P4-4** screen pass including F2, F7, F15 to F19, with the populated-state audit done at that point (needs a richer test fixture: projects, tasks, members, chat messages).
 
 Questions that change the plan: whether F1 should be its own investigation before P4-2 (my recommendation: yes), and whether you want a Super Admin account in the audit later, since I did not use one.
+
+## Status after P4-2 and P4-3 (branches `phase-4-design-foundation`, `phase-4-robustness`)
+
+| Finding | Status |
+|---|---|
+| F3 pinch zoom | Fixed (P4-2) |
+| F4 focus visibility | Fixed globally (P4-2); the modal now also moves, traps and restores focus (P4-3) |
+| F5 unnamed controls | Fixed on the pages audited (search, filters, auth fields, chat, members, attendance, departments, tasks, dashboard). Re-measured as Manager: 0 unnamed controls on 7 of 8 routes; Members was fixed afterwards. Other screens not re-measured |
+| F6 headings | Chat title is now an `h1`. The sign-in page still has no `h1` |
+| F9 tab titles | Fixed (one title per route) |
+| F10 role-restricted screens | Fixed for Super Admin, Company Verification, Company Profile (read-only below Admin) and the sidebar link. Restricted roles no longer call endpoints that answer 403 |
+| F11 unknown URLs | Fixed: "Page not found" screen inside the app |
+| F12 error boundary | Fixed: app level and route level, resets on navigation. Tested with a temporary crashing route (removed) |
+| F13 overlays and native dialogs | All 7 native `confirm()` calls replaced by an in-app dialog. The 3 hand-built overlays in Task Verifications are not migrated yet |
+| F14 dead auth pages | Removed. `/register` now opens on Create Account |
+| Modal backdrop not covering the sidebar | Fixed (the fade-in left a CSS transform behind) |
+| F1, F2, F7, F8, F15 to F19 | Not started (P4-4) |
+| Lint | 80 warnings reduced to 37 by removing unused imports; the rest are unused variables to review by hand |

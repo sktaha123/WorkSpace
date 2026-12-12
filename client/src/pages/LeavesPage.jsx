@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
-import { CalendarDays, Plus, CheckCircle, XCircle, Clock, User, Calendar } from 'lucide-react';
+import { CalendarDays, Plus, CheckCircle, XCircle, Clock, User } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';
 import Modal from '../components/Modal';

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import worksphereIcon from '../assets/worksphere.png';
 
 import { Outlet, Navigate, useLocation } from 'react-router-dom';
+import ErrorBoundary from '../components/ErrorBoundary';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 import { useAuth } from '../context/AuthContext';
@@ -79,7 +80,9 @@ export default function MainLayout() {
           {/* The outer element stays put (the smooth-scroll library measures it); only the inner one re-animates per page. */}
           <div className={`w-full ${isChat ? 'h-full' : 'min-h-full'}`}>
             <div key={location.pathname} className={`animate-fade-in w-full ${isChat ? 'h-full' : 'min-h-full'}`}>
-              <Outlet />
+              <ErrorBoundary resetKey={location.pathname}>
+                <Outlet />
+              </ErrorBoundary>
             </div>
           </div>
         </main>

@@ -250,6 +250,7 @@ export default function AttendancePage() {
             </label>
             <input
               type="date"
+              aria-label="Date"
               value={selectedDate}
               onChange={e => setSelectedDate(e.target.value)}
               className="ws-input text-xs font-bold font-mono"
@@ -268,6 +269,7 @@ export default function AttendancePage() {
                 value={searchEmployee}
                 onChange={e => setSearchEmployee(e.target.value)}
                 placeholder="Filter by name..."
+                aria-label="Filter by name"
                 className="ws-input pl-9 text-xs"
               />
             </div>

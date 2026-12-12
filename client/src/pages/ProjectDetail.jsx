@@ -3,8 +3,8 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
 import {
-  FolderKanban, CheckCircle2, Clock, AlertCircle, Plus,
-  ArrowLeft, Calendar, DollarSign, User, CheckSquare
+  FolderKanban, Clock, Plus,
+  ArrowLeft, DollarSign, CheckSquare
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';

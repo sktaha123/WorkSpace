@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import toast from 'react-hot-toast';
+import { useConfirm } from '../../context/confirmStore';
 import Modal from '../Modal';
 import { okrApi, errorMessage } from '../../services/okrApi';
 import { formatRange } from '../../utils/okr';
@@ -8,6 +9,7 @@ const EMPTY = { name: '', start_date: '', end_date: '' };
 
 /** Owner and Admin: list, create, edit and close cycles. A closed cycle can only be edited by an Owner (server rule). */
 export default function CycleModal({ isOpen, onClose, companyId, cycles, onChanged }) {
+  const confirm = useConfirm();
   const [editing, setEditing] = useState(null); // null = list view, 'new' or a cycle
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
@@ -35,7 +37,7 @@ export default function CycleModal({ isOpen, onClose, companyId, cycles, onChang
   };
 
   const closeCycle = async (cycle) => {
-    if (!window.confirm(`Close "${cycle.name}"? After this, only an Owner can change its objectives.`)) return;
+    if (!(await confirm({ title: `Close "${cycle.name}"?`, message: 'After this, only an Owner can change its objectives.', confirmLabel: 'Close cycle', tone: 'danger' }))) return;
     try {
       await okrApi.closeCycle(companyId, cycle.id);
       toast.success('Cycle closed.');

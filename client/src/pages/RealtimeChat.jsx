@@ -479,7 +479,7 @@ export default function RealtimeChat() {
               {activeChat?.type === 'DIRECT' ? <User className="w-4 h-4 text-blue-600" /> : <Hash className="w-4 h-4 text-[#65a30d]" />}
             </div>
             <div>
-              <h4 className="font-black text-sm text-slate-900 leading-tight">{activeChat?.name || 'Workspace Chat'}</h4>
+              <h1 className="font-black text-sm text-slate-900 leading-tight">{activeChat?.name || 'Workspace Chat'}</h1>
               <p className="text-[10px] text-slate-400 font-medium leading-tight hidden sm:block">
                 {activeChat?.type === 'DIRECT' ? 'Direct Message' : 'Team channel'}
               </p>
@@ -492,8 +492,8 @@ export default function RealtimeChat() {
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />{onlineCount} online
               </div>
             )}
-            <button className="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
-              <Users className="w-4 h-4" />
+            <button type="button" aria-label="Show members" className="p-2 rounded-xl text-slate-500 hover:text-slate-700 hover:bg-slate-100 transition">
+              <Users className="w-4 h-4" aria-hidden="true" />
             </button>
           </div>
         </div>
@@ -549,6 +549,7 @@ export default function RealtimeChat() {
             <textarea
               ref={inputRef}
               rows={1}
+              aria-label="Message"
               value={inputText}
               onChange={handleInputChange}
               onKeyDown={handleKeyDown}
@@ -557,12 +558,13 @@ export default function RealtimeChat() {
             />
             <button
               type="submit"
+              aria-label="Send message"
               disabled={!inputText.trim()}
               className="shrink-0 w-10 h-10 rounded-2xl flex items-center justify-center transition-all
                 disabled:bg-slate-100 disabled:text-slate-300 disabled:cursor-not-allowed
                 enabled:bg-slate-900 enabled:text-white enabled:hover:bg-brand enabled:hover:text-slate-900 enabled:shadow-sm enabled:active:scale-95"
             >
-              <Send className="w-4 h-4" />
+              <Send className="w-4 h-4" aria-hidden="true" />
             </button>
           </form>
         </div>

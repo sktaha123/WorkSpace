@@ -1,6 +1,9 @@
-import React, { Suspense, lazy } from 'react';
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import React, { Suspense, lazy, useEffect } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { ConfirmProvider } from './context/ConfirmContext';
+import ErrorBoundary from './components/ErrorBoundary';
+import { titleFor } from './utils/pageTitle';
 import { Toaster } from 'react-hot-toast';
 import { PageSkeleton } from './components/SkeletonLoader';
 
@@ -8,8 +11,6 @@ import AuthLayout from './layouts/AuthLayout';
 import MainLayout from './layouts/MainLayout';
 
 // React Code-Splitting using React.lazy for major routes
-const Login = lazy(() => import('./pages/Login'));
-const Register = lazy(() => import('./pages/Register'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
@@ -36,11 +37,22 @@ const InvitesPage = lazy(() => import('./pages/InvitesPage'));
 const PublicProfile = lazy(() => import('./pages/PublicProfile'));
 const PublicCompanyPage = lazy(() => import('./pages/PublicCompanyPage'));
 const TaskVerifications = lazy(() => import('./pages/TaskVerifications'));
+const NotFound = lazy(() => import('./pages/NotFound'));
+
+// Keeps the browser tab title in step with the current route.
+function TitleSync() {
+  const { pathname } = useLocation();
+  useEffect(() => { document.title = titleFor(pathname); }, [pathname]);
+  return null;
+}
 
 export default function App() {
   return (
+    <ErrorBoundary fullScreen>
     <BrowserRouter>
+      <TitleSync />
       <AuthProvider>
+      <ConfirmProvider>
         <Toaster
           position="top-right"
           toastOptions={{
@@ -69,9 +81,10 @@ export default function App() {
             <Route path="/" element={<Navigate to="/login" replace />} />
 
             {/* Public Auth Routes */}
+            {/* AuthLayout draws the sign-in and sign-up forms itself and picks the tab from the path. */}
             <Route element={<AuthLayout />}>
-              <Route path="/login" element={<Login />} />
-              <Route path="/register" element={<Register />} />
+              <Route path="/login" element={null} />
+              <Route path="/register" element={null} />
             </Route>
 
             {/* Password recovery. Outside AuthLayout on purpose: a recovery link signs the user in briefly,
@@ -102,13 +115,15 @@ export default function App() {
               <Route path="/users/:username" element={<PublicProfile />} />
               <Route path="/companies/:companyId" element={<PublicCompanyPage />} />
               <Route path="/superadmin" element={<SuperAdmin />} />
+              {/* Unknown address: keep the app chrome and say so, instead of silently redirecting. */}
+              <Route path="*" element={<NotFound />} />
             </Route>
 
-            {/* Catch-all redirect */}
-            <Route path="*" element={<Navigate to="/dashboard" replace />} />
           </Routes>
         </Suspense>
+      </ConfirmProvider>
       </AuthProvider>
     </BrowserRouter>
+    </ErrorBoundary>
   );
 }

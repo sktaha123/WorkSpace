@@ -2,11 +2,11 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
 import {
-  ShieldCheck, Check, X, FileImage, User, Calendar, FolderKanban,
-  ExternalLink, MessageSquare, AlertCircle, RefreshCw, Download
+  ShieldCheck, Check, X, FileImage, Calendar, ExternalLink, AlertCircle, RefreshCw, Download
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';
+import AccessRestricted from '../components/AccessRestricted';
 
 const PRIORITY_STYLES = {
   CRITICAL: 'bg-red-100 text-red-700 border border-red-200',
@@ -24,8 +24,11 @@ export default function TaskVerifications() {
   const [rejectTarget, setRejectTarget] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
 
+  const canReview = ['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '') || isSuperAdmin;
+
   const fetchVerifications = useCallback(async () => {
-    if (!activeCompany) return;
+    // Employees get the Access restricted screen and never call the endpoint (it would answer 403).
+    if (!activeCompany || !canReview) { setLoading(false); return; }
     try {
       setLoading(true);
       const res = await API.get(`/companies/${activeCompany.id}/tasks/verifications/pending`);
@@ -38,7 +41,7 @@ export default function TaskVerifications() {
     } finally {
       setLoading(false);
     }
-  }, [activeCompany]);
+  }, [activeCompany, canReview]);
 
   useEffect(() => {
     fetchVerifications();
@@ -88,15 +91,7 @@ export default function TaskVerifications() {
   const isManagerOrAdmin = ['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '') || isSuperAdmin;
 
   if (!isManagerOrAdmin) {
-    return (
-      <div className="max-w-4xl mx-auto py-12 text-center space-y-4">
-        <ShieldCheck className="w-12 h-12 text-slate-300 mx-auto" />
-        <h2 className="text-lg font-bold text-slate-800">Access Restricted</h2>
-        <p className="text-xs text-slate-500 max-w-sm mx-auto">
-          Only Managers, Admins, and Owners have permission to review task verifications.
-        </p>
-      </div>
-    );
+    return <AccessRestricted message="Only Managers, Admins and Owners can review task verifications." />;
   }
 
   return (

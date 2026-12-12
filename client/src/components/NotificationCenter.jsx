@@ -3,8 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
 import {
-  Bell, CheckCircle2, AlertCircle, UserPlus, Clock, Mail,
-  ShieldCheck, FileText, Check, Trash2, ArrowRight, Search, MessageSquare
+  Bell, CheckCircle2, AlertCircle, UserPlus, Mail,
+  ShieldCheck, FileText, Check, ArrowRight, Search, MessageSquare
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 

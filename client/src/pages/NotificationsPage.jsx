@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API from '../services/api';
 import {
-  Bell, Check, Trash2, Filter, CheckCircle2,
+  Bell, Check, Trash2, CheckCircle2,
   AlertCircle, Mail, UserPlus, FileText, ShieldCheck, ArrowUpRight, Search, MessageSquare
 } from 'lucide-react';
 import toast from 'react-hot-toast';

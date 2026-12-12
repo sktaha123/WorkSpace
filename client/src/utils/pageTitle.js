@@ -1,0 +1,36 @@
+// Browser tab title per route. One place, so a new screen only needs one line here.
+// The longest matching prefix wins, so '/okrs/123' resolves to the '/okrs' entry unless a more specific one exists.
+const TITLES = {
+  '/login': 'Sign in',
+  '/register': 'Create account',
+  '/forgot-password': 'Reset password',
+  '/reset-password': 'Choose a new password',
+  '/dashboard': 'Dashboard',
+  '/okrs': 'OKRs',
+  '/projects': 'Projects',
+  '/tasks': 'Tasks',
+  '/verifications': 'Task verifications',
+  '/departments': 'Departments',
+  '/attendance': 'Attendance',
+  '/leaves': 'Leave requests',
+  '/chat': 'Chat',
+  '/members': 'Members',
+  '/companies/new': 'Create company',
+  '/company-profile': 'Company profile',
+  '/company-verification': 'Company verification',
+  '/notifications': 'Notifications',
+  '/invites': 'Invitations',
+  '/profile': 'Profile',
+  '/users': 'Profile',
+  '/companies': 'Company',
+  '/superadmin': 'Super Admin',
+};
+
+const BRAND = 'WorkSphere';
+
+export function titleFor(pathname) {
+  const match = Object.keys(TITLES)
+    .filter((p) => pathname === p || pathname.startsWith(`${p}/`))
+    .sort((a, b) => b.length - a.length)[0];
+  return match ? `${TITLES[match]} · ${BRAND}` : `Page not found · ${BRAND}`;
+}
