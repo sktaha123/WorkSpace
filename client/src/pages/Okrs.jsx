@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import { okrApi, errorMessage } from '../services/okrApi';
 import { LEVELS, LEVEL_LABELS, formatRange, formatValue, pickDefaultCycle, checkinAgeLabel, needsUpdate } from '../utils/okr';
-import { CardSkeleton } from '../components/SkeletonLoader';
+import { SkeletonBody } from '../components/SkeletonLoader';
 import { EmptyState } from '../components/okr/ObjectiveCard';
 import PaceBoard from '../components/okr/PaceBoard';
 import Segmented from '../components/ui/Segmented';
@@ -206,7 +206,7 @@ export default function Okrs() {
           </button>
         </div>
       ) : state.loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5"><CardSkeleton /><CardSkeleton /><CardSkeleton /></div>
+        <SkeletonBody />
       ) : cycles.length === 0 ? (
         <EmptyState
           title="No OKR cycle yet"

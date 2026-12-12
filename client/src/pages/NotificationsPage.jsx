@@ -8,7 +8,7 @@ import {
   AlertCircle, Mail, UserPlus, FileText, ShieldCheck, Search, MessageSquare
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { CardSkeleton } from '../components/SkeletonLoader';
+import { PageSkeleton } from '../components/SkeletonLoader';
 
 const TABS = [
   { id: 'ALL', label: 'All' },
@@ -113,7 +113,7 @@ export default function NotificationsPage() {
   });
 
   if (loading) {
-    return <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6"><CardSkeleton count={4} /></div>;
+    return <PageSkeleton width="max-w-3xl" />;
   }
 
   const unread = notifications.filter((n) => !n.is_read).length;

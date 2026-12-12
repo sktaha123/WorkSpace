@@ -6,7 +6,7 @@ import {
   Building2, Check, X, ExternalLink
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { TableSkeleton } from '../components/SkeletonLoader';
+import { PageSkeleton } from '../components/SkeletonLoader';
 import Modal from '../components/Modal';
 import AccessRestricted from '../components/AccessRestricted';
 import { useAuth } from '../context/AuthContext';
@@ -95,7 +95,7 @@ export default function SuperAdmin() {
   }
 
   if (loading) {
-    return <TableSkeleton rows={6} />;
+    return <PageSkeleton />;
   }
 
   return (

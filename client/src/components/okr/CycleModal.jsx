@@ -4,6 +4,7 @@ import { useConfirm } from '../../context/confirmStore';
 import Modal from '../Modal';
 import { okrApi, errorMessage } from '../../services/okrApi';
 import { formatRange } from '../../utils/okr';
+import { Spinner } from '../Brand';
 
 const EMPTY = { name: '', start_date: '', end_date: '' };
 
@@ -67,7 +68,7 @@ export default function CycleModal({ isOpen, onClose, companyId, cycles, onChang
           </div>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" className="ws-btn-secondary" onClick={() => setEditing(null)}>Back</button>
-            <button type="submit" className="ws-btn-primary" disabled={busy}>{busy ? 'Saving...' : 'Save cycle'}</button>
+            <button type="submit" className="ws-btn-primary" disabled={busy}>{busy ? <><Spinner className="w-4" /> Saving…</> : 'Save cycle'}</button>
           </div>
         </form>
       ) : (

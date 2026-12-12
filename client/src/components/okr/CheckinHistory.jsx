@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { okrApi, errorMessage } from '../../services/okrApi';
 import { formatValue, healthMeta } from '../../utils/okr';
+import { Spinner } from '../Brand';
 
 /** Newest first. Loaded when the row is expanded; `refreshKey` reloads it after a new check-in. */
 export default function CheckinHistory({ companyId, keyResult, refreshKey }) {
@@ -15,7 +16,7 @@ export default function CheckinHistory({ companyId, keyResult, refreshKey }) {
     return () => { cancelled = true; };
   }, [companyId, keyResult.id, refreshKey]);
 
-  if (state.loading) return <p className="text-xs text-fg-3 py-2">Loading history...</p>;
+  if (state.loading) return <p role="status" className="flex items-center gap-2 py-2 text-xs text-fg-3"><Spinner className="w-4" /> Loading history…</p>;
   if (state.error) return <p className="text-xs text-bad py-2" role="alert">{state.error}</p>;
   if (state.items.length === 0) return <p className="text-xs text-fg-3 py-2">No check-ins yet.</p>;
 

@@ -7,9 +7,10 @@ import {
 } from 'lucide-react';
 import { SettingsSection, SettingsRow } from '../components/settings/SettingsLayout';
 import toast from 'react-hot-toast';
-import { CardSkeleton } from '../components/SkeletonLoader';
+import { PageSkeleton } from '../components/SkeletonLoader';
 import AccessRestricted from '../components/AccessRestricted';
 import { usePermissions } from '../hooks/usePermissions';
+import { Spinner } from '../components/Brand';
 
 const STATUS_LABEL = { VERIFIED: 'Verified', PENDING: 'Under review', REJECTED: 'Declined', UNVERIFIED: 'Not verified' };
 
@@ -126,7 +127,7 @@ export default function CompanyVerification() {
   }
 
   if (loading) {
-    return <div className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6"><CardSkeleton count={2} /></div>;
+    return <PageSkeleton shape="settings" width="max-w-4xl" />;
   }
 
   const isVerified = statusData?.isVerified;
@@ -170,7 +171,7 @@ export default function CompanyVerification() {
             description="Give the details exactly as they appear on official records."
             footer={(
               <button type="submit" disabled={submitting} className="ws-btn-primary">
-                <Send className="h-4 w-4" /> {submitting ? 'Sending…' : 'Send for review'}
+                {submitting ? <Spinner className="w-4" /> : <Send className="h-4 w-4" />} {submitting ? 'Sending…' : 'Send for review'}
               </button>
             )}
           >

@@ -6,13 +6,14 @@ import {
   Plus, X, Lock, Trash2
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { CardSkeleton } from '../components/SkeletonLoader';
+import { PageSkeleton } from '../components/SkeletonLoader';
 import TaskVerificationModal from '../components/TaskVerificationModal';
 import PageHeader from '../components/PageHeader';
 import Segmented from '../components/ui/Segmented';
 import Avatar from '../components/ui/Avatar';
 import Modal from '../components/Modal';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { Spinner } from '../components/Brand';
 
 // The same four stage names are used on Home and Reports.
 const COLUMNS = [
@@ -295,7 +296,7 @@ export default function Tasks() {
   }, [location.state, loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading) {
-    return <CardSkeleton count={4} />;
+    return <PageSkeleton shape="board" />;
   }
 
   const isCompanyAdmin = ['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '');
@@ -702,7 +703,7 @@ export default function Tasks() {
                   disabled={submitting}
                   className="ws-btn-primary w-full sm:w-auto"
                 >
-                  {submitting ? 'Creating…' : 'Create task'}
+                  {submitting ? <><Spinner className="w-4" /> Creating…</> : 'Create task'}
                 </button>
               </div>
             </form>

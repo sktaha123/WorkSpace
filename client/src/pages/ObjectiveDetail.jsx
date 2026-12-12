@@ -94,7 +94,7 @@ export default function ObjectiveDetail() {
     catch (err) { toast.error(errorMessage(err, 'Could not delete.')); }
   };
 
-  if (state.loading) return <div className="px-4 sm:px-6 lg:px-8 py-6"><PageSkeleton /></div>;
+  if (state.loading) return <PageSkeleton shape="columns" />;
   if (state.notFound) {
     return (
       <div className="px-4 sm:px-6 lg:px-8 py-10 text-center">

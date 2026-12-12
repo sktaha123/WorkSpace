@@ -10,6 +10,7 @@ import {
 import { Link } from 'react-router-dom';
 import SettingsLayout, { SettingsSection, SettingsRow } from '../components/settings/SettingsLayout';
 import toast from 'react-hot-toast';
+import { Spinner } from '../components/Brand';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_FILE_SIZE = 500 * 1024; // 500 KB
@@ -208,7 +209,7 @@ export default function Profile() {
             description={`@${user?.username} · ${String(role).charAt(0) + String(role).slice(1).toLowerCase()}`}
             footer={(
               <button type="submit" disabled={loading} className="ws-btn-primary">
-                {loading ? 'Saving…' : 'Save details'}
+                {loading ? <><Spinner className="w-4" /> Saving…</> : 'Save details'}
               </button>
             )}
           >
@@ -244,7 +245,7 @@ export default function Profile() {
           title="Who can see it"
           footer={(
             <button type="button" onClick={handleSavePrivacy} disabled={privacyLoading} className="ws-btn-primary">
-              {privacyLoading ? 'Saving…' : 'Save privacy'}
+              {privacyLoading ? <><Spinner className="w-4" /> Saving…</> : 'Save privacy'}
             </button>
           )}
         >

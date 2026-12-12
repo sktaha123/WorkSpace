@@ -14,8 +14,9 @@ import PaceBoard from '../components/okr/PaceBoard';
 import Avatar from '../components/ui/Avatar';
 import SetupSteps from '../components/SetupSteps';
 import CheckinModal from '../components/okr/CheckinModal';
-import { CardSkeleton } from '../components/SkeletonLoader';
+import { PageSkeleton } from '../components/SkeletonLoader';
 import { GoalsIcon, LeaveIcon, ReviewIcon, TasksIcon } from '../components/Icons';
+import { Spinner } from '../components/Brand';
 
 const PRIORITY_RANK = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
 const DO_NEXT_LIMIT = 8;
@@ -140,9 +141,7 @@ export default function Home() {
 
   if (!data) {
     return (
-      <div className="grid gap-4 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:px-8">
-        <CardSkeleton /><CardSkeleton />
-      </div>
+      <PageSkeleton shape="columns" />
     );
   }
 
@@ -273,7 +272,7 @@ export default function Home() {
               </p>
             ) : (
               <button type="button" className="ws-btn-primary mt-3 w-full justify-center" onClick={markPresent} disabled={marking}>
-                {marking ? 'Saving…' : 'Mark present'}
+                {marking ? <><Spinner className="w-4" /> Saving…</> : 'Mark present'}
               </button>
             )}
             <Link to="/leaves" className="mt-3 block text-xs font-medium text-fg-3 hover:text-fg">Request leave</Link>

@@ -9,7 +9,7 @@ import Avatar from '../components/ui/Avatar';
 import EmptyState from '../components/EmptyState';
 import StageBar from '../components/StageBar';
 import OkrSummaryCard from '../components/okr/OkrSummaryCard';
-import { CardSkeleton } from '../components/SkeletonLoader';
+import { SkeletonBody } from '../components/SkeletonLoader';
 import { AttendanceIcon, PeopleIcon, ReviewIcon, TasksIcon } from '../components/Icons';
 
 const RANGES = [
@@ -198,7 +198,7 @@ export default function Dashboard() {
       {current?.failed ? (
         <div className="ws-card"><EmptyState title="Reports did not load" description="Change a filter or refresh the page to try again." /></div>
       ) : !data ? (
-        <div className="grid gap-4 md:grid-cols-2"><CardSkeleton /><CardSkeleton /></div>
+        <SkeletonBody shape="cards" />
       ) : (
         <>
           <StatRow>

@@ -7,9 +7,10 @@ import {
   Check, X, RefreshCw, Download
 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { CardSkeleton } from '../components/SkeletonLoader';
+import { SkeletonBody } from '../components/SkeletonLoader';
 import AccessRestricted from '../components/AccessRestricted';
 import Modal from '../components/Modal';
+import { Spinner } from '../components/Brand';
 
 export default function TaskVerifications() {
   const { activeCompany, userRole, isSuperAdmin, user } = useAuth();
@@ -109,7 +110,7 @@ export default function TaskVerifications() {
       />
 
       {loading ? (
-        <CardSkeleton count={2} />
+        <SkeletonBody shape="split" />
       ) : !selected ? (
         <div className="ws-card px-6 py-12 text-center">
           <p className="text-sm font-semibold text-fg">Nothing to review</p>
@@ -182,7 +183,7 @@ export default function TaskVerifications() {
                     <X className="h-4 w-4" /> Send back
                   </button>
                   <button type="button" onClick={() => handleReview(selected.id, 'APPROVE')} disabled={busy} className="ws-btn-primary">
-                    <Check className="h-4 w-4" /> {busy ? 'Saving…' : 'Approve'}
+                    {busy ? <Spinner className="w-4" /> : <Check className="h-4 w-4" />} {busy ? 'Saving…' : 'Approve'}
                   </button>
                 </>
               )}
@@ -200,7 +201,7 @@ export default function TaskVerifications() {
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setRejectTarget(null)} disabled={Boolean(reviewingId)} className="ws-btn-secondary">Cancel</button>
               <button type="button" onClick={() => handleReview(rejectTarget.id, 'REJECT', rejectReason.trim())} disabled={Boolean(reviewingId) || rejectReason.trim().length < 3} className="ws-btn-primary">
-                {reviewingId ? 'Sending…' : 'Send back'}
+                {reviewingId ? <><Spinner className="w-4" /> Sending…</> : 'Send back'}
               </button>
             </div>
           </div>

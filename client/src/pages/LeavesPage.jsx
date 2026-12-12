@@ -7,7 +7,7 @@ import API from '../services/api';
 import { Plus, Check, X } from 'lucide-react';
 import Segmented from '../components/ui/Segmented';
 import toast from 'react-hot-toast';
-import { CardSkeleton } from '../components/SkeletonLoader';
+import { PageSkeleton } from '../components/SkeletonLoader';
 import Modal from '../components/Modal';
 import { Spinner } from '../components/Brand';
 
@@ -43,6 +43,7 @@ export default function LeavesPage() {
   const [showModal, setShowModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [reviewingId, setReviewingId] = useState(null);
+  const [reviewingAs, setReviewingAs] = useState(null);
   const [newLeave, setNewLeave] = useState(EMPTY_LEAVE);
   const [filter, setFilter] = useState('ALL');
 
@@ -92,6 +93,7 @@ export default function LeavesPage() {
 
   const handleReviewLeave = async (leaveId, status) => {
     setReviewingId(leaveId);
+    setReviewingAs(status);
     try {
       const res = await API.patch(`/companies/${activeCompany.id}/attendance/leaves/${leaveId}/review`, { status });
       if (res.data.success) {
@@ -120,10 +122,7 @@ export default function LeavesPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-6 sm:px-6">
-        <CardSkeleton />
-        <CardSkeleton />
-      </div>
+      <PageSkeleton rows={4} width="max-w-4xl" />
     );
   }
 
@@ -159,10 +158,10 @@ export default function LeavesPage() {
         {decide ? (
           <div className="flex w-full justify-end gap-2 sm:w-auto">
             <button type="button" onClick={() => handleReviewLeave(l.id, 'REJECTED')} disabled={reviewingId === l.id} className="ws-btn-secondary text-bad">
-              <X className="h-4 w-4" /> Reject
+              {reviewingId === l.id && reviewingAs === 'REJECTED' ? <Spinner className="w-4" /> : <X className="h-4 w-4" />} Reject
             </button>
             <button type="button" onClick={() => handleReviewLeave(l.id, 'APPROVED')} disabled={reviewingId === l.id} className="ws-btn-primary">
-              <Check className="h-4 w-4" /> Approve
+              {reviewingId === l.id && reviewingAs === 'APPROVED' ? <Spinner className="w-4" /> : <Check className="h-4 w-4" />} Approve
             </button>
           </div>
         ) : (

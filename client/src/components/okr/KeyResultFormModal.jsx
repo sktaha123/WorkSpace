@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import Modal from '../Modal';
 import { okrApi, errorMessage } from '../../services/okrApi';
 import { KR_TYPE_LABELS } from '../../utils/okr';
+import { Spinner } from '../Brand';
 
 /** Create (keyResult omitted) or edit. The type is fixed after creation; the current value only changes by check-in. */
 export default function KeyResultFormModal({ isOpen, onClose, companyId, objectiveId, keyResult = null, members, onSaved }) {
@@ -95,7 +96,7 @@ export default function KeyResultFormModal({ isOpen, onClose, companyId, objecti
         <p className="text-[11px] text-fg-3">A higher weight makes this key result count more toward the goal's progress.</p>
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" className="ws-btn-secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="ws-btn-primary" disabled={busy}>{busy ? 'Saving...' : editing ? 'Save changes' : 'Add key result'}</button>
+          <button type="submit" className="ws-btn-primary" disabled={busy}>{busy ? <><Spinner className="w-4" /> Saving…</> : editing ? 'Save changes' : 'Add key result'}</button>
         </div>
       </form>
     </Modal>

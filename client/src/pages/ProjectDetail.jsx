@@ -15,7 +15,7 @@ import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
 import { ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { CardSkeleton } from '../components/SkeletonLoader';
+import { PageSkeleton } from '../components/SkeletonLoader';
 
 export default function ProjectDetail() {
   const { projectId } = useParams();
@@ -46,7 +46,7 @@ export default function ProjectDetail() {
   }, [fetchProjectDetails]);
 
   if (loading) {
-    return <CardSkeleton count={3} />;
+    return <PageSkeleton shape="columns" />;
   }
 
   if (!project) {

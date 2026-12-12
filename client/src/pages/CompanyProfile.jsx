@@ -10,7 +10,8 @@ import {
 import { roleLabel } from '../utils/roles';
 import SettingsLayout, { SettingsSection, SettingsRow } from '../components/settings/SettingsLayout';
 import toast from 'react-hot-toast';
-import { CardSkeleton } from '../components/SkeletonLoader';
+import { PageSkeleton } from '../components/SkeletonLoader';
+import { Spinner } from '../components/Brand';
 
 const COMPANY_TYPES = [
   { id: 'OFFICE', label: 'In-Office' },
@@ -178,7 +179,7 @@ export default function CompanyProfile() {
   };
 
   if (loading) {
-    return <div className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6"><CardSkeleton count={3} /></div>;
+    return <PageSkeleton shape="settings" width="max-w-5xl" />;
   }
 
   const set = (key) => (e) => setFormData({ ...formData, [key]: e.target.value });
@@ -268,7 +269,7 @@ export default function CompanyProfile() {
           {canManage && (
             <div className="sticky bottom-20 z-10 flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-pop md:bottom-4">
               <p className="text-xs text-fg-3">{logoFile ? 'The new logo uploads when you save.' : 'Changes apply when you save.'}</p>
-              <button type="submit" disabled={saving} className="ws-btn-primary shrink-0 whitespace-nowrap">{saving ? 'Saving…' : 'Save changes'}</button>
+              <button type="submit" disabled={saving} className="ws-btn-primary shrink-0 whitespace-nowrap">{saving ? <><Spinner className="w-4" /> Saving…</> : 'Save changes'}</button>
             </div>
           )}
         </form>

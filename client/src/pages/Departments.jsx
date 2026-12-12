@@ -8,8 +8,9 @@ import { Plus, UserPlus, UserMinus } from 'lucide-react';
 import Modal from '../components/Modal';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../context/confirmStore';
-import { CardSkeleton } from '../components/SkeletonLoader';
+import { PageSkeleton } from '../components/SkeletonLoader';
 import { assignableRoles, roleLabel } from '../utils/roles';
+import { Spinner } from '../components/Brand';
 
 export default function Departments() {
   const confirm = useConfirm();
@@ -131,9 +132,7 @@ export default function Departments() {
 
   if (loading) {
     return (
-      <div className="grid gap-4 px-4 py-6 sm:px-6 lg:grid-cols-[320px_1fr] lg:px-8">
-        <CardSkeleton /><CardSkeleton />
-      </div>
+      <PageSkeleton shape="split" />
     );
   }
 
@@ -218,7 +217,7 @@ export default function Departments() {
                   </select>
                 </label>
                 <button type="submit" disabled={actionLoading || !selectedUserId} className="ws-btn-secondary">
-                  <UserPlus className="h-4 w-4" /> {actionLoading ? 'Adding…' : 'Add'}
+                  {actionLoading ? <Spinner className="w-4" /> : <UserPlus className="h-4 w-4" />} {actionLoading ? 'Adding…' : 'Add'}
                 </button>
               </form>
             )}
@@ -288,7 +287,7 @@ export default function Departments() {
           </label>
           <div className="flex justify-end gap-2 pt-2">
             <button type="button" onClick={closeCreate} className="ws-btn-secondary">Cancel</button>
-            <button type="submit" disabled={actionLoading || !newDep.name.trim()} className="ws-btn-primary">{actionLoading ? 'Creating…' : 'Create department'}</button>
+            <button type="submit" disabled={actionLoading || !newDep.name.trim()} className="ws-btn-primary">{actionLoading ? <><Spinner className="w-4" /> Creating…</> : 'Create department'}</button>
           </div>
         </form>
       </Modal>

@@ -273,13 +273,18 @@ html, body {
    ========================================================================== */
 
 @keyframes shimmer {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.45; }
+  from { background-position: 120% 0; }
+  to { background-position: -130% 0; }
 }
+/* A soft band of light crossing the placeholder. */
 .skeleton-shimmer {
-  background: var(--ws-surface-2);
-  animation: shimmer 1.4s ease-in-out infinite;
+  background: linear-gradient(100deg, var(--ws-surface-2) 30%, var(--ws-surface-3) 50%, var(--ws-surface-2) 70%);
+  background-size: 250% 100%;
+  animation: shimmer 1.4s linear infinite;
   border-radius: 8px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer { animation: none; background: var(--ws-surface-2); }
 }
 
 /* ==========================================================================

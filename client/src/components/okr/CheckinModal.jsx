@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import Modal from '../Modal';
 import { okrApi, errorMessage } from '../../services/okrApi';
 import { HEALTH, formatValue } from '../../utils/okr';
+import { Spinner } from '../Brand';
 
 /** Record a new value for a key result. The input suits the key result's type; the server validates again. */
 export default function CheckinModal({ isOpen, onClose, companyId, keyResult, onSaved }) {
@@ -73,7 +74,7 @@ export default function CheckinModal({ isOpen, onClose, companyId, keyResult, on
         </div>
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" className="ws-btn-secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="ws-btn-primary" disabled={busy}>{busy ? 'Saving...' : 'Record check-in'}</button>
+          <button type="submit" className="ws-btn-primary" disabled={busy}>{busy ? <><Spinner className="w-4" /> Saving…</> : 'Record check-in'}</button>
         </div>
       </form>
     </Modal>

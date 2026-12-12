@@ -5,6 +5,8 @@ import { Check, X } from 'lucide-react';
 import Avatar from '../components/ui/Avatar';
 import toast from 'react-hot-toast';
 import API from '../services/api';
+import { PageSkeleton } from '../components/SkeletonLoader';
+import { Spinner } from '../components/Brand';
 
 export default function InvitesPage() {
   const location = useLocation();
@@ -62,9 +64,7 @@ export default function InvitesPage() {
 
   if (loading) {
     return (
-      <div className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
-        <div className="skeleton-shimmer h-24 rounded-2xl" />
-      </div>
+      <PageSkeleton rows={2} width="max-w-3xl" />
     );
   }
 
@@ -92,10 +92,10 @@ export default function InvitesPage() {
               </div>
               <div className="flex w-full justify-end gap-2 sm:w-auto">
                 <button type="button" onClick={() => handleRespond(invite, 'DECLINE')} disabled={responding === `${invite.id}-DECLINE`} className="ws-btn-secondary">
-                  <X className="h-4 w-4" /> {responding === `${invite.id}-DECLINE` ? 'Declining…' : 'Decline'}
+                  {responding === `${invite.id}-DECLINE` ? <Spinner className="w-4" /> : <X className="h-4 w-4" />} {responding === `${invite.id}-DECLINE` ? 'Declining…' : 'Decline'}
                 </button>
                 <button type="button" onClick={() => handleRespond(invite, 'ACCEPT')} disabled={responding === `${invite.id}-ACCEPT`} className="ws-btn-primary">
-                  <Check className="h-4 w-4" /> {responding === `${invite.id}-ACCEPT` ? 'Accepting…' : 'Accept'}
+                  {responding === `${invite.id}-ACCEPT` ? <Spinner className="w-4" /> : <Check className="h-4 w-4" />} {responding === `${invite.id}-ACCEPT` ? 'Accepting…' : 'Accept'}
                 </button>
               </div>
             </li>

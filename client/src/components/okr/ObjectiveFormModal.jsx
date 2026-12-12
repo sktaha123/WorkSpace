@@ -3,6 +3,7 @@ import toast from 'react-hot-toast';
 import Modal from '../Modal';
 import { okrApi, errorMessage } from '../../services/okrApi';
 import { LEVELS, LEVEL_LABELS, STATUS_LABELS, HEALTH, levelsForRole } from '../../utils/okr';
+import { Spinner } from '../Brand';
 
 const RANK = { COMPANY: 1, DEPARTMENT: 2, INDIVIDUAL: 3 };
 
@@ -124,7 +125,7 @@ export default function ObjectiveFormModal({
         )}
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" className="ws-btn-secondary" onClick={onClose}>Cancel</button>
-          <button type="submit" className="ws-btn-primary" disabled={busy}>{busy ? 'Saving...' : editing ? 'Save changes' : 'Create goal'}</button>
+          <button type="submit" className="ws-btn-primary" disabled={busy}>{busy ? <><Spinner className="w-4" /> Saving…</> : editing ? 'Save changes' : 'Create goal'}</button>
         </div>
       </form>
     </Modal>

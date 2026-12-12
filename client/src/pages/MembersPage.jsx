@@ -10,10 +10,11 @@ import { Link, useNavigate } from 'react-router-dom';
 import Modal from '../components/Modal';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../context/confirmStore';
-import { TableSkeleton } from '../components/SkeletonLoader';
+import { PageSkeleton } from '../components/SkeletonLoader';
 import PageHeader from '../components/PageHeader';
 import EmptyState from '../components/EmptyState';
 import { assignableRoles, roleLabel, OWNER_WARNING } from '../utils/roles';
+import { Spinner } from '../components/Brand';
 
 // What each role may do (mirrors hooks/usePermissions.js; the server enforces it).
 const ROLES = [
@@ -266,7 +267,7 @@ export default function MembersPage() {
                   aria-label={`Remove ${name}`}
                   title="Remove from company"
                 >
-                  <Trash2 className="h-4 w-4" />
+                  {removingId === m.id ? <Spinner className="w-4" /> : <Trash2 className="h-4 w-4" />}
                 </button>
               )}
             </span>
@@ -276,7 +277,7 @@ export default function MembersPage() {
     );
   };
 
-  if (loading) return <TableSkeleton rows={6} />;
+  if (loading) return <PageSkeleton />;
 
   const inToday = members.filter((m) => attendanceMap[m.user_id]?.clock_in).length;
   const openInvite = () => { setShowInvitePanel(true); setInviteQueue([]); setInviteSearch(''); setInviteSearchResults([]); };
@@ -408,7 +409,7 @@ export default function MembersPage() {
                 ))}
               </ul>
               <button type="button" onClick={handleSendAllInvites} disabled={sendingInvites} className="ws-btn-primary mt-3 w-full">
-                <Send className="h-4 w-4" />
+                {sendingInvites ? <Spinner className="w-4" /> : <Send className="h-4 w-4" />}
                 {sendingInvites ? 'Sending…' : `Send ${inviteQueue.length} ${inviteQueue.length > 1 ? 'invitations' : 'invitation'}`}
               </button>
             </div>

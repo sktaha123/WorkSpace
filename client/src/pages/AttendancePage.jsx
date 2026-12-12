@@ -5,8 +5,9 @@ import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
 import { CheckCircle2, Download, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { TableSkeleton } from '../components/SkeletonLoader';
+import { PageSkeleton } from '../components/SkeletonLoader';
 import { usePermissions } from '../hooks/usePermissions';
+import { Spinner } from '../components/Brand';
 
 const dateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
@@ -107,7 +108,7 @@ export default function AttendancePage() {
     toast.success('Exported');
   };
 
-  if (loading) return <TableSkeleton rows={6} />;
+  if (loading) return <PageSkeleton shape="sheet" />;
 
   const days = Array.from({ length: new Date(month.y, month.m + 1, 0).getDate() }, (_, i) => new Date(month.y, month.m, i + 1));
   const present = new Set(logs.map((log) => `${log.user_id}|${log.date}`));
@@ -145,7 +146,7 @@ export default function AttendancePage() {
             </button>
             {!isMarkedPresent && (
               <button type="button" onClick={handleMarkPresent} disabled={marking} className="ws-btn-primary">
-                <CheckCircle2 className="h-4 w-4" /> {marking ? 'Saving…' : 'Mark present'}
+                {marking ? <Spinner className="w-4" /> : <CheckCircle2 className="h-4 w-4" />} {marking ? 'Saving…' : 'Mark present'}
               </button>
             )}
           </>

@@ -5,12 +5,13 @@ import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import { Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { CardSkeleton } from '../components/SkeletonLoader';
+import { PageSkeleton } from '../components/SkeletonLoader';
 import PageHeader from '../components/PageHeader';
 import ProgressBar from '../components/okr/ProgressBar';
 import { ProjectsIcon } from '../components/Icons';
 import EmptyState from '../components/EmptyState';
 import Modal from '../components/Modal';
+import { Spinner } from '../components/Brand';
 
 const EMPTY_PROJECT = { name: '', description: '', priority: 'MEDIUM', budget: '', deadline: '' };
 
@@ -115,9 +116,7 @@ export default function Projects() {
 
   if (loading) {
     return (
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        <CardSkeleton /><CardSkeleton /><CardSkeleton />
-      </div>
+      <PageSkeleton rows={4} />
     );
   }
 
@@ -225,7 +224,7 @@ export default function Projects() {
                   disabled={submitting || !newProject.name.trim()}
                   className="ws-btn-primary w-full sm:w-auto"
                 >
-                  {submitting ? 'Creating…' : 'Create project'}
+                  {submitting ? <><Spinner className="w-4" /> Creating…</> : 'Create project'}
                 </button>
               </div>
             </form>
