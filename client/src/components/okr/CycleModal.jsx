@@ -76,7 +76,7 @@ export default function CycleModal({ isOpen, onClose, companyId, cycles, onChang
           {cycles.map((c) => (
             <div key={c.id} className="flex items-center justify-between gap-3 rounded-2xl border border-line p-3">
               <div className="min-w-0">
-                <p className="text-sm font-extrabold text-fg truncate">{c.name}</p>
+                <p className="text-sm font-semibold text-fg truncate">{c.name}</p>
                 <p className="text-xs text-fg-3">{formatRange(c)}</p>
               </div>
               <div className="flex items-center gap-2 shrink-0">

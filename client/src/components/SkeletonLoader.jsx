@@ -2,7 +2,7 @@ import React from 'react';
 
 export function StatSkeleton() {
   return (
-    <div className="bg-surface rounded-3xl p-5 border border-line shadow-sm space-y-3">
+    <div className="bg-surface rounded-2xl p-5 border border-line space-y-3">
       <div className="flex items-center justify-between">
         <div className="w-10 h-10 rounded-2xl skeleton-shimmer" />
         <div className="w-12 h-5 rounded-full skeleton-shimmer" />
@@ -17,7 +17,7 @@ export function StatSkeleton() {
 
 export function CardSkeleton() {
   return (
-    <div className="bg-surface rounded-3xl p-6 border border-line shadow-sm space-y-4">
+    <div className="bg-surface rounded-2xl p-6 border border-line space-y-4">
       <div className="flex items-center justify-between">
         <div className="w-32 h-6 rounded skeleton-shimmer" />
         <div className="w-8 h-8 rounded-xl skeleton-shimmer" />
@@ -33,7 +33,7 @@ export function CardSkeleton() {
 
 export function TableSkeleton({ rows = 5 }) {
   return (
-    <div className="bg-surface rounded-3xl p-6 border border-line shadow-sm space-y-4">
+    <div className="bg-surface rounded-2xl p-6 border border-line space-y-4">
       <div className="w-48 h-6 rounded skeleton-shimmer mb-4" />
       <div className="space-y-3">
         {Array.from({ length: rows }).map((_, i) => (
@@ -53,7 +53,7 @@ export function ProfileSkeleton() {
     <div className="ws-card p-6 sm:p-8 space-y-6 max-w-4xl mx-auto animate-fade-in">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
         <div className="flex items-center gap-4">
-          <div className="w-20 h-20 rounded-3xl skeleton-shimmer shrink-0" />
+          <div className="w-20 h-20 rounded-2xl skeleton-shimmer shrink-0" />
           <div className="space-y-2">
             <div className="w-40 h-6 rounded skeleton-shimmer" />
             <div className="w-24 h-4 rounded skeleton-shimmer" />

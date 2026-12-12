@@ -98,7 +98,7 @@ export default function ObjectiveDetail() {
   if (state.notFound) {
     return (
       <div className="px-4 sm:px-6 lg:px-8 py-10 text-center">
-        <p className="text-base font-extrabold text-fg mb-1">Goal not found</p>
+        <p className="text-base font-semibold text-fg mb-1">Goal not found</p>
         <p className="text-xs text-fg-3 mb-4">It may have been deleted, or it belongs to another company.</p>
         <Link to="/okrs" className="ws-btn-secondary">Back to goals</Link>
       </div>
@@ -236,7 +236,7 @@ export default function ObjectiveDetail() {
                     </div>
                     <div className="flex items-center gap-3 shrink-0 flex-wrap">
                       <div className="text-left md:text-right">
-                        <p className="text-xs font-extrabold text-fg">
+                        <p className="text-xs font-semibold text-fg">
                           {formatValue(k, k.current_value)} <span className="font-normal text-fg-3">/ {formatValue(k, k.target_value)}</span>
                         </p>
                         <p className="text-[11px] text-fg-3 font-semibold">

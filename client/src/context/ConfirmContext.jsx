@@ -50,7 +50,7 @@ export function ConfirmProvider({ children }) {
             </button>
             <button
               type="button"
-              className={danger ? 'ws-btn-dark' : 'ws-btn-primary'}
+              className={danger ? 'ws-btn-danger' : 'ws-btn-primary'}
               onClick={() => settle(true)}
               {...(danger ? {} : { 'data-autofocus': true })}
             >

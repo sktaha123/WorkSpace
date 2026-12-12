@@ -12,7 +12,7 @@ export default function AccessRestricted({ message = 'Your role does not have pe
       <div className="w-12 h-12 rounded-full bg-surface-2 flex items-center justify-center mx-auto">
         <ShieldCheck className="w-6 h-6 text-fg-3" aria-hidden="true" />
       </div>
-      <h1 className="text-lg font-extrabold text-fg">Access restricted</h1>
+      <h1 className="text-lg font-semibold text-fg">Access restricted</h1>
       <p className="text-sm text-fg-3">{message}</p>
       <Link to="/dashboard" className="ws-btn-secondary mt-2">Back to dashboard</Link>
     </div>

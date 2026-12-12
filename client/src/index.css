@@ -204,6 +204,7 @@ html, body {
   /* ---- Buttons ---- */
   .ws-btn-primary,
   .ws-btn-dark,
+  .ws-btn-danger,
   .ws-btn-secondary {
     display: inline-flex;
     align-items: center;
@@ -222,6 +223,8 @@ html, body {
   }
   .ws-btn-primary, .ws-btn-dark { background: var(--ws-accent); color: #fff; }
   .ws-btn-primary:hover:not(:disabled), .ws-btn-dark:hover:not(:disabled) { background: var(--ws-accent-hover); }
+  .ws-btn-danger { background: #c9252d; color: #fff; }
+  .ws-btn-danger:hover:not(:disabled) { background: #ad1f26; }
   .ws-btn-secondary { background: var(--ws-surface); color: var(--ws-fg); border-color: var(--ws-line-strong); }
   .ws-btn-secondary:hover:not(:disabled) { background: var(--ws-surface-2); }
   .ws-btn-primary:active:not(:disabled), .ws-btn-dark:active:not(:disabled), .ws-btn-secondary:active:not(:disabled) { transform: scale(0.97); }

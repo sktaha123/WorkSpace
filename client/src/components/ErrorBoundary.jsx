@@ -40,7 +40,7 @@ export default class ErrorBoundary extends React.Component {
           <div className="w-12 h-12 rounded-full bg-warn-soft border border-warn/30 flex items-center justify-center mx-auto">
             <AlertTriangle className="w-6 h-6 text-warn" aria-hidden="true" />
           </div>
-          <h1 className="text-lg font-extrabold text-fg">Something went wrong</h1>
+          <h1 className="text-lg font-semibold text-fg">Something went wrong</h1>
           <p className="text-sm text-fg-3">
             This page hit an unexpected problem. Your data is safe. Try again, or go back to the dashboard.
           </p>

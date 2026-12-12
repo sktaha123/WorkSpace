@@ -38,7 +38,7 @@ function CreateMenu() {
         <span className="hidden sm:inline">Create</span>
       </button>
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-44 rounded-xl border border-line bg-surface p-1.5 shadow-lg animate-slide-down">
+        <div className="absolute right-0 top-full z-50 mt-2 w-44 rounded-xl border border-line bg-surface p-1.5 shadow-pop animate-slide-down">
           {items.map((entry) => (
             <button
               key={entry.label}

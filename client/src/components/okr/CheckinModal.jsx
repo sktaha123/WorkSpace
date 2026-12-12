@@ -42,7 +42,7 @@ export default function CheckinModal({ isOpen, onClose, companyId, keyResult, on
     <Modal isOpen={isOpen} onClose={onClose} title="Check in" maxWidth="max-w-md">
       <form onSubmit={submit} className="space-y-4">
         <div>
-          <p className="text-sm font-extrabold text-fg">{keyResult.title}</p>
+          <p className="text-sm font-semibold text-fg">{keyResult.title}</p>
           <p className="text-xs text-fg-3 mt-0.5">
             Now {formatValue(keyResult, keyResult.current_value)}, target {formatValue(keyResult, keyResult.target_value)}
           </p>

@@ -91,7 +91,7 @@ function Palette({ onClose }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 px-4 pt-[12vh] animate-fade-in" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
-      <div role="dialog" aria-modal="true" aria-label="Search or jump to" className="w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-surface shadow-2xl">
+      <div role="dialog" aria-modal="true" aria-label="Search or jump to" className="w-full max-w-lg overflow-hidden rounded-2xl border border-line bg-surface shadow-pop">
         <div className="flex items-center gap-3 border-b border-line px-4">
           <SearchIcon className="h-4 w-4 text-fg-3" />
           <input
