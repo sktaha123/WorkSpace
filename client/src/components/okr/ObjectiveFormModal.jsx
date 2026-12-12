@@ -62,7 +62,7 @@ export default function ObjectiveFormModal({
   const setLevel = (e) => setForm({ ...form, level: e.target.value, parent_id: '', department_id: '' });
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title={editing ? 'Edit objective' : 'New objective'} maxWidth="max-w-xl">
+    <Modal isOpen={isOpen} onClose={onClose} title={editing ? 'Edit goal' : 'New goal'} maxWidth="max-w-xl">
       <form onSubmit={submit} className="space-y-4">
         {!editing && (
           <div>

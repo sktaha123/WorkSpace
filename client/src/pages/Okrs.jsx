@@ -1,6 +1,9 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Target, Plus, CalendarRange, RefreshCw } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Plus, CalendarRange, RefreshCw } from 'lucide-react';
+import toast from 'react-hot-toast';
+import PageHeader from '../components/PageHeader';
+import GoalMap from '../components/okr/GoalMap';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import { okrApi, errorMessage } from '../services/okrApi';
@@ -32,6 +35,11 @@ export default function Okrs() {
   const [showForm, setShowForm] = useState(false);
   const [checkinFor, setCheckinFor] = useState(null);
   const lookups = useLookups(companyId);
+  const location = useLocation();
+  const navigate = useNavigate();
+  // Map on wide screens, list on phones, where the map would be too small to read. The choice is remembered.
+  const [layout, setLayout] = useState(() => localStorage.getItem('ws_goal_layout') || (window.innerWidth < 768 ? 'LIST' : 'MAP'));
+  const chooseLayout = (next) => { setLayout(next); localStorage.setItem('ws_goal_layout', next); };
 
   const cycle = useMemo(() => cycles.find((c) => c.id === cycleId) || null, [cycles, cycleId]);
 
@@ -107,41 +115,46 @@ export default function Okrs() {
 
   const closed = cycle?.status === 'CLOSED';
   const ownerOverride = isOwner || isSuperAdmin;
+  const showMap = view === 'ALL' && layout === 'MAP';
+  const mapObjectives = useMemo(() => objectives.filter((o) => o.status !== 'ARCHIVED'), [objectives]);
+
+  // "Create a goal" from the top bar, Home or the command menu lands here.
+  useEffect(() => {
+    if (!location.state?.create || !cyclesLoaded || state.loading) return;
+    if (cycle && (!closed || ownerOverride)) openCreate();
+    else if (!cycle && canManageCycles) setShowCycles(true);
+    else toast('An Owner or Admin needs to open a goal cycle first.');
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location.state, cyclesLoaded, state.loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 animate-fade-in">
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2.5">
-            <Target className="w-7 h-7 text-brand-ink shrink-0" aria-hidden="true" />
-            <span>OKRs</span>
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 font-medium mt-1">
-            Objectives and key results for <span className="text-slate-900 font-bold">{activeCompany?.name}</span>
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {cycles.length > 0 && (
-            <div>
-              <label htmlFor="okr-cycle" className="sr-only">Cycle</label>
-              <select id="okr-cycle" className="ws-input" value={cycleId || ''} onChange={(e) => setCycleId(e.target.value)}>
-                {cycles.map((c) => <option key={c.id} value={c.id}>{c.name}{c.status === 'CLOSED' ? ' (closed)' : ''}</option>)}
-              </select>
-            </div>
-          )}
-          {canManageCycles && (
-            <button type="button" className="ws-btn-secondary" onClick={() => setShowCycles(true)}>
-              <CalendarRange className="w-4 h-4" aria-hidden="true" /><span>Manage cycles</span>
-            </button>
-          )}
-          {cycle && (!closed || ownerOverride) && (
-            <button type="button" className="ws-btn-primary" onClick={openCreate}>
-              <Plus className="w-4 h-4" aria-hidden="true" /><span>New objective</span>
-            </button>
-          )}
-        </div>
-      </div>
+      <PageHeader
+        title="Goals"
+        description={`Objectives and key results for ${activeCompany?.name}`}
+        actions={(
+          <>
+            {cycles.length > 0 && (
+              <div>
+                <label htmlFor="okr-cycle" className="sr-only">Cycle</label>
+                <select id="okr-cycle" className="ws-input" value={cycleId || ''} onChange={(e) => setCycleId(e.target.value)}>
+                  {cycles.map((c) => <option key={c.id} value={c.id}>{c.name}{c.status === 'CLOSED' ? ' (closed)' : ''}</option>)}
+                </select>
+              </div>
+            )}
+            {canManageCycles && (
+              <button type="button" className="ws-btn-secondary" onClick={() => setShowCycles(true)}>
+                <CalendarRange className="w-4 h-4" aria-hidden="true" /><span>Manage cycles</span>
+              </button>
+            )}
+            {cycle && (!closed || ownerOverride) && (
+              <button type="button" className="ws-btn-primary" onClick={openCreate}>
+                <Plus className="w-4 h-4" aria-hidden="true" /><span>New goal</span>
+              </button>
+            )}
+          </>
+        )}
+      />
 
       {cycle && (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -155,7 +168,21 @@ export default function Okrs() {
               </button>
             ))}
           </div>
-          <p className="text-xs text-slate-500 font-medium">{formatRange(cycle)}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-xs text-slate-500 font-medium">{formatRange(cycle)}</p>
+            {view === 'ALL' && (
+              <div className="bg-slate-100 p-1 rounded-xl flex items-center gap-1 text-xs font-bold" role="group" aria-label="Layout">
+                {[['MAP', 'Map'], ['LIST', 'List']].map(([k, label]) => (
+                  <button
+                    key={k} type="button" aria-pressed={layout === k} onClick={() => chooseLayout(k)}
+                    className={`px-3 py-1.5 rounded-lg transition ${layout === k ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500 hover:text-slate-900'}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
 
@@ -165,7 +192,7 @@ export default function Okrs() {
         </div>
       )}
 
-      {view === 'ALL' && cycle && (
+      {view === 'ALL' && layout === 'LIST' && cycle && (
         <div className="flex flex-wrap gap-2" role="group" aria-label="Filter by level">
           {['ALL', ...LEVELS].map((l) => (
             <button
@@ -201,14 +228,19 @@ export default function Okrs() {
         </EmptyState>
       ) : view === 'MINE' ? (
         <MineView mine={mine} cycleStatus={cycle?.status} canCheckin={!closed || ownerOverride} canCreate={!closed || ownerOverride} onCheckin={setCheckinFor} onNew={openCreate} />
-      ) : grouped.length === 0 ? (
+      ) : showMap && mapObjectives.length > 0 ? (
+        <>
+          <GoalMap key={cycleId} objectives={mapObjectives} companyName={activeCompany?.name} />
+          {truncated && <p className="text-xs text-slate-500">Showing the first 500 goals.</p>}
+        </>
+      ) : grouped.length === 0 || showMap ? (
         <EmptyState
-          title={level === 'ALL' ? 'No objectives in this cycle' : `No ${LEVEL_LABELS[level].toLowerCase()} objectives`}
-          body={closed ? 'Nothing was recorded in this cycle.' : 'Create the first objective for this cycle.'}
+          title={showMap || level === 'ALL' ? 'No goals in this cycle' : `No ${LEVEL_LABELS[level].toLowerCase()} objectives`}
+          body={closed ? 'Nothing was recorded in this cycle.' : 'Start with one company goal. Other goals can then support it.'}
         >
           {(!closed || ownerOverride) && (
             <button type="button" className="ws-btn-primary" onClick={openCreate}>
-              <Plus className="w-4 h-4" aria-hidden="true" /><span>New objective</span>
+              <Plus className="w-4 h-4" aria-hidden="true" /><span>New goal</span>
             </button>
           )}
         </EmptyState>
@@ -248,7 +280,7 @@ function MineView({ mine, cycleStatus, canCheckin, canCreate, onCheckin, onNew }
       <EmptyState title="Nothing assigned to you in this cycle" body="Objectives you own and key results assigned to you appear here.">
         {canCreate && (
           <button type="button" className="ws-btn-primary" onClick={onNew}>
-            <Plus className="w-4 h-4" aria-hidden="true" /><span>New objective</span>
+            <Plus className="w-4 h-4" aria-hidden="true" /><span>New goal</span>
           </button>
         )}
       </EmptyState>
