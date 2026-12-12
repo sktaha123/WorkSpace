@@ -10,10 +10,12 @@ import {
 
 const PAGES = [
   { label: 'Go to Home', path: '/dashboard', icon: HomeIcon },
+  { label: 'Go to Reports', path: '/dashboard/reports', icon: HomeIcon },
   { label: 'Go to My work', path: '/tasks', icon: TasksIcon },
   { label: 'Go to Goals', path: '/okrs', icon: GoalsIcon },
   { label: 'Go to Projects', path: '/projects', icon: ProjectsIcon },
   { label: 'Go to Inbox', path: '/notifications', icon: ReviewIcon },
+  { label: 'Go to Reviews', path: '/verifications', icon: ReviewIcon, roles: ['OWNER', 'ADMIN', 'MANAGER'] },
   { label: 'Go to Members', path: '/members', icon: PeopleIcon },
   { label: 'Go to Departments', path: '/departments', icon: DepartmentsIcon },
   { label: 'Go to Attendance', path: '/attendance', icon: AttendanceIcon },
@@ -24,7 +26,7 @@ const PAGES = [
 
 function Palette({ onClose }) {
   const navigate = useNavigate();
-  const { canCreateTask, canManageProjects } = usePermissions();
+  const { role, isSuperAdmin, canCreateTask, canManageProjects } = usePermissions();
   const [query, setQuery] = useState('');
   const [found, setFound] = useState({ users: [], companies: [] });
   const [selected, setSelected] = useState(0);
@@ -56,7 +58,8 @@ function Palette({ onClose }) {
       canManageProjects && { label: 'Create a project', path: '/projects', state: { create: true }, icon: PlusIcon },
       { label: 'Create a goal', path: '/okrs', state: { create: true }, icon: PlusIcon },
     ].filter(Boolean);
-    const commands = [...PAGES, ...create].filter((c) => c.label.toLowerCase().includes(q));
+    const pages = PAGES.filter((p) => !p.roles || isSuperAdmin || p.roles.includes(role));
+    const commands = [...pages, ...create].filter((c) => c.label.toLowerCase().includes(q));
     if (!q) return commands;
     return [
       ...commands,

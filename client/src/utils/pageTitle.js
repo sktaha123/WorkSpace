@@ -10,7 +10,7 @@ const TITLES = {
   '/okrs': 'Goals',
   '/projects': 'Projects',
   '/tasks': 'My work',
-  '/verifications': 'Needs your review',
+  '/verifications': 'Reviews',
   '/departments': 'Departments',
   '/attendance': 'Attendance',
   '/leaves': 'Leave',

@@ -48,10 +48,10 @@ export default function OkrSummaryCard() {
   const stale = (mine?.keyResults || []).filter((k) => needsUpdate(k, { objectiveStatus: k.objective?.status, cycleStatus: cycle?.status })).length;
 
   return (
-    <section className="p-4 sm:p-6 space-y-4" aria-labelledby="dash-okr-heading">
+    <section className="ws-card space-y-4 p-4 sm:p-5" aria-labelledby="dash-okr-heading">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h2 id="dash-okr-heading" className="text-xs sm:text-sm font-extrabold text-fg flex items-center gap-2">
+          <h2 id="dash-okr-heading" className="flex items-center gap-2 text-sm font-semibold text-fg">
             <Target className="w-4 h-4 text-accent-text" aria-hidden="true" />OKRs{cycle ? <span className="text-fg-3 font-bold">{cycle.name}</span> : null}
           </h2>
           <p className="text-[11px] text-fg-3 font-medium mt-0.5">Objective health across the company and your own goals</p>
@@ -75,7 +75,7 @@ export default function OkrSummaryCard() {
           <div className="grid grid-cols-3 gap-2">
             {Object.entries(HEALTH).map(([key, meta]) => (
               <div key={key} className="rounded-2xl border border-line p-3">
-                <p className="text-2xl font-black text-fg">{counts[key]}</p>
+                <p className="text-2xl font-semibold tabular-nums text-fg">{counts[key]}</p>
                 <span className={`ws-badge whitespace-nowrap ${meta.badge}`}>{meta.label}</span>
               </div>
             ))}

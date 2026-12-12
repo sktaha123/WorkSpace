@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 const PAD = { top: 12, right: 8, bottom: 26, left: 34 };
 
@@ -25,7 +25,6 @@ export default function AreaChart({ data, series, height = 240 }) {
   const box = useRef(null);
   const [width, setWidth] = useState(600);
   const [hover, setHover] = useState(null);
-  const gradient = useId();
 
   useEffect(() => {
     const observer = new ResizeObserver(([entry]) => setWidth(Math.max(260, entry.contentRect.width)));
@@ -67,13 +66,6 @@ export default function AreaChart({ data, series, height = 240 }) {
       aria-label={series.map((s) => `${s.label}: ${data.reduce((sum, d) => sum + (Number(d[s.key]) || 0), 0)}`).join(', ')}
     >
       <svg width={width} height={height} className="block max-w-full">
-        <defs>
-          <linearGradient id={gradient} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={series[0].color} stopOpacity="0.28" />
-            <stop offset="100%" stopColor={series[0].color} stopOpacity="0" />
-          </linearGradient>
-        </defs>
-
         {[0, 0.5, 1].map((t) => (
           <g key={t}>
             <line x1={PAD.left} x2={width - PAD.right} y1={y(max * t)} y2={y(max * t)} className="stroke-line" />
@@ -90,7 +82,7 @@ export default function AreaChart({ data, series, height = 240 }) {
           return (
             <g key={s.key}>
               {index === 0 && data.length > 1 && (
-                <path d={`${line} L${x(data.length - 1)},${y(0)} L${x(0)},${y(0)} Z`} fill={`url(#${gradient})`} className="animate-fade-in" />
+                <path d={`${line} L${x(data.length - 1)},${y(0)} L${x(0)},${y(0)} Z`} fill={s.color} fillOpacity="0.09" className="animate-fade-in" />
               )}
               <path d={line} fill="none" stroke={s.color} strokeWidth={index === 0 ? 2.25 : 1.5} strokeLinecap="round" pathLength="1" className="ws-draw" />
               {data.length === 1 && <circle cx={points[0][0]} cy={points[0][1]} r="3.5" fill={s.color} />}

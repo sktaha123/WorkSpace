@@ -14,15 +14,6 @@ import TourGuide from '../components/TourGuide';
 import { useLenisSmoothScroll } from '../hooks/useLenisSmoothScroll';
 import { Loader } from '../components/Brand';
 
-// Openable cards light up where the pointer is (see .ws-card-interactive).
-const followPointer = (event) => {
-  const card = event.target.closest?.('.ws-card-interactive');
-  if (!card) return;
-  const rect = card.getBoundingClientRect();
-  card.style.setProperty('--mx', `${event.clientX - rect.left}px`);
-  card.style.setProperty('--my', `${event.clientY - rect.top}px`);
-};
-
 export default function MainLayout() {
   const { user, loading } = useAuth();
   const location = useLocation();
@@ -75,7 +66,6 @@ export default function MainLayout() {
             ref={mainContentRef}
             className={`min-h-0 flex-1 ${isChat ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain'}`}
             id="main-content"
-            onPointerMove={followPointer}
             style={{ WebkitOverflowScrolling: 'touch' }}
           >
             {/* The outer element stays put (the smooth-scroll library measures it); only the inner one re-animates per page. */}

@@ -6,6 +6,7 @@ import { usePermissions } from '../hooks/usePermissions';
 import { titleFor } from '../utils/pageTitle';
 import NotificationCenter from './NotificationCenter';
 import { Mark } from './Brand';
+import CycleChip from './CycleChip';
 import { GoalsIcon, PlusIcon, ProjectsIcon, SearchIcon, TasksIcon } from './Icons';
 
 /** "Create" button: the three things people make most. Each opens that screen's create panel. */
@@ -69,16 +70,14 @@ export default function Navbar({ onMobileMenuToggle, onSearch }) {
           <Mark className="w-7" />
         </Link>
 
-        <p className="min-w-0 truncate text-[13px] text-fg-3">
-          {activeCompany && <span className="hidden md:inline">{activeCompany.name} / </span>}
-          <span className="font-medium text-fg">{page}</span>
-        </p>
+        <p className="min-w-0 truncate text-[13px] font-medium text-fg">{page}</p>
 
         <div className="ml-auto flex items-center gap-2">
+          <CycleChip companyId={activeCompany?.id} />
           <button
             type="button"
             onClick={onSearch}
-            className="flex h-9 w-9 items-center justify-center rounded-xl border border-line bg-surface text-fg-3 hover:border-line-strong lg:hidden"
+            className="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-surface text-fg-3 hover:border-line-strong lg:hidden"
             aria-label="Search or jump to"
           >
             <SearchIcon className="h-4 w-4" />

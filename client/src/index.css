@@ -2,11 +2,11 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   WORKSPHERE DESIGN SYSTEM v2
-   Deep neutral surfaces, large rounded cards, one vivid accent, buttons that press down.
-   Colour carries meaning: the accent is for actions and selection; green, amber and red
-   are only ever status. Dark is the default; light and the accent are user choices
-   (utils/theme.js sets data-theme and data-accent on <html>). See docs/design-system.md.
+   WORKSPHERE DESIGN SYSTEM
+   Built around one idea: progress against time. Flat neutral surfaces with hairline borders, tight
+   corners taken from the angular mark, and one accent (cobalt) for actions, selection and "today".
+   Green, amber and red are only ever status. Dark is the default, light is a user choice
+   (utils/theme.js sets data-theme on <html>). See docs/design-system.md.
    ========================================================================== */
 
 :root {
@@ -34,23 +34,9 @@
   --ws-shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.03);
   --ws-shadow-pop: 0 18px 48px rgb(0 0 0 / 0.55);
 
-  /* Cobalt is the default accent. */
   --ws-accent: #2f62f5;
   --ws-accent-hover: #4374fb;
-  --ws-accent-edge: #1b3ea8;
   --ws-accent-text: #84a6ff;
-}
-:root[data-accent="ember"] {
-  --ws-accent: #d9480f;
-  --ws-accent-hover: #ec5a20;
-  --ws-accent-edge: #8f2b05;
-  --ws-accent-text: #ff9366;
-}
-:root[data-accent="rose"] {
-  --ws-accent: #d81b60;
-  --ws-accent-hover: #e93574;
-  --ws-accent-edge: #8e0e3d;
-  --ws-accent-text: #ff85ad;
 }
 
 :root[data-theme="light"] {
@@ -72,7 +58,7 @@
   --ws-bad: #c9252d;
   --ws-shadow-card: 0 1px 2px rgb(16 18 24 / 0.05);
   --ws-shadow-pop: 0 18px 48px rgb(16 18 24 / 0.16);
-  --ws-accent-text: var(--ws-accent-edge);
+  --ws-accent-text: #2449c4;
 }
 
 :root {
@@ -95,7 +81,6 @@
   --color-inverse: var(--ws-inverse);
   --color-inverse-fg: var(--ws-inverse-fg);
   --color-accent: var(--ws-accent);
-  --color-accent-edge: var(--ws-accent-edge);
   --color-accent-text: var(--ws-accent-text);
   --color-accent-soft: var(--ws-accent-soft);
   --color-ok: var(--ws-ok);
@@ -115,16 +100,17 @@
   --font-weight-extrabold: 600;
   --font-weight-black: 700;
 
-  --radius-lg: 10px;
-  --radius-xl: 12px;
-  --radius-2xl: 16px;
-  --radius-3xl: 20px;
+  --radius-md: 5px;
+  --radius-lg: 6px;
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
+  --radius-3xl: 12px;
 
   --ease-ws: cubic-bezier(0.22, 1, 0.36, 1);     /* decelerate: entrances, hover */
-  --ease-spring: cubic-bezier(0.34, 1.45, 0.5, 1); /* a small overshoot: presses, toggles, pops */
+  --ease-spring: cubic-bezier(0.34, 1.2, 0.64, 1); /* a slight overshoot: toggles and new items */
   --duration-fast: 130ms;
   --duration-base: 220ms;
-  --duration-slow: 420ms;
+  --duration-slow: 320ms;
 }
 
 html, body {
@@ -190,51 +176,32 @@ html, body {
   .ws-card {
     background: var(--ws-surface);
     border: 1px solid var(--ws-line);
-    border-radius: 16px;
+    border-radius: 10px;
     box-shadow: var(--ws-shadow-card);
-    transition: border-color var(--duration-base) var(--ease-ws), box-shadow var(--duration-base) var(--ease-ws);
   }
 
   .ws-panel-container { background: transparent; }
   .ws-section-divider { border-top: 1px solid var(--ws-line); }
 
-  /* A card you can open: lifts, and a soft accent light follows the pointer (--mx/--my from ui/Spotlight). */
+  /* A card you can open: the border answers the pointer and the focus ring. */
   .ws-card-interactive {
-    position: relative;
     background: var(--ws-surface);
     border: 1px solid var(--ws-line);
-    border-radius: 16px;
+    border-radius: 10px;
     box-shadow: var(--ws-shadow-card);
     cursor: pointer;
-    isolation: isolate;
-    transition: border-color var(--duration-base) var(--ease-ws), box-shadow var(--duration-base) var(--ease-ws), transform var(--duration-base) var(--ease-ws);
+    transition: border-color var(--duration-fast) var(--ease-ws), background-color var(--duration-fast) var(--ease-ws);
   }
-  .ws-card-interactive::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), var(--ws-accent-soft), transparent 70%);
-    opacity: 0;
-    pointer-events: none;
-    z-index: -1;
-    transition: opacity var(--duration-base) var(--ease-ws);
-  }
-  .ws-card-interactive:hover {
-    border-color: var(--ws-line-strong);
-    box-shadow: var(--ws-shadow-pop);
-    transform: translateY(-2px);
-  }
-  .ws-card-interactive:hover::after { opacity: 1; }
+  .ws-card-interactive:hover { border-color: var(--ws-line-strong); background: color-mix(in srgb, var(--ws-surface) 70%, var(--ws-surface-2)); }
 
   .ws-card-dark {
     background: var(--ws-surface-2);
     border: 1px solid var(--ws-line-strong);
-    border-radius: 16px;
+    border-radius: 10px;
     color: var(--ws-fg);
   }
 
-  /* ---- Buttons: a solid lower edge that the press pushes into ---- */
+  /* ---- Buttons ---- */
   .ws-btn-primary,
   .ws-btn-dark,
   .ws-btn-secondary {
@@ -242,44 +209,31 @@ html, body {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 10px;
-    padding: 0.55rem 0.95rem;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    padding: 0.5rem 0.875rem;
     font-size: 0.8125rem;
     font-weight: 500;
     line-height: 1.25rem;
     cursor: pointer;
     user-select: none;
     transition: background-color var(--duration-fast) var(--ease-ws), border-color var(--duration-fast) var(--ease-ws),
-      box-shadow var(--duration-fast) var(--ease-spring), transform var(--duration-fast) var(--ease-spring), opacity var(--duration-fast) var(--ease-ws);
+      transform var(--duration-fast) var(--ease-ws), opacity var(--duration-fast) var(--ease-ws);
   }
-  .ws-btn-primary, .ws-btn-dark {
-    background: var(--ws-accent);
-    color: #fff;
-    border: 1px solid transparent;
-    box-shadow: 0 3px 0 var(--ws-accent-edge);
-  }
+  .ws-btn-primary, .ws-btn-dark { background: var(--ws-accent); color: #fff; }
   .ws-btn-primary:hover:not(:disabled), .ws-btn-dark:hover:not(:disabled) { background: var(--ws-accent-hover); }
-  .ws-btn-secondary {
-    background: var(--ws-surface-2);
-    color: var(--ws-fg);
-    border: 1px solid var(--ws-line-strong);
-    box-shadow: 0 3px 0 var(--ws-line);
-  }
-  .ws-btn-secondary:hover:not(:disabled) { background: var(--ws-surface-3); }
-  .ws-btn-primary:active:not(:disabled), .ws-btn-dark:active:not(:disabled), .ws-btn-secondary:active:not(:disabled) {
-    transform: translateY(2px);
-    box-shadow: 0 1px 0 var(--ws-accent-edge);
-  }
-  .ws-btn-secondary:active:not(:disabled) { box-shadow: 0 1px 0 var(--ws-line); }
-  .ws-btn-primary:disabled, .ws-btn-dark:disabled, .ws-btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+  .ws-btn-secondary { background: var(--ws-surface); color: var(--ws-fg); border-color: var(--ws-line-strong); }
+  .ws-btn-secondary:hover:not(:disabled) { background: var(--ws-surface-2); }
+  .ws-btn-primary:active:not(:disabled), .ws-btn-dark:active:not(:disabled), .ws-btn-secondary:active:not(:disabled) { transform: scale(0.97); }
+  .ws-btn-primary:disabled, .ws-btn-dark:disabled, .ws-btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; }
 
   /* ---- Badges ---- */
   .ws-badge {
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    border-radius: 999px;
-    padding: 0.15rem 0.55rem;
+    border-radius: 5px;
+    padding: 0.1rem 0.45rem;
     font-size: 0.6875rem;
     font-weight: 500;
     line-height: 1.1rem;
@@ -299,8 +253,8 @@ html, body {
     background: var(--ws-surface-2);
     color: var(--ws-fg);
     border: 1px solid var(--ws-line-strong);
-    border-radius: 10px;
-    padding: 0.55rem 0.8rem;
+    border-radius: 7px;
+    padding: 0.5rem 0.75rem;
     font-size: 0.8125rem;
     transition: border-color var(--duration-fast) var(--ease-ws), box-shadow var(--duration-fast) var(--ease-ws), background-color var(--duration-fast) var(--ease-ws);
   }
@@ -316,14 +270,13 @@ html, body {
    ========================================================================== */
 
 @keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
 }
 .skeleton-shimmer {
-  background: linear-gradient(90deg, var(--ws-surface-2) 25%, var(--ws-surface-3) 37%, var(--ws-surface-2) 63%);
-  background-size: 200% 100%;
-  animation: shimmer 1.6s linear infinite;
-  border-radius: 12px;
+  background: var(--ws-surface-2);
+  animation: shimmer 1.4s ease-in-out infinite;
+  border-radius: 8px;
 }
 
 /* ==========================================================================
@@ -332,7 +285,7 @@ html, body {
    The end state is "transform: none": a lingering transform would trap position:fixed children.
    ========================================================================== */
 
-@keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .animate-fade-in { animation: fadeIn var(--duration-slow) var(--ease-ws) both; }
 
 @keyframes sheetIn { from { transform: translateX(48px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -359,6 +312,10 @@ html, body {
 .ws-draw { stroke-dasharray: 1; animation: drawLine 1.1s var(--ease-ws) both; }
 @keyframes growBar { from { transform: scaleY(0); } to { transform: none; } }
 .ws-grow { transform-origin: bottom; transform-box: fill-box; animation: growBar 0.6s var(--ease-ws) both; }
+
+/* The pace bar fills from the start when it first appears. */
+@keyframes fillIn { from { transform: scaleX(0); } to { transform: none; } }
+.ws-fill { transform-origin: left; animation: fillIn 0.7s var(--ease-ws) both; }
 
 .scrollbar-thin { scrollbar-width: none !important; -ms-overflow-style: none !important; }
 

@@ -2,9 +2,9 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import './index.css'
-import { applyAppearance } from './utils/theme'
+import { applyTheme } from './utils/theme'
 
-applyAppearance()
+applyTheme()
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

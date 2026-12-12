@@ -1,16 +1,19 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { Check } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import { okrApi, errorMessage } from '../services/okrApi';
-import { formatDate, initials, needsUpdate, checkinAgeLabel, pickDefaultCycle } from '../utils/okr';
+import { formatDate, needsUpdate, checkinAgeLabel, pickDefaultCycle } from '../utils/okr';
+import { cycleTiming } from '../utils/cycle';
 import PageHeader from '../components/PageHeader';
+import WorkLoop from '../components/WorkLoop';
+import PaceBoard from '../components/okr/PaceBoard';
+import Avatar from '../components/ui/Avatar';
 import SetupSteps from '../components/SetupSteps';
 import CheckinModal from '../components/okr/CheckinModal';
-import HealthBadge from '../components/okr/HealthBadge';
-import ProgressBar from '../components/okr/ProgressBar';
 import { CardSkeleton } from '../components/SkeletonLoader';
 import { GoalsIcon, LeaveIcon, ReviewIcon, TasksIcon } from '../components/Icons';
 
@@ -39,7 +42,8 @@ async function loadHome(companyId, canReview) {
     : cycleId ? await part(okrApi.listObjectives(companyId, { cycle: cycleId }).then((r) => r.objectives || []))
       : [];
 
-  return { tasks, keyResults: mine, verifications, leaves, attendance, members: company, objectives };
+  const cycle = (cycles || []).find((c) => c.id === cycleId) || null;
+  return { tasks, keyResults: mine, verifications, leaves, attendance, members: company, objectives, cycle };
 }
 
 /** What this person should do, most urgent first. */
@@ -125,7 +129,6 @@ export default function Home() {
   const [data, setData] = useState(null);
   const [checkinFor, setCheckinFor] = useState(null);
   const [marking, setMarking] = useState(false);
-
   const refresh = useCallback(() => loadHome(companyId, canManage).then(setData), [companyId, canManage]);
 
   useEffect(() => {
@@ -137,7 +140,7 @@ export default function Home() {
 
   if (!data) {
     return (
-      <div className="grid gap-4 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:px-8">
+      <div className="grid gap-4 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_340px] lg:px-8">
         <CardSkeleton /><CardSkeleton />
       </div>
     );
@@ -170,6 +173,20 @@ export default function Home() {
     && data.members !== null && data.objectives !== null && data.tasks !== null
     && !(done.people && done.goal && done.task);
 
+  const myOpen = (data.tasks || []).filter((t) => t.assigned_to === user?.id && t.status !== 'COMPLETED' && t.status !== 'REVIEW');
+  const myInReview = (data.tasks || []).filter((t) => t.assigned_to === user?.id && t.status === 'REVIEW');
+  const checkinsDue = items.filter((i) => i.keyResult).length;
+  const timing = cycleTiming(data.cycle);
+
+  const loop = [
+    { title: 'Set goals', text: 'Agree what the company wants this cycle.', count: data.objectives === null ? null : companyGoals.length, unit: companyGoals.length === 1 ? 'company goal' : 'company goals', to: '/okrs' },
+    { title: 'Check in', text: 'Record how far each key result has moved.', count: data.keyResults === null ? null : checkinsDue, unit: 'due from you', to: '/okrs', alert: true },
+    { title: 'Do the work', text: 'Finish tasks and send proof.', count: data.tasks === null ? null : myOpen.length, unit: myOpen.length === 1 ? 'open task' : 'open tasks', to: '/tasks' },
+    canManage
+      ? { title: 'Review', text: 'Approve finished work or send it back.', count: data.verifications === null ? null : data.verifications.length, unit: 'waiting for you', to: '/verifications', alert: true }
+      : { title: 'Review', text: 'A manager approves finished work.', count: data.tasks === null ? null : myInReview.length, unit: 'with your manager', to: '/tasks' },
+  ];
+
   const markPresent = async () => {
     setMarking(true);
     try {
@@ -184,7 +201,7 @@ export default function Home() {
   };
 
   return (
-    <div className="space-y-5 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+    <div className="space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title={`${greeting}${firstName ? `, ${firstName}` : ''}`}
         description={urgent ? `${plural(urgent, 'thing needs', 'things need')} you today.` : 'Nothing is urgent today.'}
@@ -206,67 +223,56 @@ export default function Home() {
         </section>
       )}
 
+      <WorkLoop steps={loop} />
+
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-4">
           <section className="ws-card overflow-hidden" aria-labelledby="do-next">
-            <div className="flex items-center justify-between border-b border-line px-4 py-3.5 sm:px-5">
+            <div className="flex items-center justify-between border-b border-line px-4 py-3.5">
               <h2 id="do-next" className="text-sm font-semibold text-fg">Do next</h2>
-              <span className="text-xs text-fg-3">Most urgent first</span>
+              {urgent > 0 && <span className="ws-badge ws-badge-neon">{urgent} today</span>}
             </div>
             {data.tasks === null ? <LoadError what="Your tasks" /> : items.length === 0 ? (
               <p className="px-5 py-8 text-center text-sm text-fg-3">Nothing is assigned to you right now.</p>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul className="ws-stagger divide-y divide-line">
                 {items.slice(0, DO_NEXT_LIMIT).map((item) => (
                   <li key={item.key}><DoNextRow item={item} onCheckin={setCheckinFor} /></li>
                 ))}
               </ul>
             )}
             {items.length > DO_NEXT_LIMIT && (
-              <Link to="/tasks" className="block border-t border-line px-5 py-2.5 text-xs font-medium text-fg-2 hover:text-fg">
+              <Link to="/tasks" className="block border-t border-line px-4 py-2.5 text-xs font-medium text-fg-3 hover:text-fg">
                 {items.length - DO_NEXT_LIMIT} more in My work
               </Link>
             )}
           </section>
 
-          <section className="ws-card p-4 sm:p-5" aria-labelledby="goal-progress">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 id="goal-progress" className="text-sm font-semibold text-fg">Company goals</h2>
+          <section className="ws-card overflow-hidden" aria-labelledby="goal-pace">
+            <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line px-4 py-3.5 sm:px-5">
+              <h2 id="goal-pace" className="text-sm font-semibold text-fg">
+                Where the goals stand
+                {data.cycle && <span className="ml-2 font-normal text-fg-3">{data.cycle.name}{timing ? `, ${timing.text.toLowerCase()}` : ''}</span>}
+              </h2>
               <Link to="/okrs" className="text-xs font-medium text-fg-3 hover:text-fg">Open Goals</Link>
             </div>
-            {data.objectives === null ? <p className="text-sm text-fg-3" role="alert">Goals did not load.</p> : companyGoals.length === 0 ? (
-              <p className="text-sm text-fg-3">No company goal in this cycle yet.</p>
+            {data.objectives === null ? <LoadError what="Goals" /> : companyGoals.length === 0 ? (
+              <p className="px-5 py-8 text-center text-sm text-fg-3">No company goal in this cycle yet. A company goal says what everyone is working towards.</p>
             ) : (
-              <ul className="space-y-4">
-                {companyGoals.map((goal) => (
-                  <li key={goal.id}>
-                    <Link to={`/okrs/${goal.id}`} className="block space-y-2">
-                      <span className="flex items-center justify-between gap-3">
-                        <span className="truncate text-sm text-fg">{goal.title}</span>
-                        <span className="flex shrink-0 items-center gap-2.5">
-                          <HealthBadge health={goal.progress?.health} />
-                          <span className="font-mono text-xs text-fg-2">{Math.round(goal.progress?.progress_pct ?? 0)}%</span>
-                        </span>
-                      </span>
-                      <ProgressBar value={goal.progress?.progress_pct ?? 0} elapsed={goal.progress?.elapsed_pct} health={goal.progress?.health} label={`Progress of ${goal.title}`} thin />
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <PaceBoard cycle={data.cycle} goals={companyGoals} />
             )}
           </section>
         </div>
 
         <div className="space-y-4">
-          <section className="ws-card p-5" aria-labelledby="your-day">
+          <section className="ws-card p-4" aria-labelledby="your-day">
             <h2 id="your-day" className="text-sm font-semibold text-fg">Your day</h2>
-            <p className="mt-1 text-xs text-fg-3">{now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' })}</p>
             {data.attendance === null ? <p className="mt-3 text-sm text-fg-3" role="alert">Attendance did not load.</p> : myLog ? (
-              <p className="mt-4 text-sm font-medium text-fg">
-                Present{myLog.clock_in ? ` since ${timeOf(myLog.clock_in)}` : ''}
+              <p className="animate-pop-in mt-3 flex items-center gap-2 rounded-xl bg-ok-soft px-3 py-2.5 text-sm font-medium text-ok">
+                <Check className="h-4 w-4" /> Present{myLog.clock_in ? ` since ${timeOf(myLog.clock_in)}` : ''}
               </p>
             ) : (
-              <button type="button" className="ws-btn-primary mt-4 w-full justify-center" onClick={markPresent} disabled={marking}>
+              <button type="button" className="ws-btn-primary mt-3 w-full justify-center" onClick={markPresent} disabled={marking}>
                 {marking ? 'Saving…' : 'Mark present'}
               </button>
             )}
@@ -274,16 +280,19 @@ export default function Home() {
           </section>
 
           {canManage && data.members !== null && data.attendance !== null && (
-            <section className="ws-card p-5" aria-labelledby="team-today">
-              <h2 id="team-today" className="mb-3 text-sm font-semibold text-fg">Team today</h2>
+            <section className="ws-card p-4" aria-labelledby="team-today">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 id="team-today" className="text-sm font-semibold text-fg">Team today</h2>
+                <span className="text-xs text-fg-3">{members.filter((m) => todayLogs.some((l) => l.user_id === m.user_id)).length} of {members.length} in</span>
+              </div>
               <ul className="space-y-2.5">
-                {members.slice(0, 8).map((member) => {
+                {members.slice(0, 6).map((member) => {
                   const log = todayLogs.find((l) => l.user_id === member.user_id);
                   const name = member.profiles?.name || member.profiles?.username || 'Member';
                   return (
                     <li key={member.user_id} className="flex items-center gap-2.5">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-2 text-[10px] font-semibold text-fg-2">{initials({ name })}</span>
-                      <span className="min-w-0 flex-1 truncate text-sm text-fg">{name}</span>
+                      <Avatar name={name} src={member.profiles?.avatar_url} size="sm" />
+                      <span className="min-w-0 flex-1 truncate text-sm text-fg-2">{name}</span>
                       <span className={`ws-badge shrink-0 ${log ? 'ws-badge-green' : onLeave.has(member.user_id) ? 'ws-badge-amber' : 'ws-badge-gray'}`}>
                         {log ? `In ${timeOf(log.clock_in)}`.trim() : onLeave.has(member.user_id) ? 'On leave' : 'Not marked'}
                       </span>
@@ -291,7 +300,7 @@ export default function Home() {
                   );
                 })}
               </ul>
-              {members.length > 8 && <Link to="/attendance" className="mt-3 block text-xs font-medium text-fg-3 hover:text-fg">See all {members.length}</Link>}
+              {members.length > 6 && <Link to="/attendance" className="mt-3 block text-xs font-medium text-fg-3 hover:text-fg">See all {members.length}</Link>}
             </section>
           )}
         </div>
