@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
@@ -199,19 +200,11 @@ export default function Profile() {
   };
 
   return (
-    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6 animate-fade-in pb-24 md:pb-6">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
-        <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-fg tracking-tight flex items-center gap-2 sm:gap-2.5">
-            <User className="w-6 h-6 sm:w-7 sm:h-7 text-accent-text shrink-0" />
-            <span className="truncate">Account & Privacy Settings</span>
-          </h1>
-          <p className="text-xs sm:text-sm text-fg-3 font-medium mt-1">
-            Manage your personal details, profile picture, privacy controls & follow requests
-          </p>
-        </div>
-      </div>
+    <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+      <PageHeader
+        title="Your profile"
+        description="Your details, and who is allowed to see them."
+      />
 
       <div className="grid grid-cols-1 lg:grid-cols-[280px_1fr] xl:grid-cols-[320px_1fr] gap-4 sm:gap-5 lg:gap-6">
         {/* Left Column: Avatar & Quick Info */}

@@ -1,8 +1,9 @@
+import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
 import {
-  ShieldCheck, Check, X, FileImage, Calendar, ExternalLink, AlertCircle, RefreshCw, Download
+  Check, X, FileImage, Calendar, ExternalLink, AlertCircle, RefreshCw, Download
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';
@@ -95,35 +96,19 @@ export default function TaskVerifications() {
   }
 
   return (
-    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 animate-fade-in">
+    <div className="w-full space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
       
       {/* Main Content */}
       <div className={selectedImage ? 'hidden' : 'space-y-6'}>
-        {/* Header Banner */}
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-line">
-          <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-fg tracking-tight flex items-center gap-2.5">
-              <ShieldCheck className="w-6 h-6 text-accent-text" />
-              <span>Needs your review</span>
-              {verifications.length > 0 && (
-                <span className="text-xs font-extrabold bg-accent text-white px-2.5 py-0.5 rounded-full">
-                  {verifications.length} Pending
-                </span>
-              )}
-            </h1>
-            <p className="text-xs text-fg-3 font-medium mt-1">
-              Review proof-of-work images and notes submitted by employees before marking tasks completed
-            </p>
-          </div>
-
-          <button
-            onClick={fetchVerifications}
-            className="ws-btn-secondary py-2 px-3.5 text-xs font-bold gap-1.5 self-start sm:self-auto cursor-pointer"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-            <span>Refresh</span>
-          </button>
-        </div>
+        <PageHeader
+          title="Reviews"
+          description="Finished work waiting for your decision. Approve it, or send it back with a reason."
+          actions={(
+            <button onClick={fetchVerifications} className="ws-btn-secondary">
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+            </button>
+          )}
+        />
 
         {/* Content Area */}
         {loading ? (
@@ -296,14 +281,14 @@ export default function TaskVerifications() {
               <button
                 onClick={() => handleDownloadImage(selectedImage, `task-proof-${Date.now()}.jpg`)}
                 title="Download Image"
-                className="bg-black/80 hover:bg-inverse text-white p-2.5 rounded-full transition shadow-lg border border-line-strong/50 cursor-pointer"
+                className="bg-black/80 hover:bg-black text-white p-2.5 rounded-full transition shadow-lg border border-line-strong/50 cursor-pointer"
               >
                 <Download className="w-5 h-5" />
               </button>
               <button
                 onClick={() => setSelectedImage(null)}
                 title="Close Modal"
-                className="bg-black/80 hover:bg-inverse text-white p-2.5 rounded-full transition shadow-lg border border-line-strong/50 cursor-pointer"
+                className="bg-black/80 hover:bg-black text-white p-2.5 rounded-full transition shadow-lg border border-line-strong/50 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>

@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
@@ -80,11 +81,11 @@ function SettingsRow({ label, description, children, htmlFor }) {
 
 function SectionCard({ icon: Icon, title, subtitle, children }) {
   return (
-    <div className="ws-card p-5 sm:p-6 lg:p-8">
+    <div className="ws-card p-5 sm:p-6">
       <div className="flex items-center gap-2.5 pb-2">
-        <Icon className="w-5 h-5 text-accent-text shrink-0" />
+        <Icon className="w-4 h-4 text-fg-3 shrink-0" />
         <div className="min-w-0">
-          <h2 className="text-sm font-extrabold text-fg truncate">{title}</h2>
+          <h2 className="text-sm font-semibold text-fg truncate">{title}</h2>
           {subtitle && <p className="text-[11px] text-fg-3 font-medium">{subtitle}</p>}
         </div>
       </div>
@@ -278,33 +279,16 @@ export default function CompanyProfile() {
   }
 
   return (
-    <div className="space-y-5 sm:space-y-6 animate-fade-in max-w-5xl lg:max-w-6xl xl:max-w-7xl mx-auto px-3 sm:px-4 lg:px-6 xl:px-0 pb-24 md:pb-6">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
-        <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-fg tracking-tight flex items-center gap-2 sm:gap-2.5">
-            <Building2 className="w-6 h-6 sm:w-7 sm:h-7 text-accent-text shrink-0" />
-            <span className="truncate">Company profile</span>
-          </h1>
-          <p className="text-xs sm:text-sm text-fg-3 font-medium mt-1">
-            Manage organization info, location map, social presence & employee directory visibility
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          {companyDetails?.is_verified ? (
-            <span className="ws-badge ws-badge-neon flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-black">
-              <ShieldCheck className="w-4 h-4 text-accent-text" />
-              <span>Verified Company</span>
-            </span>
-          ) : (
-            <span className="ws-badge ws-badge-gray flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-extrabold">
-              <Shield className="w-4 h-4 text-fg-3" />
-              <span>Unverified</span>
-            </span>
-          )}
-        </div>
-      </div>
+    <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+      <PageHeader
+        title="Company profile"
+        description="What people see about your company, inside WorkSphere and on its public page."
+        actions={companyDetails?.is_verified ? (
+          <span className="ws-badge ws-badge-green"><ShieldCheck className="h-4 w-4" /> Verified</span>
+        ) : (
+          <span className="ws-badge ws-badge-gray"><Shield className="h-4 w-4" /> Not verified</span>
+        )}
+      />
 
       <form onSubmit={handleSubmit} id="company-profile-form" className="space-y-5 sm:space-y-6">
         {/* General Information */}

@@ -1,6 +1,7 @@
+import PageHeader from '../components/PageHeader';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Check, X, Users, Mail, Sparkles } from 'lucide-react';
+import { Check, X, Users, Mail } from 'lucide-react';
 import toast from 'react-hot-toast';
 import API from '../services/api';
 
@@ -65,7 +66,7 @@ export default function InvitesPage() {
 
   if (loading) {
     return (
-      <div className="space-y-4 animate-fade-in max-w-4xl mx-auto">
+      <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
         <div className="ws-card p-6">
           <div className="h-5 w-40 rounded-full bg-surface-3 animate-pulse mb-3" />
           <div className="h-4 w-full rounded-full bg-surface-2 animate-pulse" />
@@ -75,22 +76,15 @@ export default function InvitesPage() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in max-w-4xl mx-auto">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-fg tracking-tight flex items-center gap-2.5">
-            <Mail className="w-7 h-7 text-accent-text shrink-0" />
-            <span>Invitations</span>
-          </h1>
-          <p className="text-xs sm:text-sm text-fg-3 font-medium mt-1">
-            Review company invites and decide whether to join the workspace.
-          </p>
-        </div>
-      </div>
+    <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+      <PageHeader
+        title="Invitations"
+        description="Companies that asked you to join. Accept one to work there."
+      />
 
       {invites.length === 0 ? (
         <div className="ws-card p-12 text-center space-y-3">
-          <Sparkles className="w-10 h-10 text-fg-3 mx-auto" />
+          <Mail className="w-8 h-8 text-fg-3 mx-auto" />
           <div>
             <h2 className="text-base font-extrabold text-fg">No pending invites</h2>
             <p className="text-xs text-fg-3 mt-1">You’re all caught up for now.</p>

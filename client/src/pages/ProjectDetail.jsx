@@ -1,11 +1,19 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
+import PageHeader from '../components/PageHeader';
+import ProgressBar from '../components/okr/ProgressBar';
+import Avatar from '../components/ui/Avatar';
+import { ProjectsIcon, TasksIcon } from '../components/Icons';
+
+const STAGES = {
+  TODO: { label: 'To do', dot: 'bg-fg-3' },
+  IN_PROGRESS: { label: 'In progress', dot: 'bg-accent' },
+  REVIEW: { label: 'In review', dot: 'bg-warn' },
+  COMPLETED: { label: 'Done', dot: 'bg-ok' },
+};
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
-import {
-  FolderKanban, Clock, Plus,
-  ArrowLeft, DollarSign, CheckSquare
-} from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { CardSkeleton } from '../components/SkeletonLoader';
 
@@ -44,10 +52,10 @@ export default function ProjectDetail() {
   if (!project) {
     return (
       <div className="ws-card p-12 text-center space-y-3 max-w-lg mx-auto mt-8">
-        <FolderKanban className="w-12 h-12 text-fg-3 mx-auto" />
-        <h2 className="text-lg font-extrabold text-fg">Project Not Found</h2>
-        <button onClick={() => navigate('/projects')} className="ws-btn-primary py-2 px-4 text-xs mt-2">
-          Back to Projects
+        <ProjectsIcon className="w-10 h-10 text-fg-3 mx-auto" />
+        <h2 className="text-base font-semibold text-fg">Project not found</h2>
+        <button onClick={() => navigate('/projects')} className="ws-btn-primary mt-2">
+          Back to projects
         </button>
       </div>
     );
@@ -60,139 +68,81 @@ export default function ProjectDetail() {
   const now = new Date();
   const overdueTasks = tasks.filter(t => t.deadline && new Date(t.deadline) < now && t.status !== 'COMPLETED').length;
 
-  const completionPercentage = project.calculatedProgress || 0;
+  const completionPercentage = project.calculatedProgress || project.progress || 0;
+  const deadline = project.due_date || project.deadline;
+  const elapsed = deadline && project.created_at
+    ? Math.max(0, Math.min(100, ((now - new Date(project.created_at)) / Math.max(86400000, new Date(deadline) - new Date(project.created_at))) * 100))
+    : null;
+  const shortDate = (value) => new Date(value).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const urgent = project.priority === 'CRITICAL' || project.priority === 'HIGH';
+  const counts = [
+    ['Tasks', totalTasks, 'text-fg'],
+    ['Done', completedTasks, 'text-ok'],
+    ['Open', pendingTasks, 'text-fg'],
+    ['Overdue', overdueTasks, overdueTasks ? 'text-bad' : 'text-fg'],
+  ];
 
   return (
-    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 animate-fade-in">
-      {/* Back Button */}
-      <button
-        onClick={() => navigate('/projects')}
-        className="flex items-center gap-2 text-xs font-extrabold text-fg-2 hover:text-fg transition"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        <span>Back to Projects</span>
-      </button>
+    <div className="w-full space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+      <Link to="/projects" className="inline-flex items-center gap-1.5 text-xs text-fg-3 hover:text-fg">
+        <ArrowLeft className="h-4 w-4" aria-hidden="true" /> All projects
+      </Link>
 
-      {/* Project Overview Card */}
-      <div className="ws-card p-6 sm:p-8 space-y-6">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <h1 className="text-2xl sm:text-3xl font-black text-fg tracking-tight">{project.name}</h1>
-              <span className={`ws-badge ${
-                project.priority === 'HIGH' || project.priority === 'CRITICAL' ? 'ws-badge-red' : 'ws-badge-amber'
-              }`}>
-                {project.priority || 'MEDIUM'}
-              </span>
+      <PageHeader
+        title={project.name}
+        description={project.description || 'No description.'}
+        actions={(
+          <>
+            {urgent && <span className={`ws-badge ${project.priority === 'CRITICAL' ? 'ws-badge-red' : 'ws-badge-amber'}`}>{project.priority === 'CRITICAL' ? 'Critical' : 'High'} priority</span>}
+            <Link to="/tasks" className="ws-btn-primary"><TasksIcon className="h-4 w-4" /> Manage tasks</Link>
+          </>
+        )}
+      />
+
+      <section className="ws-card p-4 sm:p-5" aria-label="Progress">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="text-3xl font-semibold tabular-nums text-fg">{completionPercentage}%</p>
+          <p className="text-xs text-fg-3">{deadline ? `Due ${shortDate(deadline)}` : 'No deadline'}</p>
+        </div>
+        <div className="mt-3"><ProgressBar value={completionPercentage} elapsed={elapsed} tone="bg-fg-2" label="Project progress" /></div>
+        {elapsed !== null && <p className="mt-3 text-xs text-fg-3">The blue line is today. The bar is how much of the work is done.</p>}
+        <dl className="mt-4 grid grid-cols-4 gap-3 border-t border-line pt-4">
+          {counts.map(([label, value, tone]) => (
+            <div key={label}>
+              <dt className="text-xs text-fg-3">{label}</dt>
+              <dd className={`mt-0.5 text-xl font-semibold tabular-nums ${tone}`}>{value}</dd>
             </div>
-            <p className="text-xs text-fg-3 font-medium max-w-2xl">{project.description || 'No description provided.'}</p>
-          </div>
+          ))}
+        </dl>
+      </section>
 
-          <button
-            onClick={() => navigate(`/tasks`)}
-            className="ws-btn-primary py-2.5 px-5 text-xs shrink-0"
-          >
-            <Plus className="w-4 h-4" />
-            <span>Manage Tasks</span>
-          </button>
-        </div>
-
-        {/* Dynamic Project Completion Progress */}
-        <div className="space-y-2 pt-2 border-t border-line">
-          <div className="flex items-center justify-between text-xs font-extrabold">
-            <span className="text-fg-2">Project Completion Progress</span>
-            <span className="text-accent-text font-black text-sm">{completionPercentage}%</span>
-          </div>
-          <div className="w-full h-3 rounded-full bg-surface-2 overflow-hidden p-0.5 border border-line">
-            <div
-              className="h-full rounded-full bg-accent transition-all duration-500 ease-out shadow-xs"
-              style={{ width: `${completionPercentage}%` }}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Stat Cards Breakdown */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div className="ws-card p-5 space-y-1">
-          <span className="text-[10px] font-extrabold uppercase tracking-wider text-fg-3">Total Tasks</span>
-          <p className="text-2xl font-black text-fg">{totalTasks}</p>
-        </div>
-        <div className="ws-card p-5 space-y-1">
-          <span className="text-[10px] font-extrabold uppercase tracking-wider text-fg-3">Completed Tasks</span>
-          <p className="text-2xl font-black text-ok">{completedTasks}</p>
-        </div>
-        <div className="ws-card p-5 space-y-1">
-          <span className="text-[10px] font-extrabold uppercase tracking-wider text-fg-3">Pending Tasks</span>
-          <p className="text-2xl font-black text-warn">{pendingTasks}</p>
-        </div>
-        <div className="ws-card p-5 space-y-1">
-          <span className="text-[10px] font-extrabold uppercase tracking-wider text-fg-3">Overdue Tasks</span>
-          <p className="text-2xl font-black text-bad">{overdueTasks}</p>
-        </div>
-      </div>
-
-      {/* Tasks Table */}
-      <div className="ws-card overflow-hidden">
-        <div className="p-4 border-b border-line flex items-center justify-between">
-          <h2 className="text-sm font-extrabold text-fg flex items-center gap-2">
-            <CheckSquare className="w-4 h-4 text-accent-text" />
-            <span>Tasks Belonging to {project.name}</span>
-          </h2>
-        </div>
-
-        <div className="divide-y divide-line">
-          {tasks.length === 0 ? (
-            <div className="p-8 text-center text-fg-3 font-medium text-xs">
-              No tasks added to this project yet.
-            </div>
-          ) : (
-            tasks.map(t => {
+      <section className="ws-card overflow-hidden" aria-labelledby="project-tasks">
+        <h2 id="project-tasks" className="border-b border-line px-4 py-3.5 text-sm font-semibold text-fg sm:px-5">Tasks in this project</h2>
+        {tasks.length === 0 ? (
+          <p className="px-5 py-8 text-center text-sm text-fg-3">No tasks yet. Add one from My work and choose this project.</p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {tasks.map((t) => {
               const subtasks = t.subtasks || [];
-              let taskProgress = 0;
-              if (subtasks.length === 0) {
-                taskProgress = t.status === 'COMPLETED' ? 100 : 0;
-              } else {
-                const completedSubtasks = subtasks.filter(s => s.status === 'COMPLETED').length;
-                taskProgress = Math.round((completedSubtasks / subtasks.length) * 100);
-              }
-
+              const done = subtasks.filter((s) => s.status === 'COMPLETED').length;
+              const stage = STAGES[t.status] || STAGES.TODO;
               return (
-                <div key={t.id} className="p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 hover:bg-surface-2 transition border-b border-line last:border-0">
-                  <div className="min-w-0 flex-1 w-full">
-                    <p className="text-xs font-extrabold text-fg truncate">{t.title}</p>
-                    <p className="text-[10px] text-fg-3 font-medium line-clamp-1">{t.description || 'No description'}</p>
-                    
-                    {/* Task Mini Progress Bar */}
-                    <div className="mt-2.5 flex items-center gap-2 max-w-xs">
-                      <div className="flex-1 h-1.5 rounded-full bg-surface-3 overflow-hidden">
-                        <div 
-                          className="h-full bg-accent transition-all duration-500 ease-out" 
-                          style={{ width: `${taskProgress}%` }} 
-                        />
-                      </div>
-                      <span className="text-[9px] font-black text-fg-3 w-6 text-right">{taskProgress}%</span>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-3 shrink-0 self-end sm:self-auto mt-2 sm:mt-0">
-                    <span className={`ws-badge text-[9px] ${
-                      t.status === 'COMPLETED' ? 'ws-badge-neon' : 'ws-badge-gray'
-                    }`}>
-                      {t.status}
+                <li key={t.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                  <span className={`h-2 w-2 shrink-0 rounded-[2px] ${stage.dot}`} aria-hidden="true" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm text-fg">{t.title}</span>
+                    <span className="block truncate text-xs text-fg-3">
+                      {subtasks.length ? `${done} of ${subtasks.length} subtasks done` : t.description || 'No description'}
                     </span>
-                    {t.assignee && (
-                      <div className="w-6 h-6 rounded-full bg-inverse text-inverse-fg text-[9px] font-bold flex items-center justify-center">
-                        {t.assignee.name?.charAt(0)}
-                      </div>
-                    )}
-                  </div>
-                </div>
+                  </span>
+                  <span className="shrink-0 text-xs text-fg-2">{stage.label}</span>
+                  {t.assignee && <Avatar name={t.assignee.name} src={t.assignee.avatar_url} size="sm" />}
+                </li>
               );
-            })
-          )}
-        </div>
-      </div>
+            })}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

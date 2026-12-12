@@ -1,7 +1,8 @@
+import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
-import { CheckCircle2, Clock, User, Download, Calendar, Search, Users, ChevronDown, ChevronUp } from 'lucide-react';
+import { CheckCircle2, User, Download, Calendar, Search, Users, ChevronDown, ChevronUp } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { TableSkeleton } from '../components/SkeletonLoader';
 
@@ -98,61 +99,36 @@ export default function AttendancePage() {
   if (loading) return <TableSkeleton rows={6} />;
 
   return (
-    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 animate-fade-in">
+    <div className="w-full space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
 
-      {/* Page Header */}
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-fg tracking-tight flex items-center gap-2.5">
-            <Clock className="w-7 h-7 text-accent-text shrink-0" />
-            Attendance
-          </h1>
-          <p className="text-xs sm:text-sm text-fg-3 font-medium mt-1">
-            {new Date().toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
-            {' · '}<span className="font-bold text-fg-2">{activeCompany?.name}</span>
-          </p>
-        </div>
-        <button
-          onClick={handleExportCSV}
-          className="px-3.5 py-2 rounded-full bg-surface border border-line hover:bg-surface-2 text-fg-2 font-extrabold text-xs flex items-center gap-1.5 shadow-xs transition shrink-0"
-        >
-          <Download className="w-3.5 h-3.5 text-accent-text" />
-          <span className="hidden sm:inline">Export CSV</span>
-        </button>
-      </div>
+      <PageHeader
+        title="Attendance"
+        description="Who is in today, and the record of past days."
+        actions={(
+          <button onClick={handleExportCSV} className="ws-btn-secondary">
+            <Download className="h-4 w-4" /> Export CSV
+          </button>
+        )}
+      />
 
       {/* ── Mark Present Action Card ── */}
-      <div className="ws-card p-8 flex flex-col items-center text-center gap-5">
-        <div className={`w-20 h-20 rounded-full flex items-center justify-center shadow-lg transition-all ${
-          isMarkedPresent
-            ? 'bg-accent'
-            : 'bg-surface-2'
-        }`}>
-          <CheckCircle2 className={`w-10 h-10 ${isMarkedPresent ? 'text-fg' : 'text-fg-3'}`} />
+      <div className="ws-card flex flex-wrap items-center justify-between gap-4 p-4 sm:p-5">
+        <div className="flex items-center gap-3">
+          <span className={`flex h-10 w-10 items-center justify-center rounded-lg ${isMarkedPresent ? 'bg-ok-soft text-ok' : 'bg-surface-2 text-fg-3'}`}>
+            <CheckCircle2 className="h-5 w-5" />
+          </span>
+          <div>
+            <p className="text-sm font-semibold text-fg">
+              {isMarkedPresent ? "You're marked present today" : 'You have not marked today yet'}
+            </p>
+            <p className="text-xs text-fg-3">{new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
+          </div>
         </div>
-
-        <div>
-          <p className="text-lg font-extrabold text-fg">
-            {isMarkedPresent ? "You're marked present today" : 'Mark your attendance for today'}
-          </p>
-          <p className="text-xs text-fg-3 font-medium mt-1">
-            {isMarkedPresent
-              ? 'Attendance submitted for today'
-              : 'Click the button below to confirm your presence'}
-          </p>
-        </div>
-
-        <button
-          onClick={handleMarkPresent}
-          disabled={marking || isMarkedPresent}
-          className={`px-10 py-3.5 rounded-full font-extrabold text-sm shadow-md transition-all disabled:opacity-60 ${
-            isMarkedPresent
-              ? 'bg-surface-2 text-fg-3 cursor-default'
-              : 'bg-inverse text-white hover:bg-inverse'
-          }`}
-        >
-          {marking ? 'Marking...' : isMarkedPresent ? '✓ Present' : 'Present'}
-        </button>
+        {!isMarkedPresent && (
+          <button onClick={handleMarkPresent} disabled={marking} className="ws-btn-primary">
+            {marking ? 'Saving…' : 'Mark present'}
+          </button>
+        )}
       </div>
 
       {/* ── Section 1: Present Today ── */}
@@ -189,26 +165,26 @@ export default function AttendancePage() {
                   key={log.id}
                   className={`p-3.5 rounded-2xl border flex flex-col items-center text-center gap-2 transition ${
                     isCurrentUser
-                      ? 'bg-accent/10 border-accent/60 shadow-xs'
+                      ? 'border-accent bg-surface-2'
                       : 'bg-surface-2/80 border-line hover:bg-surface-2/80'
                   }`}
                 >
                   <div className="relative">
-                    <div className="w-12 h-12 rounded-full bg-inverse text-inverse-fg font-bold text-sm flex items-center justify-center overflow-hidden ring-2 ring-accent">
+                    <div className="w-12 h-12 rounded-full bg-inverse text-inverse-fg font-bold text-sm flex items-center justify-center overflow-hidden ">
                       {emp.avatar_url ? (
                         <img src={emp.avatar_url} alt="" className="w-full h-full object-cover" />
                       ) : (
                         emp.name?.charAt(0)?.toUpperCase() || <User className="w-5 h-5" />
                       )}
                     </div>
-                    <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-accent border-2 border-surface" title="Present" />
+                    <span className="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-ok border-2 border-surface" title="Present" />
                   </div>
 
                   <div className="min-w-0 w-full">
                     <p className="text-xs font-extrabold text-fg truncate">
                       {emp.name || emp.username || 'Member'}
                     </p>
-                    <span className="ws-badge ws-badge-neon text-[9px] mt-1 inline-block">
+                    <span className="ws-badge ws-badge-green mt-1">
                       Present
                     </span>
                   </div>
@@ -281,7 +257,7 @@ export default function AttendancePage() {
               onClick={() => setSelectedDate(localToday)}
               className={`flex-1 py-2 text-xs font-bold rounded-xl border transition ${
                 selectedDate === localToday
-                  ? 'bg-inverse text-white border-fg'
+                  ? 'bg-accent text-white border-accent'
                   : 'bg-surface-2 text-fg-2 border-line hover:bg-surface-2'
               }`}
             >

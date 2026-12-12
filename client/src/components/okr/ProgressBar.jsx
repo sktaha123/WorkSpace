@@ -19,7 +19,7 @@ export default function ProgressBar({ value = 0, elapsed = null, health = null, 
       aria-valuenow={Math.round(pct)}
       aria-valuetext={hasToday ? `${Math.round(pct)}% done, ${Math.round(clamp(elapsed))}% of the time passed` : undefined}
     >
-      <div className={`ws-fill h-full rounded-[2px] transition-[width] duration-500 ease-ws ${tone || healthMeta(health).bar}`} style={{ width: `${pct}%` }} />
+      <div className={`ws-fill h-full rounded-[2px] transition-[width] duration-500 ease-ws ${tone || (health ? healthMeta(health).bar : 'bg-fg-2')}`} style={{ width: `${pct}%` }} />
       {hasToday && (
         <span
           className="absolute -bottom-1 -top-1 w-0.5 bg-accent-text"

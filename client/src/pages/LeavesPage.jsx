@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
@@ -118,41 +119,30 @@ export default function LeavesPage() {
   }
 
   return (
-    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 animate-fade-in">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-fg tracking-tight flex items-center gap-2.5">
-            <CalendarDays className="w-7 h-7 text-accent-text shrink-0" />
-            <span>Leave</span>
-          </h1>
-          <p className="text-xs sm:text-sm text-fg-3 font-medium mt-1">
-            {isOwner
-              ? `Review leave requests from ${activeCompany?.name} employees`
-              : `Submit and track your leave requests for ${activeCompany?.name}`}
-          </p>
-        </div>
-
-        {!isOwner && (
-          <button onClick={() => setShowModal(true)} className="ws-btn-primary shrink-0">
+    <div className="w-full space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+      <PageHeader
+        title="Leave"
+        description={canApproveLeave ? 'Requests for time off. Approve or reject the pending ones.' : 'Ask for time off and see where your requests stand.'}
+        actions={!isOwner && (
+          <button onClick={() => setShowModal(true)} className="ws-btn-primary">
             <Plus className="w-4 h-4" />
-            <span>Apply for Leave</span>
+            <span>Apply for leave</span>
           </button>
         )}
-      </div>
+      />
 
       {/* Stats Row */}
       {canApproveLeave && (
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
           {[
-            { label: 'Total Requests', value: displayedLeaves.length, cls: 'bg-surface-2 text-fg-2' },
-            { label: 'Pending', value: displayedLeaves.filter(l => l.status === 'PENDING').length, cls: 'bg-accent/20 text-accent-text' },
-            { label: 'Approved', value: displayedLeaves.filter(l => l.status === 'APPROVED').length, cls: 'bg-ok-soft text-ok' },
+            { label: 'All requests', value: displayedLeaves.length, cls: 'text-fg' },
+            { label: 'Pending', value: displayedLeaves.filter(l => l.status === 'PENDING').length, cls: 'text-warn' },
+            { label: 'Approved', value: displayedLeaves.filter(l => l.status === 'APPROVED').length, cls: 'text-ok' },
           ].map(stat => (
-            <div key={stat.label} className={`ws-card p-4 flex items-center gap-3 ${stat.cls}`}>
+            <div key={stat.label} className="ws-card p-4">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider opacity-70">{stat.label}</p>
-                <p className="text-2xl font-extrabold mt-0.5">{stat.value}</p>
+                <p className="text-xs text-fg-3">{stat.label}</p>
+                <p className={`mt-1 text-2xl font-semibold tabular-nums ${stat.cls}`}>{stat.value}</p>
               </div>
             </div>
           ))}

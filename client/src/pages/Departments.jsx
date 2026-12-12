@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
@@ -155,29 +156,20 @@ export default function Departments() {
   }
 
   return (
-    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 animate-fade-in">
+    <div className="w-full space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
       {/* --- Main View (Hidden when Create Department or View Members is active) --- */}
       {!showCreateModal && !selectedDept && (
         <>
-          {/* Header Banner */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-            <div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-fg tracking-tight flex items-center gap-2.5">
-                <Building className="w-7 h-7 text-accent-text shrink-0" />
-                <span>Departments</span>
-              </h1>
-              <p className="text-xs sm:text-sm text-fg-3 font-medium mt-1">
-                Organize teams and manage member roles for <span className="text-fg font-bold">{activeCompany?.name}</span>
-              </p>
-            </div>
-
-            {canManageDepartments && (
-              <button onClick={() => setShowCreateModal(true)} className="ws-btn-primary shrink-0">
+          <PageHeader
+            title="Departments"
+            description="Group people into teams. Each department can have its own goals."
+            actions={canManageDepartments && (
+              <button onClick={() => setShowCreateModal(true)} className="ws-btn-primary">
                 <Plus className="w-4 h-4" />
-                <span>Add Department</span>
+                <span>Add department</span>
               </button>
             )}
-          </div>
+          />
 
           {/* Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">

@@ -1,3 +1,5 @@
+import Segmented from '../components/ui/Segmented';
+import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import API from '../services/api';
@@ -144,43 +146,19 @@ export default function NotificationsPage() {
   }
 
   return (
-    <div className="space-y-6 animate-fade-in max-w-5xl mx-auto">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-fg tracking-tight flex items-center gap-2.5">
-            <Bell className="w-7 h-7 text-accent-text shrink-0" />
-            <span>Notifications</span>
-          </h1>
-          <p className="text-xs sm:text-sm text-fg-3 font-medium mt-1">
-            Real-time updates across workspace invitations, task assignments, company verifications & system events
-          </p>
-        </div>
-
-        <button
-          onClick={handleMarkAllAsRead}
-          className="px-4 py-2.5 rounded-full bg-surface border border-line hover:bg-surface-2 text-fg-2 font-extrabold text-xs flex items-center gap-2 shadow-xs transition shrink-0"
-        >
-          <Check className="w-4 h-4 text-accent-text" />
-          <span>Mark All Read</span>
-        </button>
-      </div>
-
-      {/* Filter Tabs */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none border-b border-line">
-        {TABS.map(tab => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            className={`px-4 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition ${
-              activeTab === tab.id
-                ? 'bg-inverse text-white shadow-xs'
-                : 'text-fg-2 hover:text-fg hover:bg-surface-2'
-            }`}
-          >
-            {tab.label}
+    <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+      <PageHeader
+        title="Notifications"
+        description="Tasks given to you, review results, invitations and company updates."
+        actions={(
+          <button onClick={handleMarkAllAsRead} className="ws-btn-secondary">
+            <Check className="h-4 w-4" /> Mark all read
           </button>
-        ))}
+        )}
+      />
+
+      <div className="overflow-x-auto">
+        <Segmented label="Filter notifications" value={activeTab} onChange={setActiveTab} options={TABS.map((tab) => ({ value: tab.id, label: tab.label }))} />
       </div>
 
       {/* List */}

@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
@@ -36,9 +37,9 @@ function Section({ icon: Icon, title, subtitle, bordered = true, children }) {
   return (
     <div className={`px-5 sm:px-6 lg:px-8 py-6 sm:py-7 ${bordered ? 'border-b border-line' : ''}`}>
       <div className="flex items-center gap-2.5 pb-2">
-        <Icon className="w-5 h-5 text-accent-text shrink-0" />
+        <Icon className="w-4 h-4 text-fg-3 shrink-0" />
         <div className="min-w-0">
-          <h2 className="text-sm font-extrabold text-fg truncate">{title}</h2>
+          <h2 className="text-sm font-semibold text-fg truncate">{title}</h2>
           {subtitle && <p className="text-[11px] text-fg-3 font-medium">{subtitle}</p>}
         </div>
       </div>
@@ -153,26 +154,17 @@ export default function CompanyVerification() {
   const badge = STATUS_BADGE[statusKey];
 
   return (
-    <div className="space-y-5 sm:space-y-6 animate-fade-in max-w-4xl mx-auto">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 sm:gap-4">
-        <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-extrabold text-fg tracking-tight flex items-center gap-2 sm:gap-2.5">
-            <ShieldCheck className="w-6 h-6 sm:w-7 sm:h-7 text-accent-text shrink-0" />
-            <span className="truncate">Company Verification</span>
-          </h1>
-          <p className="text-xs sm:text-sm text-fg-3 font-medium mt-1">
-            Submit business credentials for official Super Admin verification & green badge activation
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 shrink-0">
-          <span className={`${badge.className} flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold`}>
-            <badge.icon className={`w-4 h-4 ${badge.iconColor}`} />
-            <span>{badge.label}</span>
+    <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+      <PageHeader
+        title="Verification"
+        description="Send your business documents to get the verified badge. A platform admin checks them."
+        actions={(
+          <span className={`${badge.className} flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium`}>
+            <badge.icon className={`h-4 w-4 ${badge.iconColor}`} />
+            {badge.label}
           </span>
-        </div>
-      </div>
+        )}
+      />
 
       {/* Single unified surface: status context flows into the form as one card */}
       <form onSubmit={handleSubmit} id="company-verification-form">

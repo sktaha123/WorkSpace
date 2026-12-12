@@ -100,7 +100,7 @@ export default function ObjectiveDetail() {
       <div className="px-4 sm:px-6 lg:px-8 py-10 text-center">
         <p className="text-base font-extrabold text-fg mb-1">Objective not found</p>
         <p className="text-xs text-fg-3 mb-4">It may have been deleted, or it belongs to another company.</p>
-        <Link to="/okrs" className="ws-btn-secondary">Back to OKRs</Link>
+        <Link to="/okrs" className="ws-btn-secondary">Back to goals</Link>
       </div>
     );
   }
@@ -116,9 +116,9 @@ export default function ObjectiveDetail() {
 
   const p = objective.progress;
   return (
-    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 animate-fade-in">
+    <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
       <Link to="/okrs" className="inline-flex items-center gap-1.5 text-xs font-bold text-fg-3 hover:text-fg">
-        <ArrowLeft className="w-4 h-4" aria-hidden="true" /> All OKRs
+        <ArrowLeft className="w-4 h-4" aria-hidden="true" /> All goals
       </Link>
 
       {(isArchived || isClosed) && (
@@ -136,7 +136,7 @@ export default function ObjectiveDetail() {
                 Supports: {objective.parent.title}
               </Link>
             )}
-            <h1 className="text-xl sm:text-2xl font-extrabold text-fg tracking-tight break-words">{objective.title}</h1>
+            <h1 className="break-words text-2xl font-semibold tracking-tight text-fg sm:text-[28px]">{objective.title}</h1>
             <div className="flex flex-wrap items-center gap-2 mt-2">
               <span className="ws-badge ws-badge-gray">{LEVEL_LABELS[objective.level]}</span>
               {objective.status !== 'ACTIVE' && <span className="ws-badge ws-badge-gray">{STATUS_LABELS[objective.status]}</span>}
@@ -171,12 +171,13 @@ export default function ObjectiveDetail() {
           )}
         </div>
 
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between text-xs font-bold text-fg-2">
-            <span>{formatPct(p?.progress_pct ?? 0)} complete</span>
-            {p && <span className="text-fg-3">{formatPct(p.elapsed_pct)} of the cycle has passed</span>}
+        <div>
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="text-3xl font-semibold tabular-nums text-fg">{formatPct(p?.progress_pct ?? 0)}</p>
+            {p && <p className="text-xs text-fg-3">{formatPct(p.elapsed_pct)} of the cycle has passed</p>}
           </div>
-          <ProgressBar value={p?.progress_pct ?? 0} elapsed={p?.elapsed_pct} health={p?.health} label="Objective progress" />
+          <div className="mt-3"><ProgressBar value={p?.progress_pct ?? 0} elapsed={p?.elapsed_pct} health={p?.health} label="Goal progress" /></div>
+          {p && <p className="mt-3 text-xs text-fg-3">The blue line is today. A bar that reaches it is keeping pace.</p>}
         </div>
 
         {objective.description && <p className="text-sm text-fg-2 whitespace-pre-wrap break-words">{objective.description}</p>}
@@ -191,8 +192,8 @@ export default function ObjectiveDetail() {
 
       <section aria-labelledby="kr-heading" className="space-y-3">
         <div className="flex items-center justify-between">
-          <h2 id="kr-heading" className="text-sm font-extrabold text-fg">
-            Key results <span className="text-fg-3 font-bold">{objective.keyResults.length}</span>
+          <h2 id="kr-heading" className="text-sm font-semibold text-fg">
+            Key results <span className="font-normal text-fg-3">{objective.keyResults.length}</span>
           </h2>
           {canEditStructure && objective.keyResults.length < MAX_KEY_RESULTS && (
             <button type="button" className="ws-btn-secondary" onClick={() => openKr()}>
@@ -231,12 +232,12 @@ export default function ObjectiveDetail() {
                           <span className="ws-badge ws-badge-amber whitespace-nowrap">Needs update</span>
                         )}
                       </p>
-                      <div className="mt-2 max-w-md"><ProgressBar value={pct} thin label={`Progress of ${k.title}`} /></div>
+                      <div className="mt-3 max-w-md"><ProgressBar value={pct} elapsed={p?.elapsed_pct} thin label={`Progress of ${k.title}`} /></div>
                     </div>
                     <div className="flex items-center gap-3 shrink-0 flex-wrap">
                       <div className="text-left md:text-right">
                         <p className="text-xs font-extrabold text-fg">
-                          {formatValue(k, k.current_value)} <span className="text-fg-3 font-bold">/ {formatValue(k, k.target_value)}</span>
+                          {formatValue(k, k.current_value)} <span className="font-normal text-fg-3">/ {formatValue(k, k.target_value)}</span>
                         </p>
                         <p className="text-[11px] text-fg-3 font-semibold">
                           {formatPct(pct)}{showRaw ? ` (${formatPct(raw)} raw)` : ''}
@@ -275,8 +276,8 @@ export default function ObjectiveDetail() {
 
       {objective.children.length > 0 && (
         <section aria-labelledby="child-heading" className="space-y-3">
-          <h2 id="child-heading" className="text-sm font-extrabold text-fg">
-            Supported by <span className="text-fg-3 font-bold">{objective.children.length}</span>
+          <h2 id="child-heading" className="text-sm font-semibold text-fg">
+            Supported by <span className="font-normal text-fg-3">{objective.children.length}</span>
           </h2>
           <div className="ws-card divide-y divide-line">
             {objective.children.map((c) => (

@@ -272,15 +272,15 @@ export default function MembersPage() {
   if (loading) return <TableSkeleton rows={6} />;
 
   return (
-    <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-5 sm:space-y-6 animate-fade-in">
+    <div className="w-full space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
 
       <PageHeader
         title="Members"
-        description={`${members.length} ${members.length === 1 ? 'person' : 'people'} in ${activeCompany?.name}`}
+        description={`${members.length} ${members.length === 1 ? 'person' : 'people'} in ${activeCompany?.name}, with their role and whether they are in today.`}
         actions={canInviteMembers && (
           <button
             onClick={() => { setShowInvitePanel(v => !v); setInviteQueue([]); setInviteSearch(''); setInviteSearchResults([]); }}
-            className="ws-btn-primary flex items-center gap-2 py-2 px-4 text-xs"
+            className="ws-btn-primary"
           >
             <UserPlus className="w-3.5 h-3.5" />
             Add member

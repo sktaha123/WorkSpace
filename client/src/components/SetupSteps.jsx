@@ -22,7 +22,7 @@ export default function SetupSteps({ done = {}, values = {} }) {
           const isCurrent = step.key === current;
           return (
             <li key={step.key} className={`ws-card flex flex-wrap items-center gap-3.5 p-4 ${isCurrent ? '!border-fg' : ''} ${!isDone && !isCurrent ? 'opacity-55' : ''}`}>
-              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${isDone ? 'border-fg bg-inverse text-white' : 'border-line-strong text-fg-2'}`}>
+              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${isDone ? 'border-accent bg-accent text-white' : 'border-line-strong text-fg-2'}`}>
                 {isDone ? <Check className="h-4 w-4" aria-label="Done" /> : i + 1}
               </span>
               <span className="min-w-[180px] flex-1">

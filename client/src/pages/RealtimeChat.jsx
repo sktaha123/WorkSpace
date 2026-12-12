@@ -425,7 +425,7 @@ export default function RealtimeChat() {
                 key={c.id}
                 onClick={() => { setActiveChat(c); setShowSidebar(false); }}
                 className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-all
-                  ${activeChat?.id === c.id ? 'bg-inverse text-white' : 'text-fg-2 hover:bg-surface-3/70 hover:text-fg'}`}
+                  ${activeChat?.id === c.id ? 'bg-surface-3 font-medium text-fg' : 'text-fg-2 hover:bg-surface-3/70 hover:text-fg'}`}
               >
                 <Hash className={`w-3.5 h-3.5 shrink-0 ${activeChat?.id === c.id ? 'text-white' : 'text-fg-3'}`} />
                 <span className="truncate">{c.name || 'general'}</span>
@@ -448,7 +448,7 @@ export default function RealtimeChat() {
                   key={m.user_id}
                   onClick={() => handleOpenDM(m.user_id, prof.name || 'Member')}
                   className={`w-full flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-medium transition-all
-                    ${isActive ? 'bg-inverse text-white font-semibold' : 'text-fg-2 hover:bg-surface-3/70'}`}
+                    ${isActive ? 'bg-surface-3 font-medium text-fg' : 'text-fg-2 hover:bg-surface-3/70'}`}
                 >
                   <div className="relative shrink-0">
                     <div className={`w-6 h-6 rounded-full overflow-hidden flex items-center justify-center font-bold text-[10px]
@@ -562,7 +562,7 @@ export default function RealtimeChat() {
               disabled={!inputText.trim()}
               className="shrink-0 w-10 h-10 rounded-2xl flex items-center justify-center transition-all
                 disabled:bg-surface-2 disabled:text-fg-3 disabled:cursor-not-allowed
-                enabled:bg-inverse enabled:text-white enabled:hover:bg-fg-3 enabled:shadow-sm enabled:active:scale-95"
+                enabled:bg-accent enabled:text-white enabled:hover:opacity-90 enabled:shadow-sm enabled:active:scale-95"
             >
               <Send className="w-4 h-4" aria-hidden="true" />
             </button>
