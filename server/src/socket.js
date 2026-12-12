@@ -45,6 +45,14 @@ const tokenExpiry = (token) => {
   }
 };
 
+/**
+ * Who hears about a new message, whether or not they have that conversation open:
+ * a channel reaches everyone connected to the company, a direct message its two people.
+ */
+const messageRooms = (chat) => (chat.type === 'DIRECT'
+  ? [`chat_${chat.id}`, `user_${chat.initiator_user_id}`, `user_${chat.recipient_user_id}`]
+  : [`chat_${chat.id}`, `company_${chat.company_id}`]);
+
 const initSocket = (io) => {
   io.use(async (socket, next) => {
     try {
@@ -123,4 +131,4 @@ const evictFromCompany = async (io, userId, companyId) => {
   publishPresence(io, companyId);
 };
 
-module.exports = { initSocket, evictFromCompany };
+module.exports = { initSocket, evictFromCompany, messageRooms };

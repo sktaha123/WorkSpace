@@ -50,7 +50,7 @@ function groupMessagesByDate(messages) {
 function TypingBubble({ names }) {
   if (!names.length) return null;
   return (
-    <p className="flex items-center gap-1 px-4 py-1 text-xs text-fg-3 sm:pl-[60px]">
+    <p className="flex items-center gap-1 text-xs text-fg-3">
       {names.join(', ')} {names.length === 1 ? 'is' : 'are'} typing
       <span className="typing-dot" />
       <span className="typing-dot" />
@@ -136,6 +136,7 @@ export default function RealtimeChat() {
   const [typingUsers, setTypingUsers] = useState(new Set());
   const [onlineUserIds, setOnlineUserIds] = useState(new Set());
   const [activeReactionId, setActiveReactionId] = useState(null);
+  const [unreadChatIds, setUnreadChatIds] = useState(new Set());
 
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
@@ -235,13 +236,34 @@ export default function RealtimeChat() {
     }
   }, [activeChat, fetchMessages]);
 
+  // Nobody's typing from the last conversation carries over, and opening one reads it.
+  useEffect(() => {
+    setTypingUsers(new Set());
+    if (activeChat) setUnreadChatIds(prev => { const s = new Set(prev); s.delete(activeChat.id); return s; });
+  }, [activeChat?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Messages sent while the connection was down are fetched when it returns.
+  useEffect(() => {
+    if (!socket) return undefined;
+    const catchUp = () => { if (activeChat) fetchMessages(activeChat.id); fetchChatsAndMembers(); };
+    socket.io.on('reconnect', catchUp);
+    return () => socket.io.off('reconnect', catchUp);
+  }, [socket, activeChat, fetchMessages, fetchChatsAndMembers]);
+
   /* ── Socket events ── */
   useEffect(() => {
     if (!socket) return;
 
     const handleNewMsg = (msg) => {
-      if (!activeChat || (msg.chat_id !== activeChat.id && msg.chatId !== activeChat.id)) return;
+      const chatId = msg.chat_id || msg.chatId;
+      if (!activeChat || chatId !== activeChat.id) {
+        // Another conversation: mark it, and list it if it is new to us.
+        setUnreadChatIds(prev => new Set(prev).add(chatId));
+        if (!chats.some(c => c.id === chatId)) fetchChatsAndMembers();
+        return;
+      }
       setMessages(prev => {
+        if (prev.some(m => m.id === msg.id)) return prev;
         const idx = prev.findIndex(m => m._optimistic && m.content === msg.content);
         if (idx !== -1) { const next = [...prev]; next[idx] = msg; return next; }
         return [...prev, msg];
@@ -250,7 +272,8 @@ export default function RealtimeChat() {
     };
 
     const handleTyping = ({ chatId, username }) => {
-      if (activeChat && chatId === activeChat.id && username !== user?.name && username !== user?.username) {
+      // The server never echoes your own typing back, so no name check is needed.
+      if (activeChat && chatId === activeChat.id) {
         setTypingUsers(prev => new Set(prev).add(username));
       }
     };
@@ -275,7 +298,7 @@ export default function RealtimeChat() {
       socket.off('presence_update', handlePresence);
       socket.off('message_reaction_updated', handleReaction);
     };
-  }, [socket, activeChat, user, scrollToBottom]);
+  }, [socket, activeChat, chats, scrollToBottom, fetchChatsAndMembers]);
 
   /* ── Typing ── */
   const handleInputChange = (e) => {
@@ -384,7 +407,8 @@ export default function RealtimeChat() {
                 <button key={c.id} type="button" onClick={() => { setActiveChat(c); setShowSidebar(false); }} className={conversation(activeChat?.id === c.id)}>
                   {activeChat?.id === c.id && mark}
                   <Hash className="h-4 w-4 shrink-0 text-fg-3" />
-                  <span className="truncate">{c.name || 'general'}</span>
+                  <span className={`min-w-0 flex-1 truncate ${unreadChatIds.has(c.id) ? 'font-semibold text-fg' : ''}`}>{c.name || 'general'}</span>
+                  {unreadChatIds.has(c.id) && <span className="h-2 w-2 shrink-0 rounded-full bg-accent-text" aria-label="New messages" />}
                 </button>
               ))}
             </>
@@ -403,7 +427,8 @@ export default function RealtimeChat() {
                   <Avatar name={prof.name} src={prof.avatar_url} size="xs" />
                   {isOnline && <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-ok ring-2 ring-surface" title="Online" />}
                 </span>
-                <span className="min-w-0 flex-1 truncate">{prof.name || 'Team member'}</span>
+                <span className={`min-w-0 flex-1 truncate ${unreadChatIds.has(dmChat?.id) ? 'font-semibold text-fg' : ''}`}>{prof.name || 'Team member'}</span>
+                {unreadChatIds.has(dmChat?.id) && <span className="h-2 w-2 shrink-0 rounded-full bg-accent-text" aria-label="New messages" />}
               </button>
             );
           })}
@@ -456,8 +481,11 @@ export default function RealtimeChat() {
             );
           })}
 
-          <TypingBubble names={typingArray} />
           <div ref={messagesEndRef} className="h-2" />
+        </div>
+
+        <div className="h-5 shrink-0 px-5" aria-live="polite">
+          <TypingBubble names={typingArray} />
         </div>
 
         <form onSubmit={handleSendMessage} className="shrink-0 px-3 pb-3 sm:px-4 sm:pb-4">
