@@ -70,7 +70,13 @@ export default function AuthLayout() {
     <div className="fixed inset-0 overflow-y-auto ws-ambient">
       <Aurora />
       <div className="grid min-h-full content-start lg:grid-cols-[1.2fr_1fr] lg:content-stretch">
-        <ProductTour />
+        <ProductTour
+          onStart={() => {
+            setIsSignUp(true);
+            // Let the sign-up fields appear before moving to the first one.
+            setTimeout(() => document.getElementById('auth-name')?.focus(), 50);
+          }}
+        />
 
         <main className="order-1 flex items-center justify-center px-5 py-10 sm:px-6 lg:order-2 lg:py-6">
           <div className="ws-auth-panel animate-fade-in w-full max-w-[400px] sm:p-8 [@media(max-height:760px)]:sm:p-5">
