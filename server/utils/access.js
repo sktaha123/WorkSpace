@@ -1,6 +1,7 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { isUuid } = require('./input');
 const { isManager } = require('./roles');
+const { manages } = require('./departments');
 
 const findInCompany = async (table, id, companyId, columns = '*') => {
   if (!isUuid(id)) return null;
@@ -15,7 +16,8 @@ const findInCompany = async (table, id, companyId, columns = '*') => {
 };
 
 const canAccessTask = (req, task) =>
-  isManager(req) || task.assigned_to === req.user.id || task.created_by === req.user.id;
+  isManager(req) || task.assigned_to === req.user.id || task.created_by === req.user.id
+  || manages(req, task.assigned_to);
 
 /** Returns the task, or sends the error response and returns null. */
 const requireTask = async (req, res, taskId) => {

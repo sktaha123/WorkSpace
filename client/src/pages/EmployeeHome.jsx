@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import { checkinAgeLabel } from '../utils/okr';
 import PageHeader from '../components/PageHeader';
@@ -13,9 +14,9 @@ import { dayKey, doNext, loadHome, plural } from '../components/home/homeData';
 
 const PROJECT_LIMIT = 4;
 
-async function load(companyId) {
+async function load(companyId, canReview) {
   const [home, projects] = await Promise.all([
-    loadHome(companyId, false),
+    loadHome(companyId, canReview),
     API.get(`/companies/${companyId}/projects`).then((r) => r.data.projects || []).catch((err) => { console.error('Home:', err); return null; }),
   ]);
   return { ...home, projects };
@@ -34,17 +35,19 @@ function Tile({ label, value, tone = 'text-fg', to }) {
 export default function EmployeeHome() {
   const { user, activeCompany } = useAuth();
   const companyId = activeCompany?.id;
+  // A department manager also has their people's work and leave waiting for them.
+  const { leadsDepartment } = usePermissions();
 
   const [data, setData] = useState(null);
   const [checkinFor, setCheckinFor] = useState(null);
-  const refresh = useCallback(() => load(companyId).then(setData), [companyId]);
+  const refresh = useCallback(() => load(companyId, leadsDepartment).then(setData), [companyId, leadsDepartment]);
 
   useEffect(() => {
     let cancelled = false;
     setData(null);
-    load(companyId).then((result) => { if (!cancelled) setData(result); });
+    load(companyId, leadsDepartment).then((result) => { if (!cancelled) setData(result); });
     return () => { cancelled = true; };
-  }, [companyId]);
+  }, [companyId, leadsDepartment]);
 
   if (!data) return <PageSkeleton shape="columns" />;
 
@@ -54,7 +57,7 @@ export default function EmployeeHome() {
   const greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 18 ? 'Good afternoon' : 'Good evening';
   const firstName = String(user?.name || user?.username || '').split(' ')[0];
 
-  const items = doNext(data, user?.id, false, today);
+  const items = doNext(data, user?.id, leadsDepartment, today);
   const urgent = items.filter((i) => i.urgent).length;
   const mine = data.tasks && data.tasks.filter((t) => t.assigned_to === user?.id);
   const open = mine && mine.filter((t) => t.status !== 'COMPLETED' && t.status !== 'REVIEW');

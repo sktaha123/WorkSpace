@@ -14,6 +14,7 @@ import Avatar from '../components/ui/Avatar';
 import Modal from '../components/Modal';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Spinner } from '../components/Brand';
+import useMyTeam from '../hooks/useMyTeam';
 
 // The same four stage names are used on Home and Reports.
 const COLUMNS = [
@@ -61,7 +62,8 @@ const EMPTY_TASK = {
 
 export default function Tasks() {
   const { activeCompany, user, userRole } = useAuth();
-  const { canCreateTask } = usePermissions();
+  const { canCreateTask, leadsDepartment } = usePermissions();
+  const team = useMyTeam();
 
   const [tasks, setTasks] = useState([]);
   const [projects, setProjects] = useState([]);
@@ -163,12 +165,14 @@ export default function Tasks() {
   // Verification Modal State
   const [verificationTask, setVerificationTask] = useState(null);
 
+  const isCompanyAdmin = ['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '');
+  // Who may mark this task done outright: company managers, or the assignee's department manager.
+  const decides = (task) => isCompanyAdmin || team.has(task?.assigned_to);
+
   const handleUpdateStatus = async (taskId, newStatus) => {
     const task = tasks.find(t => t.id === taskId);
-    const isCompanyAdmin = ['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '');
-
     // Intercept employee status update if task requires proof of work
-    if (!isCompanyAdmin && (newStatus === 'REVIEW' || newStatus === 'COMPLETED')) {
+    if (!decides(task) && (newStatus === 'REVIEW' || newStatus === 'COMPLETED')) {
       const perms = task?.permissions || {};
       if (perms.requires_proof_of_work && task?.verification_status !== 'APPROVED') {
         setVerificationTask(task);
@@ -244,8 +248,7 @@ export default function Tasks() {
           );
           
           const allCompleted = updatedSubtasks.every(s => s.status === 'COMPLETED');
-          const isCompanyAdmin = ['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '');
-          const targetStatus = isCompanyAdmin ? 'COMPLETED' : 'REVIEW';
+          const targetStatus = decides(task) ? 'COMPLETED' : 'REVIEW';
           
           const newParentStatus = allCompleted ? targetStatus : (task.status === targetStatus || task.status === 'COMPLETED' ? 'IN_PROGRESS' : task.status);
 
@@ -299,17 +302,18 @@ export default function Tasks() {
     return <PageSkeleton shape="board" />;
   }
 
-  const isCompanyAdmin = ['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '');
+  const seesOthers = isCompanyAdmin || leadsDepartment;
   const activeScope = scope || (tasks.some(task => task.assigned_to === user?.id) ? 'MINE' : 'ALL');
-  const boardTasks = isCompanyAdmin && activeScope === 'MINE' ? tasks.filter(task => task.assigned_to === user?.id) : tasks;
+  const boardTasks = seesOthers && activeScope === 'MINE' ? tasks.filter(task => task.assigned_to === user?.id) : tasks;
+  const assignable = leadsDepartment ? members.filter(m => team.has(m.user_id)) : members;
 
   // Dropping a card runs the same status change as the menu on the card, so the same rules apply.
-  const canDropIn = (columnId) => isCompanyAdmin || columnId !== 'COMPLETED';
+  const canDropIn = (columnId, task) => decides(task) || columnId !== 'COMPLETED';
   const handleDrop = (columnId) => {
     const task = tasks.find(item => item.id === dragId);
     setDragId(null);
     setOverColumn(null);
-    if (task && task.status !== columnId && canDropIn(columnId)) handleUpdateStatus(task.id, columnId);
+    if (task && task.status !== columnId && canDropIn(columnId, task)) handleUpdateStatus(task.id, columnId);
   };
 
   return (
@@ -321,8 +325,8 @@ export default function Tasks() {
             description="Drag a card to move it, or use the menu on the card."
             actions={
               <>
-                {isCompanyAdmin && (
-                  <Segmented label="Whose tasks" value={activeScope} onChange={setScope} options={[{ value: 'MINE', label: 'Assigned to me' }, { value: 'ALL', label: 'Everyone' }]} />
+                {seesOthers && (
+                  <Segmented label="Whose tasks" value={activeScope} onChange={setScope} options={[{ value: 'MINE', label: 'Assigned to me' }, { value: 'ALL', label: leadsDepartment ? 'My team' : 'Everyone' }]} />
                 )}
                 <select
                   aria-label="Project"
@@ -353,7 +357,7 @@ export default function Tasks() {
               return (
                 <div
                   key={col.id}
-                  onDragOver={(e) => { if (dragId && canDropIn(col.id)) { e.preventDefault(); setOverColumn(col.id); } }}
+                  onDragOver={(e) => { if (dragId && canDropIn(col.id, tasks.find(t => t.id === dragId))) { e.preventDefault(); setOverColumn(col.id); } }}
                   onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOverColumn(null); }}
                   onDrop={(e) => { e.preventDefault(); handleDrop(col.id); }}
                   className={`w-[85vw] shrink-0 snap-start rounded-xl border p-2 transition-colors sm:w-[320px] md:w-auto md:shrink ${overColumn === col.id ? 'border-accent bg-accent-soft' : 'border-transparent'}`}
@@ -500,8 +504,7 @@ export default function Tasks() {
                                 className="max-w-[118px] shrink-0 cursor-pointer rounded-md border border-line bg-surface-2 px-2 py-1 text-[11px] font-medium text-fg-2"
                               >
                                 {COLUMNS.map(c => {
-                                  const isCompanyAdmin = ['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '');
-                                  if (!isCompanyAdmin && c.id === 'COMPLETED') return null;
+                                  if (!decides(task) && c.id === 'COMPLETED' && task.status !== 'COMPLETED') return null;
                                   return <option key={c.id} value={c.id}>{c.title}</option>;
                                 })}
                               </select>
@@ -526,7 +529,7 @@ export default function Tasks() {
                                 Add subtask
                               </button>
 
-                              {['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '') && (
+                              {(isCompanyAdmin || (leadsDepartment && task.created_by === user?.id)) && (
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteTask(task.id)}
@@ -623,7 +626,7 @@ export default function Tasks() {
                     required
                   >
                     <option value="" disabled>Select...</option>
-                    {members.map(m => {
+                    {assignable.map(m => {
                       const p = m.profiles || {};
                       return (
                         <option key={m.user_id} value={m.user_id}>

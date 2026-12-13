@@ -27,7 +27,7 @@ const GROUPS = [
     items: [
       { label: 'My work', path: '/tasks', icon: TasksIcon, tourClass: 'tour-tasks' },
       { label: 'Projects', employeeLabel: 'My projects', path: '/projects', icon: ProjectsIcon, tourClass: 'tour-projects' },
-      { label: 'Reviews', path: '/verifications', icon: ReviewIcon, badge: 'reviews', roles: ['OWNER', 'ADMIN', 'MANAGER'] },
+      { label: 'Reviews', path: '/verifications', icon: ReviewIcon, badge: 'reviews', reviewers: true },
     ],
   },
   {
@@ -180,7 +180,7 @@ function NavItem({ item, active, count }) {
 
 function SidebarBody({ onClose, isMobile, counts, onSearch }) {
   const { pathname } = useLocation();
-  const { role, isSuperAdmin } = usePermissions();
+  const { role, isSuperAdmin, canReviewWork } = usePermissions();
 
   const item = (entry) => (
     <NavItem key={entry.path} item={entry} active={isActive(entry, pathname)} count={entry.badge ? counts[entry.badge] : 0} />
@@ -213,7 +213,8 @@ function SidebarBody({ onClose, isMobile, counts, onSearch }) {
         {GROUPS.map((group) => {
           // Without a company only Home and Inbox lead anywhere.
           const items = group.items.filter((entry) => (activeCompany || entry.path === '/dashboard')
-            && (!entry.roles || isSuperAdmin || entry.roles.includes(role)))
+            && (!entry.roles || isSuperAdmin || entry.roles.includes(role))
+            && (!entry.reviewers || canReviewWork))
             .map((entry) => (role === 'EMPLOYEE' && !isSuperAdmin && entry.employeeLabel ? { ...entry, label: entry.employeeLabel } : entry));
           if (!items.length) return null;
           return (
@@ -234,7 +235,7 @@ function SidebarBody({ onClose, isMobile, counts, onSearch }) {
 export default function Sidebar({ isMobileMenuOpen, onCloseMobileMenu, onSearch }) {
   const { pathname } = useLocation();
   const { activeCompany } = useAuth();
-  const { canManage } = usePermissions();
+  const { canReviewWork } = usePermissions();
   const [unread, setUnread] = useState(0);
   const [reviews, setReviews] = useState(0);
   const companyId = activeCompany?.id;
@@ -249,13 +250,13 @@ export default function Sidebar({ isMobileMenuOpen, onCloseMobileMenu, onSearch 
 
   // How many tasks wait for this reviewer. Re-read when the screen changes.
   useEffect(() => {
-    if (!companyId || !canManage) { setReviews(0); return undefined; }
+    if (!companyId || !canReviewWork) { setReviews(0); return undefined; }
     let cancelled = false;
     API.get(`/companies/${companyId}/tasks/verifications/pending`)
       .then((r) => { if (!cancelled) setReviews(r.data.verifications?.length || 0); })
       .catch(() => { if (!cancelled) setReviews(0); });
     return () => { cancelled = true; };
-  }, [companyId, canManage, pathname]);
+  }, [companyId, canReviewWork, pathname]);
 
   const counts = { inbox: unread, reviews };
 

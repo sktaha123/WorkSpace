@@ -114,18 +114,13 @@ exports.createDepartment = async (req, res) => {
 
     if (error) throw error;
 
+    // The manager joins the department. Their company role does not change: running a department
+    // is a position, with powers over that department only (utils/departments.js).
     if (managerId) {
-      const members = () => supabaseAdmin.from('company_members');
-      await members()
+      await supabaseAdmin.from('company_members')
         .update({ department_id: department.id })
         .eq('company_id', req.company.id)
         .eq('user_id', managerId);
-      // Promote Employees only. Never demote an Owner or Admin.
-      await members()
-        .update({ role: 'MANAGER' })
-        .eq('company_id', req.company.id)
-        .eq('user_id', managerId)
-        .eq('role', 'EMPLOYEE');
     }
 
     res.status(201).json({ success: true, message: 'Department created!', department });

@@ -1,5 +1,6 @@
 const { supabaseAdmin } = require('../config/supabase');
-const { actorRole, canReviewOwn } = require('../utils/roles');
+const { actorRole, isManager, canReviewOwn } = require('../utils/roles');
+const { manages, departmentManagerOf } = require('../utils/departments');
 const { LEAVE_TYPES, normalizeEnum, upper } = require('../utils/enums');
 
 // --- ATTENDANCE ---
@@ -108,8 +109,8 @@ exports.getCompanyAttendance = async (req, res) => {
       .order('date', { ascending: false })
       .order('clock_in', { ascending: false });
 
-    // B7: employees see only their own attendance.
-    if (actorRole(req) === 'EMPLOYEE') query = query.eq('user_id', req.user.id);
+    // B7: employees see only their own attendance; a department manager also their people's.
+    if (actorRole(req) === 'EMPLOYEE') query = query.in('user_id', [req.user.id, ...(req.team?.userIds || [])]);
 
     if (dateFrom && dateTo) {
       query = query.gte('date', dateFrom).lte('date', dateTo);
@@ -222,7 +223,7 @@ exports.applyLeave = async (req, res) => {
 
     if (error) throw error;
 
-    // Notify all OWNER / ADMIN / MANAGER in the company
+    // Notify company managers and the applicant's department manager
     const [{ data: admins }, { data: applicant }] = await Promise.all([
       supabaseAdmin
         .from('company_members')
@@ -237,9 +238,12 @@ exports.applyLeave = async (req, res) => {
         .single(),
     ]);
 
-    if (admins?.length) {
-      const notifications = admins.map(a => ({
-        user_id: a.user_id,
+    const lead = await departmentManagerOf(req.company.id, req.user.id);
+    const recipients = [...new Set([...(admins || []).map(a => a.user_id), ...(lead ? [lead] : [])])];
+
+    if (recipients.length) {
+      const notifications = recipients.map(userId => ({
+        user_id: userId,
         company_id: req.company.id,
         title: 'New Leave Request',
         message: `${applicant?.name || 'An employee'} applied for ${leaveType} leave (${startDate} → ${endDate}).`,
@@ -268,8 +272,8 @@ exports.getLeaves = async (req, res) => {
       .eq('company_id', req.company.id)
       .order('created_at', { ascending: false });
 
-    if (req.membership.role === 'EMPLOYEE') {
-      query = query.eq('user_id', req.user.id);
+    if (actorRole(req) === 'EMPLOYEE') {
+      query = query.in('user_id', [req.user.id, ...(req.team?.userIds || [])]);
     }
 
     const { data: leaves, error } = await query;
@@ -311,7 +315,7 @@ exports.reviewLeave = async (req, res) => {
       .eq('id', leaveId)
       .eq('company_id', req.company.id)
       .maybeSingle();
-    if (!existing) {
+    if (!existing || (!isManager(req) && existing.user_id !== req.user.id && !manages(req, existing.user_id))) {
       return res.status(404).json({ success: false, message: 'Leave not found.' });
     }
     // B5: nobody approves their own leave, except an Owner.
