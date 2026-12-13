@@ -85,7 +85,7 @@ export default function ProductTour({ onStart }) {
         />
       ))}
 
-      <div className="ws-tour-column relative mx-auto flex h-full w-full max-w-xl flex-col justify-center px-5 py-10 sm:px-6 lg:px-10 [@media(max-height:760px)]:py-5">
+      <div className="ws-tour-column relative mx-auto flex h-full w-full max-w-2xl flex-col justify-center px-5 py-10 sm:px-6 lg:px-8 [@media(max-height:760px)]:py-5">
         {/* On smaller screens the headline sits above the form instead (AuthLayout). */}
         <div className="hidden lg:block">
           <p className="flex items-center gap-2 text-fg">

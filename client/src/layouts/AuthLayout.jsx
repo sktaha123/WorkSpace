@@ -69,7 +69,7 @@ export default function AuthLayout() {
     // The page root never scrolls (see index.css), so this frame scrolls itself.
     <div className="fixed inset-0 overflow-y-auto ws-ambient">
       <Aurora />
-      <div className="grid min-h-full content-start lg:grid-cols-[1.2fr_1fr] lg:content-stretch">
+      <div className="grid min-h-full content-start lg:grid-cols-[1.4fr_1fr] lg:content-stretch">
         <ProductTour
           onStart={() => {
             setIsSignUp(true);

@@ -29,8 +29,8 @@ export default function ProductFilm({ scene, step, target, click, onStart }) {
   const [cursor, setCursor] = useState({ x: WIDTH * 0.7, y: HEIGHT * 0.8 });
 
   useLayoutEffect(() => {
-    // Fit the width, and never take more than about half of a short screen.
-    const fit = () => setScale(Math.min(frame.current.clientWidth / WIDTH, Math.max(0.8, (window.innerHeight * 0.46) / HEIGHT)));
+    // Fit the width, and never take more than a little over half of a short screen.
+    const fit = () => setScale(Math.min(frame.current.clientWidth / WIDTH, Math.max(0.8, (window.innerHeight * 0.55) / HEIGHT)));
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(frame.current);

@@ -464,7 +464,7 @@ a:hover .ws-ic .node, button:hover .ws-ic .node { transform: scale(1.3); }
   }
 }
 /* Big desktop screens: scale the whole column up so it does not float in empty space. */
-@media (min-width: 1700px) and (min-height: 900px) { .ws-tour-column { zoom: 1.2; } }
+@media (min-width: 1700px) and (min-height: 920px) { .ws-tour-column { zoom: 1.2; } }
 /* Phones: a flat window reads better than a fixed angle. */
 @media (max-width: 639px) { .ws-tilt { transform: none; } }
 /* Background effects switched off (Profile, Appearance): no aurora, every panel solid. */
