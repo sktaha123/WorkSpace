@@ -1,8 +1,10 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Mark } from '../Brand';
 
-// The film is drawn at this size and scaled to the space it gets, so it looks the same everywhere.
+// The film is drawn at this height and scaled to the space it gets. The window widens (up to
+// MAX_WIDTH) when the screen is too short for it to fill the column by scaling alone.
 const WIDTH = 440;
+const MAX_WIDTH = 600;
 const HEIGHT = 320;
 const MENU = ['Home', 'Projects', 'Tasks', 'Reviews', 'Team'];
 
@@ -25,12 +27,16 @@ function placeOf(stage, name) {
 export default function ProductFilm({ scene, step, target, click, onStart }) {
   const frame = useRef(null);
   const stage = useRef(null);
-  const [scale, setScale] = useState(1);
+  const [{ scale, width }, setSize] = useState({ scale: 1, width: WIDTH });
   const [cursor, setCursor] = useState({ x: WIDTH * 0.7, y: HEIGHT * 0.8 });
 
   useLayoutEffect(() => {
     // Fit the width, and never take more than a little over half of a short screen.
-    const fit = () => setScale(Math.min(frame.current.clientWidth / WIDTH, Math.max(0.8, (window.innerHeight * 0.55) / HEIGHT)));
+    const fit = () => {
+      const space = frame.current.clientWidth;
+      const next = Math.min(space / WIDTH, Math.max(0.8, (window.innerHeight * 0.55) / HEIGHT));
+      setSize({ scale: next, width: Math.min(MAX_WIDTH, space / next) });
+    };
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(frame.current);
@@ -42,17 +48,17 @@ export default function ProductFilm({ scene, step, target, click, onStart }) {
   useLayoutEffect(() => {
     const next = placeOf(stage.current, target);
     if (next) setCursor(next);
-  }, [scene.id, step, target]);
+  }, [scene.id, step, target, width]);
 
   const Screen = scene.screen;
 
   return (
     <div ref={frame} className="w-full">
-      <div className="mx-auto" style={{ width: WIDTH * scale, height: HEIGHT * scale }}>
+      <div className="mx-auto" style={{ width: width * scale, height: HEIGHT * scale }}>
         <div
           ref={stage}
           className="relative flex flex-col overflow-hidden rounded-2xl border border-line-strong bg-surface text-left shadow-pop"
-          style={{ width: WIDTH, height: HEIGHT, transform: `scale(${scale})`, transformOrigin: 'top left' }}
+          style={{ width, height: HEIGHT, transform: `scale(${scale})`, transformOrigin: 'top left' }}
         >
           <div className="flex h-8 shrink-0 items-center gap-2 border-b border-line bg-surface-2 px-3">
             <Mark className="w-5 text-fg" />

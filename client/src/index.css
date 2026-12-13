@@ -463,8 +463,31 @@ a:hover .ws-ic .node, button:hover .ws-ic .node { transform: scale(1.3); }
     box-shadow: 0 30px 80px -40px rgb(0 0 0 / 0.6);
   }
 }
+/* Sign-in motion: the page arrives once, top to bottom, and a light follows the pointer around the
+   form panel. Nothing here loops. */
+@keyframes authRise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+.ws-rise, .ws-enter > * { animation: authRise 0.6s var(--ease-ws) both; }
+.ws-enter > *:nth-child(2) { animation-delay: 60ms; }
+.ws-enter > *:nth-child(3) { animation-delay: 110ms; }
+.ws-enter > *:nth-child(4) { animation-delay: 160ms; }
+.ws-enter > *:nth-child(5) { animation-delay: 210ms; }
+.ws-enter > *:nth-child(6) { animation-delay: 260ms; }
+.ws-enter > *:nth-child(7) { animation-delay: 310ms; }
+@media (min-width: 640px) {
+  .ws-auth-panel { position: relative; }
+  .ws-auth-panel::before {
+    content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 0px), var(--ws-accent-text), transparent 70%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    opacity: 0; transition: opacity 0.35s var(--ease-ws);
+  }
+  .ws-auth-panel:hover::before { opacity: 0.7; }
+}
+:root[data-effects="off"] .ws-auth-panel::before { display: none; }
+@media (prefers-reduced-motion: reduce) { .ws-rise, .ws-enter > * { animation: none; } }
 /* Big desktop screens: scale the whole column up so it does not float in empty space. */
-@media (min-width: 1700px) and (min-height: 920px) { .ws-tour-column { zoom: 1.2; } }
+@media (min-width: 1700px) and (min-height: 1100px) { .ws-tour-column { zoom: 1.2; } }
 /* Phones: a flat window reads better than a fixed angle. */
 @media (max-width: 639px) { .ws-tilt { transform: none; } }
 /* Background effects switched off (Profile, Appearance): no aurora, every panel solid. */

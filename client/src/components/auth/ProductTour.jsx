@@ -85,9 +85,9 @@ export default function ProductTour({ onStart }) {
         />
       ))}
 
-      <div className="ws-tour-column relative mx-auto flex h-full w-full max-w-2xl flex-col justify-center px-5 py-10 sm:px-6 lg:px-8 [@media(max-height:760px)]:py-5">
+      <div className="ws-tour-column relative mx-auto flex h-full w-full max-w-3xl flex-col justify-center px-5 py-10 sm:px-6 lg:px-8 lg:py-6 [@media(max-height:760px)]:py-5">
         {/* On smaller screens the headline sits above the form instead (AuthLayout). */}
-        <div className="hidden lg:block">
+        <div className="ws-rise hidden lg:block">
           <p className="flex items-center gap-2 text-fg">
             <Mark className="w-7" />
             <span className="text-sm font-semibold tracking-tight">WorkSphere</span>
@@ -97,23 +97,25 @@ export default function ProductTour({ onStart }) {
           </h2>
         </div>
 
-        <section aria-label="A short look at WorkSphere" className="lg:mt-8 lg:[@media(max-height:760px)]:mt-4">
-          <TiltStage>
-            <ProductFilm
-              scene={current}
-              step={shown}
-              target={still ? undefined : current.steps[shown].target}
-              click={playing && Boolean(current.steps[shown].click)}
-              onStart={onStart}
-            />
-          </TiltStage>
+        <section aria-label="A short look at WorkSphere" className="lg:mt-6 lg:[@media(max-height:760px)]:mt-4">
+          <div className="ws-rise" style={{ animationDelay: '120ms' }}>
+            <TiltStage>
+              <ProductFilm
+                scene={current}
+                step={shown}
+                target={still ? undefined : current.steps[shown].target}
+                click={playing && Boolean(current.steps[shown].click)}
+                onStart={onStart}
+              />
+            </TiltStage>
+          </div>
 
           <div key={current.id} className="animate-fade-in mt-6 min-h-[64px] [@media(max-height:760px)]:mt-4">
             <h3 className="text-lg font-semibold tracking-tight text-fg">{current.title}</h3>
             <p className="mt-1 text-sm text-fg-2">{current.text}</p>
           </div>
 
-          <div className="mt-3 flex items-end gap-2">
+          <div className="ws-rise mt-3 flex items-end gap-2" style={{ animationDelay: '240ms' }}>
             <div className="grid flex-1 grid-cols-5 gap-1.5">
               {SCENES.map((entry, i) => (
                 <button

@@ -23,6 +23,13 @@ export default function AuthLayout() {
     password: '',
   });
 
+  // Where the pointer is over the panel, for the light that follows it along the border.
+  const trackLight = (e) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--mx', `${e.clientX - box.left}px`);
+    e.currentTarget.style.setProperty('--my', `${e.clientY - box.top}px`);
+  };
+
   const handleChange = (e) => {
     setFormData((prev) => ({
       ...prev,
@@ -79,7 +86,7 @@ export default function AuthLayout() {
         />
 
         <main className="order-1 flex items-center justify-center px-5 py-10 sm:px-6 lg:order-2 lg:py-6">
-          <div className="ws-auth-panel animate-fade-in w-full max-w-[400px] sm:p-8 [@media(max-height:760px)]:sm:p-5">
+          <div onPointerMove={trackLight} className="ws-auth-panel ws-enter w-full max-w-[400px] sm:p-8 [@media(max-height:760px)]:sm:p-5">
             {/* Below the large breakpoint the tour sits under the form, so say what this is up here. */}
             <div className="mb-7 lg:hidden">
               <p className="flex items-center gap-2 text-fg">
@@ -107,11 +114,11 @@ export default function AuthLayout() {
             <form onSubmit={handleSubmit} className="mt-6 space-y-3.5">
               {isSignUp && (
                 <>
-                  <label className={label} htmlFor="auth-name">
+                  <label className={`${label} ws-rise`} htmlFor="auth-name">
                     Full name
                     <input type="text" id="auth-name" name="name" required autoComplete="name" value={formData.name} onChange={handleChange} className={field} />
                   </label>
-                  <label className={label} htmlFor="auth-username">
+                  <label className={`${label} ws-rise`} htmlFor="auth-username">
                     Username
                     <input type="text" id="auth-username" name="username" required autoComplete="username" value={formData.username} onChange={handleChange} className={field} />
                   </label>
