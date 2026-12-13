@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Pause, Play } from 'lucide-react';
 import { Mark } from '../Brand';
 import TiltStage from './TiltStage';
@@ -59,7 +59,22 @@ export default function ProductTour() {
   const [held, setHeld] = useState(false); // pointer or keyboard is on the slides
   const [still] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-  const go = (next) => setIndex((next + SLIDES.length) % SLIDES.length);
+  const [direction, setDirection] = useState(1); // which side the next card swings in from
+  const swipe = useRef(null);
+
+  const go = (next) => {
+    setDirection(next < index ? -1 : 1);
+    setIndex((next + SLIDES.length) % SLIDES.length);
+  };
+  // Touch screens have no hover or arrows: a sideways drag changes the slide.
+  const swipeStart = (e) => { swipe.current = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY }; };
+  const swipeEnd = (e) => {
+    if (!swipe.current) return;
+    const dx = e.clientX - swipe.current.x;
+    const dy = e.clientY - swipe.current.y;
+    swipe.current = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) go(index + (dx < 0 ? 1 : -1));
+  };
   const onKeyDown = (e) => {
     if (e.key === 'ArrowRight') go(index + 1);
     if (e.key === 'ArrowLeft') go(index - 1);
@@ -69,7 +84,7 @@ export default function ProductTour() {
   const control = 'flex h-8 w-8 items-center justify-center rounded-lg border border-line text-fg-3 transition-colors hover:border-line-strong hover:text-fg';
 
   return (
-    <aside className="ws-auth-aside relative order-2 overflow-hidden border-t border-line bg-surface-2/40 lg:order-1 lg:border-r lg:border-t-0">
+    <aside id="how-it-works" className="ws-auth-aside relative order-2 overflow-hidden border-t border-line bg-surface-2/40 lg:order-1 lg:border-r lg:border-t-0">
       {/* One wash of light per slide; they cross-fade, so the room changes colour as you move on. */}
       {SLIDES.map((entry, i) => (
         <div
@@ -80,29 +95,32 @@ export default function ProductTour() {
         />
       ))}
 
-      <div className="relative mx-auto flex h-full w-full max-w-xl flex-col justify-center px-6 py-10 lg:px-12 [@media(max-height:760px)]:py-5">
-        <p className="flex items-center gap-2 text-fg">
-          <Mark className="w-7" />
-          <span className="text-sm font-semibold tracking-tight">WorkSphere</span>
-        </p>
-        <h2 className="mt-5 text-balance text-3xl font-semibold leading-tight tracking-tight text-fg xl:text-4xl [@media(max-height:760px)]:mt-3 [@media(max-height:760px)]:!text-2xl">
-          Run your company’s projects in one place.
-        </h2>
-        <p className="mt-3 max-w-md text-sm text-fg-2 [@media(max-height:760px)]:hidden">
-          See every project, who is on it, what they are doing and how far along it is.
-        </p>
+      <div className="ws-tour-column relative mx-auto flex h-full w-full max-w-xl flex-col justify-center px-6 py-10 lg:px-12 [@media(max-height:760px)]:py-5">
+        {/* On smaller screens the headline sits above the form instead (AuthLayout). */}
+        <div className="hidden lg:block">
+          <p className="flex items-center gap-2 text-fg">
+            <Mark className="w-7" />
+            <span className="text-sm font-semibold tracking-tight">WorkSphere</span>
+          </p>
+          <h2 className="mt-5 text-balance text-3xl font-semibold leading-tight tracking-tight text-fg xl:text-4xl [@media(max-height:760px)]:mt-3 [@media(max-height:760px)]:!text-2xl">
+            Run your company’s projects in one place.
+          </h2>
+          <p className="mt-3 max-w-md text-sm text-fg-2 [@media(max-height:760px)]:hidden">
+            See every project, who is on it, what they are doing and how far along it is.
+          </p>
+        </div>
 
         <section
           aria-roledescription="carousel"
           aria-label="How WorkSphere helps"
-          className="mt-11 [@media(max-height:760px)]:mt-6"
+          className="mt-4 lg:mt-11 lg:[@media(max-height:760px)]:mt-6"
           onKeyDown={onKeyDown}
           onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHeld(true); }}
           onPointerLeave={() => setHeld(false)}
           onFocus={(e) => { if (e.target.matches(':focus-visible')) setHeld(true); }}
           onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHeld(false); }}
         >
-          <div key={slide.id} className="animate-fade-in" role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${SLIDES.length}`}>
+          <div key={slide.id} className="ws-slide touch-pan-y" style={{ '--dir': direction }} onPointerDown={swipeStart} onPointerUp={swipeEnd} onPointerCancel={() => { swipe.current = null; }} role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${SLIDES.length}`}>
             <div className="flex min-h-[336px] flex-col justify-center [@media(max-height:760px)]:min-h-[270px]">
               <TiltStage><Visual /></TiltStage>
             </div>

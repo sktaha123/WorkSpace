@@ -3,6 +3,7 @@
 // placed at different depths so they separate as the stage tilts.
 import { useState } from 'react';
 import { Bell, Check, Image as ImageIcon, MessageCircle, Plus, TriangleAlert, Users } from 'lucide-react';
+import useCountUp from '../../hooks/useCountUp';
 
 const Bar = ({ value, fill = 'bg-fg-2', marker }) => (
   <div className="relative">
@@ -43,12 +44,20 @@ const Faces = ({ who }) => (
   </span>
 );
 
+const Count = ({ to }) => useCountUp(to);
+
+// A number counts up as its slide arrives; "37 of 70" counts the first part.
+const Value = ({ children }) => {
+  const [first, ...rest] = String(children).split(' ');
+  return <><Count to={Number(first)} />{rest.length > 0 && ` ${rest.join(' ')}`}</>;
+};
+
 const Stats = ({ items }) => (
   <dl className="ws-tilt-stats grid grid-cols-3 gap-2 py-3">
     {items.map(([label, value, tone = 'text-fg']) => (
       <div key={label} className="rounded-lg bg-surface-2 px-2.5 py-1.5">
         <dt className="text-[10px] text-fg-3">{label}</dt>
-        <dd className={`text-base font-semibold tabular-nums ${tone}`}>{value}</dd>
+        <dd className={`text-base font-semibold tabular-nums ${tone}`}><Value>{value}</Value></dd>
       </div>
     ))}
   </dl>
@@ -80,7 +89,7 @@ export function Projects() {
           ))}
         </ul>
       </Card>
-      <Float at="-right-3 -top-4" depth={70}>
+      <Float at="right-0 -top-4 sm:-right-3" depth={70}>
         <TriangleAlert className="h-3.5 w-3.5 text-warn" /> Mobile app needs attention
       </Float>
     </>
@@ -111,10 +120,10 @@ export function People() {
           ))}
         </ul>
       </Card>
-      <Float at="-right-3 -top-4" depth={65}>
+      <Float at="right-0 -top-4 sm:-right-3" depth={65}>
         <Plus className="h-3.5 w-3.5 text-accent-text" /> Add people
       </Float>
-      <Float at="-bottom-4 -left-3" depth={85}>
+      <Float at="-bottom-4 left-0 sm:-left-3" depth={85}>
         <Users className="h-3.5 w-3.5 text-ok" /> Engineering added, 2 people
       </Float>
     </>
@@ -145,7 +154,7 @@ export function Tasks() {
           ))}
         </ul>
       </Card>
-      <Float at="-right-3 -top-4" depth={75}>
+      <Float at="right-0 -top-4 sm:-right-3" depth={75}>
         <Bell className="h-3.5 w-3.5 text-accent-text" /> New task for Joel
       </Float>
     </>
@@ -183,7 +192,7 @@ export function Review() {
           </button>
         </div>
       </Card>
-      <Float at="-right-3 -top-4" depth={70}>
+      <Float at="right-0 -top-4 sm:-right-3" depth={70}>
         <Check className="h-3.5 w-3.5 text-ok" /> {approved ? 'Progress updated' : 'Try the Approve button'}
       </Float>
     </>
@@ -211,7 +220,7 @@ export function Team() {
           <p className="ml-auto w-fit max-w-[85%] rounded-lg bg-accent px-3 py-1.5 text-xs text-accent-fg">Looks good. Sending it for review.</p>
         </div>
       </Card>
-      <Float at="-right-3 -top-4" depth={70}>
+      <Float at="right-0 -top-4 sm:-right-3" depth={70}>
         <MessageCircle className="h-3.5 w-3.5 text-accent-text" /> Asha is typing
       </Float>
     </>

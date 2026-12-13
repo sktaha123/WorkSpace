@@ -462,6 +462,28 @@ a:hover .ws-ic .node, button:hover .ws-ic .node { transform: scale(1.3); }
   transform: translateZ(var(--depth));
   animation: tourFloatIn 0.5s var(--ease-ws) 0.25s both;
 }
+/* A new slide swings in from the side you moved towards, then its rows follow one by one. */
+.ws-slide { animation: tourSlideIn 0.6s var(--ease-ws) both; }
+@keyframes tourSlideIn {
+  from { opacity: 0; transform: perspective(1100px) translateX(calc(var(--dir, 1) * 40px)) rotateY(calc(var(--dir, 1) * -12deg)); }
+  to { opacity: 1; transform: none; }
+}
+.ws-tilt-row, .ws-tilt-stats > * { animation: tourFloatIn 0.45s var(--ease-ws) both; }
+.ws-tilt-row:nth-child(2), .ws-tilt-stats > :nth-child(2) { animation-delay: 80ms; }
+.ws-tilt-row:nth-child(3), .ws-tilt-stats > :nth-child(3) { animation-delay: 160ms; }
+.ws-tilt-row:nth-child(4) { animation-delay: 240ms; }
+/* The sign-in form sits on its own panel once there is room around it. */
+@media (min-width: 640px) {
+  .ws-auth-panel {
+    border: 1px solid var(--ws-line); border-radius: 20px;
+    background: color-mix(in srgb, var(--ws-surface) var(--ws-card-mix, 82%), transparent);
+    box-shadow: 0 30px 80px -40px rgb(0 0 0 / 0.6);
+  }
+}
+/* Big desktop screens: scale the whole column up so it does not float in empty space. */
+@media (min-width: 1700px) and (min-height: 900px) { .ws-tour-column { zoom: 1.2; } }
+/* Phones: flat cards read better than a fixed angle. */
+@media (max-width: 639px) { .ws-tilt { transform: none; } .ws-tilt-plate { display: none; } }
 /* Short laptop screens: drop the summary tiles so the step names stay in view. */
 @media (min-width: 1024px) and (max-height: 760px) { .ws-tilt-stats { display: none; } }
 /* `translate`, not `transform`, so arriving does not undo the depth. */
