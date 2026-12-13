@@ -11,7 +11,7 @@ import {
 
 const PAGES = [
   { label: 'Go to Home', path: '/dashboard', icon: HomeIcon },
-  { label: 'Go to Reports', path: '/dashboard/reports', icon: BarChart3 },
+  { label: 'Go to Reports', path: '/dashboard/reports', icon: BarChart3, roles: ['OWNER', 'ADMIN', 'MANAGER'] },
   { label: 'Go to My work', path: '/tasks', icon: TasksIcon },
   { label: 'Go to Goals', path: '/okrs', icon: GoalsIcon },
   { label: 'Go to Projects', path: '/projects', icon: ProjectsIcon },
@@ -27,7 +27,7 @@ const PAGES = [
 
 function Palette({ onClose }) {
   const navigate = useNavigate();
-  const { role, isSuperAdmin, canCreateTask, canManageProjects } = usePermissions();
+  const { role, isSuperAdmin, canCreateTask, canManageProjects, canCreateGoals } = usePermissions();
   const { activeCompany } = useAuth();
   const [query, setQuery] = useState('');
   const [found, setFound] = useState({ users: [], companies: [] });
@@ -58,7 +58,7 @@ function Palette({ onClose }) {
     const create = !activeCompany ? [] : [
       canCreateTask && { label: 'Create a task', path: '/tasks', state: { create: true }, icon: PlusIcon },
       canManageProjects && { label: 'Create a project', path: '/projects', state: { create: true }, icon: PlusIcon },
-      { label: 'Create a goal', path: '/okrs', state: { create: true }, icon: PlusIcon },
+      canCreateGoals && { label: 'Create a goal', path: '/okrs', state: { create: true }, icon: PlusIcon },
     ].filter(Boolean);
     const pages = PAGES.filter((p) => (activeCompany || p.path === '/dashboard' || p.path === '/notifications')
       && (!p.roles || isSuperAdmin || p.roles.includes(role)));
@@ -69,7 +69,7 @@ function Palette({ onClose }) {
       ...found.users.map((u) => ({ label: u.name || u.username, hint: `@${u.username}`, path: `/users/${u.username}`, icon: User })),
       ...found.companies.map((c) => ({ label: c.name, hint: c.industry || 'Company', path: `/companies/${c.id}`, icon: Building2 })),
     ];
-  }, [query, found, canCreateTask, canManageProjects, activeCompany, role, isSuperAdmin]);
+  }, [query, found, canCreateTask, canManageProjects, canCreateGoals, activeCompany, role, isSuperAdmin]);
 
   const index = Math.min(selected, Math.max(items.length - 1, 0));
   const run = (item) => {

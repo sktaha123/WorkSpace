@@ -20,7 +20,8 @@ const isOwnerOrAdmin = (role) => role === 'OWNER' || role === 'ADMIN';
  * named in departments.manager_id, or a MANAGER whose own membership is in that department.
  *
  * D11: company objectives: Owner, Admin. Department objectives: Owner, Admin, that department's
- * manager. Individual objectives: the person themself, their department's manager, Owner, Admin.
+ * manager. Individual objectives: their department's manager, Owner, Admin, and the person
+ * themself when they are a Manager. Employees do not create or edit goals; they check in.
  * ownerDepartmentId is the department of the objective's owner (used for INDIVIDUAL objectives).
  */
 function canManageObjective(ctx, objective, ownerDepartmentId = null) {
@@ -28,7 +29,7 @@ function canManageObjective(ctx, objective, ownerDepartmentId = null) {
   if (objective.level === 'COMPANY') return false;
   if (objective.level === 'DEPARTMENT') return Boolean(objective.department_id) && ctx.managedDepartmentIds.has(objective.department_id);
   // INDIVIDUAL
-  if (objective.owner_id && objective.owner_id === ctx.userId) return true;
+  if (ctx.role !== 'EMPLOYEE' && objective.owner_id && objective.owner_id === ctx.userId) return true;
   return Boolean(ownerDepartmentId) && ctx.managedDepartmentIds.has(ownerDepartmentId);
 }
 

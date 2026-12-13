@@ -26,7 +26,9 @@ test('D11 department objectives: Owner, Admin and that department manager only',
 });
 
 test('D11 individual objectives: the person, their department manager, Owner, Admin', () => {
-  assert.equal(canManageObjective(ctx('EMPLOYEE', 'me'), indiv('me')), true, 'own objective');
+  assert.equal(canManageObjective(ctx('EMPLOYEE', 'me'), indiv('me')), false, 'employees do not create or edit goals');
+  assert.equal(canManageObjective(ctx('MANAGER', 'me'), indiv('me')), true, 'own objective');
+  assert.equal(canManageObjective(ctx('EMPLOYEE', 'me', ['d1']), indiv('other'), 'd1'), true, 'still runs the department they manage');
   assert.equal(canManageObjective(ctx('EMPLOYEE', 'me'), indiv('other')), false);
   assert.equal(canManageObjective(ctx('MANAGER', 'me', ['d1']), indiv('other'), 'd1'), true, 'owner is in the managed department');
   assert.equal(canManageObjective(ctx('MANAGER', 'me', ['d1']), indiv('other'), 'd2'), false);

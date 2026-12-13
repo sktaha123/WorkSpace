@@ -40,7 +40,7 @@ function alignmentOrder(goals) {
 
 export default function Okrs() {
   const { user, activeCompany } = useAuth();
-  const { role, isOwner, isAdmin, isSuperAdmin } = usePermissions();
+  const { role, isOwner, isAdmin, isSuperAdmin, canCreateGoals } = usePermissions();
   const companyId = activeCompany?.id;
   const canManageCycles = isOwner || isAdmin || isSuperAdmin;
 
@@ -143,7 +143,8 @@ export default function Okrs() {
   // "Create a goal" from the top bar, Home or the command menu lands here.
   useEffect(() => {
     if (!location.state?.create || !cyclesLoaded || state.loading) return;
-    if (cycle && (!closed || ownerOverride)) openCreate();
+    if (!canCreateGoals) { /* employees do not create goals */ }
+    else if (cycle && (!closed || ownerOverride)) openCreate();
     else if (!cycle && canManageCycles) setShowCycles(true);
     else toast('An Owner or Admin needs to open a goal cycle first.');
     navigate(location.pathname, { replace: true, state: null });
@@ -169,7 +170,7 @@ export default function Okrs() {
                 <CalendarRange className="w-4 h-4" aria-hidden="true" /><span>Manage cycles</span>
               </button>
             )}
-            {cycle && (!closed || ownerOverride) && (
+            {canCreateGoals && cycle && (!closed || ownerOverride) && (
               <button type="button" className="ws-btn-primary" onClick={openCreate}>
                 <Plus className="w-4 h-4" aria-hidden="true" /><span>New goal</span>
               </button>
@@ -219,7 +220,7 @@ export default function Okrs() {
           )}
         </EmptyState>
       ) : view === 'MINE' ? (
-        <MineView mine={mine} cycle={cycle} cycleStatus={cycle?.status} canCheckin={!closed || ownerOverride} canCreate={!closed || ownerOverride} onCheckin={setCheckinFor} onNew={openCreate} />
+        <MineView mine={mine} cycle={cycle} cycleStatus={cycle?.status} canCheckin={!closed || ownerOverride} canCreate={canCreateGoals && (!closed || ownerOverride)} onCheckin={setCheckinFor} onNew={openCreate} />
       ) : showMap && mapObjectives.length > 0 ? (
         <>
           <GoalMap key={cycleId} objectives={mapObjectives} companyName={activeCompany?.name} />
@@ -228,9 +229,9 @@ export default function Okrs() {
       ) : visibleGoals.ordered.length === 0 || showMap ? (
         <EmptyState
           title={showMap || level === 'ALL' ? 'No goals in this cycle' : `No ${LEVEL_LABELS[level].toLowerCase()} objectives`}
-          body={closed ? 'Nothing was recorded in this cycle.' : 'Start with one company goal. Other goals can then support it.'}
+          body={closed ? 'Nothing was recorded in this cycle.' : canCreateGoals ? 'Start with one company goal. Other goals can then support it.' : 'Goals set for your company and team appear here.'}
         >
-          {(!closed || ownerOverride) && (
+          {canCreateGoals && (!closed || ownerOverride) && (
             <button type="button" className="ws-btn-primary" onClick={openCreate}>
               <Plus className="w-4 h-4" aria-hidden="true" /><span>New goal</span>
             </button>
