@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Navigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { Loader, Mark, Spinner } from '../components/Brand';
-import GoalPreview from '../components/GoalPreview';
+import ProductTour from '../components/auth/ProductTour';
 import Aurora from '../components/Aurora';
 
 export default function AuthLayout() {
@@ -66,19 +66,13 @@ export default function AuthLayout() {
     // The page root never scrolls (see index.css), so this frame scrolls itself.
     <div className="fixed inset-0 overflow-y-auto ws-ambient">
       <Aurora />
-      <div className="grid min-h-full lg:grid-cols-[1.15fr_1fr]">
-        <aside className="ws-auth-aside hidden lg:flex flex-col items-center justify-center gap-8 border-r border-line bg-surface-2/40 px-10 py-12">
-          <div className="w-full max-w-md">
-            <h2 className="text-balance text-3xl font-semibold leading-tight tracking-tight text-fg">Goals and daily work, in one place.</h2>
-            <p className="mt-2.5 text-sm text-fg-2">Set quarterly goals, update them with check-ins and see progress against time.</p>
-          </div>
-          <GoalPreview />
-        </aside>
+      <div className="grid min-h-full content-start lg:grid-cols-2 lg:content-stretch">
+        <ProductTour />
 
-        <main className="flex items-center justify-center px-6 py-12">
+        <main className="order-1 flex items-center justify-center px-6 py-12 lg:order-2">
           <div className="w-full max-w-[350px]">
-            <Mark className="w-11 text-fg" />
-            <h1 className="mt-6 text-2xl font-semibold tracking-tight text-fg">
+            <Mark className="w-11 text-fg lg:hidden" />
+            <h1 className="mt-6 text-2xl font-semibold tracking-tight text-fg lg:mt-0">
               {isSignUp ? 'Create your account' : 'Welcome back'}
             </h1>
             <p className="mt-1 text-sm text-fg-3">
