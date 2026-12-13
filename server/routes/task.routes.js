@@ -2,29 +2,30 @@ const express = require('express');
 const router = express.Router({ mergeParams: true });
 const taskController = require('../controllers/task.controller');
 const { authenticateToken } = require('../middleware/auth.middleware');
-const { checkCompanyAccess, authorizeRoles } = require('../middleware/tenant.middleware');
+const { checkCompanyAccess } = require('../middleware/tenant.middleware');
+const { withTeam, requireLead } = require('../utils/departments');
 const { fileUpload, proofUpload } = require('../middleware/upload.middleware');
 const { uploadLimiter } = require('../middleware/rate-limit.middleware');
 
-router.get('/', authenticateToken, checkCompanyAccess, taskController.getTasks);
-router.post('/', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER', 'ADMIN', 'MANAGER'), taskController.createTask);
-router.patch('/:taskId/status', authenticateToken, checkCompanyAccess, taskController.updateTaskStatus);
-router.post('/:taskId/comments', authenticateToken, checkCompanyAccess, taskController.addTaskComment);
-router.post('/:taskId/files', authenticateToken, checkCompanyAccess, uploadLimiter, fileUpload.single('file'), taskController.uploadTaskFile);
-router.delete('/:taskId', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER', 'ADMIN', 'MANAGER'), taskController.deleteTask);
+router.get('/', authenticateToken, checkCompanyAccess, withTeam, taskController.getTasks);
+router.post('/', authenticateToken, checkCompanyAccess, withTeam, requireLead, taskController.createTask);
+router.patch('/:taskId/status', authenticateToken, checkCompanyAccess, withTeam, taskController.updateTaskStatus);
+router.post('/:taskId/comments', authenticateToken, checkCompanyAccess, withTeam, taskController.addTaskComment);
+router.post('/:taskId/files', authenticateToken, checkCompanyAccess, withTeam, uploadLimiter, fileUpload.single('file'), taskController.uploadTaskFile);
+router.delete('/:taskId', authenticateToken, checkCompanyAccess, withTeam, requireLead, taskController.deleteTask);
 
 // Subtask endpoints
-router.post('/:taskId/subtasks', authenticateToken, checkCompanyAccess, taskController.createSubtask);
-router.patch('/subtasks/:subtaskId', authenticateToken, checkCompanyAccess, taskController.updateSubtask);
-router.delete('/subtasks/:subtaskId', authenticateToken, checkCompanyAccess, taskController.deleteSubtask);
+router.post('/:taskId/subtasks', authenticateToken, checkCompanyAccess, withTeam, taskController.createSubtask);
+router.patch('/subtasks/:subtaskId', authenticateToken, checkCompanyAccess, withTeam, taskController.updateSubtask);
+router.delete('/subtasks/:subtaskId', authenticateToken, checkCompanyAccess, withTeam, taskController.deleteSubtask);
 
 // Task Verification endpoints
-router.get('/verifications/pending', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER', 'ADMIN', 'MANAGER'), taskController.getPendingVerifications);
-router.post('/:taskId/verify', authenticateToken, checkCompanyAccess, uploadLimiter, proofUpload.single('file'), taskController.submitTaskVerification);
-router.post('/:taskId/verify/review', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER', 'ADMIN', 'MANAGER'), taskController.reviewTaskVerification);
+router.get('/verifications/pending', authenticateToken, checkCompanyAccess, withTeam, requireLead, taskController.getPendingVerifications);
+router.post('/:taskId/verify', authenticateToken, checkCompanyAccess, withTeam, uploadLimiter, proofUpload.single('file'), taskController.submitTaskVerification);
+router.post('/:taskId/verify/review', authenticateToken, checkCompanyAccess, withTeam, requireLead, taskController.reviewTaskVerification);
 
 // Proof of Work & Timeline (new v3 endpoints)
-router.post('/:taskId/proof', authenticateToken, checkCompanyAccess, taskController.submitProofOfWork);
-router.get('/:taskId/timeline', authenticateToken, checkCompanyAccess, taskController.getTaskTimeline);
+router.post('/:taskId/proof', authenticateToken, checkCompanyAccess, withTeam, taskController.submitProofOfWork);
+router.get('/:taskId/timeline', authenticateToken, checkCompanyAccess, withTeam, taskController.getTaskTimeline);
 
 module.exports = router;

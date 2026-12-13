@@ -11,6 +11,7 @@ import { SkeletonBody } from '../components/SkeletonLoader';
 import AccessRestricted from '../components/AccessRestricted';
 import Modal from '../components/Modal';
 import { Spinner } from '../components/Brand';
+import { usePermissions } from '../hooks/usePermissions';
 
 export default function TaskVerifications() {
   const { activeCompany, userRole, isSuperAdmin, user } = useAuth();
@@ -22,7 +23,7 @@ export default function TaskVerifications() {
   const [rejectReason, setRejectReason] = useState('');
   const [selectedId, setSelectedId] = useState(null);
 
-  const canReview = ['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '') || isSuperAdmin;
+  const { canReviewWork: canReview } = usePermissions();
 
   const fetchVerifications = useCallback(async () => {
     // Employees get the Access restricted screen and never call the endpoint (it would answer 403).
@@ -86,10 +87,8 @@ export default function TaskVerifications() {
     }
   };
 
-  const isManagerOrAdmin = ['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '') || isSuperAdmin;
-
-  if (!isManagerOrAdmin) {
-    return <AccessRestricted message="Only Managers, Admins and Owners can review task verifications." />;
+  if (!canReview) {
+    return <AccessRestricted message="Only Managers, department managers, Admins and Owners can review finished work." />;
   }
 
   const selected = verifications.find((task) => task.id === selectedId) || verifications[0] || null;

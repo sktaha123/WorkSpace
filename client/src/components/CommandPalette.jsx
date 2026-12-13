@@ -16,7 +16,7 @@ const PAGES = [
   { label: 'Go to Goals', path: '/okrs', icon: GoalsIcon },
   { label: 'Go to Projects', path: '/projects', icon: ProjectsIcon },
   { label: 'Go to Inbox', path: '/notifications', icon: ReviewIcon },
-  { label: 'Go to Reviews', path: '/verifications', icon: ReviewIcon, roles: ['OWNER', 'ADMIN', 'MANAGER'] },
+  { label: 'Go to Reviews', path: '/verifications', icon: ReviewIcon, reviewers: true },
   { label: 'Go to Members', path: '/members', icon: PeopleIcon },
   { label: 'Go to Departments', path: '/departments', icon: DepartmentsIcon },
   { label: 'Go to Attendance', path: '/attendance', icon: AttendanceIcon },
@@ -27,7 +27,7 @@ const PAGES = [
 
 function Palette({ onClose }) {
   const navigate = useNavigate();
-  const { role, isSuperAdmin, canCreateTask, canManageProjects, canCreateGoals } = usePermissions();
+  const { role, isSuperAdmin, canCreateTask, canManageProjects, canCreateGoals, canReviewWork } = usePermissions();
   const { activeCompany } = useAuth();
   const [query, setQuery] = useState('');
   const [found, setFound] = useState({ users: [], companies: [] });
@@ -61,7 +61,8 @@ function Palette({ onClose }) {
       canCreateGoals && { label: 'Create a goal', path: '/okrs', state: { create: true }, icon: PlusIcon },
     ].filter(Boolean);
     const pages = PAGES.filter((p) => (activeCompany || p.path === '/dashboard' || p.path === '/notifications')
-      && (!p.roles || isSuperAdmin || p.roles.includes(role)));
+      && (!p.roles || isSuperAdmin || p.roles.includes(role))
+      && (!p.reviewers || canReviewWork));
     const commands = [...pages, ...create].filter((c) => c.label.toLowerCase().includes(q));
     if (!q) return commands;
     return [
@@ -69,7 +70,7 @@ function Palette({ onClose }) {
       ...found.users.map((u) => ({ label: u.name || u.username, hint: `@${u.username}`, path: `/users/${u.username}`, icon: User })),
       ...found.companies.map((c) => ({ label: c.name, hint: c.industry || 'Company', path: `/companies/${c.id}`, icon: Building2 })),
     ];
-  }, [query, found, canCreateTask, canManageProjects, canCreateGoals, activeCompany, role, isSuperAdmin]);
+  }, [query, found, canCreateTask, canManageProjects, canCreateGoals, canReviewWork, activeCompany, role, isSuperAdmin]);
 
   const index = Math.min(selected, Math.max(items.length - 1, 0));
   const run = (item) => {

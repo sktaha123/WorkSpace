@@ -8,12 +8,16 @@ import toast from 'react-hot-toast';
 import { PageSkeleton } from '../components/SkeletonLoader';
 import { usePermissions } from '../hooks/usePermissions';
 import { Spinner } from '../components/Brand';
+import useMyTeam from '../hooks/useMyTeam';
 
 const dateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
 export default function AttendancePage() {
   const { activeCompany, user } = useAuth();
-  const { canViewAllAttendance } = usePermissions();
+  const { canViewAllAttendance, leadsDepartment } = usePermissions();
+  const team = useMyTeam();
+  // A department manager sees the sheet too, for their own people only.
+  const seesOthers = canViewAllAttendance || leadsDepartment;
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [marking, setMarking] = useState(false);
@@ -52,11 +56,11 @@ export default function AttendancePage() {
 
   // Everyone gets a row, including people with nothing recorded yet.
   useEffect(() => {
-    if (!activeCompany || !canViewAllAttendance) return;
+    if (!activeCompany || !seesOthers) return;
     API.get(`/companies/${activeCompany.id}`)
       .then((res) => setMembers(res.data.company?.company_members || []))
       .catch((err) => console.error('Error loading members:', err));
-  }, [activeCompany, canViewAllAttendance]);
+  }, [activeCompany, seesOthers]);
 
   // Today's present logs
   const todayLogs = logs.filter(l => l.date === localToday || l.date === utcToday);
@@ -113,8 +117,10 @@ export default function AttendancePage() {
   const days = Array.from({ length: new Date(month.y, month.m + 1, 0).getDate() }, (_, i) => new Date(month.y, month.m, i + 1));
   const present = new Set(logs.map((log) => `${log.user_id}|${log.date}`));
   const people = new Map();
-  if (canViewAllAttendance) members.forEach((m) => people.set(m.user_id, m.profiles || {}));
-  else if (user) people.set(user.id, user);
+  if (user && !canViewAllAttendance) people.set(user.id, user);
+  members
+    .filter((m) => canViewAllAttendance || team.has(m.user_id))
+    .forEach((m) => people.set(m.user_id, m.profiles || {}));
   logs.forEach((log) => { if (!people.has(log.user_id)) people.set(log.user_id, log.profiles || {}); });
   const nameOf = (p) => p?.name || p?.username || 'Member';
   const q = searchEmployee.trim().toLowerCase();
@@ -138,7 +144,7 @@ export default function AttendancePage() {
     <div className="w-full space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Attendance"
-        description={canViewAllAttendance ? 'Mark yourself present, and see who was in on any day.' : 'Mark yourself present, and look back at your own days.'}
+        description={seesOthers ? 'Mark yourself present, and see who was in on any day.' : 'Mark yourself present, and look back at your own days.'}
         actions={(
           <>
             <button type="button" onClick={handleExportCSV} className="ws-btn-secondary">
@@ -153,7 +159,7 @@ export default function AttendancePage() {
         )}
       />
 
-      {canViewAllAttendance && (
+      {seesOthers && (
       <section className="ws-card p-4 sm:p-5" aria-live="polite">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-sm font-semibold text-fg">
@@ -197,7 +203,7 @@ export default function AttendancePage() {
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
-          {canViewAllAttendance && (
+          {seesOthers && (
             <div className="relative w-full sm:w-56">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3" />
               <input type="search" value={searchEmployee} onChange={(e) => setSearchEmployee(e.target.value)} placeholder="Find a person" aria-label="Find a person" className="ws-input w-full !pl-9" />
@@ -270,7 +276,7 @@ export default function AttendancePage() {
         <p className="flex flex-wrap items-center gap-4 border-t border-line px-4 py-2.5 text-xs text-fg-3">
           <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-[3px] bg-ok" /> Present</span>
           <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-[3px] bg-surface-3" /> Not marked</span>
-          {canViewAllAttendance && <span>Choose a date to see who was in.</span>}
+          {seesOthers && <span>Choose a date to see who was in.</span>}
         </p>
       </section>
     </div>

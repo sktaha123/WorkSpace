@@ -118,10 +118,15 @@ exports.getProfile = async (req, res) => {
       .eq('user_id', req.user.id)
       .eq('status', 'ACTIVE');
 
+    // Running a department is a position, not a role, so say where this person holds one.
+    const { data: managed } = await supabaseAdmin.from('departments').select('company_id').eq('manager_id', req.user.id);
+    const managing = new Set((managed || []).map((d) => d.company_id));
+
     res.status(200).json({
       success: true,
       user: { ...profile, email: req.user.email },
-      memberships: redactMemberships(memberships),
+      memberships: redactMemberships(memberships)
+        .map((m) => ({ ...m, manages_department: managing.has(m.company_id) })),
     });
   } catch (error) {
     console.error('Get Profile Error:', error.message);

@@ -47,6 +47,8 @@ export function usePermissions() {
         canInviteMembers: false,
         canManageProjects: false,
         canCreateGoals: false,
+        canReviewWork: false,
+        leadsDepartment: false,
         canViewAllAttendance: false,
         canExportTimesheets: false,
         canManageChannels: false,
@@ -67,13 +69,15 @@ export function usePermissions() {
     const isAdmin    = role === 'ADMIN';
     const isManager  = role === 'MANAGER';
     const isEmployee = role === 'EMPLOYEE';
+    // An Employee named as a department's manager: some powers, over that department only.
+    const leadsDepartment = isEmployee && !isSuperAdmin && Boolean(membership?.manages_department);
 
     // ── Module Permissions ────────────────────────────────────────────────
     // Manage UI visibility for general editing actions
     const canManage              = isOwner || isAdmin || isManager || isSuperAdmin;
 
     // Task & Project Management
-    const canCreateTask          = isOwner || isAdmin || isManager || isSuperAdmin;
+    const canCreateTask          = isOwner || isAdmin || isManager || isSuperAdmin || leadsDepartment;
     const canManageProjects      = isOwner || isAdmin || isManager || isSuperAdmin;
     const canCreateGoals         = isOwner || isAdmin || isManager || isSuperAdmin;
 
@@ -84,7 +88,8 @@ export function usePermissions() {
     const canChangeRoles         = isOwner || isSuperAdmin;
 
     // Leave & HR
-    const canApproveLeave        = isOwner || isAdmin || isManager || isSuperAdmin;
+    const canApproveLeave        = isOwner || isAdmin || isManager || isSuperAdmin || leadsDepartment;
+    const canReviewWork          = canManage || leadsDepartment;
 
     // Attendance & Timesheets
     const canViewAllAttendance   = isOwner || isAdmin || isManager || isSuperAdmin;
@@ -113,6 +118,8 @@ export function usePermissions() {
       canCreateTask,
       canManageProjects,
       canCreateGoals,
+      canReviewWork,
+      leadsDepartment,
       canApproveLeave,
       canManageMembers,
       canManageDepartments,

@@ -1,6 +1,6 @@
 # Stage 5-2: department managers and department tasks
 
-Status: proposed on 2026-12-13. Nothing here is built or applied. It expands stage 5-2 of
+Status (2026-12-13): 5-2a is built, with the recommended decisions 1 to 4. 5-2b is proposed and migration 16 is not applied. It expands stage 5-2 of
 [phase-5-project-first-plan.md](phase-5-project-first-plan.md).
 
 ## The problem
