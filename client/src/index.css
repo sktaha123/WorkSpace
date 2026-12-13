@@ -429,6 +429,48 @@ a:hover .ws-ic .node, button:hover .ws-ic .node { transform: scale(1.3); }
 .ws-tour-progress { transform-origin: left; animation: tourProgress 7s linear both; }
 :root[data-effects="off"] .ws-tour-light { display: none; }
 
+/* Sign-in cards in 3D. TiltStage sets --rx/--ry/--gx/--gy while the mouse is over the stage. */
+.ws-tilt-scene { perspective: 1100px; }
+.ws-tilt {
+  position: relative; transform-style: preserve-3d;
+  transform: rotateX(var(--rx, 3deg)) rotateY(var(--ry, -7deg));
+  transition: transform 0.25s var(--ease-ws);
+}
+.ws-tilt-card { position: relative; transform-style: preserve-3d; }
+.ws-tilt-plate {
+  position: absolute; inset: 14px -12px -12px 12px; border-radius: 14px;
+  border: 1px solid var(--ws-line); background: color-mix(in srgb, var(--ws-surface-2) 70%, transparent);
+  transform: translateZ(-60px);
+}
+.ws-tilt-face {
+  position: relative; transform-style: preserve-3d; padding: 14px 16px; border-radius: 14px;
+  border: 1px solid var(--ws-line-strong); background: var(--ws-surface);
+  box-shadow: 0 30px 60px -28px rgb(0 0 0 / 0.55);
+}
+.ws-tilt-face::after { /* glare that follows the mouse */
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: radial-gradient(240px circle at var(--gx, 30%) var(--gy, 0%), rgb(255 255 255 / 0.07), transparent 65%);
+  transform: translateZ(1px);
+}
+.ws-tilt-row { position: relative; transition: transform 0.2s var(--ease-ws), background-color 0.2s; border-radius: 8px; }
+.ws-tilt-row:hover { transform: translateZ(28px); background: var(--ws-surface-2); box-shadow: 0 0 0 8px var(--ws-surface-2); z-index: 1; }
+.ws-tilt-float {
+  position: absolute; display: flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: 10px;
+  border: 1px solid var(--ws-line-strong); background: var(--ws-surface-2);
+  font-size: 11px; font-weight: 500; color: var(--ws-fg); white-space: nowrap;
+  box-shadow: 0 14px 28px -12px rgb(0 0 0 / 0.55);
+  transform: translateZ(var(--depth));
+  animation: tourFloatIn 0.5s var(--ease-ws) 0.25s both;
+}
+/* Short laptop screens: drop the summary tiles so the step names stay in view. */
+@media (min-width: 1024px) and (max-height: 760px) { .ws-tilt-stats { display: none; } }
+/* `translate`, not `transform`, so arriving does not undo the depth. */
+@keyframes tourFloatIn { from { opacity: 0; translate: 0 10px; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ws-tilt { transform: none; }
+  .ws-tilt-row:hover { transform: none; }
+}
+
 /* Background effects switched off (Profile, Appearance): no aurora, every panel solid. */
 :root[data-effects="off"] { --ws-card-mix: 100%; }
 :root[data-effects="off"] .ws-auth-aside { background: var(--ws-surface-2); }

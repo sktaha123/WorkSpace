@@ -66,7 +66,7 @@ export default function AuthLayout() {
     // The page root never scrolls (see index.css), so this frame scrolls itself.
     <div className="fixed inset-0 overflow-y-auto ws-ambient">
       <Aurora />
-      <div className="grid min-h-full content-start lg:grid-cols-2 lg:content-stretch">
+      <div className="grid min-h-full content-start lg:grid-cols-[1.2fr_1fr] lg:content-stretch">
         <ProductTour />
 
         <main className="order-1 flex items-center justify-center px-6 py-12 lg:order-2">

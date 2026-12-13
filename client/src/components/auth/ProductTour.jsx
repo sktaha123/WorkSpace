@@ -1,12 +1,14 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { Pause, Play } from 'lucide-react';
 import { Mark } from '../Brand';
+import TiltStage from './TiltStage';
 import { People, Projects, Review, Tasks, Team } from './tourVisuals';
 
 // Every sentence here describes something the product does today.
 const SLIDES = [
   {
     id: 'progress',
+    tab: 'Projects',
     title: 'Know where every project stands',
     text: 'The bar is the work done. The marker is the time passed. A bar short of its marker is running late.',
     visual: Projects,
@@ -14,6 +16,7 @@ const SLIDES = [
   },
   {
     id: 'people',
+    tab: 'People',
     title: 'Put the right people on it',
     text: 'Add people one at a time or a whole department, and see who is working on what.',
     visual: People,
@@ -21,6 +24,7 @@ const SLIDES = [
   },
   {
     id: 'tasks',
+    tab: 'Tasks',
     title: 'Give every task an owner and a date',
     text: 'Each person sees their own work. Managers see what is overdue before it becomes a surprise.',
     visual: Tasks,
@@ -28,6 +32,7 @@ const SLIDES = [
   },
   {
     id: 'review',
+    tab: 'Review',
     title: 'Check work before it counts',
     text: 'Finished tasks can go to a manager, with proof, to approve or send back.',
     visual: Review,
@@ -35,6 +40,7 @@ const SLIDES = [
   },
   {
     id: 'team',
+    tab: 'Team',
     title: 'Keep the team in the same place',
     text: 'Company goals, attendance, leave and chat sit next to the projects.',
     visual: Team,
@@ -74,22 +80,22 @@ export default function ProductTour() {
         />
       ))}
 
-      <div className="relative mx-auto flex h-full w-full max-w-xl flex-col justify-center px-6 py-10 lg:px-10">
+      <div className="relative mx-auto flex h-full w-full max-w-xl flex-col justify-center px-6 py-10 lg:px-12 [@media(max-height:760px)]:py-5">
         <p className="flex items-center gap-2 text-fg">
           <Mark className="w-7" />
           <span className="text-sm font-semibold tracking-tight">WorkSphere</span>
         </p>
-        <h2 className="mt-6 text-balance text-3xl font-semibold leading-tight tracking-tight text-fg xl:text-4xl">
+        <h2 className="mt-5 text-balance text-3xl font-semibold leading-tight tracking-tight text-fg xl:text-4xl [@media(max-height:760px)]:mt-3 [@media(max-height:760px)]:!text-2xl">
           Run your company’s projects in one place.
         </h2>
-        <p className="mt-3 max-w-md text-sm text-fg-2">
+        <p className="mt-3 max-w-md text-sm text-fg-2 [@media(max-height:760px)]:hidden">
           See every project, who is on it, what they are doing and how far along it is.
         </p>
 
         <section
           aria-roledescription="carousel"
           aria-label="How WorkSphere helps"
-          className="mt-8"
+          className="mt-11 [@media(max-height:760px)]:mt-6"
           onKeyDown={onKeyDown}
           onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHeld(true); }}
           onPointerLeave={() => setHeld(false)}
@@ -97,17 +103,17 @@ export default function ProductTour() {
           onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setHeld(false); }}
         >
           <div key={slide.id} className="animate-fade-in" role="group" aria-roledescription="slide" aria-label={`${index + 1} of ${SLIDES.length}`}>
-            <div className="flex min-h-[248px] flex-col justify-center">
-              <Visual />
+            <div className="flex min-h-[336px] flex-col justify-center [@media(max-height:760px)]:min-h-[270px]">
+              <TiltStage><Visual /></TiltStage>
             </div>
-            <div className="mt-5 min-h-[76px]">
+            <div className="mt-7 min-h-[68px] [@media(max-height:760px)]:mt-5">
               <h3 className="text-lg font-semibold tracking-tight text-fg">{slide.title}</h3>
               <p className="mt-1 text-sm text-fg-2">{slide.text}</p>
             </div>
           </div>
 
-          <div className="mt-4 flex items-center gap-3">
-            <div className="flex flex-1 gap-1.5">
+          <div className="mt-4 flex items-end gap-3">
+            <div className="grid flex-1 grid-cols-5 gap-1.5">
               {SLIDES.map((entry, i) => (
                 <button
                   key={entry.id}
@@ -115,7 +121,7 @@ export default function ProductTour() {
                   onClick={() => go(i)}
                   aria-label={`Show: ${entry.title}`}
                   aria-current={i === index || undefined}
-                  className="group flex-1 py-2"
+                  className="group min-w-0 py-1.5 text-left"
                 >
                   <span className="block h-[3px] overflow-hidden rounded-full bg-surface-3 group-hover:bg-line-strong">
                     {i < index && <span className="block h-full bg-fg-3" />}
@@ -128,16 +134,15 @@ export default function ProductTour() {
                       />
                     )}
                   </span>
+                  <span className={`mt-1.5 block truncate text-[11px] ${i === index ? 'font-medium text-fg' : 'text-fg-3 group-hover:text-fg-2'}`}>{entry.tab}</span>
                 </button>
               ))}
             </div>
-            <button type="button" className={control} onClick={() => go(index - 1)} aria-label="Previous"><ChevronLeft className="h-4 w-4" /></button>
             {!still && (
               <button type="button" className={control} onClick={() => setPaused((value) => !value)} aria-label={paused ? 'Play slides' : 'Pause slides'}>
                 {paused ? <Play className="h-3.5 w-3.5" /> : <Pause className="h-3.5 w-3.5" />}
               </button>
             )}
-            <button type="button" className={control} onClick={() => go(index + 1)} aria-label="Next"><ChevronRight className="h-4 w-4" /></button>
           </div>
         </section>
       </div>
