@@ -1,0 +1,123 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import API from '../services/api';
+import { checkinAgeLabel } from '../utils/okr';
+import PageHeader from '../components/PageHeader';
+import CheckinModal from '../components/okr/CheckinModal';
+import ProjectRow from '../components/projects/ProjectRow';
+import { PageSkeleton } from '../components/SkeletonLoader';
+import DoNext from '../components/home/DoNext';
+import YourDay from '../components/home/YourDay';
+import { dayKey, doNext, loadHome, plural } from '../components/home/homeData';
+
+const PROJECT_LIMIT = 4;
+
+async function load(companyId) {
+  const [home, projects] = await Promise.all([
+    loadHome(companyId, false),
+    API.get(`/companies/${companyId}/projects`).then((r) => r.data.projects || []).catch((err) => { console.error('Home:', err); return null; }),
+  ]);
+  return { ...home, projects };
+}
+
+function Tile({ label, value, tone = 'text-fg', to }) {
+  return (
+    <Link to={to} className="block bg-surface p-4 transition-colors hover:bg-surface-2 sm:p-5">
+      <span className="block text-xs text-fg-3">{label}</span>
+      <span className={`mt-1 block text-2xl font-semibold tabular-nums ${tone}`}>{value ?? '–'}</span>
+    </Link>
+  );
+}
+
+/** Home for an employee: their tasks, their projects, their day. Nothing to set up or manage. */
+export default function EmployeeHome() {
+  const { user, activeCompany } = useAuth();
+  const companyId = activeCompany?.id;
+
+  const [data, setData] = useState(null);
+  const [checkinFor, setCheckinFor] = useState(null);
+  const refresh = useCallback(() => load(companyId).then(setData), [companyId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setData(null);
+    load(companyId).then((result) => { if (!cancelled) setData(result); });
+    return () => { cancelled = true; };
+  }, [companyId]);
+
+  if (!data) return <PageSkeleton shape="columns" />;
+
+  const now = new Date();
+  const today = dayKey(now);
+  const utcToday = now.toISOString().slice(0, 10);
+  const greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 18 ? 'Good afternoon' : 'Good evening';
+  const firstName = String(user?.name || user?.username || '').split(' ')[0];
+
+  const items = doNext(data, user?.id, false, today);
+  const urgent = items.filter((i) => i.urgent).length;
+  const mine = data.tasks && data.tasks.filter((t) => t.assigned_to === user?.id);
+  const open = mine && mine.filter((t) => t.status !== 'COMPLETED' && t.status !== 'REVIEW');
+  const overdue = open && open.filter((t) => t.deadline && String(t.deadline).slice(0, 10) < today).length;
+  const inReview = mine && mine.filter((t) => t.status === 'REVIEW').length;
+  const myLog = (data.attendance || []).find((l) => l.user_id === user?.id && (l.date === today || l.date === utcToday));
+  const keyResults = data.keyResults || [];
+
+  return (
+    <div className="space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+      <PageHeader
+        title={`${greeting}${firstName ? `, ${firstName}` : ''}`}
+        description={urgent ? `${plural(urgent, 'thing needs', 'things need')} you today.` : 'Nothing is urgent today.'}
+      />
+
+      <div className="grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-line bg-line">
+        <Tile label="Open tasks" value={open?.length} to="/tasks" />
+        <Tile label="Overdue" value={overdue} tone={overdue ? 'text-bad' : 'text-fg'} to="/tasks" />
+        <Tile label="With your manager" value={inReview} to="/tasks" />
+      </div>
+
+      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
+        <div className="min-w-0 space-y-4">
+          <DoNext items={items} failed={data.tasks === null} onCheckin={setCheckinFor} />
+
+          <section className="ws-card overflow-hidden" aria-labelledby="my-projects">
+            <div className="flex items-baseline justify-between border-b border-line px-4 py-3.5 sm:px-5">
+              <h2 id="my-projects" className="text-sm font-semibold text-fg">My projects</h2>
+              <Link to="/projects" className="text-xs font-medium text-fg-3 hover:text-fg">See all</Link>
+            </div>
+            {data.projects === null ? <p className="px-5 py-4 text-sm text-fg-3" role="alert">Projects did not load.</p> : data.projects.length === 0 ? (
+              <p className="px-5 py-8 text-center text-sm text-fg-3">Projects appear here once you are added to one.</p>
+            ) : (
+              <ul className="divide-y divide-line">
+                {data.projects.slice(0, PROJECT_LIMIT).map((project) => <ProjectRow key={project.id} project={project} />)}
+              </ul>
+            )}
+          </section>
+        </div>
+
+        <div className="space-y-4">
+          <YourDay companyId={companyId} failed={data.attendance === null} log={myLog} onMarked={refresh} />
+
+          {keyResults.length > 0 && (
+            <section className="ws-card overflow-hidden" aria-labelledby="my-goals">
+              <h2 id="my-goals" className="border-b border-line px-4 py-3.5 text-sm font-semibold text-fg">My key results</h2>
+              <ul className="divide-y divide-line">
+                {keyResults.slice(0, 5).map((kr) => (
+                  <li key={kr.id} className="flex items-center gap-3 px-4 py-3">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm text-fg">{kr.title}</span>
+                      <span className="block truncate text-xs text-fg-3">{checkinAgeLabel(kr)}</span>
+                    </span>
+                    <button type="button" className="ws-btn-secondary shrink-0 !px-2.5 !py-1 !text-xs" onClick={() => setCheckinFor(kr)}>Check in</button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+        </div>
+      </div>
+
+      <CheckinModal isOpen={Boolean(checkinFor)} onClose={() => setCheckinFor(null)} companyId={companyId} keyResult={checkinFor} onSaved={refresh} />
+    </div>
+  );
+}

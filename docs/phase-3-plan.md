@@ -18,7 +18,7 @@ The product owner delegated the answers: "do whatever you think is good in a pro
 | 8 | Manual check-ins (value, note, optional confidence). History is kept. |
 | 9 | OKRs stand alone. Optional links from a key result to projects or tasks are display only. Project progress stays completed tasks / total tasks. |
 | 10 | Health status ON_TRACK, AT_RISK, OFF_TRACK. Derived from progress against elapsed time, with a manual override at check-in. |
-| 11 | Company objectives: Owner, Admin. Department: Owner, Admin, that department's Manager. Individual: the person, their department Manager, Owner, Admin. Employees can create their own individual objectives. Everyone in the company can read all OKRs. |
+| 11 | Company objectives: Owner, Admin. Department: Owner, Admin, that department's Manager. Individual: the person, their department Manager, Owner, Admin. Changed 2026-12-13: Employees do not create or edit objectives; they check in on key results they own. Everyone in the company can read all OKRs. |
 | 12 | Check-ins: the key-result owner, the objective owner, and anyone who can edit that objective. |
 | 13 | Archive objectives that have check-ins. Hard delete only for an empty draft. |
 | 14 | Performance reviews are out of scope (Phase 3b). |

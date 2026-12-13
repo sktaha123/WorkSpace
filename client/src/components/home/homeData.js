@@ -1,0 +1,83 @@
+// What Home reads and how it orders it. Shared by the manager and employee Home screens.
+import API from '../../services/api';
+import { okrApi } from '../../services/okrApi';
+import { formatDate, needsUpdate, checkinAgeLabel, pickDefaultCycle } from '../../utils/okr';
+import { GoalsIcon, LeaveIcon, ReviewIcon, TasksIcon } from '../Icons';
+
+const PRIORITY_RANK = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
+export const DO_NEXT_LIMIT = 8;
+
+export const dayKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+export const timeOf = (value) => (value ? new Date(value).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '');
+export const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
+
+/** Everything Home shows, from the same endpoints the other screens use. A failed part is null, not empty. */
+export async function loadHome(companyId, canReview) {
+  const part = (promise) => promise.catch((err) => { console.error('Home:', err); return null; });
+  const [tasks, mine, verifications, leaves, attendance, company, cycles] = await Promise.all([
+    part(API.get(`/companies/${companyId}/tasks`).then((r) => r.data.tasks || [])),
+    part(okrApi.getMine(companyId).then((r) => r.keyResults || [])),
+    canReview ? part(API.get(`/companies/${companyId}/tasks/verifications/pending`).then((r) => r.data.verifications || [])) : [],
+    part(API.get(`/companies/${companyId}/attendance/leaves`).then((r) => r.data.leaves || [])),
+    part(API.get(`/companies/${companyId}/attendance`).then((r) => r.data.attendances || [])),
+    part(API.get(`/companies/${companyId}`).then((r) => r.data.company?.company_members || [])),
+    part(okrApi.listCycles(companyId).then((r) => r.cycles || [])),
+  ]);
+
+  const cycleId = pickDefaultCycle(cycles);
+  const objectives = cycles === null ? null
+    : cycleId ? await part(okrApi.listObjectives(companyId, { cycle: cycleId }).then((r) => r.objectives || []))
+      : [];
+
+  const cycle = (cycles || []).find((c) => c.id === cycleId) || null;
+  return { tasks, keyResults: mine, verifications, leaves, attendance, members: company, objectives, cycle };
+}
+
+/** What this person should do, most urgent first. */
+export function doNext(data, userId, canReview, today) {
+  const items = [];
+  const myTasks = (data.tasks || []).filter((t) => t.assigned_to === userId && t.status !== 'COMPLETED' && t.status !== 'REVIEW');
+
+  myTasks.forEach((task) => {
+    const due = task.deadline ? String(task.deadline).slice(0, 10) : null;
+    const overdue = due && due < today;
+    const rank = overdue ? 0 : due === today ? 1 : 4;
+    items.push({
+      key: `task-${task.id}`, rank, urgent: rank < 4, icon: TasksIcon, to: '/tasks',
+      sort: `${due || '9999'}-${PRIORITY_RANK[String(task.priority).toUpperCase()] ?? 2}`,
+      title: task.title,
+      meta: [task.projects?.name, overdue ? `Overdue since ${formatDate(due)}` : due === today ? 'Due today' : due ? `Due ${formatDate(due)}` : 'No due date'].filter(Boolean).join(' · '),
+      tag: overdue ? { text: 'Overdue', className: 'ws-badge-red' } : null,
+    });
+  });
+
+  (data.keyResults || [])
+    .filter((kr) => needsUpdate(kr, { objectiveStatus: kr.objective?.status, cycleStatus: 'ACTIVE' }))
+    .forEach((kr) => items.push({
+      key: `kr-${kr.id}`, rank: 2, urgent: true, icon: GoalsIcon, keyResult: kr, sort: kr.title,
+      title: `Update "${kr.title}"`,
+      meta: `${kr.objective?.title} · ${checkinAgeLabel(kr)}`,
+      tag: null,
+    }));
+
+  if (canReview && data.verifications?.length) {
+    items.push({
+      key: 'reviews', rank: 3, urgent: true, icon: ReviewIcon, to: '/verifications', sort: '',
+      title: `Review ${plural(data.verifications.length, 'task', 'tasks')}`,
+      meta: data.verifications.slice(0, 2).map((t) => t.title).join(', '),
+      tag: null,
+    });
+  }
+
+  const pendingLeaves = canReview ? (data.leaves || []).filter((l) => l.status === 'PENDING' && l.user_id !== userId) : [];
+  if (pendingLeaves.length) {
+    items.push({
+      key: 'leaves', rank: 3, urgent: true, icon: LeaveIcon, to: '/leaves', sort: '',
+      title: `Decide ${plural(pendingLeaves.length, 'leave request', 'leave requests')}`,
+      meta: pendingLeaves.slice(0, 3).map((l) => l.profiles?.name).filter(Boolean).join(', '),
+      tag: null,
+    });
+  }
+
+  return items.sort((a, b) => a.rank - b.rank || a.sort.localeCompare(b.sort));
+}

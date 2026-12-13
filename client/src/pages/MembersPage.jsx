@@ -21,7 +21,7 @@ const ROLES = [
   { id: 'OWNER', can: 'Everything, including roles and company verification.' },
   { id: 'ADMIN', can: 'Manages people, departments, projects and the company profile.' },
   { id: 'MANAGER', can: 'Creates projects and tasks, reviews finished work, decides leave.' },
-  { id: 'EMPLOYEE', can: 'Works on their tasks and goals, marks attendance, asks for leave.' },
+  { id: 'EMPLOYEE', can: 'Works on their tasks, checks in on key results, marks attendance, asks for leave.' },
 ];
 
 const getDisplayName = (person, fallback = 'User') => {

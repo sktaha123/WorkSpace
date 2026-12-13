@@ -19,14 +19,14 @@ const GROUPS = [
     title: 'Plan',
     items: [
       { label: 'Goals', path: '/okrs', icon: GoalsIcon, tourClass: 'tour-okrs' },
-      { label: 'Reports', path: '/dashboard/reports', icon: BarChart3 },
+      { label: 'Reports', path: '/dashboard/reports', icon: BarChart3, roles: ['OWNER', 'ADMIN', 'MANAGER'] },
     ],
   },
   {
     title: 'Work',
     items: [
       { label: 'My work', path: '/tasks', icon: TasksIcon, tourClass: 'tour-tasks' },
-      { label: 'Projects', path: '/projects', icon: ProjectsIcon, tourClass: 'tour-projects' },
+      { label: 'Projects', employeeLabel: 'My projects', path: '/projects', icon: ProjectsIcon, tourClass: 'tour-projects' },
       { label: 'Reviews', path: '/verifications', icon: ReviewIcon, badge: 'reviews', roles: ['OWNER', 'ADMIN', 'MANAGER'] },
     ],
   },
@@ -213,7 +213,8 @@ function SidebarBody({ onClose, isMobile, counts, onSearch }) {
         {GROUPS.map((group) => {
           // Without a company only Home and Inbox lead anywhere.
           const items = group.items.filter((entry) => (activeCompany || entry.path === '/dashboard')
-            && (!entry.roles || isSuperAdmin || entry.roles.includes(role)));
+            && (!entry.roles || isSuperAdmin || entry.roles.includes(role)))
+            .map((entry) => (role === 'EMPLOYEE' && !isSuperAdmin && entry.employeeLabel ? { ...entry, label: entry.employeeLabel } : entry));
           if (!items.length) return null;
           return (
             <div key={group.title || 'top'} className="mb-2 space-y-px">

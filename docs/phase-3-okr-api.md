@@ -29,7 +29,7 @@ Errors: 400 invalid input, 403 not allowed, 404 not found (also for another comp
 
 - **Company objective:** Owner, Admin.
 - **Department objective:** Owner, Admin, and that department's manager.
-- **Individual objective:** the owner themself (including an Employee creating their own), their department's manager, Owner, Admin.
+- **Individual objective:** their department's manager, Owner, Admin, and the owner themself when they are a Manager. Employees do not create or edit goals (changed 2026-12-13).
 - **Check-in:** the key result's owner, the objective's owner, or anyone who can manage the objective.
 - **Closed cycle:** read-only for everyone except an Owner (a Super Admin counts as Owner, as elsewhere). This includes check-ins.
 - **Archived objective:** read-only. Restore it (`PATCH` status) first; restoring is the one change allowed.

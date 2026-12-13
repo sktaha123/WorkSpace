@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import API from '../services/api';
+import { withRetry } from '../utils/retry';
 import toast from 'react-hot-toast';
 
 const AuthContext = createContext();
@@ -18,9 +19,9 @@ export const AuthProvider = ({ children }) => {
   // Fetch profile and memberships from backend
   const fetchProfile = async (accessToken, sessionUser = null) => {
     try {
-      const res = await API.get('/auth/profile', {
+      const res = await withRetry(() => API.get('/auth/profile', {
         headers: { Authorization: `Bearer ${accessToken}` },
-      });
+      }));
       if (res.data?.success && res.data.user) {
         setUser(res.data.user);
         const memberships = res.data.memberships || [];

@@ -13,7 +13,7 @@ import { GoalsIcon, PlusIcon, ProjectsIcon, SearchIcon, TasksIcon } from './Icon
 function CreateMenu() {
   const navigate = useNavigate();
   const { activeCompany } = useAuth();
-  const { canCreateTask, canManageProjects } = usePermissions();
+  const { canCreateTask, canManageProjects, canCreateGoals } = usePermissions();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -23,13 +23,14 @@ function CreateMenu() {
     return () => document.removeEventListener('mousedown', close);
   }, []);
 
-  if (!activeCompany) return null;
-
   const items = [
     canCreateTask && { label: 'Task', path: '/tasks', icon: TasksIcon },
     canManageProjects && { label: 'Project', path: '/projects', icon: ProjectsIcon },
-    { label: 'Goal', path: '/okrs', icon: GoalsIcon },
+    canCreateGoals && { label: 'Goal', path: '/okrs', icon: GoalsIcon },
   ].filter(Boolean);
+
+  // Employees create nothing from here, so they do not get the button.
+  if (!activeCompany || !items.length) return null;
 
   return (
     <div className="relative" ref={ref}>

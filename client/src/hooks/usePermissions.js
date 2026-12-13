@@ -46,6 +46,7 @@ export function usePermissions() {
         canManageDepartments: false,
         canInviteMembers: false,
         canManageProjects: false,
+        canCreateGoals: false,
         canViewAllAttendance: false,
         canExportTimesheets: false,
         canManageChannels: false,
@@ -74,6 +75,7 @@ export function usePermissions() {
     // Task & Project Management
     const canCreateTask          = isOwner || isAdmin || isManager || isSuperAdmin;
     const canManageProjects      = isOwner || isAdmin || isManager || isSuperAdmin;
+    const canCreateGoals         = isOwner || isAdmin || isManager || isSuperAdmin;
 
     // People & Team Management
     const canManageMembers       = isOwner || isAdmin || isSuperAdmin;
@@ -110,6 +112,7 @@ export function usePermissions() {
       canManage,
       canCreateTask,
       canManageProjects,
+      canCreateGoals,
       canApproveLeave,
       canManageMembers,
       canManageDepartments,
