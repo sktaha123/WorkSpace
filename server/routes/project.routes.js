@@ -13,5 +13,19 @@ router.post(
   projectController.createProject
 );
 router.get('/:projectId', authenticateToken, checkCompanyAccess, projectController.getProjectById);
+router.post(
+  '/:projectId/members',
+  authenticateToken,
+  checkCompanyAccess,
+  authorizeRoles('OWNER', 'ADMIN', 'MANAGER'),
+  projectController.addMembers
+);
+router.delete(
+  '/:projectId/members/:userId',
+  authenticateToken,
+  checkCompanyAccess,
+  authorizeRoles('OWNER', 'ADMIN', 'MANAGER'),
+  projectController.removeMember
+);
 
 module.exports = router;

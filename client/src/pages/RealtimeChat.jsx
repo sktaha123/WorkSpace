@@ -386,7 +386,7 @@ export default function RealtimeChat() {
 
   /* ─── RENDER ─────────────────────────────────────────────────── */
   return (
-    <div className="relative flex h-full overflow-hidden bg-canvas" onClick={() => setActiveReactionId(null)}>
+    <div className="relative flex h-full overflow-hidden" onClick={() => setActiveReactionId(null)}>
       {/* Conversations: a slide-over on phones, a column from tablet up */}
       <aside className={`${showSidebar ? 'absolute inset-0 z-30 flex w-full' : 'hidden'} shrink-0 flex-col border-r border-line bg-surface md:static md:flex md:w-60`} aria-label="Conversations">
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-4">

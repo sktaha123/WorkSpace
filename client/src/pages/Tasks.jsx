@@ -18,7 +18,7 @@ import { Spinner } from '../components/Brand';
 // The same four stage names are used on Home and Reports.
 const COLUMNS = [
   { id: 'TODO', title: 'To do', bar: 'bg-fg-3', empty: 'Tasks not started yet.' },
-  { id: 'IN_PROGRESS', title: 'In progress', bar: 'bg-accent', empty: 'Drag a task here when you start it.' },
+  { id: 'IN_PROGRESS', title: 'In progress', bar: 'bg-fg-2', empty: 'Drag a task here when you start it.' },
   { id: 'REVIEW', title: 'In review', bar: 'bg-warn', empty: 'Finished work waiting for a manager.' },
   { id: 'COMPLETED', title: 'Done', bar: 'bg-ok', empty: 'Approved work ends up here.' },
 ];
@@ -26,7 +26,7 @@ const COLUMNS = [
 const PRIORITIES = {
   CRITICAL: { label: 'Critical', dot: 'bg-bad' },
   HIGH: { label: 'High', dot: 'bg-warn' },
-  MEDIUM: { label: 'Medium', dot: 'bg-accent' },
+  MEDIUM: { label: 'Medium', dot: 'bg-fg-2' },
   LOW: { label: 'Low', dot: 'bg-fg-3' },
 };
 
@@ -420,7 +420,7 @@ export default function Tasks() {
                                   {totalCount > 0 && (
                                     <div className="flex items-center gap-2 text-[11px] text-fg-3">
                                       <div className="h-1 flex-1 overflow-hidden rounded-[2px] bg-surface-3">
-                                        <div className="h-full bg-accent transition-[width] duration-500 ease-ws" style={{ width: `${progress}%` }} />
+                                        <div className="h-full bg-fg-2 transition-[width] duration-500 ease-ws" style={{ width: `${progress}%` }} />
                                       </div>
                                       <span className="whitespace-nowrap">{completedCount}/{totalCount} subtasks</span>
                                     </div>

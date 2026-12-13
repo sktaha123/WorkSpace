@@ -4,7 +4,7 @@ const clamp = (n) => Math.max(0, Math.min(100, Number(n) || 0));
 
 /**
  * The pace bar, WorkSphere's one visual signature: progress (health colour) against the share of the
- * cycle that has passed (the blue "today" mark). value and elapsed are 0..100.
+ * cycle that has passed (the "today" mark). value and elapsed are 0..100.
  */
 export default function ProgressBar({ value = 0, elapsed = null, health = null, label = 'Progress', thin = false, tone = null }) {
   const pct = clamp(value);
@@ -22,7 +22,7 @@ export default function ProgressBar({ value = 0, elapsed = null, health = null, 
       <div className={`ws-fill h-full rounded-[2px] transition-[width] duration-300 ease-ws ${tone || (health ? healthMeta(health).bar : 'bg-fg-2')}`} style={{ width: `${pct}%` }} />
       {hasToday && (
         <span
-          className="ws-today absolute -bottom-1 -top-1 w-0.5 bg-accent-text"
+          className="ws-today absolute -bottom-1 -top-1 w-0.5 bg-accent-text ring-1 ring-surface"
           style={{ left: `calc(${clamp(elapsed)}% - 1px)` }}
           title={`Today: ${Math.round(clamp(elapsed))}% of the time has passed`}
         />

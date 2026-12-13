@@ -182,7 +182,7 @@ export default function TourCard({ step, stepIndex, totalSteps, onNext, onSkip, 
           </button>
           <button
             onClick={onNext}
-            style={{ fontSize: '12px', fontWeight: 700, color: '#ffffff', background: 'var(--ws-accent)', border: 'none', cursor: 'pointer', padding: '6px 16px', borderRadius: '10px' }}
+            style={{ fontSize: '12px', fontWeight: 700, color: 'var(--ws-accent-fg)', background: 'var(--ws-accent)', border: 'none', cursor: 'pointer', padding: '6px 16px', borderRadius: '10px' }}
           >
             {isLast ? 'Done' : 'Next'}
           </button>

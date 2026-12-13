@@ -1,8 +1,11 @@
 import React, { useState } from 'react';
 import { Navigate, Link, useLocation } from 'react-router-dom';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Loader, Mark, Spinner } from '../components/Brand';
-import GoalPreview from '../components/GoalPreview';
+import ProductTour from '../components/auth/ProductTour';
+import Segmented from '../components/ui/Segmented';
+import Aurora from '../components/Aurora';
 
 export default function AuthLayout() {
   const { user, loading, login, register, loginWithGoogle } = useAuth();
@@ -11,6 +14,7 @@ export default function AuthLayout() {
   // /register opens on the Create Account tab; the tab switch afterwards is local state.
   const [isSignUp, setIsSignUp] = useState(pathname === '/register');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -18,6 +22,13 @@ export default function AuthLayout() {
     identifier: '', // Serves as either Email or Username during sign in
     password: '',
   });
+
+  // Where the pointer is over the panel, for the light that follows it along the border.
+  const trackLight = (e) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty('--mx', `${e.clientX - box.left}px`);
+    e.currentTarget.style.setProperty('--my', `${e.clientY - box.top}px`);
+  };
 
   const handleChange = (e) => {
     setFormData((prev) => ({
@@ -63,20 +74,37 @@ export default function AuthLayout() {
 
   return (
     // The page root never scrolls (see index.css), so this frame scrolls itself.
-    <div className="fixed inset-0 overflow-y-auto bg-surface">
-      <div className="grid min-h-full lg:grid-cols-[1.15fr_1fr]">
-        <aside className="hidden lg:flex flex-col items-center justify-center gap-8 border-r border-line bg-surface-2 px-10 py-12">
-          <div className="w-full max-w-md">
-            <h2 className="text-balance text-3xl font-semibold leading-tight tracking-tight text-fg">Goals and daily work, in one place.</h2>
-            <p className="mt-2.5 text-sm text-fg-2">Set quarterly goals, update them with check-ins and see progress against time.</p>
-          </div>
-          <GoalPreview />
-        </aside>
+    <div className="fixed inset-0 overflow-y-auto ws-ambient">
+      <Aurora />
+      <div className="grid min-h-full content-start lg:grid-cols-[1.4fr_1fr] lg:content-stretch">
+        <ProductTour
+          onStart={() => {
+            setIsSignUp(true);
+            // Let the sign-up fields appear before moving to the first one.
+            setTimeout(() => document.getElementById('auth-name')?.focus(), 50);
+          }}
+        />
 
-        <main className="flex items-center justify-center px-6 py-12">
-          <div className="w-full max-w-[350px]">
-            <Mark className="w-11 text-fg" />
-            <h1 className="mt-6 text-2xl font-semibold tracking-tight text-fg">
+        <main className="order-1 flex items-center justify-center px-5 py-10 sm:px-6 lg:order-2 lg:py-6">
+          <div onPointerMove={trackLight} className="ws-auth-panel ws-enter w-full max-w-[400px] sm:p-8 [@media(max-height:760px)]:sm:p-5">
+            {/* Below the large breakpoint the tour sits under the form, so say what this is up here. */}
+            <div className="mb-7 lg:hidden">
+              <p className="flex items-center gap-2 text-fg">
+                <Mark className="w-8" />
+                <span className="text-sm font-semibold tracking-tight">WorkSphere</span>
+              </p>
+              <p className="mt-4 text-balance text-xl font-semibold leading-snug tracking-tight text-fg">Run your company’s projects in one place.</p>
+              <a href="#how-it-works" className="mt-1.5 inline-block text-xs text-fg-2 underline underline-offset-2">See how it works</a>
+            </div>
+
+            <Segmented
+              label="Sign in or create an account"
+              className="mb-6 !grid w-full grid-cols-2 [@media(max-height:760px)]:mb-4"
+              options={[{ value: 'in', label: 'Sign in' }, { value: 'up', label: 'Create account' }]}
+              value={isSignUp ? 'up' : 'in'}
+              onChange={(value) => setIsSignUp(value === 'up')}
+            />
+            <h1 className="text-2xl font-semibold tracking-tight text-fg">
               {isSignUp ? 'Create your account' : 'Welcome back'}
             </h1>
             <p className="mt-1 text-sm text-fg-3">
@@ -86,11 +114,11 @@ export default function AuthLayout() {
             <form onSubmit={handleSubmit} className="mt-6 space-y-3.5">
               {isSignUp && (
                 <>
-                  <label className={label} htmlFor="auth-name">
+                  <label className={`${label} ws-rise`} htmlFor="auth-name">
                     Full name
                     <input type="text" id="auth-name" name="name" required autoComplete="name" value={formData.name} onChange={handleChange} className={field} />
                   </label>
-                  <label className={label} htmlFor="auth-username">
+                  <label className={`${label} ws-rise`} htmlFor="auth-username">
                     Username
                     <input type="text" id="auth-username" name="username" required autoComplete="username" value={formData.username} onChange={handleChange} className={field} />
                   </label>
@@ -103,10 +131,19 @@ export default function AuthLayout() {
               </label>
 
               <div>
-                <label className={label} htmlFor="auth-password">
-                  Password
-                  <input type="password" id="auth-password" name="password" required minLength={isSignUp ? 8 : undefined} autoComplete={isSignUp ? 'new-password' : 'current-password'} value={formData.password} onChange={handleChange} className={field} />
-                </label>
+                <label className={label} htmlFor="auth-password">Password</label>
+                <div className="relative">
+                  <input type={showPassword ? 'text' : 'password'} id="auth-password" name="password" required minLength={isSignUp ? 8 : undefined} autoComplete={isSignUp ? 'new-password' : 'current-password'} value={formData.password} onChange={handleChange} className={`${field} !pr-11`} />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((value) => !value)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    aria-pressed={showPassword}
+                    className="absolute bottom-0 right-0 top-1.5 flex w-11 items-center justify-center rounded-lg text-fg-3 hover:text-fg"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
                 {isSignUp ? (
                   <p className="mt-1.5 text-xs text-fg-3">Use at least 8 characters.</p>
                 ) : (
@@ -124,7 +161,10 @@ export default function AuthLayout() {
               </button>
             </form>
 
-            <button type="button" onClick={loginWithGoogle} className="ws-btn-secondary mt-2.5 h-11 w-full !gap-3">
+            <div className="my-4 flex items-center gap-3 text-[11px] text-fg-3" aria-hidden="true">
+              <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
+            </div>
+            <button type="button" onClick={loginWithGoogle} className="ws-btn-secondary h-11 w-full !gap-3">
               <svg className="w-5 h-5" viewBox="0 0 24 24">
                 <path
                   fill="#4285F4"
@@ -146,12 +186,6 @@ export default function AuthLayout() {
               Continue with Google
             </button>
 
-            <p className="mt-5 text-xs text-fg-3">
-              {isSignUp ? 'Already have an account?' : 'New here?'}{' '}
-              <button type="button" onClick={() => setIsSignUp((value) => !value)} className="font-medium text-fg underline underline-offset-2">
-                {isSignUp ? 'Sign in' : 'Create an account'}
-              </button>
-            </p>
           </div>
         </main>
       </div>

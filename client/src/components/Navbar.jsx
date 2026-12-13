@@ -62,15 +62,17 @@ export default function Navbar({ onMobileMenuToggle, onSearch }) {
   const page = titleFor(pathname).split(' · ')[0];
 
   return (
-      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line bg-canvas px-4 lg:px-6">
+      <header className="flex h-14 shrink-0 items-center gap-3 border-b border-line px-4 lg:px-6">
         <button onClick={onMobileMenuToggle} className="-ml-1 rounded-lg p-2 text-fg-2 hover:bg-surface-2 lg:hidden" aria-label="Open menu">
           <Menu className="h-5 w-5" />
         </button>
-        <Link to="/dashboard" className="text-fg lg:hidden" aria-label="Home">
+        <Link to="/dashboard" className="flex shrink-0 items-center gap-2 text-fg" aria-label="WorkSphere home">
           <Mark className="w-7" />
+          <span className="hidden text-sm font-semibold tracking-tight sm:block">WorkSphere</span>
         </Link>
+        <span className="h-4 w-px shrink-0 bg-line-strong" aria-hidden="true" />
 
-        <p className="min-w-0 truncate text-[13px] font-medium text-fg">{page}</p>
+        <p className="min-w-0 truncate text-[13px] font-medium text-fg-2">{page}</p>
 
         <div className="ml-auto flex items-center gap-2">
           <CycleChip companyId={activeCompany?.id} />

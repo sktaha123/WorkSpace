@@ -5,7 +5,6 @@ import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import { SECTIONS } from '../utils/sections';
-import { Mark } from './Brand';
 import Avatar from './ui/Avatar';
 import AppearancePanel from './ui/AppearancePanel';
 import {
@@ -170,7 +169,7 @@ function NavItem({ item, active, count }) {
         active ? 'bg-surface-2 font-medium text-fg' : 'text-fg-3 hover:bg-surface-2/60 hover:text-fg'
       } ${item.tourClass || ''}`}
     >
-      {/* The same blue mark that means "today" marks where you are. */}
+      {/* The same mark that means "today" marks where you are. */}
       {active && <span aria-hidden="true" className="animate-pop-in absolute -left-3 top-1.5 bottom-1.5 w-0.5 bg-accent-text" />}
       <Icon className="h-[17px] w-[17px] shrink-0" />
       <span className="flex-1 truncate">{item.label}</span>
@@ -189,18 +188,14 @@ function SidebarBody({ onClose, isMobile, counts, onSearch }) {
 
   const { activeCompany } = useAuth();
   return (
-    <div className="flex h-full min-w-0 flex-1 flex-col bg-surface">
-      <div className="flex items-center gap-2 px-3 pt-3">
-        <Link to="/dashboard" className="flex items-center gap-2 px-1.5 text-fg" aria-label="WorkSphere home">
-          <Mark className="w-7" />
-          <span className="text-sm font-semibold tracking-tight">WorkSphere</span>
-        </Link>
-        {isMobile && (
+    <div className="flex h-full min-w-0 flex-1 flex-col ws-sidebar">
+      {isMobile && (
+        <div className="flex px-3 pt-3">
           <button type="button" onClick={onClose} className="ml-auto rounded-lg p-1.5 text-fg-3 hover:bg-surface-2" aria-label="Close menu">
             <X className="h-5 w-5" />
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="flex px-2 pt-3"><CompanySwitcher onNavigate={onClose} /></div>
 

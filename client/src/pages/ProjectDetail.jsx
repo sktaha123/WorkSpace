@@ -7,11 +7,13 @@ import { ProjectsIcon, TasksIcon } from '../components/Icons';
 
 const STAGES = {
   TODO: { label: 'To do', dot: 'bg-fg-3' },
-  IN_PROGRESS: { label: 'In progress', dot: 'bg-accent' },
+  IN_PROGRESS: { label: 'In progress', dot: 'bg-fg-2' },
   REVIEW: { label: 'In review', dot: 'bg-warn' },
   COMPLETED: { label: 'Done', dot: 'bg-ok' },
 };
 import { useAuth } from '../context/AuthContext';
+import { usePermissions } from '../hooks/usePermissions';
+import ProjectMembers from '../components/projects/ProjectMembers';
 import API from '../services/api';
 import { ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -20,6 +22,7 @@ import { PageSkeleton } from '../components/SkeletonLoader';
 export default function ProjectDetail() {
   const { projectId } = useParams();
   const { activeCompany } = useAuth();
+  const { canManageProjects } = usePermissions();
   const navigate = useNavigate();
 
   const [project, setProject] = useState(null);
@@ -105,7 +108,7 @@ export default function ProjectDetail() {
           <p className="text-xs text-fg-3">{deadline ? `Due ${shortDate(deadline)}` : 'No deadline'}</p>
         </div>
         <div className="mt-3"><ProgressBar value={completionPercentage} elapsed={elapsed} tone="bg-fg-2" label="Project progress" /></div>
-        {elapsed !== null && <p className="mt-3 text-xs text-fg-3">The blue line is today. The bar is how much of the work is done.</p>}
+        {elapsed !== null && <p className="mt-3 text-xs text-fg-3">The marker is today. The bar is how much of the work is done.</p>}
         <dl className="mt-4 grid grid-cols-4 gap-3 border-t border-line pt-4">
           {counts.map(([label, value, tone]) => (
             <div key={label}>
@@ -115,6 +118,14 @@ export default function ProjectDetail() {
           ))}
         </dl>
       </section>
+
+      <ProjectMembers
+        companyId={activeCompany.id}
+        projectId={project.id}
+        members={project.members || []}
+        canManage={canManageProjects}
+        onChanged={fetchProjectDetails}
+      />
 
       <section className="ws-card overflow-hidden" aria-labelledby="project-tasks">
         <h2 id="project-tasks" className="border-b border-line px-4 py-3.5 text-sm font-semibold text-fg sm:px-5">Tasks in this project</h2>

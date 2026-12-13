@@ -81,7 +81,7 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`ws-card w-full p-0 shadow-pop flex flex-col overflow-hidden ${sheet ? 'h-full max-w-lg !rounded-none animate-sheet-in' : `${maxWidth} max-h-[90vh] animate-pop-in`}`}
+        className={`ws-card bg-surface w-full p-0 shadow-pop flex flex-col overflow-hidden ${sheet ? 'h-full max-w-lg !rounded-none animate-sheet-in' : `${maxWidth} max-h-[90vh] animate-pop-in`}`}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-5 py-3.5 border-b border-line shrink-0">
@@ -104,7 +104,7 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
 
         {/* Footer */}
         {footer && (
-          <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-line bg-surface-2/50 shrink-0">
+          <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-line bg-surface-2 shrink-0">
             {footer}
           </div>
         )}

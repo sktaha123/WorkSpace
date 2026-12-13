@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 
 const STAGES = {
   Todo: { label: 'To do', color: 'var(--ws-fg-3)' },
-  'In Progress': { label: 'In progress', color: 'var(--ws-accent)' },
+  'In Progress': { label: 'In progress', color: 'var(--ws-fg-2)' },
   'Under Review': { label: 'In review', color: 'var(--ws-warn)' },
   Completed: { label: 'Done', color: 'var(--ws-ok)' },
 };

@@ -1,18 +1,25 @@
 const { supabaseAdmin } = require('../config/supabase');
-const { isManager } = require('../utils/roles');
-const { areActiveMembers } = require('../utils/access');
+const { actorRole, isManager } = require('../utils/roles');
+const { areActiveMembers, findInCompany } = require('../utils/access');
+const { isUuid } = require('../utils/input');
+const { addProjectMembers, visibleProjectIds, membersByProject } = require('../utils/projects');
 const { signTaskProofs } = require('../utils/storage');
 const { PROJECT_PRIORITIES, normalizeEnum, upper } = require('../utils/enums');
 
 exports.getProjects = async (req, res) => {
   try {
-    const { data: projects, error } = await supabaseAdmin
+    const { data: all, error } = await supabaseAdmin
       .from('projects')
       .select('*, tasks(id, status, priority)')
       .eq('company_id', req.company.id)
       .order('created_at', { ascending: false });
 
     if (error) throw error;
+
+    // Employees see only the projects they are part of.
+    const visible = actorRole(req) === 'EMPLOYEE' ? await visibleProjectIds(req.company.id, req.user.id) : null;
+    const projects = visible ? all.filter((p) => visible.has(p.id)) : all;
+    const members = await membersByProject(projects.map((p) => p.id));
 
     // Fetch creator profiles
     const creatorIds = Array.from(new Set((projects?.map(p => p.created_by) || []).filter(Boolean)));
@@ -29,6 +36,7 @@ exports.getProjects = async (req, res) => {
       return {
         ...p,
         creator: profilesMap[p.created_by] || null,
+        members: members.get(p.id),
         calculatedProgress: p.progress || 0,
       };
     });
@@ -75,23 +83,25 @@ exports.createProject = async (req, res) => {
 
     if (error) throw error;
 
-    // Safely assign members if project_members table exists
+    // The creator leads the project. A failure here must not hide that the project exists.
+    let membersSaved = true;
     try {
-      const allMembers = [...new Set(requestedMembers)];
-      if (!allMembers.includes(req.user.id)) allMembers.push(req.user.id);
-
-      const memberInserts = allMembers.map(userId => ({
-        project_id: project.id,
-        user_id: userId,
-        role: userId === req.user.id ? 'LEAD' : 'MEMBER',
-      }));
-
-      await supabaseAdmin.from('project_members').upsert(memberInserts, { onConflict: 'project_id,user_id' });
+      const { error: leadError } = await supabaseAdmin
+        .from('project_members')
+        .upsert({ project_id: project.id, user_id: req.user.id, role: 'LEAD' }, { onConflict: 'project_id,user_id' });
+      if (leadError) throw leadError;
+      await addProjectMembers(project.id, requestedMembers);
     } catch (mErr) {
-      console.warn('project_members insert warning (non-fatal):', mErr.message);
+      membersSaved = false;
+      console.error('Create Project members error:', mErr.message);
     }
 
-    res.status(201).json({ success: true, message: 'Project created successfully!', project });
+    res.status(201).json({
+      success: true,
+      message: membersSaved ? 'Project created successfully!' : 'Project created, but its people were not saved. Add them from the project page.',
+      membersSaved,
+      project,
+    });
   } catch (error) {
     console.error('Create Project Error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to create project.' });
@@ -112,6 +122,11 @@ exports.getProjectById = async (req, res) => {
     if (error || !project) {
       return res.status(404).json({ success: false, message: 'Project not found.' });
     }
+    // Same answer as a missing project, so ids cannot be probed.
+    if (actorRole(req) === 'EMPLOYEE' && !(await visibleProjectIds(req.company.id, req.user.id)).has(project.id)) {
+      return res.status(404).json({ success: false, message: 'Project not found.' });
+    }
+    const members = (await membersByProject([project.id])).get(project.id);
 
     // Fetch user profiles for assignees and creator
     const userIds = Array.from(new Set([project.created_by, ...(project.tasks?.map(t => t.assigned_to) || [])].filter(Boolean)));
@@ -144,11 +159,72 @@ exports.getProjectById = async (req, res) => {
         ...project,
         calculatedProgress,
         creator: profilesMap[project.created_by] || null,
+        members,
         tasks,
       },
     });
   } catch (error) {
     console.error('Get Project By Id Error:', error.message);
     res.status(500).json({ success: false, message: 'Error fetching project.' });
+  }
+};
+
+exports.addMembers = async (req, res) => {
+  try {
+    const project = await findInCompany('projects', req.params.projectId, req.company.id, 'id');
+    if (!project) return res.status(404).json({ success: false, message: 'Project not found.' });
+
+    const userIds = Array.isArray(req.body.userIds) ? req.body.userIds.filter(Boolean) : [];
+    if (userIds.length === 0) {
+      return res.status(400).json({ success: false, message: 'Choose at least one person.' });
+    }
+    if (!(await areActiveMembers(req.company.id, userIds))) {
+      return res.status(400).json({ success: false, message: 'Project members must belong to this workspace.' });
+    }
+
+    await addProjectMembers(project.id, userIds);
+    const members = (await membersByProject([project.id])).get(project.id);
+    res.status(200).json({ success: true, message: 'People added.', members });
+  } catch (error) {
+    console.error('Add Project Members Error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to add people.' });
+  }
+};
+
+exports.removeMember = async (req, res) => {
+  try {
+    const project = await findInCompany('projects', req.params.projectId, req.company.id, 'id');
+    if (!project) return res.status(404).json({ success: false, message: 'Project not found.' });
+    const { userId } = req.params;
+    if (!isUuid(userId)) return res.status(404).json({ success: false, message: 'Not on this project.' });
+
+    // Open work has to move to someone else first, or it would have no one on the project.
+    const { data: open, error: taskError } = await supabaseAdmin
+      .from('tasks')
+      .select('id')
+      .eq('project_id', project.id)
+      .eq('assigned_to', userId)
+      .neq('status', 'COMPLETED');
+    if (taskError) throw taskError;
+    if (open.length > 0) {
+      return res.status(409).json({
+        success: false,
+        message: `Reassign their ${open.length} open ${open.length === 1 ? 'task' : 'tasks'} in this project first.`,
+      });
+    }
+
+    const { data: removed, error } = await supabaseAdmin
+      .from('project_members')
+      .delete()
+      .eq('project_id', project.id)
+      .eq('user_id', userId)
+      .select('user_id');
+    if (error) throw error;
+    if (removed.length === 0) return res.status(404).json({ success: false, message: 'Not on this project.' });
+
+    res.status(200).json({ success: true, message: 'Removed from the project.' });
+  } catch (error) {
+    console.error('Remove Project Member Error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to remove the person.' });
   }
 };
