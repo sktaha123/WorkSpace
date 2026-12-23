@@ -21,7 +21,7 @@ export default function ThreadHero({ calm, onMore }) {
   useLayoutEffect(() => {
     const el = root.current;
     const canvas = el.querySelector('canvas');
-    const state = { p: calm ? 1 : 0, mx: 0, my: 0, near: 0 };
+    const state = { p: calm ? 1 : 0 };
     const threads = createThreads(canvas, [...el.querySelectorAll('[data-track]')], GOALS);
     if (!threads) setPlain(true);
     const lost = () => setPlain(true);
@@ -54,17 +54,16 @@ export default function ThreadHero({ calm, onMore }) {
         .to({}, { duration: 0.12 });
     }, el);
 
-    const moveX = gsap.quickTo(state, 'mx', { duration: 0.5, ease: 'power3' });
-    const moveY = gsap.quickTo(state, 'my', { duration: 0.5, ease: 'power3' });
-    const near = gsap.quickTo(state, 'near', { duration: 0.7, ease: 'power2' });
-    const move = (e) => { if (e.pointerType === 'touch') return; const box = canvas.getBoundingClientRect(); moveX(e.clientX - box.left); moveY(e.clientY - box.top); near(1); };
-    const leave = () => near(0);
+    // Moving across the threads strums them. A tap or click plucks once.
+    const on = (act) => (e) => { const box = canvas.getBoundingClientRect(); act(e.clientX - box.left, e.clientY - box.top); };
+    const move = on((x, y) => threads?.stroke(x, y));
+    const down = on((x, y) => threads?.pluck(x, y, 42));
     el.addEventListener('pointermove', move);
-    el.addEventListener('pointerleave', leave);
+    el.addEventListener('pointerdown', down);
 
     return () => {
       ctx.revert(); gsap.killTweensOf(state); gsap.ticker.remove(tick); seen.disconnect(); release();
-      el.removeEventListener('pointermove', move); el.removeEventListener('pointerleave', leave);
+      el.removeEventListener('pointermove', move); el.removeEventListener('pointerdown', down);
     };
   }, [calm]);
 

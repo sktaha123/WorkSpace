@@ -19,8 +19,7 @@ export default function ThreadPanel({ progress = 0, className = '' }) {
     const threads = createThreads(canvas, [...el.querySelectorAll('[data-track]')], RIBBONS, { middle: 0.62 });
     if (!threads) return undefined; // The plain dark panel stays.
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.effects === 'off';
-    const state = { p: still ? target.current : 0, mx: 0, my: 0, near: 0 };
-    let close = 0;
+    const state = { p: still ? target.current : 0 };
     let frame = 0;
     let last = performance.now();
 
@@ -34,7 +33,6 @@ export default function ThreadPanel({ progress = 0, className = '' }) {
         const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
         state.p += (target.current - state.p) * (1 - Math.exp(-dt * 3.2));
-        state.near += (close - state.near) * (1 - Math.exp(-dt * 5));
         // A hidden panel (display: none) has no size, so there is nothing to draw.
         if (canvas.clientWidth) threads.draw(now / 1000, state);
         frame = requestAnimationFrame(tick);
@@ -42,13 +40,15 @@ export default function ThreadPanel({ progress = 0, className = '' }) {
       frame = requestAnimationFrame(tick);
     }
 
-    const move = (e) => { if (e.pointerType === 'touch') return; const box = canvas.getBoundingClientRect(); state.mx = e.clientX - box.left; state.my = e.clientY - box.top; close = 1; };
-    const leave = () => { close = 0; };
+    // Moving across the threads strums them. A tap or click plucks once.
+    const on = (act) => (e) => { if (still) return; const box = canvas.getBoundingClientRect(); act(e.clientX - box.left, e.clientY - box.top); };
+    const move = on((x, y) => threads.stroke(x, y));
+    const down = on((x, y) => threads.pluck(x, y, 42));
     el.addEventListener('pointermove', move);
-    el.addEventListener('pointerleave', leave);
+    el.addEventListener('pointerdown', down);
     return () => {
       cancelAnimationFrame(frame); resize.disconnect(); threads.destroy(); settle.current = null;
-      el.removeEventListener('pointermove', move); el.removeEventListener('pointerleave', leave);
+      el.removeEventListener('pointermove', move); el.removeEventListener('pointerdown', down);
     };
   }, []);
 
