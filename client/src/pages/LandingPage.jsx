@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { Loader, Mark } from '../components/Brand';
 import Ending from '../components/landing/Ending';
+import Footer from '../components/landing/Footer';
 import Pocket from '../components/landing/Pocket';
 import Reel from '../components/landing/Reel';
 import Story from '../components/landing/Story';
@@ -80,7 +81,7 @@ function Landing() {
   return (
     // The document never scrolls (see index.css), so the page scrolls itself.
     <div id="ws-page" ref={page} className="ws-dark fixed inset-0 overflow-y-auto overflow-x-hidden bg-canvas text-fg">
-      <div>
+      <div id="ws-top">
         <header className={`sticky top-0 z-30 -mb-16 transition-colors duration-300 ${top ? 'text-fg' : HEADER[tone]}`}>
           <div className="ws-lp-wrap flex h-16 items-center gap-3 lg:gap-9">
             <Link to="/" className="flex items-center gap-2 sm:gap-2.5" aria-label="WorkSphere">
@@ -104,7 +105,7 @@ function Landing() {
           <Story calm={calm} />
           <Reel calm={calm} />
           <Pocket calm={calm} />
-          <section data-tone="paper" className="ws-light ws-lp-paper py-20 text-fg lg:py-28">
+          <section id="questions" data-tone="paper" className="ws-light scroll-mt-16 ws-lp-paper py-20 text-fg lg:py-28">
             <div className="ws-lp-wrap">
               {QUESTIONS.map(([question, answer]) => (
                 <details key={question} className="group border-b border-[#14161a]/15 first:border-t" onToggle={() => ScrollTrigger.refresh()}>
@@ -120,11 +121,7 @@ function Landing() {
           <Ending calm={calm} />
         </main>
 
-        <footer className="ws-lp-wrap flex flex-wrap items-center gap-x-7 gap-y-3 pb-[max(2rem,env(safe-area-inset-bottom))] text-sm text-fg-3">
-          <span className="mr-auto">WorkSphere</span>
-          <Link to="/login" className="hover:text-fg">Sign in</Link>
-          <Link to="/register" className="hover:text-fg">Create account</Link>
-        </footer>
+        <Footer calm={calm} jump={jump} />
       </div>
     </div>
   );

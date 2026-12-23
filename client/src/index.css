@@ -385,6 +385,8 @@ html, body {
 .ws-lp-wrap { width: 100%; max-width: 1400px; margin-inline: auto; padding-inline: 1.25rem; }
 @media (min-width: 640px) { .ws-lp-wrap { padding-inline: 2rem; } }
 .ws-lp-title { font-family: var(--font-display); font-size: var(--text-section); font-weight: 500; line-height: 1.04; letter-spacing: -0.03em; }
+/* The name across the foot of the page, cut from the woven red. The bottom of the letters runs off the page. */
+.ws-lp-wordmark { margin-bottom: -0.45em; white-space: nowrap; text-align: center; font-size: 16.7vw; font-weight: 600; line-height: 1.1; letter-spacing: -0.045em; background: #a32739 url('/landing/weave.webp') 0 0 / 420px; -webkit-background-clip: text; background-clip: text; color: transparent; }
 /* Hides a line that is waiting to slide in. The padding leaves room for tall letters and tails. */
 .ws-lp-mask { overflow: clip; padding-block: 0.2em 0.28em; margin-block: -0.2em -0.28em; }
 .ws-lp-button { display: inline-flex; height: 3.25rem; align-items: center; border-radius: 999px; background: #8e1f2f; padding-inline: 1.75rem; font-size: 1rem; font-weight: 500; color: #fff; transition: background-color 0.2s; }
