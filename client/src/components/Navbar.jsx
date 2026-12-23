@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import useCreateItems from '../hooks/useCreateItems';
 import { titleFor } from '../utils/pageTitle';
 import NotificationCenter from './NotificationCenter';
-import { Mark } from './Brand';
+import { Logo } from './Brand';
 import CycleChip from './CycleChip';
 import { PlusIcon } from './Icons';
 
@@ -56,9 +56,8 @@ export default function Navbar() {
 
   return (
       <header className="flex h-14 shrink-0 items-center gap-3 px-8">
-        <Link to="/dashboard" className="flex shrink-0 items-center gap-2 text-fg" aria-label="WorkSphere home">
-          <Mark className="w-7" />
-          <span className="text-sm font-semibold tracking-tight">WorkSphere</span>
+        <Link to="/dashboard" className="flex shrink-0 items-center gap-2 text-fg" aria-label="Goalstrand home">
+          <Logo className="h-[1.125rem]" />
         </Link>
         <span className="h-4 w-px shrink-0 bg-line-strong" aria-hidden="true" />
 

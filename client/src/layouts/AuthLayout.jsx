@@ -64,7 +64,7 @@ export default function AuthLayout() {
 
   // Show the loader while Supabase validates an existing or Google session.
   if (loading) {
-    return <Loader fullScreen label="Loading WorkSphere" />;
+    return <Loader fullScreen label="Loading Goalstrand" />;
   }
 
   if (user) {

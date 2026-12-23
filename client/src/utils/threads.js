@@ -1,4 +1,4 @@
-// The WorkSphere threads (landing page and sign-in), drawn by the GPU. The geometry is uploaded once and never changes: each frame only
+// The Goalstrand threads (landing page and sign-in), drawn by the GPU. The geometry is uploaded once and never changes: each frame only
 // sends a few numbers and makes one draw call, so scrolling costs the main thread almost nothing.
 // The page colour and film grain are painted here too, so the canvas is solid: a see-through canvas makes
 // the browser blend the whole screen a second time, which halved the frame rate on a laptop GPU.

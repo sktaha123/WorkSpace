@@ -356,7 +356,7 @@ export default function MembersPage() {
 
       <Modal isOpen={showInvitePanel} onClose={() => setShowInvitePanel(false)} title="Invite people" variant="sheet">
         <div className="space-y-4">
-          <p className="text-sm text-fg-3">Find people who already have a WorkSphere account, choose their role, then send.</p>
+          <p className="text-sm text-fg-3">Find people who already have a Goalstrand account, choose their role, then send.</p>
 
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3" />

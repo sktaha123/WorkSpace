@@ -1,4 +1,4 @@
-// WorkSphere's navigation icons. 24px grid, 1.6 stroke, and on most of them one solid "node" that
+// Goalstrand's navigation icons. 24px grid, 1.6 stroke, and on most of them one solid "node" that
 // grows slightly when the row is hovered (styles: .ws-ic in index.css).
 function Icon({ className = 'w-4 h-4', children }) {
   return (

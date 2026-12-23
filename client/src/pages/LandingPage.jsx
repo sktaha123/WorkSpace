@@ -3,7 +3,7 @@ import { Link, Navigate } from 'react-router-dom';
 import Lenis from 'lenis';
 import { Plus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { Loader, Mark } from '../components/Brand';
+import { Loader, Logo } from '../components/Brand';
 import Ending from '../components/landing/Ending';
 import Footer from '../components/landing/Footer';
 import Pocket from '../components/landing/Pocket';
@@ -82,11 +82,10 @@ function Landing() {
     // The document never scrolls (see index.css), so the page scrolls itself.
     <div id="ws-page" ref={page} className="ws-dark fixed inset-0 overflow-y-auto overflow-x-hidden bg-canvas text-fg">
       <div id="ws-top">
-        <header className={`sticky top-0 z-30 -mb-16 transition-colors duration-300 ${top ? 'text-fg' : HEADER[tone]}`}>
+        <header data-on={top ? undefined : tone} className={`sticky top-0 z-30 -mb-16 transition-colors duration-300 ${top ? 'text-fg' : HEADER[tone]}`}>
           <div className="ws-lp-wrap flex h-16 items-center gap-3 lg:gap-9">
-            <Link to="/" className="flex items-center gap-2 sm:gap-2.5" aria-label="WorkSphere">
-              <Mark className="w-7 sm:w-8" />
-              <span className="text-base font-semibold tracking-tight sm:text-lg">WorkSphere</span>
+            <Link to="/" className="flex h-11 items-center" aria-label="Goalstrand">
+              <Logo className="h-[1.125rem] sm:h-[1.375rem]" />
             </Link>
             <nav aria-label="Page" className="hidden gap-7 text-sm lg:flex">
               <a href="#how" onClick={jump('how')} className="opacity-80 hover:opacity-100">How it works</a>
@@ -131,6 +130,6 @@ export default function LandingPage() {
   const { user, loading } = useAuth();
   const [waiting] = useState(mayBeSignedIn);
   if (user) return <Navigate to="/dashboard" replace />;
-  if (loading && waiting) return <Loader fullScreen label="Loading WorkSphere" />;
+  if (loading && waiting) return <Loader fullScreen label="Loading Goalstrand" />;
   return <Landing />;
 }

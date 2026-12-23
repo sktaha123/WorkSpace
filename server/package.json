@@ -1,7 +1,7 @@
 {
   "name": "worksphere-server",
   "version": "1.0.0",
-  "description": "Backend API server for WorkSphere Multi-Tenant Employee & Project Management System",
+  "description": "Backend API server for Goalstrand Multi-Tenant Employee & Project Management System",
   "main": "src/server.js",
   "scripts": {
     "start": "node src/server.js",

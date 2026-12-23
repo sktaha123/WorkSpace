@@ -49,7 +49,7 @@ function exportCSV(teamMatrix) {
   const url = URL.createObjectURL(new Blob([header + rows], { type: 'text/csv' }));
   const link = document.createElement('a');
   link.href = url;
-  link.download = 'worksphere_analytics.csv';
+  link.download = 'goalstrand_analytics.csv';
   link.click();
   URL.revokeObjectURL(url);
 }

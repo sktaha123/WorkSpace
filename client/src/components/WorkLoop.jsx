@@ -15,7 +15,7 @@ function Step({ title, text, count, unit, to, alert }) {
   );
 }
 
-/** How work moves through WorkSphere, with what is waiting at each step. It explains and reports at once. */
+/** How work moves through Goalstrand, with what is waiting at each step. It explains and reports at once. */
 export default function WorkLoop({ steps }) {
   return (
     <section aria-label="How work moves" className="border-y border-line py-4 lg:py-6">

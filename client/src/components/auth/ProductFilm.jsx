@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Mark } from '../Brand';
+import { Logo } from '../Brand';
 
 // The film is drawn at this height and scaled to the space it gets. The window widens (up to
 // MAX_WIDTH) when the screen is too short for it to fill the column by scaling alone.
@@ -61,8 +61,7 @@ export default function ProductFilm({ scene, step, target, click, onStart }) {
           style={{ width, height: HEIGHT, transform: `scale(${scale})`, transformOrigin: 'top left' }}
         >
           <div className="flex h-8 shrink-0 items-center gap-2 border-b border-line bg-surface-2 px-3">
-            <Mark className="w-5 text-fg" />
-            <span className="text-[11px] font-semibold text-fg">WorkSphere</span>
+            <Logo className="h-3.5 text-fg" />
             <span className="ml-auto text-[10px] text-fg-3">Example company</span>
           </div>
           <div className="flex min-h-0 flex-1">
