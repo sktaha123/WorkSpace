@@ -66,11 +66,11 @@ export default function ResetPassword() {
   if (phase === 'invalid') {
     return (
       <AuthShell title="This link has expired" subtitle="Reset links work once and expire after a short time.">
-        <Link to="/forgot-password" className="ws-btn-primary w-full py-3 text-sm flex items-center justify-center gap-2 font-bold">
+        <Link to="/forgot-password" className="ws-btn-primary !h-12 w-full !rounded-full !text-base">
           Request a new link
         </Link>
-        <div className="text-center pt-3 border-t border-line">
-          <Link to="/login" className="text-xs text-fg font-bold hover:underline">Back to sign in</Link>
+        <div className="mt-8">
+          <Link to="/login" className="text-base font-medium text-fg underline decoration-accent decoration-2 underline-offset-4 hover:decoration-fg">Back to sign in</Link>
         </div>
       </AuthShell>
     );
@@ -78,34 +78,34 @@ export default function ResetPassword() {
 
   return (
     <AuthShell title="Choose a new password" subtitle={`At least ${MIN_LENGTH} characters`}>
-      <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+      <form onSubmit={handleSubmit} className="space-y-5 text-sm">
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-fg-2" htmlFor="new-password">New password</label>
+          <label className="mb-2 block text-sm font-medium text-fg-2" htmlFor="new-password">New password</label>
           <div className="relative">
             <Lock className="w-4 h-4 text-fg-3 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               id="new-password" type="password" required minLength={MIN_LENGTH} autoComplete="new-password"
               value={password} onChange={(e) => setPassword(e.target.value)}
-              className="ws-input w-full pl-10" placeholder="••••••••"
+              className="ws-input !h-12 w-full pl-10" placeholder="••••••••"
             />
           </div>
         </div>
         <div>
-          <label className="mb-1.5 block text-xs font-medium text-fg-2" htmlFor="confirm-password">Confirm password</label>
+          <label className="mb-2 block text-sm font-medium text-fg-2" htmlFor="confirm-password">Confirm password</label>
           <div className="relative">
             <Lock className="w-4 h-4 text-fg-3 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               id="confirm-password" type="password" required minLength={MIN_LENGTH} autoComplete="new-password"
               value={confirm} onChange={(e) => setConfirm(e.target.value)}
-              className="ws-input w-full pl-10" placeholder="••••••••"
+              className="ws-input !h-12 w-full pl-10" placeholder="••••••••"
             />
           </div>
         </div>
-        {error && <p className="text-bad font-semibold" role="alert">{error}</p>}
+        {error && <p className="text-bad" role="alert">{error}</p>}
         <button
           type="submit"
           disabled={saving}
-          className="ws-btn-primary w-full py-3 text-sm flex items-center justify-center gap-2 font-bold"
+          className="ws-btn-primary !h-12 w-full !rounded-full !text-base"
         >
           {saving ? (
             <Spinner className="w-4" />
