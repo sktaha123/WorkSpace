@@ -100,7 +100,7 @@ export default function PublicCompanyPage() {
   const hasContact = company.website || company.email || company.phone || socials.length > 0;
   const location = [company.city, company.state, company.country].filter(Boolean).join(', ');
   const facts = [
-    ['Members on WorkSphere', company.member_count || 0],
+    ['Members on Goalstrand', company.member_count || 0],
     ['Employees', company.employee_count || 'Not given'],
     ['Type', company.company_type?.replace('_', ' ').toLowerCase() || 'Not given'],
     company.created_at && ['Joined', new Date(company.created_at).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })],

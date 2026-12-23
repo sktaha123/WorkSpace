@@ -1,11 +1,10 @@
 import { Link } from 'react-router-dom';
-import { Mark } from './Brand';
+import { Logo as Wordmark } from './Brand';
 import ThreadPanel from './auth/ThreadPanel';
 
 const Logo = ({ className = '' }) => (
-  <Link to="/" className={`inline-flex items-center gap-2.5 text-fg ${className}`} aria-label="WorkSphere home">
-    <Mark className="w-8" />
-    <span className="text-lg font-semibold tracking-tight">WorkSphere</span>
+  <Link to="/" className={`inline-flex min-h-11 items-center text-fg ${className}`} aria-label="Goalstrand home">
+    <Wordmark className="h-[1.375rem]" />
   </Link>
 );
 

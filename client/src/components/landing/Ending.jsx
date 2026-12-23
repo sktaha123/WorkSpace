@@ -57,7 +57,7 @@ export default function Ending({ calm }) {
       <svg className="relative my-2 block w-full touch-pan-y" height={HEIGHT} aria-hidden="true"><path fill="none" stroke="#d2394f" strokeWidth="2.5" strokeLinecap="round" /></svg>
       <div className="ws-lp-wrap relative flex flex-wrap items-center gap-x-6 gap-y-3">
         <Link to="/register" className="ws-lp-button">Start free</Link>
-        <span className="text-base text-fg-2">Free to use. No card needed.</span>
+        <span className="text-lead">Free to use. No card needed.</span>
       </div>
     </section>
   );

@@ -3,7 +3,7 @@ import { Link, Navigate } from 'react-router-dom';
 import Lenis from 'lenis';
 import { Plus } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { Loader, Mark } from '../components/Brand';
+import { Loader, Logo } from '../components/Brand';
 import Ending from '../components/landing/Ending';
 import Footer from '../components/landing/Footer';
 import Pocket from '../components/landing/Pocket';
@@ -21,6 +21,7 @@ const QUESTIONS = [
 const HEADER = {
   dark: 'bg-canvas text-fg',
   paper: 'bg-[#f2f1ee] text-[#14161a]',
+  linen: 'bg-[#d0c8bb] text-[#14161a]',
   red: 'bg-accent text-white',
 };
 
@@ -82,20 +83,19 @@ function Landing() {
     // The document never scrolls (see index.css), so the page scrolls itself.
     <div id="ws-page" ref={page} className="ws-dark fixed inset-0 overflow-y-auto overflow-x-hidden bg-canvas text-fg">
       <div id="ws-top">
-        <header className={`sticky top-0 z-30 -mb-16 transition-colors duration-300 ${top ? 'text-fg' : HEADER[tone]}`}>
+        <header data-on={top ? undefined : tone} className={`sticky top-0 z-30 -mb-16 transition-colors duration-300 ${top ? 'text-fg' : HEADER[tone]}`}>
           <div className="ws-lp-wrap flex h-16 items-center gap-3 lg:gap-9">
-            <Link to="/" className="flex items-center gap-2 sm:gap-2.5" aria-label="WorkSphere">
-              <Mark className="w-7 sm:w-8" />
-              <span className="text-base font-semibold tracking-tight sm:text-lg">WorkSphere</span>
+            <Link to="/" className="flex h-11 items-center" aria-label="Goalstrand">
+              <Logo className="h-[1.125rem] sm:h-[1.375rem]" />
             </Link>
-            <nav aria-label="Page" className="hidden gap-7 text-sm lg:flex">
-              <a href="#how" onClick={jump('how')} className="opacity-80 hover:opacity-100">How it works</a>
-              <a href="#screens" onClick={jump('screens')} className="opacity-80 hover:opacity-100">Screens</a>
-              <a href="#phone" onClick={jump('phone')} className="opacity-80 hover:opacity-100">Phone</a>
+            <nav aria-label="Page" className="hidden gap-7 text-base lg:flex">
+              <a href="#how" onClick={jump('how')} className="underline-offset-4 hover:underline">How it works</a>
+              <a href="#screens" onClick={jump('screens')} className="underline-offset-4 hover:underline">Screens</a>
+              <a href="#phone" onClick={jump('phone')} className="underline-offset-4 hover:underline">Phone</a>
             </nav>
             <div className="ml-auto flex items-center gap-1 whitespace-nowrap">
-              <Link to="/login" className="flex h-11 items-center px-2 text-sm opacity-80 sm:px-3 hover:opacity-100">Sign in</Link>
-              <Link to="/register" className={`flex h-10 items-center rounded-full px-3.5 text-sm sm:px-5 font-medium transition-colors ${tone === 'red' && !top ? 'bg-white text-[#14161a]' : 'bg-accent text-white hover:bg-[#a32739]'}`}>Start free</Link>
+              <Link to="/login" className="flex h-11 items-center px-2 text-sm underline-offset-4 hover:underline sm:px-3 lg:text-base">Sign in</Link>
+              <Link to="/register" className={`flex h-10 items-center rounded-full px-3.5 text-sm lg:text-base sm:px-5 font-medium transition-colors ${tone === 'red' && !top ? 'bg-white text-[#14161a]' : 'bg-accent text-white hover:bg-[#a32739]'}`}>Start free</Link>
             </div>
           </div>
         </header>
@@ -113,7 +113,7 @@ function Landing() {
                     {question}
                     <Plus className="h-7 w-7 shrink-0 text-accent transition-transform duration-300 group-open:rotate-45" strokeWidth={1.5} aria-hidden="true" />
                   </summary>
-                  <p className="max-w-[52ch] pb-8 text-lead leading-relaxed text-fg-2">{answer}</p>
+                  <p className="max-w-[52ch] pb-8 text-lead leading-relaxed">{answer}</p>
                 </details>
               ))}
             </div>
@@ -131,6 +131,6 @@ export default function LandingPage() {
   const { user, loading } = useAuth();
   const [waiting] = useState(mayBeSignedIn);
   if (user) return <Navigate to="/dashboard" replace />;
-  if (loading && waiting) return <Loader fullScreen label="Loading WorkSphere" />;
+  if (loading && waiting) return <Loader fullScreen label="Loading Goalstrand" />;
   return <Landing />;
 }

@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowUp } from 'lucide-react';
-import { Mark } from '../Brand';
+import { Logo, Mark } from '../Brand';
 import { gsap, getScroller } from './motion';
 
-const link = 'inline-flex min-h-11 items-center text-fg-2 transition-colors hover:text-fg lg:min-h-9';
+const link = 'inline-flex min-h-11 items-center text-fg underline-offset-4 hover:underline lg:min-h-9';
 
-/** Links, then the name in the same woven red as the phone section. It rises into place at the end of the page. */
+/** Links, then the name as one wide logo in the brand red. It rises into place at the end of the page. */
 export default function Footer({ calm, jump }) {
   const root = useRef(null);
 
@@ -28,7 +28,7 @@ export default function Footer({ calm, jump }) {
             <p className="mt-5 max-w-[22ch] text-balance font-display text-2xl font-medium leading-tight tracking-[-0.02em]">Goals and daily work, in one place.</p>
           </div>
           <nav aria-label="On this page">
-            <p className="mb-2 text-sm text-fg-3">On this page</p>
+            <p className="mb-2 text-base text-fg-2">On this page</p>
             <ul>
               {[['how', 'How it works'], ['screens', 'Screens'], ['phone', 'Phone'], ['questions', 'Questions']].map(([id, name]) => (
                 <li key={id}><a href={`#${id}`} onClick={jump(id)} className={link}>{name}</a></li>
@@ -36,7 +36,7 @@ export default function Footer({ calm, jump }) {
             </ul>
           </nav>
           <nav aria-label="Account">
-            <p className="mb-2 text-sm text-fg-3">Account</p>
+            <p className="mb-2 text-base text-fg-2">Account</p>
             <ul>
               <li><Link to="/register" className={link}>Create account</Link></li>
               <li><Link to="/login" className={link}>Sign in</Link></li>
@@ -44,13 +44,13 @@ export default function Footer({ calm, jump }) {
             </ul>
           </nav>
         </div>
-        <div className="mt-10 flex items-center justify-between text-sm text-fg-3 lg:mt-16">
-          <span>© {new Date().getFullYear()} WorkSphere</span>
+        <div className="mt-10 flex items-center justify-between text-base text-fg-2 lg:mt-16">
+          <span>© {new Date().getFullYear()} Goalstrand</span>
           <a href="#ws-top" onClick={jump('ws-top')} className={`${link} gap-2`}>Back to top <ArrowUp className="h-4 w-4" strokeWidth={1.75} aria-hidden="true" /></a>
         </div>
       </div>
-      <div className="relative mt-4 overflow-clip" aria-hidden="true">
-        <p data-wordmark className="ws-lp-wordmark">WorkSphere</p>
+      <div className="ws-lp-wrap relative overflow-clip pb-8 pt-10 lg:pb-12 lg:pt-14" aria-hidden="true">
+        <div data-wordmark className="ws-lp-wordmark"><Logo large className="h-auto w-full" /></div>
       </div>
     </footer>
   );

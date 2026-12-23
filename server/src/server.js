@@ -102,7 +102,7 @@ autoClosePreviousDayAttendance();
 
 // Liveness: the process is up. Cheap, no dependencies. Used by the hosting platform and the live test.
 app.get('/api/health', (req, res) => {
-  res.status(200).json({ status: 'ok', message: 'WorkSphere API is operational (Supabase backend).' });
+  res.status(200).json({ status: 'ok', message: 'Goalstrand API is operational (Supabase backend).' });
 });
 
 // Readiness: the process can reach its database. Returns 503 when it cannot, so monitors see the difference.

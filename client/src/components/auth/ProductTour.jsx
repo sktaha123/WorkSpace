@@ -38,7 +38,7 @@ const SCENES = [
 const lengthOf = (scene) => scene.steps.reduce((sum, step) => sum + step.ms, 0);
 
 /**
- * The half of the sign-in screen that says what WorkSphere is: a headline and a short, self-playing
+ * The half of the sign-in screen that says what Goalstrand is: a headline and a short, self-playing
  * film of the app. It can be paused, stops while off screen, and for people who asked for reduced
  * motion it does not play: each chapter shows its finished screen instead.
  */
@@ -90,14 +90,14 @@ export default function ProductTour({ onStart }) {
         <div className="ws-rise hidden lg:block">
           <p className="flex items-center gap-2 text-fg">
             <Mark className="w-7" />
-            <span className="text-sm font-semibold tracking-tight">WorkSphere</span>
+            <span className="text-sm font-semibold tracking-tight">Goalstrand</span>
           </p>
           <h2 className="mt-5 text-balance text-3xl font-semibold leading-tight tracking-tight text-fg xl:text-4xl [@media(max-height:760px)]:mt-3 [@media(max-height:760px)]:!text-2xl">
             Run your company’s projects in one place.
           </h2>
         </div>
 
-        <section aria-label="A short look at WorkSphere" className="lg:mt-6 lg:[@media(max-height:760px)]:mt-4">
+        <section aria-label="A short look at Goalstrand" className="lg:mt-6 lg:[@media(max-height:760px)]:mt-4">
           <div className="ws-rise" style={{ animationDelay: '120ms' }}>
             <TiltStage>
               <ProductFilm

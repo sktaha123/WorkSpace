@@ -183,7 +183,7 @@ export default function CompanyVerification() {
             </SettingsRow>
             <p className="flex items-start gap-2 px-4 py-3 text-xs leading-relaxed text-fg-3 sm:px-5">
               <Lock className="mt-0.5 h-4 w-4 shrink-0" />
-              Only the link is kept. No files are stored on WorkSphere servers and no personal ID numbers are collected. Your company's Owners and Admins and the platform admin can see the application.
+              Only the link is kept. No files are stored on Goalstrand servers and no personal ID numbers are collected. Your company's Owners and Admins and the platform admin can see the application.
             </p>
           </SettingsSection>
         </form>

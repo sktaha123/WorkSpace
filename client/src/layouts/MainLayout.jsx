@@ -45,7 +45,7 @@ export default function MainLayout() {
   useEffect(() => { mainContentRef.current?.scrollTo?.(0, 0); }, [location.pathname]);
 
   if (loading) {
-    return <Loader fullScreen label="Loading WorkSphere" />;
+    return <Loader fullScreen label="Loading Goalstrand" />;
   }
 
   if (!user) {

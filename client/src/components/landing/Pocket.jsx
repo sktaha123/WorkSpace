@@ -24,7 +24,7 @@ export default function Pocket({ calm }) {
             <span className="ws-lp-mask block"><span data-pocket className="block">Fits in</span></span>
             <span className="ws-lp-mask block"><span data-pocket className="block">a pocket.</span></span>
           </h2>
-          <p className="mt-3 text-lead text-white/90">Add it to your home screen. Nothing to download.</p>
+          <p className="mt-3 text-lead">Add it to your home screen. Nothing to download.</p>
         </div>
         <div className="flex h-[400px] justify-center gap-4 [perspective:1500px] sm:h-[560px] sm:gap-8 lg:h-[100svh] lg:items-start lg:pt-[17svh]">
           {[['a', 'phone-task', 'A task open on a phone', ''], ['b', 'phone-goals', 'The Goals screen on a phone', 'mt-14 lg:mt-24']].map(([key, name, alt, offset]) => (

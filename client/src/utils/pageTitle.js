@@ -28,7 +28,7 @@ const TITLES = {
   '/superadmin': 'Super Admin',
 };
 
-const BRAND = 'WorkSphere';
+const BRAND = 'Goalstrand';
 
 export function titleFor(pathname) {
   if (pathname === '/') return `${BRAND}: know where the work stands`;
