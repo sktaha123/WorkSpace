@@ -11,7 +11,7 @@ export default function Pocket({ calm }) {
       const scrollTrigger = { trigger: root.current, scroller: getScroller(), start: 'top bottom', end: 'bottom bottom', scrub: true };
       gsap.fromTo('[data-phone="a"]', { y: 240, rotateY: 42, rotateZ: -9 }, { y: 0, rotateY: 10, rotateZ: -3, ease: 'power1.out', scrollTrigger });
       gsap.fromTo('[data-phone="b"]', { y: 460, rotateY: -48, rotateZ: 11 }, { y: 0, rotateY: -12, rotateZ: 4, ease: 'power1.out', scrollTrigger: { ...scrollTrigger } });
-      gsap.from('[data-pocket]', { yPercent: 110, stagger: 0.1, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: root.current, scroller: getScroller(), start: 'top 55%' } });
+      gsap.from('[data-pocket]', { yPercent: 150, stagger: 0.1, duration: 1, ease: 'expo.out', scrollTrigger: { trigger: root.current, scroller: getScroller(), start: 'top 55%' } });
     }, root);
     return () => ctx.revert();
   }, [calm]);
@@ -20,9 +20,9 @@ export default function Pocket({ calm }) {
     <section ref={root} id="phone" data-tone="red" className="ws-lp-weave relative scroll-mt-16 overflow-clip text-white">
       <div className="ws-lp-wrap grid gap-14 pt-28 lg:min-h-[100svh] lg:grid-cols-[5fr_6fr] lg:items-center lg:gap-10 lg:pt-0">
         <div>
-          <h2 className="text-[clamp(50px,7.4vw,124px)] font-semibold leading-[1] tracking-[-0.045em]">
+          <h2 className="font-display font-medium text-[clamp(58px,8.6vw,146px)] leading-[0.96] tracking-[-0.04em]">
             <span className="block overflow-clip"><span data-pocket className="block">Fits in</span></span>
-            <span className="block overflow-clip pb-[0.16em]"><span data-pocket className="block">a pocket.</span></span>
+            <span className="block overflow-clip pb-[0.24em]"><span data-pocket className="block">a pocket.</span></span>
           </h2>
           <p className="mt-3 text-lg text-white/90 lg:text-xl">Add it to your home screen. Nothing to download.</p>
         </div>

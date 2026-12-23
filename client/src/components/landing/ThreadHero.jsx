@@ -75,7 +75,7 @@ export default function ThreadHero({ calm, onMore }) {
         <canvas className={`absolute inset-0 h-full w-full ${plain ? 'invisible' : ''}`} aria-hidden="true" />
 
         <div data-copy className="ws-lp-wrap relative will-change-transform pt-[clamp(104px,17svh,190px)]">
-          <h1 className="text-[clamp(50px,8.6vw,148px)] font-semibold leading-[0.98] tracking-[-0.045em]">
+          <h1 className="font-display font-medium text-[clamp(56px,10vw,172px)] leading-[0.92] tracking-[-0.04em]">
             <span className="block overflow-clip"><span data-rise className="block">Know where</span></span>
             <span className="block overflow-clip"><span data-rise className="block">the work stands.</span></span>
           </h1>
@@ -86,7 +86,7 @@ export default function ThreadHero({ calm, onMore }) {
         </div>
 
         <div className={`ws-lp-wrap pointer-events-none flex flex-col justify-center ${calm ? 'relative py-24' : 'absolute inset-0 pt-16'}`}>
-          <h2 data-goals-title className="mb-14 text-[clamp(34px,5vw,80px)] font-semibold leading-[1.08] tracking-[-0.035em] lg:mb-20">Every goal, against today.</h2>
+          <h2 data-goals-title className="mb-14 font-display font-medium text-[clamp(40px,5.8vw,94px)] leading-[1] tracking-[-0.035em] lg:mb-20">Every goal, against today.</h2>
           <div className="relative">
             <ul className="space-y-7 lg:space-y-[clamp(18px,3.4svh,36px)]">
               {GOALS.map((goal) => (

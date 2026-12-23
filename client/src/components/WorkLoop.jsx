@@ -6,7 +6,7 @@ function Step({ title, text, count, unit, to, alert }) {
   return (
     <li>
       <Link to={to} className="group flex h-full flex-col transition-opacity active:opacity-60">
-        <span className={`text-[28px] font-semibold leading-none tracking-tight tabular-nums lg:text-[34px] ${alert && count > 0 ? 'text-warn' : 'text-fg'}`}>{count === null ? '–' : shown}</span>
+        <span className={`font-display font-medium text-[36px] leading-none tracking-tight tabular-nums lg:text-[42px] ${alert && count > 0 ? 'text-warn' : 'text-fg'}`}>{count === null ? '–' : shown}</span>
         <span className="mt-2 text-[11px] leading-tight text-fg-3 lg:text-xs">{unit}</span>
         <span className="mt-4 hidden text-[13px] font-medium text-fg group-hover:underline group-hover:underline-offset-4 lg:block">{title}</span>
         <span className="mt-0.5 hidden text-xs text-fg-3 lg:block">{text}</span>

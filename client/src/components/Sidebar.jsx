@@ -173,7 +173,7 @@ function NavItem({ item, active, count }) {
       {active && <span aria-hidden="true" className="animate-pop-in absolute -left-3 top-1.5 bottom-1.5 w-0.5 bg-accent-text" />}
       <Icon className="h-[17px] w-[17px] shrink-0" />
       <span className="flex-1 truncate">{item.label}</span>
-      {count > 0 && <span className="rounded-md bg-surface-3 px-1.5 text-[11px] tabular-nums text-fg">{count > 99 ? '99+' : count}</span>}
+      {count > 0 && <span className="rounded-md bg-surface-3 px-1.5 text-[11px] font-mono text-fg">{count > 99 ? '99+' : count}</span>}
     </Link>
   );
 }

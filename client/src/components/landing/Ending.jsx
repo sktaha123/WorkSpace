@@ -52,7 +52,7 @@ export default function Ending({ calm }) {
     <section ref={root} data-tone="dark" className="relative overflow-clip pb-24 pt-20 lg:pb-32 lg:pt-28">
       <div className="ws-lp-grain absolute inset-0" aria-hidden="true" />
       <div className="ws-lp-wrap relative">
-        <h2 className="text-[clamp(50px,8.6vw,148px)] font-semibold leading-[1] tracking-[-0.045em]">Start with one goal.</h2>
+        <h2 className="font-display font-medium text-[clamp(56px,10vw,172px)] leading-[0.95] tracking-[-0.04em]">Start with one goal.</h2>
       </div>
       <svg className="relative my-2 block w-full touch-pan-y" height={HEIGHT} aria-hidden="true"><path fill="none" stroke="#d2394f" strokeWidth="2.5" strokeLinecap="round" /></svg>
       <div className="ws-lp-wrap relative flex flex-wrap items-center gap-x-6 gap-y-3">

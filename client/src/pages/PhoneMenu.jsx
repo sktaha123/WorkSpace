@@ -41,7 +41,7 @@ export default function PhoneMenu() {
 
   return (
     <div className="space-y-7 pb-8 pt-1">
-      <h1 className="px-4 text-[28px] font-semibold leading-tight tracking-tight text-fg sm:px-6">Menu</h1>
+      <h1 className="px-4 font-display font-medium text-[34px] leading-[1.1] tracking-[-0.025em] text-fg sm:px-6">Menu</h1>
 
       <Link to="/profile" className="!mt-4 flex items-center gap-3.5 px-4 py-1 active:opacity-60 sm:px-6">
         <Avatar name={name} src={user?.avatar_url} size="lg" />

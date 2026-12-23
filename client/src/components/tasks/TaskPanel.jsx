@@ -50,7 +50,7 @@ export default function TaskPanel({ task: current, decides, canDelete, onClose, 
     >
       <div className="space-y-6">
         <div>
-          <h3 className="text-xl font-semibold leading-snug tracking-tight text-fg">{task.title}</h3>
+          <h3 className="font-display text-[28px] font-medium leading-[1.12] tracking-[-0.02em] text-fg">{task.title}</h3>
           {task.description && <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-fg-2">{task.description}</p>}
         </div>
 

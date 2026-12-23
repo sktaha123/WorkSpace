@@ -229,7 +229,7 @@ export default function AttendancePage() {
                         className={`flex w-6 flex-col items-center rounded-md py-1 transition-colors disabled:opacity-40 ${key === selectedDate ? 'bg-surface-3 text-fg' : 'hover:bg-surface-2'}`}
                       >
                         <span aria-hidden="true">{day.toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
-                        <span className={`tabular-nums ${key === localToday ? 'font-semibold text-accent-text' : ''}`}>{day.getDate()}</span>
+                        <span className={`font-mono ${key === localToday ? 'font-semibold text-accent-text' : ''}`}>{day.getDate()}</span>
                       </button>
                     </th>
                   );
@@ -263,7 +263,7 @@ export default function AttendancePage() {
                         </td>
                       );
                     })}
-                    <td className="px-4 py-2 text-right text-[13px] tabular-nums text-fg-2">{total}</td>
+                    <td className="px-4 py-2 text-right text-[13px] font-mono text-fg-2">{total}</td>
                   </tr>
                 );
               })}

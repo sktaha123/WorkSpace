@@ -41,3 +41,9 @@ These rules are a working checklist drawn from community catalogues ([ban list](
 - Phones have their own shell: top bar, tab bar, bottom sheets and one-line rows. Check both layouts for every change.
 - The landing page shows more than it tells: one heading and at most one short line per section. Its motion is GSAP tied to scroll, its materials are thread, woven cloth and paper, and it has a still version for people who ask for reduced motion.
 - Landing page pictures are captures of the real app with example data, and the page says so. Retake them when a screen changes.
+
+## Three fonts, three jobs (December 2026)
+
+- Newsreader (`font-display`, weight 500): page titles, the name of the open item, and big numbers. Never for buttons, labels or anything under 22px.
+- Lexend (`font-sans`): everything people read or press.
+- Geist Mono (`font-mono`): small figures only, such as times, counts and percentages.

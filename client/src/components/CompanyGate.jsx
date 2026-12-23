@@ -17,7 +17,7 @@ export default function CompanyGate({ children }) {
   if (profileError) {
     return (
       <div className="mx-auto max-w-md px-4 py-16 text-center" role="alert">
-        <h1 className="text-lg font-semibold text-fg">Your workspace did not load</h1>
+        <h1 className="font-display font-medium text-2xl tracking-tight text-fg">Your workspace did not load</h1>
         <p className="mt-1.5 text-sm text-fg-3">The server may be starting up. Try again in a few seconds.</p>
         <button type="button" className="ws-btn-primary mt-5" onClick={() => refreshProfile()}>Try again</button>
       </div>

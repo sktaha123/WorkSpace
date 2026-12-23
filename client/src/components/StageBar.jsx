@@ -31,7 +31,7 @@ export default function StageBar({ distribution }) {
                   <span className="h-2 w-2 rounded-[2px]" style={{ background: STAGES[item.name].color }} />
                   {STAGES[item.name].label}
                 </p>
-                <p className="mt-1 text-xl font-semibold tabular-nums text-fg">{item.value}</p>
+                <p className="mt-1 font-display font-medium text-2xl tabular-nums text-fg">{item.value}</p>
               </div>
             ))}
           </div>

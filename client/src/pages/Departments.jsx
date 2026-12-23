@@ -185,7 +185,7 @@ export default function Departments() {
                       <span className="block truncate text-sm font-medium text-fg">{dep.name}</span>
                       <span className="block truncate text-xs text-fg-3">{dep.manager?.name ? `Managed by ${dep.manager.name}` : 'No manager'}</span>
                     </span>
-                    <span className="shrink-0 text-xs tabular-nums text-fg-3">{count} {count === 1 ? 'person' : 'people'}</span>
+                    <span className="shrink-0 text-xs font-mono text-fg-3">{count} {count === 1 ? 'person' : 'people'}</span>
                   </button>
                 </li>
               );
@@ -194,7 +194,7 @@ export default function Departments() {
 
           <section className="ws-section overflow-hidden" aria-labelledby="department-name">
             <div className="border-b border-line p-4 sm:p-5">
-              <h2 id="department-name" className="text-lg font-semibold text-fg">{selected.name}</h2>
+              <h2 id="department-name" className="font-display text-[26px] font-medium leading-tight tracking-[-0.02em] text-fg">{selected.name}</h2>
               <p className="mt-1 text-sm text-fg-3">{selected.description || 'No description.'}</p>
             </div>
 

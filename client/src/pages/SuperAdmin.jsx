@@ -111,7 +111,7 @@ export default function SuperAdmin() {
         ].map(([label, value, tone]) => (
           <div key={label}>
             <dt className="text-xs text-fg-3">{label}</dt>
-            <dd className={`mt-0.5 text-2xl font-semibold tabular-nums ${tone}`}>{value || 0}</dd>
+            <dd className={`mt-0.5 font-display font-medium text-3xl tabular-nums ${tone}`}>{value || 0}</dd>
           </div>
         ))}
       </dl>

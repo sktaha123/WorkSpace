@@ -187,7 +187,7 @@ export default function NotificationCenter() {
                         <span className={`block truncate text-[13px] ${n.is_read ? 'text-fg-2' : 'font-semibold text-fg'}`}>{n.title}</span>
                         <span className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-3">{n.message}</span>
                       </span>
-                      <span className="shrink-0 text-[11px] tabular-nums text-fg-3">{new Date(n.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span>
+                      <span className="shrink-0 text-[11px] font-mono text-fg-3">{new Date(n.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span>
                     </button>
                   </li>
                 ))}

@@ -136,7 +136,7 @@ export default function ObjectiveDetail() {
                 Supports: {objective.parent.title}
               </Link>
             )}
-            <h1 className="break-words text-2xl font-semibold tracking-tight text-fg sm:text-[28px]">{objective.title}</h1>
+            <h1 className="break-words font-display font-medium text-[30px] leading-[1.1] tracking-[-0.025em] text-fg sm:text-[36px]">{objective.title}</h1>
             <div className="flex flex-wrap items-center gap-2 mt-2">
               <span className="ws-badge ws-badge-gray">{LEVEL_LABELS[objective.level]}</span>
               {objective.status !== 'ACTIVE' && <span className="ws-badge ws-badge-gray">{STATUS_LABELS[objective.status]}</span>}
@@ -173,7 +173,7 @@ export default function ObjectiveDetail() {
 
         <div>
           <div className="flex items-baseline justify-between gap-3">
-            <p className="text-3xl font-semibold tabular-nums text-fg">{formatPct(p?.progress_pct ?? 0)}</p>
+            <p className="font-display font-medium text-4xl tabular-nums text-fg">{formatPct(p?.progress_pct ?? 0)}</p>
             {p && <p className="text-xs text-fg-3">{formatPct(p.elapsed_pct)} of the cycle has passed</p>}
           </div>
           <div className="mt-3"><ProgressBar value={p?.progress_pct ?? 0} elapsed={p?.elapsed_pct} health={p?.health} label="Goal progress" /></div>

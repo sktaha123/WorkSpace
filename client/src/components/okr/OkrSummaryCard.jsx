@@ -75,7 +75,7 @@ export default function OkrSummaryCard() {
           <div className="grid grid-cols-3 gap-2">
             {Object.entries(HEALTH).map(([key, meta]) => (
               <div key={key} className="border-l-2 border-line-strong pl-3">
-                <p className="text-2xl font-semibold tabular-nums text-fg">{counts[key]}</p>
+                <p className="font-display font-medium text-3xl tabular-nums text-fg">{counts[key]}</p>
                 <span className={`ws-badge whitespace-nowrap ${meta.badge}`}>{meta.label}</span>
               </div>
             ))}

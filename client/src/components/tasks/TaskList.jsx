@@ -65,7 +65,7 @@ export default function TaskList({ tasks, showPerson, decides, onOpen, onMove })
         return (
           <section key={stage.id} aria-label={stage.title}>
             <h2 className="flex items-center gap-2 border-b border-line px-4 pb-2 text-[13px] font-medium text-fg-2 sm:px-5">
-              {stage.title} <span className="font-normal tabular-nums text-fg-3">{rows.length}</span>
+              {stage.title} <span className="font-normal font-mono text-fg-3">{rows.length}</span>
             </h2>
             <ul className="ws-stagger divide-y divide-line">{rows.map(row)}</ul>
           </section>

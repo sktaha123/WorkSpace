@@ -173,7 +173,7 @@ export default function NotificationsPage() {
                     </span>
                     <span className="mt-0.5 block text-[13px] leading-relaxed text-fg-3">{n.message}</span>
                   </span>
-                  <span className="shrink-0 text-xs tabular-nums text-fg-3">{new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                  <span className="shrink-0 text-xs font-mono text-fg-3">{new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                 </button>
                 <button
                   type="button"

@@ -71,7 +71,7 @@ function MessageBubble({ msg, isMe, prevMsg, onReact, activeReactionId, setActiv
     <div className={`group msg-pop-in relative flex gap-3 px-4 hover:bg-surface-2/60 ${grouped ? 'py-0.5' : 'mt-3 py-1'}`}>
       <div className="w-8 shrink-0">
         {grouped
-          ? <span className="block pt-0.5 text-right text-[10px] tabular-nums text-fg-3 opacity-0 group-hover:opacity-100">{getMsgTime(msg)}</span>
+          ? <span className="block pt-0.5 text-right text-[10px] font-mono text-fg-3 opacity-0 group-hover:opacity-100">{getMsgTime(msg)}</span>
           : <Avatar name={name} src={sender.avatar_url} size="sm" />}
       </div>
 
@@ -79,7 +79,7 @@ function MessageBubble({ msg, isMe, prevMsg, onReact, activeReactionId, setActiv
         {!grouped && (
           <p className="flex items-baseline gap-2">
             <span className="text-[13px] font-semibold text-fg">{isMe ? 'You' : name}</span>
-            <span className="text-[11px] tabular-nums text-fg-3">{getMsgTime(msg)}</span>
+            <span className="text-[11px] font-mono text-fg-3">{getMsgTime(msg)}</span>
           </p>
         )}
         <p className={`whitespace-pre-wrap break-words text-sm leading-relaxed text-fg-2 ${isSending ? 'msg-sending' : ''}`}>

@@ -108,7 +108,7 @@ function Landing() {
             <div className="ws-lp-wrap">
               {QUESTIONS.map(([question, answer]) => (
                 <details key={question} className="group border-b border-[#14161a]/15 first:border-t" onToggle={() => ScrollTrigger.refresh()}>
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-6 text-2xl font-medium tracking-[-0.02em] lg:py-8 lg:text-[40px] [&::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-6 font-display text-[28px] font-medium tracking-[-0.02em] lg:py-8 lg:text-[46px] [&::-webkit-details-marker]:hidden">
                     {question}
                     <Plus className="h-7 w-7 shrink-0 text-accent transition-transform duration-300 group-open:rotate-45" strokeWidth={1.5} aria-hidden="true" />
                   </summary>

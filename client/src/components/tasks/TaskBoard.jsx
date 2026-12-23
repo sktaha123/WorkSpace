@@ -30,7 +30,7 @@ export default function TaskBoard({ tasks, decides, onOpen, onMove }) {
           >
             <h2 className="flex items-center gap-2 py-3 text-[13px] font-medium text-fg">
               <span className={`h-2 w-2 rounded-full ${stage.bar}`} aria-hidden="true" />{stage.title}
-              <span className="font-normal tabular-nums text-fg-3">{rows.length}</span>
+              <span className="font-normal font-mono text-fg-3">{rows.length}</span>
             </h2>
             <div className="ws-stagger max-h-[calc(100dvh-310px)] flex-1 space-y-2 overflow-y-auto pb-4" data-lenis-prevent>
               {rows.length === 0 && <p className="py-2 text-xs text-fg-3">{stage.empty}</p>}

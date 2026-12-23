@@ -180,9 +180,9 @@ export default function GoalMap({ objectives, companyName }) {
 
       <aside className="ws-section p-5 lg:sticky lg:top-4" aria-live="polite">
         <p className="text-xs text-fg-3">{LEVEL_LABELS[current.level]} goal · {current.owner?.name || 'No owner'}</p>
-        <h2 className="mb-3 mt-1.5 text-lg font-semibold leading-snug text-fg">{current.title}</h2>
+        <h2 className="mb-3 mt-1.5 font-display text-2xl font-medium leading-tight tracking-tight text-fg">{current.title}</h2>
         <HealthBadge health={current.progress?.health} />
-        <p className="mb-2 mt-4 font-mono text-4xl text-fg">{formatPct(current.progress?.progress_pct ?? 0)}</p>
+        <p className="mb-2 mt-4 font-display font-medium text-4xl tabular-nums text-fg">{formatPct(current.progress?.progress_pct ?? 0)}</p>
         <ProgressBar value={pct(current)} elapsed={current.progress?.elapsed_pct} health={current.progress?.health} label={`Progress of ${current.title}`} thin />
         <p className="mt-2 text-xs text-fg-3">
           {current.progress?.key_result_count ?? 0} key results

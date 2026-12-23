@@ -104,7 +104,7 @@ export default function ProjectDetail() {
 
       <section className="ws-section p-4 sm:p-5" aria-label="Progress">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="text-3xl font-semibold tabular-nums text-fg">{completionPercentage}%</p>
+          <p className="font-display font-medium text-4xl tabular-nums text-fg">{completionPercentage}%</p>
           <p className="text-xs text-fg-3">{deadline ? `Due ${shortDate(deadline)}` : 'No deadline'}</p>
         </div>
         <div className="mt-3"><ProgressBar value={completionPercentage} elapsed={elapsed} tone="bg-fg-2" label="Project progress" /></div>
@@ -113,7 +113,7 @@ export default function ProjectDetail() {
           {counts.map(([label, value, tone]) => (
             <div key={label}>
               <dt className="text-xs text-fg-3">{label}</dt>
-              <dd className={`mt-0.5 text-xl font-semibold tabular-nums ${tone}`}>{value}</dd>
+              <dd className={`mt-0.5 font-display font-medium text-2xl tabular-nums ${tone}`}>{value}</dd>
             </div>
           ))}
         </dl>
