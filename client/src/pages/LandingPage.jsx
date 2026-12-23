@@ -21,6 +21,7 @@ const QUESTIONS = [
 const HEADER = {
   dark: 'bg-canvas text-fg',
   paper: 'bg-[#f2f1ee] text-[#14161a]',
+  linen: 'bg-[#d0c8bb] text-[#14161a]',
   red: 'bg-accent text-white',
 };
 
@@ -87,14 +88,14 @@ function Landing() {
             <Link to="/" className="flex h-11 items-center" aria-label="Goalstrand">
               <Logo className="h-[1.125rem] sm:h-[1.375rem]" />
             </Link>
-            <nav aria-label="Page" className="hidden gap-7 text-sm lg:flex">
-              <a href="#how" onClick={jump('how')} className="opacity-80 hover:opacity-100">How it works</a>
-              <a href="#screens" onClick={jump('screens')} className="opacity-80 hover:opacity-100">Screens</a>
-              <a href="#phone" onClick={jump('phone')} className="opacity-80 hover:opacity-100">Phone</a>
+            <nav aria-label="Page" className="hidden gap-7 text-base lg:flex">
+              <a href="#how" onClick={jump('how')} className="underline-offset-4 hover:underline">How it works</a>
+              <a href="#screens" onClick={jump('screens')} className="underline-offset-4 hover:underline">Screens</a>
+              <a href="#phone" onClick={jump('phone')} className="underline-offset-4 hover:underline">Phone</a>
             </nav>
             <div className="ml-auto flex items-center gap-1 whitespace-nowrap">
-              <Link to="/login" className="flex h-11 items-center px-2 text-sm opacity-80 sm:px-3 hover:opacity-100">Sign in</Link>
-              <Link to="/register" className={`flex h-10 items-center rounded-full px-3.5 text-sm sm:px-5 font-medium transition-colors ${tone === 'red' && !top ? 'bg-white text-[#14161a]' : 'bg-accent text-white hover:bg-[#a32739]'}`}>Start free</Link>
+              <Link to="/login" className="flex h-11 items-center px-2 text-sm underline-offset-4 hover:underline sm:px-3 lg:text-base">Sign in</Link>
+              <Link to="/register" className={`flex h-10 items-center rounded-full px-3.5 text-sm lg:text-base sm:px-5 font-medium transition-colors ${tone === 'red' && !top ? 'bg-white text-[#14161a]' : 'bg-accent text-white hover:bg-[#a32739]'}`}>Start free</Link>
             </div>
           </div>
         </header>
@@ -112,7 +113,7 @@ function Landing() {
                     {question}
                     <Plus className="h-7 w-7 shrink-0 text-accent transition-transform duration-300 group-open:rotate-45" strokeWidth={1.5} aria-hidden="true" />
                   </summary>
-                  <p className="max-w-[52ch] pb-8 text-lead leading-relaxed text-fg-2">{answer}</p>
+                  <p className="max-w-[52ch] pb-8 text-lead leading-relaxed">{answer}</p>
                 </details>
               ))}
             </div>

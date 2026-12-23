@@ -81,7 +81,7 @@ export default function ThreadHero({ calm, onMore }) {
           </h1>
           <div data-soft className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4 lg:mt-10">
             <Link to="/register" className="ws-lp-button">Start free</Link>
-            <a href="#how" onClick={onMore} className="flex h-12 items-center text-base text-fg-2 underline-offset-4 hover:text-fg hover:underline">See how it works</a>
+            <a href="#how" onClick={onMore} className="flex h-12 items-center text-lead underline-offset-4 hover:underline">See how it works</a>
           </div>
         </div>
 
@@ -99,9 +99,9 @@ export default function ThreadHero({ calm, onMore }) {
               ))}
             </ul>
             <span data-today className="absolute -bottom-5 -top-5 w-[3px] origin-top -translate-x-1/2 bg-white" style={{ left: `${TODAY}%` }} aria-hidden="true" />
-            <span data-today-label className="absolute -top-11 -translate-x-1/2 text-sm font-medium" style={{ left: `${TODAY}%` }}>Today</span>
+            <span data-today-label className="absolute -top-11 -translate-x-1/2 text-base font-medium" style={{ left: `${TODAY}%` }}>Today</span>
           </div>
-          <p data-label className="mt-9 text-sm text-fg-3">Example goals</p>
+          <p data-label className="mt-9 text-base text-fg-2">Example goals</p>
         </div>
       </div>
     </section>

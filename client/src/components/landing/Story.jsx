@@ -4,16 +4,16 @@ import { gsap, getScroller } from './motion';
 // One app window whose screen changes as you scroll. The red line that wipes it is the same "today"
 // line as in the hero. The pictures are the real app with example data.
 const STEPS = [
-  { image: 'goals', title: 'Set the goal.', line: 'One number everyone can see.', alt: 'The Goals screen: company goals and the goals that support them, each against today.' },
-  { image: 'work', title: 'Hand it out.', line: 'One owner and one date per task.', alt: 'The task board: to do, in progress, in review and done.' },
-  { image: 'review', title: 'Approve it.', line: 'Or send it back with a note.', alt: 'The Reviews screen: a finished pricing page waiting for approval.' },
-  { image: 'checkin', title: 'See it move.', line: 'Each check-in updates the goal.', alt: 'The check-in form: a new value, a note and how confident you are.' },
+  { image: 'goals', title: 'Set the goal.', line: 'Pick one number to reach. Everyone can see it.', alt: 'The Goals screen: company goals and the goals that support them, each against today.' },
+  { image: 'work', title: 'Hand it out.', line: 'Every task gets one owner and one date.', alt: 'The task board: to do, in progress, in review and done.' },
+  { image: 'review', title: 'Approve it.', line: 'Check the finished work, or send it back with a note.', alt: 'The Reviews screen: a finished pricing page waiting for approval.' },
+  { image: 'checkin', title: 'See it move.', line: 'Each check-in shows if the goal is on time.', alt: 'The check-in form: a new value, a note and how confident you are.' },
 ];
 
 const Picture = ({ step, ...props }) => (
   <picture {...props}>
     <source media="(min-width: 1024px)" srcSet={`/landing/step-${step.image}.webp`} />
-    <img src={`/landing/step-phone-${step.image}.webp`} alt={step.alt} loading="lazy" className="h-full w-full bg-canvas object-cover object-top" />
+    <img src={`/landing/step-phone-${step.image}.webp`} alt={step.alt} fetchPriority="low" className="h-full w-full bg-canvas object-cover object-top" />
   </picture>
 );
 
@@ -51,7 +51,7 @@ export default function Story({ calm }) {
           {STEPS.map((step) => (
             <li key={step.image}>
               <h2 className="ws-lp-title">{step.title}</h2>
-              <p className="mt-3 text-lead text-fg-2">{step.line}</p>
+              <p className="mt-3 text-lead leading-snug">{step.line}</p>
               <Picture step={step} className="ws-lp-window mt-8 block aspect-[780/960] max-w-[520px] lg:aspect-[1500/1050] lg:max-w-[1000px]" />
             </li>
           ))}
@@ -65,9 +65,9 @@ export default function Story({ calm }) {
       <div className="sticky top-0 flex h-[100svh] flex-col overflow-hidden pt-24 lg:flex-row lg:items-center lg:pt-16">
         <ol className="ws-lp-wrap relative h-[132px] shrink-0 lg:absolute lg:inset-x-0 lg:top-1/2 lg:h-[260px] lg:-translate-y-1/2">
           {STEPS.map((step) => (
-            <li key={step.image} data-title className="absolute inset-x-5 top-0 sm:inset-x-8 lg:right-auto lg:w-[34%]">
+            <li key={step.image} data-title className="absolute inset-x-5 top-0 sm:inset-x-8 lg:right-auto lg:w-[30%]">
               <h2 className="ws-lp-title ws-lp-mask"><span data-slide className="block">{step.title}</span></h2>
-              <p className="ws-lp-mask !mt-2 text-lead text-fg-2 lg:!mt-4"><span data-slide className="block">{step.line}</span></p>
+              <p className="ws-lp-mask !mt-2 text-lead leading-snug lg:!mt-4"><span data-slide className="block">{step.line}</span></p>
             </li>
           ))}
         </ol>
