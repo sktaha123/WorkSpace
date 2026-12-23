@@ -33,3 +33,10 @@ These rules are a working checklist drawn from community catalogues ([ban list](
 ## Honesty
 - No invented statistics, testimonials, customer logos or "trusted by" rows.
 - Example data is labelled as an example.
+
+## No boxed cards (owner's rule, December 2026)
+
+- Page content sits directly on the page. Separate it with space, a heading and one thin line (`.ws-section`), never a bordered or filled box around each group.
+- Boxes are for things that float or move: dialogs, menus, sheets (`.ws-panel`) and tasks dragged on the optional board.
+- Phones have their own shell: top bar, tab bar, bottom sheets and one-line rows. Check both layouts for every change.
+- Landing page pictures are captures of the real app with example data, and the page says so. Retake them when a screen changes.

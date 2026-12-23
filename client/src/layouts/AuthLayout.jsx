@@ -7,6 +7,13 @@ import ProductTour from '../components/auth/ProductTour';
 import Segmented from '../components/ui/Segmented';
 import Aurora from '../components/Aurora';
 
+// Google refuses to sign people in inside the browsers built into these apps, and most visitors from an
+// Instagram ad arrive in one. Email sign-up works there.
+const inAppBrowser = () => /Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly/i.test(navigator.userAgent);
+
+// "Sam Carter" gives "sam.carter". A suggestion only: it stops once the person edits the username.
+const suggestUsername = (name) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '.').replace(/^\.|\.$/g, '').slice(0, 24);
+
 export default function AuthLayout() {
   const { user, loading, login, register, loginWithGoogle } = useAuth();
 
@@ -15,6 +22,8 @@ export default function AuthLayout() {
   const [isSignUp, setIsSignUp] = useState(pathname === '/register');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [ownUsername, setOwnUsername] = useState(false);
+  const [googleBlocked] = useState(inAppBrowser);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -31,9 +40,12 @@ export default function AuthLayout() {
   };
 
   const handleChange = (e) => {
+    const { name, value } = e.target;
+    if (name === 'username') setOwnUsername(Boolean(value));
     setFormData((prev) => ({
       ...prev,
-      [e.target.name]: e.target.value,
+      [name]: value,
+      ...(name === 'name' && !ownUsername ? { username: suggestUsername(value) } : {}),
     }));
   };
 
@@ -89,11 +101,11 @@ export default function AuthLayout() {
           <div onPointerMove={trackLight} className="ws-auth-panel ws-enter w-full max-w-[400px] sm:p-8 [@media(max-height:760px)]:sm:p-5">
             {/* Below the large breakpoint the tour sits under the form, so say what this is up here. */}
             <div className="mb-7 lg:hidden">
-              <p className="flex items-center gap-2 text-fg">
+              <Link to="/" className="flex items-center gap-2 text-fg">
                 <Mark className="w-8" />
                 <span className="text-sm font-semibold tracking-tight">WorkSphere</span>
-              </p>
-              <p className="mt-4 text-balance text-xl font-semibold leading-snug tracking-tight text-fg">Run your company’s projects in one place.</p>
+              </Link>
+              <p className="mt-4 text-balance text-xl font-semibold leading-snug tracking-tight text-fg">Know where the work stands without asking.</p>
               <a href="#how-it-works" className="mt-1.5 inline-block text-xs text-fg-2 underline underline-offset-2">See how it works</a>
             </div>
 
@@ -161,6 +173,9 @@ export default function AuthLayout() {
               </button>
             </form>
 
+            {googleBlocked ? (
+              <p className="mt-4 text-[13px] leading-relaxed text-fg-3">To use Google instead, open this page in your own browser. Google does not allow sign-in from inside this app.</p>
+            ) : (<>
             <div className="my-4 flex items-center gap-3 text-[11px] text-fg-3" aria-hidden="true">
               <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
             </div>
@@ -185,6 +200,7 @@ export default function AuthLayout() {
               </svg>
               Continue with Google
             </button>
+            </>)}
 
           </div>
         </main>

@@ -10,7 +10,8 @@
    (utils/theme.js sets data-theme on <html>). See docs/design-system.md.
    ========================================================================== */
 
-:root {
+/* .ws-dark and .ws-light fix a part of a page to one theme, whatever the person chose. */
+:root, .ws-dark {
   color-scheme: dark;
   --ws-canvas: #0b0c0f;
   --ws-rail: #070809;
@@ -49,7 +50,7 @@
   --ws-glow-f: rgb(52 134 140 / 0.20);
 }
 
-:root[data-theme="light"] {
+.ws-light, :root[data-theme="light"] {
   color-scheme: light;
   --ws-canvas: #f4f5f7;
   --ws-rail: #e9ebef;
@@ -80,7 +81,7 @@
   --ws-glow-f: rgb(60 164 168 / 0.16);
 }
 
-:root {
+:root, .ws-dark, .ws-light {
   --ws-accent-soft: color-mix(in srgb, var(--ws-accent) 16%, transparent);
   --ws-accent-ring: color-mix(in srgb, var(--ws-accent) 45%, transparent);
 }
@@ -346,6 +347,13 @@ html, body {
 /* Then "today" drops onto the bar, so the eye compares the two. */
 @keyframes todayIn { from { opacity: 0; transform: scaleY(0.2); } to { opacity: 1; transform: none; } }
 .ws-today { animation: todayIn 0.2s var(--ease-ws) 0.15s both; }
+
+/* Landing page: the bars run to where they stand and today comes down through them. Once. */
+.ws-lp-bar { transform-origin: left; animation: fillIn 1.1s var(--ease-ws) both; }
+@keyframes todayDown { from { transform: scaleY(0); } to { transform: none; } }
+.ws-lp-today { transform-origin: top; animation: todayDown 0.5s var(--ease-ws) 0.15s both; }
+@keyframes labelIn { from { opacity: 0; } to { opacity: 1; } }
+.ws-lp-today-label { animation: labelIn 0.4s var(--ease-ws) both; }
 
 .scrollbar-thin { scrollbar-width: none !important; -ms-overflow-style: none !important; }
 

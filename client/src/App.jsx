@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ConfirmProvider } from './context/ConfirmContext';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -79,8 +79,7 @@ export default function App() {
         <Suspense fallback={<PageSkeleton />}>
           <Routes>
             {/* Landing Route */}
-            {/* <Route path="/" element={<LandingPage />} /> */}
-            <Route path="/" element={<Navigate to="/login" replace />} />
+            <Route path="/" element={<LandingPage />} />
 
             {/* Public Auth Routes */}
             {/* AuthLayout draws the sign-in and sign-up forms itself and picks the tab from the path. */}
