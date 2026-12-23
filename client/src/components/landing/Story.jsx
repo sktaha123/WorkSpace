@@ -1,51 +1,83 @@
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef } from 'react';
+import { gsap, getScroller } from './motion';
 
-// One piece of work followed through the product. The pictures are the real app with example data.
+// One app window whose screen changes as you scroll. The red line that wipes it is the same "today"
+// line as in the hero. The pictures are the real app with example data.
 const STEPS = [
-  { image: 'goals', title: 'Say what you want', text: 'Write the goal and how you will measure it. Department and personal goals sit under it, so everyone can see which one their work helps.', alt: 'The Goals screen: company goals with the goals that support them, each with a progress bar against today.' },
-  { image: 'work', title: 'Give the work to people', text: 'Split the project into tasks with one owner and one date each. People get a list of their own work, with whatever is due first at the top.', alt: 'The task board: to do, in progress, in review and done.' },
-  { image: 'review', phoneHeight: 1140, title: 'Check it before it counts', text: 'Finished work arrives with a note and a photo of the result. Approve it, or send it back and say what to change.', alt: 'The Reviews screen: a finished pricing page waiting for approval.' },
-  { image: 'checkin', title: 'Record how far you got', text: 'A check-in takes a new number and a line about it. The goal moves, and anyone can see if it is ahead of today or behind it.', alt: 'The check-in form: a new value and how confident you are.' },
+  { image: 'goals', title: 'Set the goal.', line: 'One number everyone can see.', alt: 'The Goals screen: company goals and the goals that support them, each against today.' },
+  { image: 'work', title: 'Hand it out.', line: 'One owner and one date per task.', alt: 'The task board: to do, in progress, in review and done.' },
+  { image: 'review', title: 'Approve it.', line: 'Or send it back with a note.', alt: 'The Reviews screen: a finished pricing page waiting for approval.' },
+  { image: 'checkin', title: 'See it move.', line: 'Each check-in updates the goal.', alt: 'The check-in form: a new value, a note and how confident you are.' },
 ];
-const src = (image) => `/landing/step-${image}.webp`;
 
-export default function Story() {
-  const [active, setActive] = useState(0);
-  const refs = useRef([]);
+const Picture = ({ step, ...props }) => (
+  <picture {...props}>
+    <source media="(min-width: 1024px)" srcSet={`/landing/step-${step.image}.webp`} />
+    <img src={`/landing/step-phone-${step.image}.webp`} alt={step.alt} loading="lazy" className="h-full w-full bg-canvas object-cover object-top" />
+  </picture>
+);
 
-  // The step crossing the middle of the screen decides which picture is up.
-  useEffect(() => {
-    const observer = new IntersectionObserver((entries) => {
-      entries.forEach((entry) => { if (entry.isIntersecting) setActive(Number(entry.target.dataset.step)); });
-    }, { rootMargin: '-45% 0px -45% 0px' });
-    refs.current.forEach((el) => el && observer.observe(el));
-    return () => observer.disconnect();
-  }, []);
+export default function Story({ calm }) {
+  const root = useRef(null);
+
+  useLayoutEffect(() => {
+    if (calm) return undefined;
+    const ctx = gsap.context(() => {
+      const titles = gsap.utils.toArray('[data-title]');
+      const screens = gsap.utils.toArray('[data-screen]');
+      gsap.fromTo('[data-window]', { rotateX: 24, y: 160, scale: 0.92 }, { rotateX: 0, y: 0, scale: 1, ease: 'power1.out', scrollTrigger: { trigger: root.current, scroller: getScroller(), start: 'top bottom', end: 'top top', scrub: true } });
+
+      const tl = gsap.timeline({ scrollTrigger: { trigger: root.current, scroller: getScroller(), start: 'top top', end: 'bottom bottom', scrub: true } });
+      titles.forEach((title, i) => {
+        if (i === 0) return;
+        const at = i - 0.45;
+        const inner = (el) => el.querySelectorAll('[data-slide]');
+        tl.to(inner(titles[i - 1]), { yPercent: -115, duration: 0.3, ease: 'power2.in', stagger: 0.04 }, at)
+          .fromTo(inner(title), { yPercent: 115 }, { yPercent: 0, duration: 0.34, ease: 'power3.out', stagger: 0.05 }, at + 0.26)
+          .fromTo(screens[i], { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.6, ease: 'power1.inOut' }, at)
+          .fromTo('[data-edge]', { left: '0%' }, { left: '100%', duration: 0.6, ease: 'power1.inOut', immediateRender: false }, at)
+          .set('[data-edge]', { autoAlpha: 1 }, at)
+          .set('[data-edge]', { autoAlpha: 0 }, at + 0.6);
+      });
+      tl.to({}, { duration: 0.45 });
+    }, root);
+    return () => ctx.revert();
+  }, [calm]);
+
+  if (calm) {
+    return (
+      <section id="how" data-tone="paper" className="ws-light ws-lp-paper scroll-mt-16 py-24 text-fg">
+        <ol className="ws-lp-wrap space-y-24">
+          {STEPS.map((step) => (
+            <li key={step.image}>
+              <h2 className="ws-lp-title">{step.title}</h2>
+              <p className="mt-3 text-lg text-fg-2">{step.line}</p>
+              <Picture step={step} className="ws-lp-window mt-8 block aspect-[780/960] max-w-[520px] lg:aspect-[1500/1050] lg:max-w-[1000px]" />
+            </li>
+          ))}
+        </ol>
+      </section>
+    );
+  }
 
   return (
-    <div className="mt-12 lg:mt-0 lg:grid lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)] lg:gap-x-20">
-      <ol className="space-y-16 lg:space-y-0 lg:pb-[12vh]">
-        {STEPS.map((step, i) => (
-          <li
-            key={step.title}
-            ref={(el) => { refs.current[i] = el; }}
-            data-step={i}
-            className={`transition-opacity duration-300 lg:flex lg:min-h-[62vh] lg:flex-col lg:justify-center ${active === i ? '' : 'lg:opacity-35'}`}
-          >
-            <h3 className="text-2xl font-semibold tracking-tight text-fg lg:text-[32px] lg:leading-tight">{step.title}</h3>
-            <p className="mt-3 max-w-md text-base leading-relaxed text-fg-2 lg:text-[17px]">{step.text}</p>
-            {/* Phones get the phone screens, at the size they really are. */}
-            <img src={src(`phone-${step.image}`)} alt={step.alt} width="780" height={step.phoneHeight || 960} loading="lazy" className="-mx-5 mt-5 w-[calc(100%+2.5rem)] max-w-[480px] sm:-mx-3 lg:hidden" />
-          </li>
-        ))}
-      </ol>
-      <div className="hidden lg:block">
-        <div className="sticky top-[calc(50vh-280px)] aspect-[1500/1050] w-full xl:w-[calc(100%+6vw)]" aria-hidden="true">
-          {STEPS.map((step, i) => (
-            <img key={step.image} src={src(step.image)} alt="" width="1500" height="1050" loading="lazy" className={`absolute inset-0 h-full w-full object-contain object-left transition-opacity duration-500 ${active === i ? 'opacity-100' : 'opacity-0'}`} />
+    <section ref={root} id="how" data-tone="paper" className="ws-light ws-lp-paper relative h-[440svh] text-fg">
+      <div className="sticky top-0 flex h-[100svh] flex-col overflow-hidden pt-24 lg:flex-row lg:items-center lg:pt-16">
+        <ol className="ws-lp-wrap relative h-[132px] shrink-0 lg:absolute lg:inset-x-0 lg:top-1/2 lg:h-[260px] lg:-translate-y-1/2">
+          {STEPS.map((step) => (
+            <li key={step.image} data-title className="absolute inset-x-5 top-0 sm:inset-x-8 lg:right-auto lg:w-[34%]">
+              <h2 className="ws-lp-title overflow-clip pb-[0.14em]"><span data-slide className="block">{step.title}</span></h2>
+              <p className="mt-1 overflow-clip text-base text-fg-2 lg:mt-3 lg:text-xl"><span data-slide className="block">{step.line}</span></p>
+            </li>
           ))}
+        </ol>
+        <div className="mx-5 min-h-0 [perspective:1400px] sm:mx-8 lg:ml-auto lg:mr-[max(2rem,calc((100vw-1400px)/2+2rem))] lg:w-[min(58vw,1000px)]">
+          <div data-window className="ws-lp-window relative mx-auto aspect-[780/960] max-h-[calc(100svh-250px)] w-full max-w-[520px] origin-top lg:aspect-[1500/1050] lg:max-h-none lg:w-[min(100%,calc(78svh*1.4286))] lg:max-w-none">
+            {STEPS.map((step) => <Picture key={step.image} step={step} data-screen className="absolute inset-0 block" />)}
+            <span data-edge className="invisible absolute -bottom-4 -top-4 left-0 w-[3px] -translate-x-1/2 bg-accent" aria-hidden="true" />
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }

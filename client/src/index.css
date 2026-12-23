@@ -348,12 +348,17 @@ html, body {
 @keyframes todayIn { from { opacity: 0; transform: scaleY(0.2); } to { opacity: 1; transform: none; } }
 .ws-today { animation: todayIn 0.2s var(--ease-ws) 0.15s both; }
 
-/* Landing page: the bars run to where they stand and today comes down through them. Once. */
-.ws-lp-bar { transform-origin: left; animation: fillIn 1.1s var(--ease-ws) both; }
-@keyframes todayDown { from { transform: scaleY(0); } to { transform: none; } }
-.ws-lp-today { transform-origin: top; animation: todayDown 0.5s var(--ease-ws) 0.15s both; }
-@keyframes labelIn { from { opacity: 0; } to { opacity: 1; } }
-.ws-lp-today-label { animation: labelIn 0.4s var(--ease-ws) both; }
+/* Landing page. Motion is GSAP (components/landing); these are its materials: thread, cloth, paper. */
+.ws-lp-wrap { width: 100%; max-width: 1400px; margin-inline: auto; padding-inline: 1.25rem; }
+@media (min-width: 640px) { .ws-lp-wrap { padding-inline: 2rem; } }
+.ws-lp-title { font-size: clamp(38px, 4.9vw, 84px); font-weight: 600; line-height: 1.04; letter-spacing: -0.04em; }
+.ws-lp-button { display: inline-flex; height: 3.25rem; align-items: center; border-radius: 999px; background: #8e1f2f; padding-inline: 1.75rem; font-size: 1.0625rem; font-weight: 500; color: #fff; transition: background-color 0.2s; }
+.ws-lp-button:hover { background: #a32739; }
+.ws-lp-grain { pointer-events: none; background: url('/landing/grain.png') 0 0 / 160px; }
+.ws-lp-paper { background: #f2f1ee url('/landing/paper.webp') 0 0 / 400px; }
+.ws-lp-weave { background: #8e1f2f url('/landing/weave.webp') 0 0 / 260px; }
+.ws-lp-window { overflow: hidden; border-radius: 14px; background: #f4f5f7; box-shadow: 0 0 0 1px rgb(20 22 26 / 0.1), 0 40px 80px -24px rgb(60 20 26 / 0.32); }
+.ws-lp-phone { border: 7px solid #0b0c0f; border-radius: clamp(26px, 3.2vw, 46px); background: #0b0c0f; box-shadow: 0 50px 70px -20px rgb(30 0 6 / 0.65); }
 
 .scrollbar-thin { scrollbar-width: none !important; -ms-overflow-style: none !important; }
 
