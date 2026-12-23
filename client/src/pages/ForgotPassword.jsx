@@ -42,7 +42,7 @@ export default function ForgotPassword() {
   return (
     <AuthShell title="Reset your password" subtitle="Enter the email address you signed up with">
       {status === 'sent' ? (
-        <div className="space-y-4 text-xs">
+        <div className="space-y-5 text-sm">
           <p className="text-fg-2 font-medium" role="status">
             If an account exists for that address, we have sent a link to reset your password. The link
             expires after a short time. Check your spam folder if it does not arrive.
@@ -51,15 +51,15 @@ export default function ForgotPassword() {
             type="button"
             onClick={() => setStatus('idle')}
             disabled={cooldown > 0}
-            className="text-fg font-bold hover:underline disabled:text-fg-3 disabled:no-underline"
+            className="font-medium text-fg hover:underline disabled:text-fg-3 disabled:no-underline"
           >
             {cooldown > 0 ? `Send again in ${cooldown}s` : 'Send again'}
           </button>
         </div>
       ) : (
-        <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+        <form onSubmit={handleSubmit} className="space-y-5 text-sm">
           <div>
-            <label className="mb-1.5 block text-xs font-medium text-fg-2" htmlFor="reset-email">Email</label>
+            <label className="mb-2 block text-sm font-medium text-fg-2" htmlFor="reset-email">Email</label>
             <div className="relative">
               <Mail className="w-4 h-4 text-fg-3 absolute left-3.5 top-1/2 -translate-y-1/2" />
               <input
@@ -69,16 +69,16 @@ export default function ForgotPassword() {
                 autoComplete="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="ws-input w-full pl-10"
+                className="ws-input !h-12 w-full pl-10"
                 placeholder="name@company.com"
               />
             </div>
           </div>
-          {error && <p className="text-bad font-semibold" role="alert">{error}</p>}
+          {error && <p className="text-bad" role="alert">{error}</p>}
           <button
             type="submit"
             disabled={status === 'sending' || cooldown > 0}
-            className="ws-btn-primary w-full py-3 text-sm flex items-center justify-center gap-2 font-bold"
+            className="ws-btn-primary !h-12 w-full !rounded-full !text-base"
           >
             {status === 'sending' ? (
               <Spinner className="w-4" />
@@ -91,8 +91,8 @@ export default function ForgotPassword() {
           </button>
         </form>
       )}
-      <div className="text-center pt-3 border-t border-line">
-        <Link to="/login" className="text-xs text-fg font-bold hover:underline">Back to sign in</Link>
+      <div className="mt-8">
+        <Link to="/login" className="text-base font-medium text-fg underline decoration-accent decoration-2 underline-offset-4 hover:decoration-fg">Back to sign in</Link>
       </div>
     </AuthShell>
   );

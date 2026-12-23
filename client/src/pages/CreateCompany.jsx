@@ -32,10 +32,10 @@ export default function CreateCompany() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-xl space-y-4 px-4 py-6 sm:px-6">
+    <div className="mx-auto w-full max-w-xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6">
       <PageHeader title="Create a company" description="This is the workspace your team joins. You will be its owner." />
 
-      <form onSubmit={handleSubmit} className="ws-card space-y-4 p-4 sm:p-5">
+      <form onSubmit={handleSubmit} className="ws-section space-y-4 p-4 sm:p-5">
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-fg-2">Company name</span>
           <input

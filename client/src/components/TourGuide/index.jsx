@@ -6,7 +6,7 @@ import TOUR_STEPS from './steps';
 const TOTAL = TOUR_STEPS.length;
 
 export default function TourGuide() {
-  const { isActive, currentStep, next, skip, openMobileMenu } = useTour();
+  const { isActive, currentStep, next, skip } = useTour();
   const [targetRect, setTargetRect] = useState(null);
   const rafRef = useRef(null);
 
@@ -15,21 +15,11 @@ export default function TourGuide() {
   useEffect(() => {
     if (!isActive || !step) return;
 
-    // On mobile, ensure sidebar drawer is open before the first step
-    const isMobile = window.innerWidth < 1024;
-    if (isMobile && openMobileMenu) {
-      openMobileMenu();
-    }
-
-    // Wait for mobile drawer animation (400ms) before querying
-    const drawerDelay = isMobile ? 450 : 0;
-
     const timer = setTimeout(() => {
       let attempts = 0;
       const find = () => {
         const all = Array.from(document.querySelectorAll(step.target));
         // Pick the first element that is actually rendered (non-zero dimensions)
-        // This skips display:none desktop sidebar elements when on mobile
         const el = all.find(e => {
           const r = e.getBoundingClientRect();
           return r.width > 0 && r.height > 0;
@@ -47,13 +37,13 @@ export default function TourGuide() {
         }
       };
       rafRef.current = requestAnimationFrame(find);
-    }, drawerDelay);
+    }, 0);
 
     return () => {
       clearTimeout(timer);
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
-  }, [isActive, currentStep, step, openMobileMenu]);
+  }, [isActive, currentStep, step]);
 
   // Keep rect updated on resize/scroll
   useEffect(() => {

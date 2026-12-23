@@ -113,7 +113,7 @@ function Palette({ onClose }) {
               type="button"
               onClick={() => run(item)}
               onMouseEnter={() => setSelected(i)}
-              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-[13px] ${i === index ? 'bg-surface-2 text-fg' : 'text-fg-2'}`}
+              className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm ${i === index ? 'bg-surface-2 text-fg' : 'text-fg-2'}`}
             >
               <item.icon className="h-4 w-4 shrink-0" />
               <span className="flex-1 truncate">{item.label}</span>

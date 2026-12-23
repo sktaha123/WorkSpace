@@ -1,25 +1,38 @@
-import React from 'react';
+import { Link } from 'react-router-dom';
 import { Mark } from './Brand';
-import Aurora from './Aurora';
+import ThreadPanel from './auth/ThreadPanel';
 
-// Page frame for the standalone auth pages (forgot and reset password). It matches the sign-in screen
-// but has no redirect: a recovery link signs the user in briefly, and AuthLayout would send them to
-// the dashboard before they could choose a new password.
-export default function AuthShell({ title, subtitle, children }) {
+const Logo = ({ className = '' }) => (
+  <Link to="/" className={`inline-flex items-center gap-2.5 text-fg ${className}`} aria-label="WorkSphere home">
+    <Mark className="w-8" />
+    <span className="text-lg font-semibold tracking-tight">WorkSphere</span>
+  </Link>
+);
+
+/**
+ * The frame for signing in, signing up and resetting a password: the threads on one side, the form on
+ * the other. On phones the threads are a band above the form. It never redirects, because a recovery
+ * link signs the person in briefly while they choose a new password.
+ */
+export default function AuthShell({ title, subtitle, progress = 0, children }) {
   return (
-    <div className="fixed inset-0 overflow-y-auto ws-ambient">
-      <Aurora />
-      <div className="flex min-h-full items-center justify-center px-4 py-12">
-        <div className="w-full max-w-sm">
-          <Mark className="mx-auto mb-6 w-11 text-fg" />
-          <div className="ws-card space-y-6 p-7">
-            <div>
-              <h1 className="text-xl font-semibold tracking-tight text-fg">{title}</h1>
-              {subtitle && <p className="mt-1 text-xs text-fg-3">{subtitle}</p>}
-            </div>
-            {children}
+    // The page root never scrolls (see index.css), so this frame scrolls itself.
+    <div className="fixed inset-0 overflow-y-auto bg-canvas text-fg">
+      <div className="flex min-h-full flex-col lg:grid lg:grid-cols-[1.35fr_1fr]">
+        <div className="ws-dark relative h-[clamp(120px,22svh,210px)] shrink-0 text-fg lg:sticky lg:top-0 lg:h-[100svh]">
+          <ThreadPanel progress={progress} className="absolute inset-0" />
+          <div className="pointer-events-none relative flex h-full flex-col p-5 sm:p-8 lg:p-12">
+            <Logo className="pointer-events-auto self-start" />
+            <p className="mt-[9svh] hidden font-display font-medium text-section leading-[1.02] tracking-[-0.035em] lg:block">Know where<br />the work stands.</p>
           </div>
         </div>
+        <main className="flex flex-1 justify-center px-5 pb-12 pt-8 sm:px-8 lg:items-center lg:py-12">
+          <div className="ws-enter w-full max-w-[400px]">
+            <h1 className="font-display font-medium text-4xl leading-[1.08] tracking-[-0.025em]">{title}</h1>
+            {subtitle && <p className="mt-2 text-base text-fg-2">{subtitle}</p>}
+            <div className="mt-8">{children}</div>
+          </div>
+        </main>
       </div>
     </div>
   );

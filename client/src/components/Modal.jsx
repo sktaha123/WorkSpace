@@ -13,7 +13,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([t
  *  - children: ReactNode
  *  - maxWidth: Tailwind max-w class string (default 'max-w-md')
  *  - footer: ReactNode, optional footer with action buttons
- *  - variant: 'dialog' (centred, default) or 'sheet' (full-height panel from the right, for create forms)
+ *  - variant: 'dialog' (centred, default) or 'sheet' (full-height panel from the right, for create forms). On phones both rise from the bottom.
  *
  * Keyboard and screen reader behaviour: Escape closes, Tab stays inside the dialog, focus moves in when it
  * opens (to the element marked data-autofocus, else the first control) and returns to where it was when it
@@ -73,7 +73,7 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
 
   return createPortal(
     <div
-      className={`fixed inset-0 z-50 flex bg-black/50 animate-fade-in ${sheet ? 'justify-end' : 'items-center justify-center p-4'}`}
+      className={`fixed inset-0 z-50 flex bg-black/50 animate-fade-in ${sheet ? 'items-end lg:justify-end' : 'items-end justify-center sm:items-center sm:p-4'}`}
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
     >
       <div
@@ -81,10 +81,12 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className={`ws-card bg-surface w-full p-0 shadow-pop flex flex-col overflow-hidden ${sheet ? 'h-full max-w-lg !rounded-none animate-sheet-in' : `${maxWidth} max-h-[90vh] animate-pop-in`}`}
+        className={`ws-panel flex w-full flex-col overflow-hidden p-0 shadow-pop max-sm:!max-w-none max-sm:!rounded-b-none max-sm:!rounded-t-[20px] max-sm:!border-x-0 max-sm:!border-b-0 max-sm:animate-sheet-up ${sheet ? 'max-h-[94dvh] sm:h-full sm:max-h-none sm:max-w-lg sm:!rounded-none sm:animate-sheet-in sm:ml-auto' : `${maxWidth} max-h-[90dvh] sm:animate-pop-in`}`}
       >
+        {/* Phones: the handle that says this slides over the page */}
+        <div className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-line-strong sm:hidden" aria-hidden="true" />
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-3.5 border-b border-line shrink-0">
+        <div className="flex shrink-0 items-center justify-between px-5 py-3 sm:border-b sm:border-line sm:py-3.5">
           <h2 id={titleId} className="text-base font-semibold text-fg">{title}</h2>
           <button
             type="button"
@@ -98,13 +100,13 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto px-5 py-4" data-lenis-prevent>
+        <div className={`flex-1 overflow-y-auto overscroll-contain px-5 pt-4 ${footer ? 'pb-4' : 'pb-[max(1rem,env(safe-area-inset-bottom))]'}`} data-lenis-prevent>
           {children}
         </div>
 
         {/* Footer */}
         {footer && (
-          <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-line bg-surface-2 shrink-0">
+          <div className="flex items-center justify-end gap-2 shrink-0 border-t border-line px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:*:flex-1">
             {footer}
           </div>
         )}

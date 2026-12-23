@@ -15,7 +15,7 @@ export default function SectionTabs({ tabs }) {
           to={tab.path}
           end
           className={({ isActive }) =>
-            `-mb-px whitespace-nowrap border-b-2 py-3 text-[13px] font-medium transition-colors ${
+            `-mb-px whitespace-nowrap border-b-2 py-3 text-sm font-medium transition-colors ${
               isActive ? 'border-fg text-fg' : 'border-transparent text-fg-3 hover:text-fg'
             }`
           }

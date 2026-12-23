@@ -18,11 +18,11 @@ export default function Segmented({ options, value, onChange, label, className =
   }, [value, options.length]);
 
   return (
-    <div ref={ref} role="group" aria-label={label} className={`relative inline-flex rounded-xl border border-line bg-surface-2 p-1 ${className}`}>
+    <div ref={ref} role="group" aria-label={label} className={`relative inline-flex rounded-lg bg-surface-2 p-1 ${className}`}>
       {pill && (
         <span
           aria-hidden="true"
-          className="absolute bottom-1 top-1 rounded-lg border border-line-strong bg-surface transition-[left,width] duration-200 ease-ws"
+          className="absolute bottom-1 top-1 rounded-md bg-surface-3 transition-[left,width] duration-200 ease-ws"
           style={{ left: pill.left, width: pill.width }}
         />
       )}

@@ -49,7 +49,7 @@ export default function ProjectMembers({ companyId, projectId, members, canManag
   };
 
   return (
-    <section className="ws-card overflow-hidden" aria-labelledby="project-people">
+    <section className="ws-section overflow-hidden" aria-labelledby="project-people">
       <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5 sm:px-5">
         <h2 id="project-people" className="text-sm font-semibold text-fg">People <span className="font-normal text-fg-3">{members.length}</span></h2>
         {canManage && (
@@ -68,7 +68,7 @@ export default function ProjectMembers({ companyId, projectId, members, canManag
               <Avatar name={nameOf(member)} src={member.profile?.avatar_url} size="sm" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm text-fg">{nameOf(member)}</span>
-                {member.role === 'LEAD' && <span className="block text-[11px] text-fg-3">Project lead</span>}
+                {member.role === 'LEAD' && <span className="block text-2xs text-fg-3">Project lead</span>}
               </span>
               {canManage && (
                 <button type="button" className="rounded-md p-1.5 text-fg-3 hover:bg-surface-2 hover:text-bad" aria-label={`Remove ${nameOf(member)}`} onClick={() => remove(member)}>

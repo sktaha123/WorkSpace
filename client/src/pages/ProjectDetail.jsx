@@ -54,7 +54,7 @@ export default function ProjectDetail() {
 
   if (!project) {
     return (
-      <div className="ws-card p-12 text-center space-y-3 max-w-lg mx-auto mt-8">
+      <div className="ws-section p-12 text-center space-y-3 max-w-lg mx-auto mt-8">
         <ProjectsIcon className="w-10 h-10 text-fg-3 mx-auto" />
         <h2 className="text-base font-semibold text-fg">Project not found</h2>
         <button onClick={() => navigate('/projects')} className="ws-btn-primary mt-2">
@@ -86,8 +86,8 @@ export default function ProjectDetail() {
   ];
 
   return (
-    <div className="w-full space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-      <Link to="/projects" className="inline-flex items-center gap-1.5 text-xs text-fg-3 hover:text-fg">
+    <div className="w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+      <Link to="/projects" className="max-lg:hidden inline-flex items-center gap-1.5 text-xs text-fg-3 hover:text-fg">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> All projects
       </Link>
 
@@ -102,9 +102,9 @@ export default function ProjectDetail() {
         )}
       />
 
-      <section className="ws-card p-4 sm:p-5" aria-label="Progress">
+      <section className="ws-section p-4 sm:p-5" aria-label="Progress">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="text-3xl font-semibold tabular-nums text-fg">{completionPercentage}%</p>
+          <p className="font-display font-medium text-3xl tabular-nums text-fg">{completionPercentage}%</p>
           <p className="text-xs text-fg-3">{deadline ? `Due ${shortDate(deadline)}` : 'No deadline'}</p>
         </div>
         <div className="mt-3"><ProgressBar value={completionPercentage} elapsed={elapsed} tone="bg-fg-2" label="Project progress" /></div>
@@ -113,7 +113,7 @@ export default function ProjectDetail() {
           {counts.map(([label, value, tone]) => (
             <div key={label}>
               <dt className="text-xs text-fg-3">{label}</dt>
-              <dd className={`mt-0.5 text-xl font-semibold tabular-nums ${tone}`}>{value}</dd>
+              <dd className={`mt-0.5 font-display font-medium text-2xl tabular-nums ${tone}`}>{value}</dd>
             </div>
           ))}
         </dl>
@@ -127,7 +127,7 @@ export default function ProjectDetail() {
         onChanged={fetchProjectDetails}
       />
 
-      <section className="ws-card overflow-hidden" aria-labelledby="project-tasks">
+      <section className="ws-section overflow-hidden" aria-labelledby="project-tasks">
         <h2 id="project-tasks" className="border-b border-line px-4 py-3.5 text-sm font-semibold text-fg sm:px-5">Tasks in this project</h2>
         {tasks.length === 0 ? (
           <p className="px-5 py-8 text-center text-sm text-fg-3">No tasks yet. Add one from My work and choose this project.</p>

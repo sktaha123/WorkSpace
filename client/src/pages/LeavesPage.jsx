@@ -149,11 +149,11 @@ export default function LeavesPage() {
             {l.user_id === user?.id && <span className="text-fg-3"> (you)</span>}
             <span className="text-fg-3"> · {LEAVE_TYPE_LABELS[type] || type}</span>
           </p>
-          <p className="mt-0.5 text-[13px] text-fg-2">
+          <p className="mt-0.5 text-sm text-fg-2">
             {shortDate(start)}{end && end !== start ? ` to ${shortDate(end)}` : ''}
             <span className="text-fg-3"> · {total} {total === 1 ? 'day' : 'days'}</span>
           </p>
-          {l.reason && <p className="mt-1 break-words text-[13px] text-fg-3">{l.reason}</p>}
+          {l.reason && <p className="mt-1 break-words text-sm text-fg-3">{l.reason}</p>}
         </div>
         {decide ? (
           <div className="flex w-full justify-end gap-2 sm:w-auto">
@@ -172,7 +172,7 @@ export default function LeavesPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4 sm:px-6 sm:py-6">
+    <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6">
       <PageHeader
         title="Leave"
         description={canApproveLeave ? 'Decide what is waiting, and look back at earlier requests.' : 'Ask for time off and see where your requests stand.'}
@@ -184,7 +184,7 @@ export default function LeavesPage() {
       />
 
       {canApproveLeave && (
-        <section className="ws-card overflow-hidden" aria-labelledby="leave-waiting">
+        <section className="ws-section overflow-hidden" aria-labelledby="leave-waiting">
           <h2 id="leave-waiting" className="border-b border-line px-4 py-3 text-sm font-semibold text-fg sm:px-5">
             Waiting for your decision <span className="font-normal text-fg-3">{waiting.length}</span>
           </h2>
@@ -194,7 +194,7 @@ export default function LeavesPage() {
         </section>
       )}
 
-      <section className="ws-card overflow-hidden" aria-labelledby="leave-record">
+      <section className="ws-section overflow-hidden" aria-labelledby="leave-record">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5 sm:px-5">
           <h2 id="leave-record" className="text-sm font-semibold text-fg">{canApproveLeave ? 'All other requests' : 'Your requests'}</h2>
           <Segmented

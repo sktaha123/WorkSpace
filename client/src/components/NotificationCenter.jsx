@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { useIsPhone } from '../hooks/useIsPhone';
 import API from '../services/api';
 import {
   Bell, CheckCircle2, AlertCircle, UserPlus, Mail,
@@ -66,6 +67,7 @@ const getNotificationIcon = (type) => {
 export default function NotificationCenter() {
   const { user, activeCompany, switchCompany, companies } = useAuth();
   const navigate = useNavigate();
+  const isPhone = useIsPhone();
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
@@ -144,15 +146,15 @@ export default function NotificationCenter() {
     <div className="relative" ref={containerRef}>
       <button
         type="button"
-        onClick={() => setIsOpen((v) => !v)}
+        onClick={() => (isPhone ? navigate('/notifications') : setIsOpen((v) => !v))}
         onKeyDown={(e) => { if (e.key === 'Escape') setIsOpen(false); }}
-        className="relative flex h-9 w-9 items-center justify-center rounded-lg text-fg-2 transition-colors hover:bg-surface-2"
+        className="relative flex h-12 w-10 items-center justify-center rounded-lg text-fg-2 transition-colors hover:text-fg lg:h-9 lg:w-9 lg:hover:bg-surface-2"
         aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'}
         aria-expanded={isOpen}
         title="Notifications"
       >
-        <Bell className="h-4 w-4" />
-        {unreadCount > 0 && <span className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-accent-text ring-2 ring-surface" />}
+        <Bell className="h-5 w-5 lg:h-4 lg:w-4" />
+        {unreadCount > 0 && <span className="absolute right-2 top-3 lg:right-1.5 lg:top-1.5 h-2 w-2 rounded-full bg-accent-text ring-2 ring-surface" />}
       </button>
 
       {isOpen && (
@@ -182,10 +184,10 @@ export default function NotificationCenter() {
                       <span aria-hidden="true" className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${n.is_read ? '' : 'bg-accent-text'}`} />
                       <span className="mt-0.5">{getNotificationIcon(n.type)}</span>
                       <span className="min-w-0 flex-1">
-                        <span className={`block truncate text-[13px] ${n.is_read ? 'text-fg-2' : 'font-semibold text-fg'}`}>{n.title}</span>
+                        <span className={`block truncate text-sm ${n.is_read ? 'text-fg-2' : 'font-semibold text-fg'}`}>{n.title}</span>
                         <span className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-3">{n.message}</span>
                       </span>
-                      <span className="shrink-0 text-[11px] tabular-nums text-fg-3">{new Date(n.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span>
+                      <span className="shrink-0 text-2xs font-mono text-fg-3">{new Date(n.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span>
                     </button>
                   </li>
                 ))}
@@ -196,7 +198,7 @@ export default function NotificationCenter() {
           <button
             type="button"
             onClick={() => { setIsOpen(false); navigate('/notifications'); }}
-            className="flex w-full items-center justify-center gap-1 border-t border-line py-2.5 text-[13px] text-fg-2 hover:bg-surface-2/60 hover:text-fg"
+            className="flex w-full items-center justify-center gap-1 border-t border-line py-2.5 text-sm text-fg-2 hover:bg-surface-2/60 hover:text-fg"
           >
             See all <ArrowRight className="h-3.5 w-3.5" />
           </button>

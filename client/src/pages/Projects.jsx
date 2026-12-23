@@ -91,9 +91,8 @@ export default function Projects() {
             description="Tasks grouped under one deadline. Progress comes from finished tasks."
             actions={
               <>
-              {/* View Toggle */}
               {canManage && (
-                <button onClick={() => setShowModal(true)} className="ws-btn-primary shrink-0">
+                <button onClick={() => setShowModal(true)} className="ws-btn-primary shrink-0 max-lg:hidden">
                   <Plus className="w-4 h-4" />
                   <span>New project</span>
                 </button>
@@ -103,7 +102,7 @@ export default function Projects() {
           />
 
           {projects.length === 0 ? (
-            <div className="ws-card">
+            <div className="ws-section">
               <EmptyState
                 icon={ProjectsIcon}
                 title="No projects yet"
@@ -117,7 +116,7 @@ export default function Projects() {
               />
             </div>
           ) : (
-            <section className="ws-card overflow-hidden" aria-label="Projects">
+            <section className="ws-section overflow-hidden" aria-label="Projects">
               <ul className="ws-stagger divide-y divide-line">
                 {projects.map((proj) => <ProjectRow key={proj.id} project={proj} />)}
               </ul>
@@ -176,7 +175,7 @@ export default function Projects() {
 
               <div className="space-y-1">
                 <p className="font-medium text-fg-2">People</p>
-                <p className="text-[11px] text-fg-3">You are added as project lead.</p>
+                <p className="text-2xs text-fg-3">You are added as project lead.</p>
                 <MemberPicker
                   people={people && people.filter((p) => p.id !== user?.id)}
                   departments={departments}

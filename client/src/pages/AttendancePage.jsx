@@ -141,7 +141,7 @@ export default function AttendancePage() {
   };
 
   return (
-    <div className="w-full space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+    <div className="w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Attendance"
         description={seesOthers ? 'Mark yourself present, and see who was in on any day.' : 'Mark yourself present, and look back at your own days.'}
@@ -160,7 +160,7 @@ export default function AttendancePage() {
       />
 
       {seesOthers && (
-      <section className="ws-card p-4 sm:p-5" aria-live="polite">
+      <section className="ws-section p-4 sm:p-5" aria-live="polite">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-sm font-semibold text-fg">
             {selectedDate === localToday ? 'Present today' : `Present on ${longDate(selectedDate)}`}{' '}
@@ -181,7 +181,7 @@ export default function AttendancePage() {
               return (
                 <li key={log.id || log.user_id} className={`flex items-center gap-2 rounded-lg border py-1.5 pl-1.5 pr-3 ${log.user_id === user?.id ? 'border-accent' : 'border-line'}`}>
                   <Avatar name={nameOf(emp)} src={emp.avatar_url} size="sm" />
-                  <span className="text-[13px] text-fg">{nameOf(emp)}</span>
+                  <span className="text-sm text-fg">{nameOf(emp)}</span>
                 </li>
               );
             })}
@@ -190,7 +190,7 @@ export default function AttendancePage() {
       </section>
       )}
 
-      <section className="ws-card overflow-hidden" aria-label="Month sheet">
+      <section className="ws-section overflow-hidden" aria-label="Month sheet">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3 sm:px-4">
           <div className="flex items-center gap-1">
             <button type="button" onClick={() => shiftMonth(-1)} className="rounded-lg p-1.5 text-fg-3 hover:bg-surface-2 hover:text-fg" aria-label="Previous month">
@@ -214,7 +214,7 @@ export default function AttendancePage() {
         <div ref={sheetRef} className="overflow-x-auto" data-lenis-prevent>
           <table className="w-full border-collapse text-left">
             <thead>
-              <tr className="text-[11px] text-fg-3">
+              <tr className="text-2xs text-fg-3">
                 <th scope="col" className="sticky left-0 z-10 min-w-[150px] bg-surface px-4 py-2 font-medium">Person</th>
                 {days.map((day) => {
                   const key = dateKey(day);
@@ -229,7 +229,7 @@ export default function AttendancePage() {
                         className={`flex w-6 flex-col items-center rounded-md py-1 transition-colors disabled:opacity-40 ${key === selectedDate ? 'bg-surface-3 text-fg' : 'hover:bg-surface-2'}`}
                       >
                         <span aria-hidden="true">{day.toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
-                        <span className={`tabular-nums ${key === localToday ? 'font-semibold text-accent-text' : ''}`}>{day.getDate()}</span>
+                        <span className={`font-mono ${key === localToday ? 'font-semibold text-accent-text' : ''}`}>{day.getDate()}</span>
                       </button>
                     </th>
                   );
@@ -245,7 +245,7 @@ export default function AttendancePage() {
                     <th scope="row" className="sticky left-0 z-10 bg-surface px-4 py-2 font-normal">
                       <span className="flex items-center gap-2">
                         <Avatar name={nameOf(person)} src={person.avatar_url} size="sm" />
-                        <span className="max-w-[120px] truncate text-[13px] text-fg">{nameOf(person)}</span>
+                        <span className="max-w-[120px] truncate text-sm text-fg">{nameOf(person)}</span>
                       </span>
                     </th>
                     {days.map((day) => {
@@ -263,7 +263,7 @@ export default function AttendancePage() {
                         </td>
                       );
                     })}
-                    <td className="px-4 py-2 text-right text-[13px] tabular-nums text-fg-2">{total}</td>
+                    <td className="px-4 py-2 text-right text-sm font-mono text-fg-2">{total}</td>
                   </tr>
                 );
               })}

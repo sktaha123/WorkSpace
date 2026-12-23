@@ -23,7 +23,7 @@ function Steps({ status }) {
     { title: 'Verified', text: 'Your company shows the verified badge.' },
   ];
   return (
-    <ol className="ws-card grid gap-px overflow-hidden bg-line sm:grid-cols-3">
+    <ol className="ws-section grid gap-px overflow-hidden bg-line sm:grid-cols-3">
       {steps.map((step, i) => (
         <li key={step.title} aria-current={i === current ? 'step' : undefined} className="relative bg-surface p-4">
           {i === current && <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-accent-text" />}
@@ -143,7 +143,7 @@ export default function CompanyVerification() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+    <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Verification"
         description={`${selectedCompany?.name || 'Your company'}: ${STATUS_LABEL[statusKey].toLowerCase()}.`}
@@ -157,7 +157,7 @@ export default function CompanyVerification() {
       <Steps status={statusKey} />
 
       {statusKey === 'REJECTED' && (
-        <p className="ws-card border-bad/40 px-4 py-3 text-sm text-fg-2 sm:px-5">
+        <p className="ws-section border-bad/40 px-4 py-3 text-sm text-fg-2 sm:px-5">
           <span className="font-semibold text-bad">Reason given: </span>
           {verificationRecord?.rejection_reason || 'The information did not match official business records.'}
         </p>

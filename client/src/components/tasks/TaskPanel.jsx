@@ -1,0 +1,108 @@
+import { useEffect, useRef, useState } from 'react';
+import { Plus, Trash2, X } from 'lucide-react';
+import Modal from '../Modal';
+import Avatar from '../ui/Avatar';
+import { STAGES, dueOf, nextStep, priorityOf, subtaskCount } from './taskMeta';
+
+/** One task: what it is, where it stands and its steps. A side panel on desktop, a bottom sheet on phones. */
+export default function TaskPanel({ task: current, decides, canDelete, onClose, onMove, onAddSubtask, onToggleSubtask, onDeleteSubtask, onDelete }) {
+  const [title, setTitle] = useState('');
+  const [adding, setAdding] = useState(false);
+  const inputRef = useRef(null);
+  useEffect(() => { setTitle(''); }, [current?.id]);
+
+  if (!current) return null;
+  const task = current;
+  const due = dueOf(task);
+  const priority = priorityOf(task);
+  const { done, total } = subtaskCount(task);
+  const step = nextStep(task, decides);
+  // Only someone who may approve this work can put it in Done.
+  const stages = STAGES.filter((s) => decides || s.id !== 'COMPLETED' || task.status === 'COMPLETED');
+
+  const add = async (e) => {
+    e.preventDefault();
+    const text = title.trim();
+    if (!text || adding) return;
+    setAdding(true);
+    await onAddSubtask(task.id, text);
+    setAdding(false);
+    setTitle('');
+    inputRef.current?.focus();
+  };
+
+  return (
+    <Modal
+      isOpen
+      onClose={onClose}
+      title={task.projects?.name || 'Task'}
+      variant="sheet"
+      footer={(canDelete || step) && (
+        <>
+          {canDelete && (
+            <button type="button" onClick={() => onDelete(task)} className="ws-btn-secondary !text-fg-3 hover:!text-bad sm:mr-auto">
+              <Trash2 className="h-4 w-4" /> Delete
+            </button>
+          )}
+          {step && <button type="button" onClick={() => onMove(task.id, step.status)} className="ws-btn-primary">{step.label}</button>}
+        </>
+      )}
+    >
+      <div className="space-y-6">
+        <div>
+          <h3 className="font-display text-2xl font-medium leading-[1.12] tracking-[-0.02em] text-fg">{task.title}</h3>
+          {task.description && <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-fg-2">{task.description}</p>}
+        </div>
+
+        <dl className="divide-y divide-line border-y border-line text-sm">
+          <div className="flex min-h-12 items-center justify-between gap-4">
+            <dt className="text-fg-3"><label htmlFor="task-status">Stage</label></dt>
+            <dd>
+              <select id="task-status" value={task.status} onChange={(e) => onMove(task.id, e.target.value)} className="cursor-pointer rounded-lg bg-surface-2 px-3 py-1.5 text-sm text-fg">
+                {stages.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
+              </select>
+            </dd>
+          </div>
+          <div className="flex min-h-12 items-center justify-between gap-4">
+            <dt className="text-fg-3">Assigned to</dt>
+            <dd className="flex items-center gap-2 text-fg"><Avatar name={task.assignee?.name || 'Unassigned'} src={task.assignee?.avatar_url} size="xs" />{task.assignee?.name || 'Unassigned'}</dd>
+          </div>
+          <div className="flex min-h-12 items-center justify-between gap-4">
+            <dt className="text-fg-3">Due</dt>
+            <dd className={due?.late ? 'text-bad' : 'text-fg'}>{due ? due.text.replace(/^Due /, '').replace(/^t/, 'T') : 'No date'}</dd>
+          </div>
+          <div className="flex min-h-12 items-center justify-between gap-4">
+            <dt className="text-fg-3">Priority</dt>
+            <dd className="flex items-center gap-2 text-fg"><span className={`h-2 w-2 rounded-[2px] ${priority.dot}`} />{priority.label}</dd>
+          </div>
+        </dl>
+
+        {task.permissions?.requires_proof_of_work && task.status !== 'COMPLETED' && (
+          <p className="text-sm text-fg-3">This task needs a photo of the finished work before it can be approved.</p>
+        )}
+
+        <section aria-labelledby="task-steps">
+          <h4 id="task-steps" className="text-sm font-medium text-fg">Steps {total > 0 && <span className="font-normal text-fg-3">{done} of {total}</span>}</h4>
+          <ul className="mt-2">
+            {(task.subtasks || []).map((subtask) => (
+              <li key={subtask.id} className="group flex min-h-11 items-center gap-3 border-b border-line">
+                <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-2 text-sm">
+                  <input type="checkbox" checked={subtask.status === 'COMPLETED'} onChange={() => onToggleSubtask(subtask.id, subtask.status)} className="h-[18px] w-[18px] shrink-0 accent-accent" />
+                  <span className={subtask.status === 'COMPLETED' ? 'text-fg-3 line-through' : 'text-fg'}>{subtask.title}</span>
+                </label>
+                <button type="button" onClick={() => onDeleteSubtask(subtask.id)} className="rounded-md p-2 text-fg-3 hover:text-bad focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100" aria-label={`Delete ${subtask.title}`}>
+                  <X className="h-4 w-4" />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <form onSubmit={add} className="flex min-h-11 items-center gap-3">
+            <Plus className="h-[18px] w-[18px] shrink-0 text-fg-3" aria-hidden="true" />
+            <input ref={inputRef} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add a step" aria-label="Add a step" className="min-w-0 flex-1 bg-transparent py-2 text-sm text-fg outline-none placeholder:text-fg-3 focus-visible:!outline-none" />
+            {title.trim() && <button type="submit" disabled={adding} className="text-sm font-medium text-accent-text">Add</button>}
+          </form>
+        </section>
+      </div>
+    </Modal>
+  );
+}

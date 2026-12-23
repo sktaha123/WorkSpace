@@ -69,16 +69,16 @@ export default function InvitesPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4 sm:px-6 sm:py-6">
+    <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6">
       <PageHeader title="Invitations" description="Companies that asked you to join. Accept one to work there." />
 
       {invites.length === 0 ? (
-        <div className="ws-card px-6 py-12 text-center">
+        <div className="ws-section px-6 py-12 text-center">
           <p className="text-sm font-semibold text-fg">No invitations waiting</p>
           <p className="mt-1 text-sm text-fg-3">When a company invites you, it appears here.</p>
         </div>
       ) : (
-        <ul className="ws-card ws-stagger divide-y divide-line">
+        <ul className="ws-section ws-stagger divide-y divide-line">
           {invites.map((invite) => (
             <li key={invite.id} className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-5">
               <Avatar name={invite.companies?.name || 'Company'} src={invite.companies?.logo} size="lg" square />
@@ -88,7 +88,7 @@ export default function InvitesPage() {
                   Join as {String(invite.role || 'EMPLOYEE').toLowerCase()}
                   {invite.created_at && ` · sent ${new Date(invite.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`}
                 </p>
-                {invite.message && <p className="mt-1 text-[13px] text-fg-2">“{invite.message}”</p>}
+                {invite.message && <p className="mt-1 text-sm text-fg-2">“{invite.message}”</p>}
               </div>
               <div className="flex w-full justify-end gap-2 sm:w-auto">
                 <button type="button" onClick={() => handleRespond(invite, 'DECLINE')} disabled={responding === `${invite.id}-DECLINE`} className="ws-btn-secondary">

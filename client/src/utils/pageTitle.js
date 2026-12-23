@@ -21,6 +21,7 @@ const TITLES = {
   '/company-verification': 'Company verification',
   '/notifications': 'Notifications',
   '/invites': 'Invitations',
+  '/menu': 'Menu',
   '/profile': 'Profile',
   '/users': 'Profile',
   '/companies': 'Company',
@@ -30,6 +31,7 @@ const TITLES = {
 const BRAND = 'WorkSphere';
 
 export function titleFor(pathname) {
+  if (pathname === '/') return `${BRAND}: know where the work stands`;
   const match = Object.keys(TITLES)
     .filter((p) => pathname === p || pathname.startsWith(`${p}/`))
     .sort((a, b) => b.length - a.length)[0];

@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ConfirmProvider } from './context/ConfirmContext';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -38,6 +38,7 @@ const InvitesPage = lazy(() => import('./pages/InvitesPage'));
 const PublicProfile = lazy(() => import('./pages/PublicProfile'));
 const PublicCompanyPage = lazy(() => import('./pages/PublicCompanyPage'));
 const TaskVerifications = lazy(() => import('./pages/TaskVerifications'));
+const PhoneMenu = lazy(() => import('./pages/PhoneMenu'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 // Keeps the browser tab title in step with the current route.
@@ -78,8 +79,7 @@ export default function App() {
         <Suspense fallback={<PageSkeleton />}>
           <Routes>
             {/* Landing Route */}
-            {/* <Route path="/" element={<LandingPage />} /> */}
-            <Route path="/" element={<Navigate to="/login" replace />} />
+            <Route path="/" element={<LandingPage />} />
 
             {/* Public Auth Routes */}
             {/* AuthLayout draws the sign-in and sign-up forms itself and picks the tab from the path. */}
@@ -113,6 +113,7 @@ export default function App() {
               <Route path="/company-verification" element={<CompanyVerification />} />
               <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/invites" element={<InvitesPage />} />
+              <Route path="/menu" element={<PhoneMenu />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/users/:username" element={<PublicProfile />} />
               <Route path="/companies/:companyId" element={<PublicCompanyPage />} />

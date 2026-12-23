@@ -33,3 +33,25 @@ These rules are a working checklist drawn from community catalogues ([ban list](
 ## Honesty
 - No invented statistics, testimonials, customer logos or "trusted by" rows.
 - Example data is labelled as an example.
+
+## No boxed cards (owner's rule, December 2026)
+
+- Page content sits directly on the page. Separate it with space, a heading and one thin line (`.ws-section`), never a bordered or filled box around each group.
+- Boxes are for things that float or move: dialogs, menus, sheets (`.ws-panel`) and tasks dragged on the optional board.
+- Phones have their own shell: top bar, tab bar, bottom sheets and one-line rows. Check both layouts for every change.
+- The landing page shows more than it tells: one heading and at most one short line per section. Its motion is GSAP tied to scroll, its materials are thread, woven cloth and paper, and it has a still version for people who ask for reduced motion.
+- Landing page pictures are captures of the real app with example data, and the page says so. Retake them when a screen changes.
+
+## Three fonts, three jobs (December 2026)
+
+- Newsreader (`font-display`, weight 500): page titles, the name of the open item, and big numbers. Never for buttons, labels or anything under 22px.
+- Lexend (`font-sans`): everything people read or press.
+- Geist Mono (`font-mono`): small figures only, such as times, counts and percentages.
+
+## One text scale (December 2026)
+
+The sizes live in `client/src/index.css` and change with the screen, so a component names one size and never adds `lg:text-…` or `text-[13px]`.
+
+- App: `text-2xs` badges and times, `text-xs` details, `text-sm` rows, buttons and section headings, `text-base` sentences, `text-lg` brand, `text-2xl` the open item, `text-3xl` big numbers, `text-4xl` the page title.
+- Landing and sign-in: `text-lead`, `text-sub`, `text-section`, `text-hero`, each 1.3 to 1.9 times the one before.
+- A line that waits to slide in sits in `.ws-lp-mask` and is hidden with `autoAlpha` until its turn.

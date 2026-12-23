@@ -12,7 +12,7 @@ export default function StageBar({ distribution }) {
   const stages = distribution.filter((item) => STAGES[item.name]);
   const total = stages.reduce((sum, item) => sum + item.value, 0);
   return (
-    <section className="ws-card p-4 sm:p-5" aria-labelledby="stages">
+    <section className="ws-section p-4 sm:p-5" aria-labelledby="stages">
       <div className="flex items-center justify-between">
         <h2 id="stages" className="text-sm font-semibold text-fg">Where work stands</h2>
         <Link to="/tasks" className="text-xs font-medium text-fg-3 hover:text-fg">Open board</Link>
@@ -31,7 +31,7 @@ export default function StageBar({ distribution }) {
                   <span className="h-2 w-2 rounded-[2px]" style={{ background: STAGES[item.name].color }} />
                   {STAGES[item.name].label}
                 </p>
-                <p className="mt-1 text-xl font-semibold tabular-nums text-fg">{item.value}</p>
+                <p className="mt-1 font-display font-medium text-2xl tabular-nums text-fg">{item.value}</p>
               </div>
             ))}
           </div>

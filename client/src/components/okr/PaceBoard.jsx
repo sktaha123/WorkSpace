@@ -35,12 +35,12 @@ export default function PaceBoard({ cycle, goals, depths, detail = false }) {
 
   return (
     <div>
-      <div className={`hidden px-5 pt-3 text-[11px] text-fg-3 ${COLUMNS}`} aria-hidden="true">
+      <div className={`hidden px-5 pt-3 text-2xs text-fg-3 ${COLUMNS}`} aria-hidden="true">
         <span />
         <span className="relative block h-10">
           <span className="absolute bottom-1 left-0">{formatDate(cycle?.start_date)}</span>
           <span className="absolute bottom-1 right-0">{formatDate(cycle?.end_date)}</span>
-          <span className="absolute top-0 -translate-x-1/2 rounded-[4px] bg-accent px-1.5 py-px text-[10px] font-medium text-accent-fg" style={{ left: `${Math.max(6, Math.min(94, today))}%` }}>Today</span>
+          <span className="absolute top-0 -translate-x-1/2 rounded-[4px] bg-accent px-1.5 py-px text-2xs font-medium text-accent-fg" style={{ left: `${Math.max(6, Math.min(94, today))}%` }}>Today</span>
         </span>
       </div>
       <ul className="ws-stagger border-t border-line">

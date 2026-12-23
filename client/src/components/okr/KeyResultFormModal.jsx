@@ -56,7 +56,7 @@ export default function KeyResultFormModal({ isOpen, onClose, companyId, objecti
           <select id="kr-type" className="ws-input w-full" value={form.type || 'NUMERIC'} onChange={set('type')} disabled={editing}>
             {Object.entries(KR_TYPE_LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
-          {editing && <p className="text-[11px] text-fg-3 mt-1">The type cannot be changed after creation.</p>}
+          {editing && <p className="text-2xs text-fg-3 mt-1">The type cannot be changed after creation.</p>}
         </div>
         {!isBinary && (
           <div className="grid grid-cols-2 gap-3">
@@ -93,7 +93,7 @@ export default function KeyResultFormModal({ isOpen, onClose, companyId, objecti
             </select>
           </div>
         </div>
-        <p className="text-[11px] text-fg-3">A higher weight makes this key result count more toward the goal's progress.</p>
+        <p className="text-2xs text-fg-3">A higher weight makes this key result count more toward the goal's progress.</p>
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" className="ws-btn-secondary" onClick={onClose}>Cancel</button>
           <button type="submit" className="ws-btn-primary" disabled={busy}>{busy ? <><Spinner className="w-4" /> Saving…</> : editing ? 'Save changes' : 'Add key result'}</button>

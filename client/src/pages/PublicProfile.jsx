@@ -95,15 +95,15 @@ export default function PublicProfile() {
     : (Array.isArray(profile.skills) ? profile.skills : []);
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4 sm:px-6 sm:py-6">
-      <button type="button" onClick={() => navigate(-1)} className="inline-flex items-center gap-1.5 text-xs text-fg-3 hover:text-fg">
+    <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6">
+      <button type="button" onClick={() => navigate(-1)} className="max-lg:hidden inline-flex items-center gap-1.5 text-xs text-fg-3 hover:text-fg">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
       </button>
 
       <header className="flex flex-wrap items-center gap-4">
         <Avatar name={profile.name} src={profile.avatar_url} size="2xl" />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-2xl font-semibold tracking-tight text-fg sm:text-[28px]">{profile.name}</h1>
+          <h1 className="truncate font-display font-medium text-4xl leading-[1.1] tracking-[-0.025em] text-fg">{profile.name}</h1>
           <p className="text-sm text-fg-3">@{profile.username}{!profile.is_public && ' · Private account'}</p>
           <p className="mt-1 text-sm text-fg-2">
             <strong className="font-semibold text-fg">{profile.followers_count}</strong> followers
@@ -121,7 +121,7 @@ export default function PublicProfile() {
       </header>
 
       {!profile.canViewFull && (
-        <div className="ws-card p-8 text-center">
+        <div className="ws-section p-8 text-center">
           <Lock className="mx-auto h-6 w-6 text-fg-3" />
           <p className="mt-2 text-sm font-semibold text-fg">This account is private</p>
           <p className="mt-1 text-sm text-fg-3">Follow them to see their bio and skills.</p>
@@ -129,7 +129,7 @@ export default function PublicProfile() {
       )}
 
       {profile.canViewFull && (
-        <div className="ws-card divide-y divide-line">
+        <div className="ws-section divide-y divide-line">
           <section className="p-4 sm:p-5">
             <h2 className="text-sm font-semibold text-fg">About</h2>
             <p className="mt-2 text-sm leading-relaxed text-fg-2">{profile.bio || 'Nothing written yet.'}</p>

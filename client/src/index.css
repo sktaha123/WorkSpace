@@ -10,7 +10,8 @@
    (utils/theme.js sets data-theme on <html>). See docs/design-system.md.
    ========================================================================== */
 
-:root {
+/* .ws-dark and .ws-light fix a part of a page to one theme, whatever the person chose. */
+:root, .ws-dark {
   color-scheme: dark;
   --ws-canvas: #0b0c0f;
   --ws-rail: #070809;
@@ -49,7 +50,7 @@
   --ws-glow-f: rgb(52 134 140 / 0.20);
 }
 
-:root[data-theme="light"] {
+.ws-light, :root[data-theme="light"] {
   color-scheme: light;
   --ws-canvas: #f4f5f7;
   --ws-rail: #e9ebef;
@@ -80,7 +81,7 @@
   --ws-glow-f: rgb(60 164 168 / 0.16);
 }
 
-:root {
+:root, .ws-dark, .ws-light {
   --ws-accent-soft: color-mix(in srgb, var(--ws-accent) 16%, transparent);
   --ws-accent-ring: color-mix(in srgb, var(--ws-accent) 45%, transparent);
 }
@@ -114,6 +115,29 @@
 
 @theme {
   --font-sans: 'Lexend', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Newsreader for page titles and big numbers, Geist Mono for small figures: dates, times, percentages. */
+  --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Consolas, monospace;
+
+  /* The only text sizes in the app. Phones get slightly larger small text and slightly smaller titles
+     (see the :root block below), so a component names one size and is right on every screen. */
+  --text-2xs: 0.6875rem;  /* 11: group labels, badges, times */
+  --text-xs: 0.75rem;     /* 12: details under a row */
+  --text-sm: 0.875rem;    /* 14: rows, buttons, fields, section headings */
+  --text-base: 1rem;      /* 16: sentences people read */
+  --text-lg: 1.125rem;    /* 18: brand name, an intro line */
+  --text-2xl: 1.625rem;   /* 26: the open item */
+  --text-3xl: 2rem;       /* 32: big numbers */
+  --text-4xl: 2.375rem;   /* 38: page title */
+  --text-2xs--line-height: 1.4;
+  --text-xs--line-height: 1.4;
+  --text-sm--line-height: 1.45;
+
+  /* Landing page and sign-in. Each step is about 1.3 to 1.9 times the one before it, at every width. */
+  --text-lead: clamp(1.0625rem, 0.95rem + 0.4vw, 1.375rem);
+  --text-sub: clamp(1.625rem, 1.3rem + 1.3vw, 2.5rem);
+  --text-section: clamp(2.375rem, min(1.6rem + 3vw, 11svh), 4.5rem);
+  --text-hero: clamp(3rem, min(1.7rem + 5.2vw, 16svh), 7rem);
 
   /* Nothing heavier than bold: Lexend at 800 or 900 shouts. */
   --font-weight-bold: 600;
@@ -144,6 +168,7 @@ html, body {
 }
 
 @layer base {
+  html { -webkit-tap-highlight-color: transparent; }
   body {
     background-color: var(--ws-canvas);
     color: var(--ws-fg);
@@ -176,6 +201,16 @@ html, body {
   outline: 2px solid var(--ws-fg-3);
   outline-offset: 1px;
 }
+@media (max-width: 1023px) {
+  :root {
+    --text-2xs: 0.75rem;
+    --text-xs: 0.8125rem;
+    --text-sm: 0.9375rem;
+    --text-2xl: 1.5rem;
+    --text-3xl: 1.875rem;
+    --text-4xl: 2.125rem;
+  }
+}
 @media (pointer: coarse) {
   input, select, textarea { font-size: 16px; } /* stops iOS zooming into fields */
 }
@@ -197,33 +232,19 @@ html, body {
   body { background-color: var(--ws-canvas); }
   .ws-ambient { background-color: var(--ws-canvas); isolation: isolate; }
   .ws-aurora { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+  /* Inside the app it is a faint glow at the top edge, so it never sits behind text people read. */
+  .ws-app .ws-aurora { opacity: 0.3; -webkit-mask-image: linear-gradient(#000, transparent 42%); mask-image: linear-gradient(#000, transparent 42%); }
 
-  .ws-card {
-    background: color-mix(in srgb, var(--ws-surface) var(--ws-card-mix, 74%), transparent);
+  /* A block of a page. It has no box: space, a heading and hairlines separate it. It reaches past the
+     page margin by the padding of its rows, so row text lines up with the page title. */
+  .ws-section { margin-inline: -1rem; }
+  @media (min-width: 640px) { .ws-section { margin-inline: -1.25rem; } }
+
+  /* Something that floats over the page: dialogs. */
+  .ws-panel {
+    background: var(--ws-surface);
     border: 1px solid var(--ws-line);
-    border-radius: 10px;
-    box-shadow: var(--ws-shadow-card);
-  }
-
-  .ws-panel-container { background: transparent; }
-  .ws-section-divider { border-top: 1px solid var(--ws-line); }
-
-  /* A card you can open: the border answers the pointer and the focus ring. */
-  .ws-card-interactive {
-    background: color-mix(in srgb, var(--ws-surface) var(--ws-card-mix, 74%), transparent);
-    border: 1px solid var(--ws-line);
-    border-radius: 10px;
-    box-shadow: var(--ws-shadow-card);
-    cursor: pointer;
-    transition: border-color var(--duration-fast) var(--ease-ws), background-color var(--duration-fast) var(--ease-ws);
-  }
-  .ws-card-interactive:hover { border-color: var(--ws-line-strong); background: color-mix(in srgb, var(--ws-surface) 70%, var(--ws-surface-2)); }
-
-  .ws-card-dark {
-    background: var(--ws-surface-2);
-    border: 1px solid var(--ws-line-strong);
-    border-radius: 10px;
-    color: var(--ws-fg);
+    border-radius: 12px;
   }
 
   /* ---- Buttons ---- */
@@ -238,13 +259,16 @@ html, body {
     border-radius: 7px;
     border: 1px solid transparent;
     padding: 0.5rem 0.875rem;
-    font-size: 0.8125rem;
+    font-size: var(--text-sm);
     font-weight: 500;
     line-height: 1.25rem;
     cursor: pointer;
     user-select: none;
     transition: background-color var(--duration-fast) var(--ease-ws), border-color var(--duration-fast) var(--ease-ws),
       transform var(--duration-fast) var(--ease-ws), opacity var(--duration-fast) var(--ease-ws);
+  }
+  @media (pointer: coarse) {
+    .ws-btn-primary, .ws-btn-secondary, .ws-btn-danger { min-height: 2.5rem; border-radius: 10px; }
   }
   .ws-btn-primary, .ws-btn-dark { background: var(--ws-accent); color: var(--ws-accent-fg); }
   .ws-btn-primary:hover:not(:disabled), .ws-btn-dark:hover:not(:disabled) { background: var(--ws-accent-hover); }
@@ -263,7 +287,7 @@ html, body {
     gap: 0.3rem;
     border-radius: 5px;
     padding: 0.1rem 0.45rem;
-    font-size: 0.6875rem;
+    font-size: var(--text-2xs);
     font-weight: 500;
     line-height: 1.1rem;
     border: 1px solid transparent;
@@ -284,7 +308,7 @@ html, body {
     border: 1px solid var(--ws-line-strong);
     border-radius: 7px;
     padding: 0.5rem 0.75rem;
-    font-size: 0.8125rem;
+    font-size: var(--text-sm);
     transition: border-color var(--duration-fast) var(--ease-ws), box-shadow var(--duration-fast) var(--ease-ws), background-color var(--duration-fast) var(--ease-ws);
   }
   .ws-input:hover { border-color: var(--ws-fg-3); }
@@ -324,6 +348,9 @@ html, body {
 .animate-fade-in { animation: fadeIn var(--duration-slow) var(--ease-ws) both; }
 
 @keyframes sheetIn { from { transform: translateX(48px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* Phones: dialogs come up from the bottom edge. */
+@keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
+.animate-sheet-up { animation: sheetUp var(--duration-slow) var(--ease-ws) both; }
 .animate-sheet-in { animation: sheetIn var(--duration-slow) var(--ease-ws) both; }
 
 @keyframes slideDown { from { opacity: 0; transform: translateY(-8px) scale(0.98); } to { opacity: 1; transform: none; } }
@@ -353,6 +380,22 @@ html, body {
 /* Then "today" drops onto the bar, so the eye compares the two. */
 @keyframes todayIn { from { opacity: 0; transform: scaleY(0.2); } to { opacity: 1; transform: none; } }
 .ws-today { animation: todayIn 0.2s var(--ease-ws) 0.15s both; }
+
+/* Landing page. Motion is GSAP (components/landing); these are its materials: thread, cloth, paper. */
+.ws-lp-wrap { width: 100%; max-width: 1400px; margin-inline: auto; padding-inline: 1.25rem; }
+@media (min-width: 640px) { .ws-lp-wrap { padding-inline: 2rem; } }
+.ws-lp-title { font-family: var(--font-display); font-size: var(--text-section); font-weight: 500; line-height: 1.04; letter-spacing: -0.03em; }
+/* The name across the foot of the page, cut from the woven red. The bottom of the letters runs off the page. */
+.ws-lp-wordmark { margin-bottom: -0.45em; white-space: nowrap; text-align: center; font-size: 16.7vw; font-weight: 600; line-height: 1.1; letter-spacing: -0.045em; background: #a32739 url('/landing/weave.webp') 0 0 / 420px; -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* Hides a line that is waiting to slide in. The padding leaves room for tall letters and tails. */
+.ws-lp-mask { overflow: clip; padding-block: 0.2em 0.28em; margin-block: -0.2em -0.28em; }
+.ws-lp-button { display: inline-flex; height: 3.25rem; align-items: center; border-radius: 999px; background: #8e1f2f; padding-inline: 1.75rem; font-size: 1rem; font-weight: 500; color: #fff; transition: background-color 0.2s; }
+.ws-lp-button:hover { background: #a32739; }
+.ws-lp-grain { pointer-events: none; background: url('/landing/grain.png') 0 0 / 160px; }
+.ws-lp-paper { background: #f2f1ee url('/landing/paper.webp') 0 0 / 400px; }
+.ws-lp-weave { background: #8e1f2f url('/landing/weave.webp') 0 0 / 260px; }
+.ws-lp-window { overflow: hidden; border-radius: 14px; background: #f4f5f7; box-shadow: 0 0 0 1px rgb(20 22 26 / 0.1), 0 40px 80px -24px rgb(60 20 26 / 0.32); }
+.ws-lp-phone { border: 7px solid #0b0c0f; border-radius: clamp(26px, 3.2vw, 46px); background: #0b0c0f; box-shadow: 0 50px 70px -20px rgb(30 0 6 / 0.65); }
 
 .scrollbar-thin { scrollbar-width: none !important; -ms-overflow-style: none !important; }
 
@@ -412,10 +455,9 @@ a:hover .ws-ic .node, button:hover .ws-ic .node { transform: scale(1.3); }
   animation: sendingPulse 1s ease-in-out infinite;
 }
 
-/* The sidebar lets the aurora through only where it sits beside the page, not as a phone drawer. */
-.ws-sidebar { background: var(--ws-surface); }
+/* The sidebar is a darker rail, so the page needs no frame of its own. */
 @media (min-width: 1024px) {
-  .ws-sidebar { background: color-mix(in srgb, var(--ws-surface) var(--ws-card-mix, 65%), transparent); }
+  .ws-sidebar { background: var(--ws-rail); }
 }
 
 /* Sign-in film: soft light behind it, and the bar that shows how far each chapter is. */
