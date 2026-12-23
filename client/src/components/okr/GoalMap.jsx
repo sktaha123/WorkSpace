@@ -105,8 +105,8 @@ export default function GoalMap({ objectives, companyName }) {
   const supportedBy = (map.children.get(current.id) || []).length;
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_300px]">
-      <div className="ws-card overflow-auto p-2" data-lenis-prevent>
+    <div className="grid items-start gap-y-8 lg:gap-x-14 lg:grid-cols-[minmax(0,1fr)_300px]">
+      <div className="ws-section overflow-auto p-2" data-lenis-prevent>
         <svg
           viewBox={`0 0 ${map.size} ${map.size}`}
           className="mx-auto block h-auto w-full"
@@ -178,7 +178,7 @@ export default function GoalMap({ objectives, companyName }) {
         </svg>
       </div>
 
-      <aside className="ws-card p-5 lg:sticky lg:top-4" aria-live="polite">
+      <aside className="ws-section p-5 lg:sticky lg:top-4" aria-live="polite">
         <p className="text-xs text-fg-3">{LEVEL_LABELS[current.level]} goal · {current.owner?.name || 'No owner'}</p>
         <h2 className="mb-3 mt-1.5 text-lg font-semibold leading-snug text-fg">{current.title}</h2>
         <HealthBadge health={current.progress?.health} />

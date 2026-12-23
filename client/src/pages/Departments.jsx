@@ -145,7 +145,7 @@ export default function Departments() {
   const field = 'mb-1.5 block text-xs font-medium text-fg-2';
 
   return (
-    <div className="w-full space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+    <div className="w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Departments"
         description="Group people into teams. Each department can have its own goals."
@@ -157,7 +157,7 @@ export default function Departments() {
       />
 
       {!selected ? (
-        <div className="ws-card px-6 py-12 text-center">
+        <div className="ws-section px-6 py-12 text-center">
           <p className="text-sm font-semibold text-fg">No departments yet</p>
           <p className="mx-auto mt-1 max-w-sm text-sm text-fg-3">A department is a team, such as Sales or Engineering. Create one, then add its people.</p>
           {canManageDepartments && (
@@ -167,8 +167,8 @@ export default function Departments() {
           )}
         </div>
       ) : (
-        <div className="grid items-start gap-4 lg:grid-cols-[300px_minmax(0,1fr)]">
-          <ul className="ws-card ws-stagger space-y-px p-2" aria-label="Departments">
+        <div className="grid items-start gap-y-8 lg:gap-x-14 lg:grid-cols-[300px_minmax(0,1fr)]">
+          <ul className="ws-section ws-stagger space-y-px p-2" aria-label="Departments">
             {departments.map((dep) => {
               const active = dep.id === selected.id;
               const count = dep.members?.length || 0;
@@ -192,7 +192,7 @@ export default function Departments() {
             })}
           </ul>
 
-          <section className="ws-card overflow-hidden" aria-labelledby="department-name">
+          <section className="ws-section overflow-hidden" aria-labelledby="department-name">
             <div className="border-b border-line p-4 sm:p-5">
               <h2 id="department-name" className="text-lg font-semibold text-fg">{selected.name}</h2>
               <p className="mt-1 text-sm text-fg-3">{selected.description || 'No description.'}</p>

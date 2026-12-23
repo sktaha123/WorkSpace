@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { BadgeCheck, BarChart3, Check, ChevronsUpDown, LogOut, ShieldAlert, User, X } from 'lucide-react';
+import { BadgeCheck, BarChart3, Check, ChevronsUpDown, LogOut, ShieldAlert, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
@@ -67,11 +67,11 @@ function useDismiss() {
 
 const roleLabel = (role) => String(role || 'member').toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
-function CompanySwitcher({ onNavigate }) {
+function CompanySwitcher() {
   const { activeCompany, companies, switchCompany, userRole } = useAuth();
   const navigate = useNavigate();
   const { ref, open, setOpen } = useDismiss();
-  const create = () => { setOpen(false); onNavigate?.(); navigate('/companies/new'); };
+  const create = () => { setOpen(false); navigate('/companies/new'); };
 
   if (!activeCompany) {
     return (
@@ -103,7 +103,7 @@ function CompanySwitcher({ onNavigate }) {
               <button
                 key={company.id}
                 type="button"
-                onClick={() => { switchCompany(company); setOpen(false); onNavigate?.(); }}
+                onClick={() => { switchCompany(company); setOpen(false); }}
                 className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-surface-2"
               >
                 <Avatar name={company.name} src={company.logo} size="sm" square />
@@ -124,15 +124,15 @@ function CompanySwitcher({ onNavigate }) {
   );
 }
 
-function AccountMenu({ onNavigate }) {
+function AccountMenu() {
   const { user, logout, isSuperAdmin } = useAuth();
   const navigate = useNavigate();
   const { ref, open, setOpen } = useDismiss();
   const name = user?.name || user?.username || user?.email || 'Account';
-  const go = (path) => { setOpen(false); onNavigate?.(); navigate(path); };
+  const go = (path) => { setOpen(false); navigate(path); };
 
   return (
-    <div className="relative border-t border-line p-2" ref={ref}>
+    <div className="relative p-2" ref={ref}>
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors hover:bg-surface-2">
         <Avatar name={name} src={user?.avatar_url} size="sm" />
         <span className="min-w-0 flex-1 truncate text-[13px] text-fg-2">{name}</span>
@@ -150,7 +150,7 @@ function AccountMenu({ onNavigate }) {
           <button type="button" onClick={() => go('/profile')} className="mt-1 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-fg-2 hover:bg-surface-2">
             <User className="h-4 w-4" /> Profile
           </button>
-          <button type="button" onClick={() => { setOpen(false); onNavigate?.(); logout(); }} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-fg-3 hover:bg-bad-soft hover:text-bad">
+          <button type="button" onClick={() => { setOpen(false); logout(); }} className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] text-fg-3 hover:bg-bad-soft hover:text-bad">
             <LogOut className="h-4 w-4" /> Sign out
           </button>
         </div>
@@ -178,7 +178,7 @@ function NavItem({ item, active, count }) {
   );
 }
 
-function SidebarBody({ onClose, isMobile, counts, onSearch }) {
+function SidebarBody({ counts, onSearch }) {
   const { pathname } = useLocation();
   const { role, isSuperAdmin, canReviewWork } = usePermissions();
 
@@ -189,20 +189,12 @@ function SidebarBody({ onClose, isMobile, counts, onSearch }) {
   const { activeCompany } = useAuth();
   return (
     <div className="flex h-full min-w-0 flex-1 flex-col ws-sidebar">
-      {isMobile && (
-        <div className="flex px-3 pt-3">
-          <button type="button" onClick={onClose} className="ml-auto rounded-lg p-1.5 text-fg-3 hover:bg-surface-2" aria-label="Close menu">
-            <X className="h-5 w-5" />
-          </button>
-        </div>
-      )}
-
-      <div className="flex px-2 pt-3"><CompanySwitcher onNavigate={onClose} /></div>
+      <div className="flex px-2 pt-3"><CompanySwitcher /></div>
 
       <button
         type="button"
-        onClick={() => { onClose?.(); onSearch(); }}
-        className="mx-3 mt-2 flex items-center gap-2 rounded-lg border border-line px-2.5 py-1.5 text-[13px] text-fg-3 transition-colors hover:border-line-strong hover:text-fg-2"
+        onClick={onSearch}
+        className="mx-3 mt-2 flex items-center gap-2 rounded-lg bg-surface px-2.5 py-1.5 text-[13px] text-fg-3 transition-colors hover:bg-surface-2 hover:text-fg-2"
       >
         <SearchIcon className="h-4 w-4" />
         Search
@@ -227,20 +219,18 @@ function SidebarBody({ onClose, isMobile, counts, onSearch }) {
         <div className="mt-auto space-y-0.5">{FOOTER.filter((entry) => activeCompany || entry.section === 'inbox').map(item)}</div>
       </nav>
 
-      <AccountMenu onNavigate={onClose} />
+      <AccountMenu />
     </div>
   );
 }
 
-export default function Sidebar({ isMobileMenuOpen, onCloseMobileMenu, onSearch }) {
+export default function Sidebar({ onSearch }) {
   const { pathname } = useLocation();
   const { activeCompany } = useAuth();
   const { canReviewWork } = usePermissions();
   const [unread, setUnread] = useState(0);
   const [reviews, setReviews] = useState(0);
   const companyId = activeCompany?.id;
-
-  useEffect(() => { onCloseMobileMenu?.(); }, [pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const handler = (e) => { if (typeof e.detail?.unread === 'number') setUnread(e.detail.unread); };
@@ -261,22 +251,8 @@ export default function Sidebar({ isMobileMenuOpen, onCloseMobileMenu, onSearch 
   const counts = { inbox: unread, reviews };
 
   return (
-    <>
-      <aside className="z-30 hidden h-full w-[232px] shrink-0 border-r border-line lg:flex">
-        <SidebarBody counts={counts} onSearch={onSearch} />
-      </aside>
-
-      <div
-        className={`fixed inset-0 z-40 bg-black/60 transition-opacity duration-300 lg:hidden ${isMobileMenuOpen ? 'opacity-100' : 'pointer-events-none opacity-0'}`}
-        onClick={onCloseMobileMenu}
-        aria-hidden="true"
-      />
-      <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-[264px] max-w-[88vw] border-r border-line shadow-pop duration-300 ease-ws lg:hidden ${isMobileMenuOpen ? 'translate-x-0' : 'invisible -translate-x-full'}`}
-        style={{ transitionProperty: 'transform, visibility' }}
-      >
-        <SidebarBody isMobile onClose={onCloseMobileMenu} counts={counts} onSearch={onSearch} />
-      </aside>
-    </>
+    <aside className="z-30 flex h-full w-[232px] shrink-0">
+      <SidebarBody counts={counts} onSearch={onSearch} />
+    </aside>
   );
 }

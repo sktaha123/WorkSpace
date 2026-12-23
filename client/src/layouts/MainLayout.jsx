@@ -3,7 +3,8 @@ import { Outlet, Navigate, useLocation } from 'react-router-dom';
 import ErrorBoundary from '../components/ErrorBoundary';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
-import MobileBottomNav from '../components/MobileBottomNav';
+import PhoneTabBar from '../components/phone/PhoneTabBar';
+import PhoneTopBar from '../components/phone/PhoneTopBar';
 import SectionTabs from '../components/SectionTabs';
 import CommandPalette from '../components/CommandPalette';
 import CompanyGate from '../components/CompanyGate';
@@ -11,6 +12,7 @@ import { sectionFor } from '../utils/sections';
 import { useAuth } from '../context/AuthContext';
 import { TourProvider } from '../context/TourContext';
 import TourGuide from '../components/TourGuide';
+import { useIsPhone } from '../hooks/useIsPhone';
 import { useLenisSmoothScroll } from '../hooks/useLenisSmoothScroll';
 import { Loader } from '../components/Brand';
 import Aurora from '../components/Aurora';
@@ -19,9 +21,7 @@ export default function MainLayout() {
   const { user, loading } = useAuth();
   const location = useLocation();
   const isChat = location.pathname.includes('/chat');
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const openMobileMenu = useCallback(() => setIsMobileMenuOpen(true), []);
-  const closeMobileMenu = useCallback(() => setIsMobileMenuOpen(false), []);
+  const isPhone = useIsPhone();
   const tabs = sectionFor(location.pathname);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const openCommand = useCallback(() => setIsCommandOpen(true), []);
@@ -41,11 +41,8 @@ export default function MainLayout() {
 
   useLenisSmoothScroll(mainContentRef);
 
-  // Prevent body scrolling while mobile menu is open
-  useEffect(() => {
-    document.body.style.overflow = isMobileMenuOpen ? 'hidden' : '';
-    return () => { document.body.style.overflow = ''; };
-  }, [isMobileMenuOpen]);
+  // Each screen starts at its top.
+  useEffect(() => { mainContentRef.current?.scrollTo?.(0, 0); }, [location.pathname]);
 
   if (loading) {
     return <Loader fullScreen label="Loading WorkSphere" />;
@@ -56,13 +53,13 @@ export default function MainLayout() {
   }
 
   return (
-    <TourProvider openMobileMenu={openMobileMenu}>
-      <div className="fixed inset-0 flex h-dvh w-screen overflow-hidden ws-ambient text-fg antialiased">
-        <Aurora />
-        <Sidebar isMobileMenuOpen={isMobileMenuOpen} onCloseMobileMenu={closeMobileMenu} onSearch={openCommand} />
+    <TourProvider>
+      <div className="fixed inset-0 flex h-dvh w-screen overflow-hidden ws-ambient ws-app text-fg antialiased">
+        {!isPhone && <Aurora />}
+        {!isPhone && <Sidebar onSearch={openCommand} />}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <Navbar onMobileMenuToggle={() => setIsMobileMenuOpen((v) => !v)} onSearch={openCommand} />
+          {isPhone ? <PhoneTopBar scrollRef={mainContentRef} onSearch={openCommand} /> : <Navbar />}
 
           <main
             ref={mainContentRef}
@@ -85,13 +82,13 @@ export default function MainLayout() {
             </div>
           </main>
 
-          <MobileBottomNav />
+          {isPhone && <PhoneTabBar />}
         </div>
 
         <CommandPalette isOpen={isCommandOpen} onClose={closeCommand} />
 
-        {/* Onboarding Tour */}
-        <TourGuide />
+        {/* The tour points at the sidebar, so it is desktop only. */}
+        {!isPhone && <TourGuide />}
       </div>
     </TourProvider>
   );

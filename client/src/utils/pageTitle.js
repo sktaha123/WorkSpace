@@ -21,6 +21,7 @@ const TITLES = {
   '/company-verification': 'Company verification',
   '/notifications': 'Notifications',
   '/invites': 'Invitations',
+  '/menu': 'Menu',
   '/profile': 'Profile',
   '/users': 'Profile',
   '/companies': 'Company',

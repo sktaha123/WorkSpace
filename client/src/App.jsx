@@ -38,6 +38,7 @@ const InvitesPage = lazy(() => import('./pages/InvitesPage'));
 const PublicProfile = lazy(() => import('./pages/PublicProfile'));
 const PublicCompanyPage = lazy(() => import('./pages/PublicCompanyPage'));
 const TaskVerifications = lazy(() => import('./pages/TaskVerifications'));
+const PhoneMenu = lazy(() => import('./pages/PhoneMenu'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 // Keeps the browser tab title in step with the current route.
@@ -113,6 +114,7 @@ export default function App() {
               <Route path="/company-verification" element={<CompanyVerification />} />
               <Route path="/notifications" element={<NotificationsPage />} />
               <Route path="/invites" element={<InvitesPage />} />
+              <Route path="/menu" element={<PhoneMenu />} />
               <Route path="/profile" element={<Profile />} />
               <Route path="/users/:username" element={<PublicProfile />} />
               <Route path="/companies/:companyId" element={<PublicCompanyPage />} />

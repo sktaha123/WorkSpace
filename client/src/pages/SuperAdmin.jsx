@@ -99,10 +99,10 @@ export default function SuperAdmin() {
   }
 
   return (
-    <div className="w-full space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+    <div className="w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader title="Platform admin" description="Every company on WorkSphere, and the verification requests waiting for a decision." />
 
-      <dl className="ws-card grid grid-cols-2 gap-4 p-4 sm:grid-cols-4 sm:p-5">
+      <dl className="ws-section grid grid-cols-2 gap-4 p-4 sm:grid-cols-4 sm:p-5">
         {[
           ['Companies', stats.totalCompanies, 'text-fg'],
           ['Verified', stats.verifiedCompanies, 'text-fg'],
@@ -128,7 +128,7 @@ export default function SuperAdmin() {
 
       {/* Tab 1: Companies Table */}
       {activeTab === 'companies' && (
-        <div className="ws-card overflow-hidden">
+        <div className="ws-section overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-line text-xs text-fg-3">
@@ -186,7 +186,7 @@ export default function SuperAdmin() {
 
       {/* Tab 2: Verification Requests */}
       {activeTab === 'verifications' && (
-        <div className="ws-card overflow-hidden">
+        <div className="ws-section overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-line text-xs text-fg-3">

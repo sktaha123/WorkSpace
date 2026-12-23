@@ -88,11 +88,12 @@ function ManagerHome() {
   ];
 
   return (
-    <div className="space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+    <div className="space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title={`${greeting}${firstName ? `, ${firstName}` : ''}`}
         description={urgent ? `${plural(urgent, 'thing needs', 'things need')} you today.` : 'Nothing is urgent today.'}
-        actions={<Link to="/okrs" state={{ create: true }} className="ws-btn-secondary"><GoalsIcon className="h-4 w-4" /><span>New goal</span></Link>}
+        keepDescription
+        actions={<Link to="/okrs" state={{ create: true }} className="ws-btn-secondary max-lg:hidden"><GoalsIcon className="h-4 w-4" /><span>New goal</span></Link>}
       />
 
       {showSetup && (
@@ -112,11 +113,11 @@ function ManagerHome() {
 
       <WorkLoop steps={loop} />
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0 space-y-4">
+      <div className="grid items-start gap-y-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-16">
+        <div className="min-w-0 space-y-8">
           <DoNext items={items} failed={data.tasks === null} onCheckin={setCheckinFor} />
 
-          <section className="ws-card overflow-hidden" aria-labelledby="goal-pace">
+          <section className="ws-section overflow-hidden" aria-labelledby="goal-pace">
             <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line px-4 py-3.5 sm:px-5">
               <h2 id="goal-pace" className="text-sm font-semibold text-fg">
                 Where the goals stand
@@ -132,11 +133,11 @@ function ManagerHome() {
           </section>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-8">
           <YourDay companyId={companyId} failed={data.attendance === null} log={myLog} onMarked={refresh} />
 
           {canManage && data.members !== null && data.attendance !== null && (
-            <section className="ws-card p-4" aria-labelledby="team-today">
+            <section className="ws-section p-4" aria-labelledby="team-today">
               <div className="mb-3 flex items-center justify-between">
                 <h2 id="team-today" className="text-sm font-semibold text-fg">Team today</h2>
                 <span className="text-xs text-fg-3">{members.filter((m) => todayLogs.some((l) => l.user_id === m.user_id)).length} of {members.length} in</span>

@@ -48,11 +48,11 @@ export default function OkrSummaryCard() {
   const stale = (mine?.keyResults || []).filter((k) => needsUpdate(k, { objectiveStatus: k.objective?.status, cycleStatus: cycle?.status })).length;
 
   return (
-    <section className="ws-card space-y-4 p-4 sm:p-5" aria-labelledby="dash-okr-heading">
+    <section className="ws-section space-y-4 p-4 sm:p-5" aria-labelledby="dash-okr-heading">
       <div className="flex items-center justify-between gap-3">
         <div>
           <h2 id="dash-okr-heading" className="flex items-center gap-2 text-sm font-semibold text-fg">
-            <Target className="w-4 h-4 text-accent-text" aria-hidden="true" />OKRs{cycle ? <span className="text-fg-3 font-bold">{cycle.name}</span> : null}
+            <Target className="w-4 h-4 text-accent-text" aria-hidden="true" />Goals{cycle ? <span className="font-normal text-fg-3">{cycle.name}</span> : null}
           </h2>
           <p className="text-[11px] text-fg-3 font-medium mt-0.5">Goal health across the company and your own goals</p>
         </div>
@@ -62,25 +62,25 @@ export default function OkrSummaryCard() {
       </div>
 
       {loading ? (
-        <div className="h-24 rounded-2xl bg-surface-2 animate-pulse" aria-busy="true" aria-label="Loading OKRs" />
+        <div className="h-24 rounded-2xl bg-surface-2 animate-pulse" aria-busy="true" aria-label="Loading goals" />
       ) : error ? (
         <div className="rounded-2xl border border-line px-4 py-3 text-xs text-fg-2 flex items-center justify-between gap-3" role="alert">
           <span>{error}</span>
           <button type="button" className="ws-btn-secondary" onClick={load}>Try again</button>
         </div>
       ) : !cycle ? (
-        <p className="text-xs text-fg-3">No OKR cycle yet. <Link to="/okrs" className="font-bold text-fg-2 underline">Open OKRs</Link></p>
+        <p className="text-xs text-fg-3">No cycle yet. <Link to="/okrs" className="font-bold text-fg-2 underline">Open Goals</Link></p>
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <div className="grid grid-cols-3 gap-2">
             {Object.entries(HEALTH).map(([key, meta]) => (
-              <div key={key} className="rounded-2xl border border-line p-3">
+              <div key={key} className="border-l-2 border-line-strong pl-3">
                 <p className="text-2xl font-semibold tabular-nums text-fg">{counts[key]}</p>
                 <span className={`ws-badge whitespace-nowrap ${meta.badge}`}>{meta.label}</span>
               </div>
             ))}
             <p className="col-span-3 text-[11px] text-fg-3 font-medium">
-              {active.length} active objective{active.length === 1 ? '' : 's'}
+              {active.length} active goal{active.length === 1 ? '' : 's'}
               {active.length - Object.values(counts).reduce((a, b) => a + b, 0) > 0 ? ', some without key results yet' : ''}
             </p>
           </div>
@@ -91,7 +91,7 @@ export default function OkrSummaryCard() {
               <p className="text-xs text-fg-3">You do not own an active goal in this cycle.</p>
             ) : (
               myObjectives.slice(0, MAX_MINE).map((o) => (
-                <Link key={o.id} to={`/okrs/${o.id}`} className="block rounded-2xl border border-line p-3 hover:bg-surface-2 transition">
+                <Link key={o.id} to={`/okrs/${o.id}`} className="block border-t border-line py-3 transition hover:opacity-75">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-bold text-fg truncate">{o.title}</span>
                     <HealthBadge health={o.progress?.health} />

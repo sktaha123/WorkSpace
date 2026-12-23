@@ -25,7 +25,7 @@ export default function YourDay({ companyId, failed, log, onMarked }) {
   };
 
   return (
-    <section className="ws-card p-4" aria-labelledby="your-day">
+    <section className="ws-section p-4" aria-labelledby="your-day">
       <h2 id="your-day" className="text-sm font-semibold text-fg">Your day</h2>
       {failed ? <p className="mt-3 text-sm text-fg-3" role="alert">Attendance did not load.</p> : log ? (
         <p className="animate-pop-in mt-3 flex items-center gap-2 rounded-xl bg-ok-soft px-3 py-2.5 text-sm font-medium text-ok">

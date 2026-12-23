@@ -141,7 +141,7 @@ export default function AttendancePage() {
   };
 
   return (
-    <div className="w-full space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+    <div className="w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Attendance"
         description={seesOthers ? 'Mark yourself present, and see who was in on any day.' : 'Mark yourself present, and look back at your own days.'}
@@ -160,7 +160,7 @@ export default function AttendancePage() {
       />
 
       {seesOthers && (
-      <section className="ws-card p-4 sm:p-5" aria-live="polite">
+      <section className="ws-section p-4 sm:p-5" aria-live="polite">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 className="text-sm font-semibold text-fg">
             {selectedDate === localToday ? 'Present today' : `Present on ${longDate(selectedDate)}`}{' '}
@@ -190,7 +190,7 @@ export default function AttendancePage() {
       </section>
       )}
 
-      <section className="ws-card overflow-hidden" aria-label="Month sheet">
+      <section className="ws-section overflow-hidden" aria-label="Month sheet">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line p-3 sm:px-4">
           <div className="flex items-center gap-1">
             <button type="button" onClick={() => shiftMonth(-1)} className="rounded-lg p-1.5 text-fg-3 hover:bg-surface-2 hover:text-fg" aria-label="Previous month">

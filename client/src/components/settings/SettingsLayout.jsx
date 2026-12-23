@@ -24,7 +24,7 @@ export default function SettingsLayout({ sections, children }) {
   }, [ids]);
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[180px_minmax(0,1fr)] lg:gap-8">
+    <div className="grid items-start gap-y-8 lg:gap-x-14 lg:grid-cols-[180px_minmax(0,1fr)] lg:gap-8">
       <nav className="sticky top-4 hidden lg:block" aria-label="Sections on this page">
         <ul className="space-y-px">
           {sections.map((section) => (
@@ -49,7 +49,7 @@ export default function SettingsLayout({ sections, children }) {
 
 export function SettingsSection({ id, title, description, footer, children }) {
   return (
-    <section id={id} aria-labelledby={`${id}-title`} className="ws-card scroll-mt-4 overflow-hidden">
+    <section id={id} aria-labelledby={`${id}-title`} className="ws-section scroll-mt-4 overflow-hidden">
       <header className="border-b border-line px-4 py-3 sm:px-5">
         <h2 id={`${id}-title`} className="text-sm font-semibold text-fg">{title}</h2>
         {description && <p className="mt-0.5 text-xs text-fg-3">{description}</p>}

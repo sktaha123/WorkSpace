@@ -24,9 +24,9 @@ async function load(companyId, canReview) {
 
 function Tile({ label, value, tone = 'text-fg', to }) {
   return (
-    <Link to={to} className="block bg-surface p-4 transition-colors hover:bg-surface-2 sm:p-5">
-      <span className="block text-xs text-fg-3">{label}</span>
-      <span className={`mt-1 block text-2xl font-semibold tabular-nums ${tone}`}>{value ?? '–'}</span>
+    <Link to={to} className="flex flex-col transition-opacity hover:opacity-75">
+      <span className={`text-[28px] font-semibold leading-none tracking-tight tabular-nums lg:text-[34px] ${tone}`}>{value ?? '–'}</span>
+      <span className="mt-2 text-xs text-fg-3">{label}</span>
     </Link>
   );
 }
@@ -67,23 +67,24 @@ export default function EmployeeHome() {
   const keyResults = data.keyResults || [];
 
   return (
-    <div className="space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+    <div className="space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title={`${greeting}${firstName ? `, ${firstName}` : ''}`}
         description={urgent ? `${plural(urgent, 'thing needs', 'things need')} you today.` : 'Nothing is urgent today.'}
+        keepDescription
       />
 
-      <div className="grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-line bg-line">
+      <div className="grid grid-cols-3 gap-x-4 border-y border-line py-4 lg:gap-x-8 lg:py-6">
         <Tile label="Open tasks" value={open?.length} to="/tasks" />
         <Tile label="Overdue" value={overdue} tone={overdue ? 'text-bad' : 'text-fg'} to="/tasks" />
         <Tile label="With your manager" value={inReview} to="/tasks" />
       </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0 space-y-4">
+      <div className="grid items-start gap-y-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-16">
+        <div className="min-w-0 space-y-8">
           <DoNext items={items} failed={data.tasks === null} onCheckin={setCheckinFor} />
 
-          <section className="ws-card overflow-hidden" aria-labelledby="my-projects">
+          <section className="ws-section overflow-hidden" aria-labelledby="my-projects">
             <div className="flex items-baseline justify-between border-b border-line px-4 py-3.5 sm:px-5">
               <h2 id="my-projects" className="text-sm font-semibold text-fg">My projects</h2>
               <Link to="/projects" className="text-xs font-medium text-fg-3 hover:text-fg">See all</Link>
@@ -98,11 +99,11 @@ export default function EmployeeHome() {
           </section>
         </div>
 
-        <div className="space-y-4">
+        <div className="space-y-8">
           <YourDay companyId={companyId} failed={data.attendance === null} log={myLog} onMarked={refresh} />
 
           {keyResults.length > 0 && (
-            <section className="ws-card overflow-hidden" aria-labelledby="my-goals">
+            <section className="ws-section overflow-hidden" aria-labelledby="my-goals">
               <h2 id="my-goals" className="border-b border-line px-4 py-3.5 text-sm font-semibold text-fg">My key results</h2>
               <ul className="divide-y divide-line">
                 {keyResults.slice(0, 5).map((kr) => (

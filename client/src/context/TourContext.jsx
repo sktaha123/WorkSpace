@@ -3,7 +3,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 const TOUR_KEY = 'ws_tour_complete';
 const TourContext = createContext(null);
 
-export function TourProvider({ children, openMobileMenu }) {
+export function TourProvider({ children }) {
   const [isActive, setIsActive] = useState(false);
   const [currentStep, setCurrentStep] = useState(0);
 
@@ -33,7 +33,7 @@ export function TourProvider({ children, openMobileMenu }) {
   }, []);
 
   return (
-    <TourContext.Provider value={{ isActive, currentStep, next, skip, openMobileMenu }}>
+    <TourContext.Provider value={{ isActive, currentStep, next, skip }}>
       {children}
     </TourContext.Provider>
   );

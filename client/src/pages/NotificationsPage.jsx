@@ -136,7 +136,7 @@ export default function NotificationsPage() {
   }, []);
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4 sm:px-6 sm:py-6">
+    <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6">
       <PageHeader
         title="Notifications"
         description={unread ? `${unread} unread. Choose one to open what it is about.` : 'You have read everything.'}
@@ -152,7 +152,7 @@ export default function NotificationsPage() {
       </div>
 
       {groups.length === 0 && (
-        <div className="ws-card px-6 py-12 text-center">
+        <div className="ws-section px-6 py-12 text-center">
           <p className="text-sm font-semibold text-fg">Nothing here</p>
           <p className="mt-1 text-sm text-fg-3">{activeTab === 'ALL' ? 'New notifications will appear here.' : 'Nothing matches this filter.'}</p>
         </div>
@@ -161,7 +161,7 @@ export default function NotificationsPage() {
       {groups.map((group) => (
         <section key={group.label} aria-label={group.label}>
           <h2 className="px-1 pb-2 text-xs font-medium text-fg-3">{group.label}</h2>
-          <ul className="ws-card ws-stagger divide-y divide-line overflow-hidden">
+          <ul className="ws-section ws-stagger divide-y divide-line overflow-hidden">
             {group.items.map((n) => (
               <li key={n.id} className="group flex items-start gap-1 pr-2 transition-colors hover:bg-surface-2/60">
                 <button type="button" onClick={() => handleMarkAsRead(n.id, n.link)} className="flex min-w-0 flex-1 items-start gap-3 py-3 pl-3 text-left sm:pl-4">

@@ -1,0 +1,39 @@
+// Names, colours and small rules every task view shares. The same four stage names are used on Home and Reports.
+export const STAGES = [
+  { id: 'TODO', title: 'To do', bar: 'bg-fg-3', empty: 'Tasks not started yet.' },
+  { id: 'IN_PROGRESS', title: 'In progress', bar: 'bg-fg-2', empty: 'Drag a task here when you start it.' },
+  { id: 'REVIEW', title: 'In review', bar: 'bg-warn', empty: 'Finished work waiting for a manager.' },
+  { id: 'COMPLETED', title: 'Done', bar: 'bg-ok', empty: 'Approved work ends up here.' },
+];
+
+const PRIORITIES = {
+  CRITICAL: { label: 'Critical', dot: 'bg-bad' },
+  HIGH: { label: 'High', dot: 'bg-warn' },
+  MEDIUM: { label: 'Medium', dot: 'bg-fg-2' },
+  LOW: { label: 'Low', dot: 'bg-fg-3' },
+};
+export const priorityOf = (task) => PRIORITIES[String(task.priority).toUpperCase()] || PRIORITIES.MEDIUM;
+
+const dayOf = (value) => String(value).slice(0, 10);
+export const shortDate = (value) => new Date(`${dayOf(value)}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+
+/** Due date in words. Compared by calendar day: a task due today is not overdue yet. */
+export function dueOf(task) {
+  if (!task.deadline) return null;
+  const today = new Date().toLocaleDateString('en-CA');
+  const day = dayOf(task.deadline);
+  if (task.status !== 'COMPLETED' && day < today) return { text: `Overdue, ${shortDate(day)}`, late: true };
+  return { text: day === today ? 'Due today' : `Due ${shortDate(day)}`, late: false };
+}
+
+export const subtaskCount = (task) => {
+  const all = task.subtasks || [];
+  return { done: all.filter((s) => s.status === 'COMPLETED').length, total: all.length };
+};
+
+/** The one step that comes next, or null when it is someone else's move. `decides`: may approve this task outright. */
+export function nextStep(task, decides) {
+  if (task.status === 'TODO') return { label: 'Start', status: 'IN_PROGRESS' };
+  if (task.status === 'IN_PROGRESS') return decides ? { label: 'Mark done', status: 'COMPLETED' } : { label: 'Send for review', status: 'REVIEW' };
+  return null;
+}

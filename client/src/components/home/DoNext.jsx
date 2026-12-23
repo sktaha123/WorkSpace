@@ -29,7 +29,7 @@ function DoNextRow({ item, onCheckin }) {
 export default function DoNext({ items, failed, onCheckin }) {
   const urgent = items.filter((i) => i.urgent).length;
   return (
-    <section className="ws-card overflow-hidden" aria-labelledby="do-next">
+    <section className="ws-section overflow-hidden" aria-labelledby="do-next">
       <div className="flex items-center justify-between border-b border-line px-4 py-3.5">
         <h2 id="do-next" className="text-sm font-semibold text-fg">Do next</h2>
         {urgent > 0 && <span className="ws-badge ws-badge-neon">{urgent} today</span>}

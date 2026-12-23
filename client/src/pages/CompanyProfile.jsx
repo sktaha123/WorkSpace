@@ -191,7 +191,7 @@ export default function CompanyProfile() {
   const people = companyDetails?.company_members || [];
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Company profile"
         description={canManage ? 'What people see about your company, inside WorkSphere and on its public page.' : 'Only owners and admins can change these details.'}

@@ -116,19 +116,19 @@ export default function ObjectiveDetail() {
 
   const p = objective.progress;
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-      <Link to="/okrs" className="inline-flex items-center gap-1.5 text-xs font-bold text-fg-3 hover:text-fg">
+    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+      <Link to="/okrs" className="max-lg:hidden inline-flex items-center gap-1.5 text-xs font-bold text-fg-3 hover:text-fg">
         <ArrowLeft className="w-4 h-4" aria-hidden="true" /> All goals
       </Link>
 
       {(isArchived || isClosed) && (
-        <div className="rounded-2xl border border-line bg-surface-2 px-4 py-3 text-xs font-semibold text-fg-2" role="status">
+        <div className="rounded-lg bg-surface-2 px-4 py-3 text-[13px] text-fg-2" role="status">
           {isArchived ? 'This goal is archived and read-only.' : 'This cycle is closed.'}
           {isClosed && !ownerOverride ? ' Changes are limited to Owners.' : ''}
         </div>
       )}
 
-      <div className="ws-card p-5 sm:p-6 space-y-5">
+      <div className="ws-section space-y-5 p-4 sm:p-5">
         <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
           <div className="min-w-0">
             {objective.parent && (
@@ -203,14 +203,14 @@ export default function ObjectiveDetail() {
         </div>
 
         {objective.keyResults.length === 0 ? (
-          <div className="ws-card p-8 text-center border-dashed">
+          <div className="ws-section p-8 text-center border-dashed">
             <p className="text-sm font-bold text-fg mb-1">No key results yet</p>
             <p className="text-xs text-fg-3">
               {canEditStructure ? 'Add the measurable results that show this goal is achieved.' : 'Key results will appear here once they are added.'}
             </p>
           </div>
         ) : (
-          <div className="ws-card divide-y divide-line">
+          <div className="ws-section divide-y divide-line">
             {objective.keyResults.map((k) => {
               const open = Boolean(expanded[k.id]);
               const pct = k.progress?.progress_pct ?? 0;
@@ -279,7 +279,7 @@ export default function ObjectiveDetail() {
           <h2 id="child-heading" className="text-sm font-semibold text-fg">
             Supported by <span className="font-normal text-fg-3">{objective.children.length}</span>
           </h2>
-          <div className="ws-card divide-y divide-line">
+          <div className="ws-section divide-y divide-line">
             {objective.children.map((c) => (
               <Link key={c.id} to={`/okrs/${c.id}`} className="p-4 flex items-center justify-between gap-3 hover:bg-surface-2 transition">
                 <div className="min-w-0">

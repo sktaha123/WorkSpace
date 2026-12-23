@@ -151,7 +151,7 @@ export default function Okrs() {
   }, [location.state, cyclesLoaded, state.loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
-    <div className="w-full space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+    <div className="w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Goals"
         description="What the company, each department and each person want to achieve this cycle."
@@ -171,7 +171,7 @@ export default function Okrs() {
               </button>
             )}
             {canCreateGoals && cycle && (!closed || ownerOverride) && (
-              <button type="button" className="ws-btn-primary" onClick={openCreate}>
+              <button type="button" className="ws-btn-primary max-lg:hidden" onClick={openCreate}>
                 <Plus className="w-4 h-4" aria-hidden="true" /><span>New goal</span>
               </button>
             )}
@@ -180,7 +180,7 @@ export default function Okrs() {
       />
 
       {cycle && (
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 *:shrink-0 sm:mx-0 sm:flex-wrap sm:gap-3 sm:overflow-visible sm:px-0">
           <Segmented label="Whose goals" value={view} onChange={setView} options={[{ value: 'ALL', label: 'Everyone' }, { value: 'MINE', label: 'Mine' }]} />
           {view === 'ALL' && (
             <Segmented label="Layout" value={layout} onChange={chooseLayout} options={[{ value: 'LIST', label: 'List' }, { value: 'MAP', label: 'Map' }]} />
@@ -188,18 +188,18 @@ export default function Okrs() {
           {view === 'ALL' && layout === 'LIST' && (
             <Segmented label="Level" value={level} onChange={setLevel} options={['ALL', ...LEVELS].map((l) => ({ value: l, label: l === 'ALL' ? 'All levels' : LEVEL_LABELS[l] }))} />
           )}
-          <p className="ml-auto text-xs text-fg-3">{formatRange(cycle)}</p>
+          <p className="ml-auto hidden text-xs text-fg-3 lg:block">{formatRange(cycle)}</p>
         </div>
       )}
 
       {closed && (
-        <div className="rounded-2xl border border-line bg-surface-2 px-4 py-3 text-xs font-semibold text-fg-2" role="status">
+        <div className="rounded-lg bg-surface-2 px-4 py-3 text-[13px] text-fg-2" role="status">
           This cycle is closed. Objectives are read-only{ownerOverride ? ' (as an Owner you can still make changes)' : ''}.
         </div>
       )}
 
       {state.error ? (
-        <div className="ws-card p-8 text-center max-w-lg mx-auto" role="alert">
+        <div className="ws-section p-8 text-center max-w-lg mx-auto" role="alert">
           <p className="text-sm font-bold text-fg mb-1">Something went wrong</p>
           <p className="text-xs text-fg-3 mb-4">{state.error}</p>
           <button type="button" className="ws-btn-secondary" onClick={loadAll}>
@@ -239,7 +239,7 @@ export default function Okrs() {
         </EmptyState>
       ) : (
         <>
-          <section className="ws-card overflow-hidden" aria-label="Goals">
+          <section className="ws-section overflow-hidden" aria-label="Goals">
             <PaceBoard cycle={cycle} goals={visibleGoals.ordered} depths={visibleGoals.depths} detail />
           </section>
           {truncated && <p className="text-xs text-fg-3">Showing the first 500 goals. Narrow the list with a level.</p>}
@@ -275,7 +275,7 @@ function MineView({ mine, cycle, cycleStatus, canCheckin, canCreate, onCheckin, 
   return (
     <div className="space-y-8">
       {mine.objectives.length > 0 && (
-        <section aria-labelledby="mine-obj" className="ws-card overflow-hidden">
+        <section aria-labelledby="mine-obj" className="ws-section overflow-hidden">
           <h2 id="mine-obj" className="border-b border-line px-5 py-3.5 text-sm font-semibold text-fg">
             Goals I own <span className="font-normal text-fg-3">{mine.objectives.length}</span>
           </h2>
@@ -288,7 +288,7 @@ function MineView({ mine, cycle, cycleStatus, canCheckin, canCreate, onCheckin, 
           <h2 id="mine-kr" className="mb-3 text-sm font-semibold text-fg">
             Key results I own <span className="font-normal text-fg-3">{mine.keyResults.length}</span>
           </h2>
-          <div className="ws-card divide-y divide-line">
+          <div className="ws-section divide-y divide-line">
             {mine.keyResults.map((k) => (
               <div key={k.id} className="p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
                 <div className="min-w-0 flex-1">

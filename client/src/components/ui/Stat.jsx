@@ -3,7 +3,7 @@ import useCountUp from '../../hooks/useCountUp';
 
 const TONES = { default: 'text-fg', ok: 'text-ok', warn: 'text-warn', bad: 'text-bad', accent: 'text-accent-text' };
 
-/** One number with its name. Pass `to` to make the tile open the screen behind the number. */
+/** One number with its name. Pass `to` to make it open the screen behind the number. */
 export default function Stat({ label, value, suffix = '', sub, icon: Icon, tone = 'default', to }) {
   const shown = useCountUp(value);
   const body = (
@@ -19,10 +19,10 @@ export default function Stat({ label, value, suffix = '', sub, icon: Icon, tone 
     </>
   );
 
-  if (to) return <Link to={to} className="ws-card-interactive block p-4 sm:p-5">{body}</Link>;
-  return <div className="ws-card p-4 sm:p-5">{body}</div>;
+  if (to) return <Link to={to} className="block transition-opacity hover:opacity-75">{body}</Link>;
+  return <div>{body}</div>;
 }
 
 export function StatRow({ children }) {
-  return <div className="ws-stagger grid grid-cols-2 gap-3 xl:grid-cols-4">{children}</div>;
+  return <div className="ws-stagger grid grid-cols-2 gap-x-6 gap-y-6 border-y border-line py-5 xl:grid-cols-4">{children}</div>;
 }

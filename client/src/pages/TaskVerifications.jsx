@@ -1,4 +1,5 @@
 import Avatar from '../components/ui/Avatar';
+import { useIsPhone } from '../hooks/useIsPhone';
 import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
@@ -21,6 +22,7 @@ export default function TaskVerifications() {
   const [selectedImage, setSelectedImage] = useState(null);
   const [rejectTarget, setRejectTarget] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
+  const isPhone = useIsPhone();
   const [selectedId, setSelectedId] = useState(null);
 
   const { canReviewWork: canReview } = usePermissions();
@@ -91,56 +93,14 @@ export default function TaskVerifications() {
     return <AccessRestricted message="Only Managers, department managers, Admins and Owners can review finished work." />;
   }
 
-  const selected = verifications.find((task) => task.id === selectedId) || verifications[0] || null;
+  // Desktop always shows one task beside the list. A phone shows the list until one is chosen.
+  const selected = verifications.find((task) => task.id === selectedId) || (isPhone ? null : verifications[0]) || null;
   const who = (task) => task?.assignee?.name || task?.assignee?.username || 'Someone';
   const ownWork = selected && selected.assigned_to === user?.id && userRole !== 'OWNER' && !isSuperAdmin;
   const busy = selected && reviewingId === selected.id;
 
-  return (
-    <div className="w-full space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
-      <PageHeader
-        title="Reviews"
-        description="Finished work waiting for your decision. Approve it, or send it back with a reason."
-        actions={(
-          <button type="button" onClick={fetchVerifications} className="ws-btn-secondary">
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
-          </button>
-        )}
-      />
-
-      {loading ? (
-        <SkeletonBody shape="split" />
-      ) : !selected ? (
-        <div className="ws-card px-6 py-12 text-center">
-          <p className="text-sm font-semibold text-fg">Nothing to review</p>
-          <p className="mx-auto mt-1 max-w-sm text-sm text-fg-3">When someone sends finished work for approval, it waits here.</p>
-        </div>
-      ) : (
-        <div className="grid items-start gap-4 lg:grid-cols-[320px_minmax(0,1fr)]">
-          <ul className="ws-card ws-stagger space-y-px p-2" aria-label="Waiting for review">
-            {verifications.map((task) => {
-              const active = task.id === selected.id;
-              return (
-                <li key={task.id}>
-                  <button
-                    type="button"
-                    aria-current={active ? 'true' : undefined}
-                    onClick={() => setSelectedId(task.id)}
-                    className={`relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${active ? 'bg-surface-2' : 'hover:bg-surface-2/60'}`}
-                  >
-                    {active && <span aria-hidden="true" className="absolute bottom-2 left-0 top-2 w-0.5 bg-accent-text" />}
-                    <Avatar name={who(task)} src={task.assignee?.avatar_url} size="sm" />
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm text-fg">{task.title}</span>
-                      <span className="block truncate text-xs text-fg-3">{who(task)}{task.projects?.name ? ` · ${task.projects.name}` : ''}</span>
-                    </span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-
-          <article key={selected.id} className="ws-card animate-fade-in overflow-hidden" aria-label={selected.title}>
+  const detail = selected && (
+    <>
             <div className="border-b border-line p-4 sm:p-5">
               <h2 className="text-lg font-semibold text-fg">{selected.title}</h2>
               <p className="mt-1 text-sm text-fg-3">
@@ -173,7 +133,7 @@ export default function TaskVerifications() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line p-4 sm:px-5">
+            <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line p-4 max-lg:*:flex-1 sm:px-5">
               {ownWork ? (
                 <p className="mr-auto text-sm text-fg-3">You cannot review your own work. Another manager will.</p>
               ) : (
@@ -187,9 +147,60 @@ export default function TaskVerifications() {
                 </>
               )}
             </div>
-          </article>
+    </>
+  );
+
+  return (
+    <div className="w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+      <PageHeader
+        title="Reviews"
+        description="Finished work waiting for your decision. Approve it, or send it back with a reason."
+        actions={(
+          <button type="button" onClick={fetchVerifications} className="ws-btn-secondary max-lg:hidden">
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+          </button>
+        )}
+      />
+
+      {loading ? (
+        <SkeletonBody shape="split" />
+      ) : verifications.length === 0 ? (
+        <div className="ws-section px-6 py-12 text-center">
+          <p className="text-sm font-semibold text-fg">Nothing to review</p>
+          <p className="mx-auto mt-1 max-w-sm text-sm text-fg-3">When someone sends finished work for approval, it waits here.</p>
+        </div>
+      ) : (
+        <div className="grid items-start gap-y-8 lg:gap-x-14 lg:grid-cols-[320px_minmax(0,1fr)]">
+          <ul className="ws-section ws-stagger space-y-px p-2" aria-label="Waiting for review">
+            {verifications.map((task) => {
+              const active = task.id === selected?.id;
+              return (
+                <li key={task.id}>
+                  <button
+                    type="button"
+                    aria-current={active ? 'true' : undefined}
+                    onClick={() => setSelectedId(task.id)}
+                    className={`relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${active ? 'bg-surface-2' : 'hover:bg-surface-2/60'}`}
+                  >
+                    {active && <span aria-hidden="true" className="absolute bottom-2 left-0 top-2 w-0.5 bg-accent-text" />}
+                    <Avatar name={who(task)} src={task.assignee?.avatar_url} size="sm" />
+                    <span className="min-w-0">
+                      <span className="block truncate text-sm text-fg">{task.title}</span>
+                      <span className="block truncate text-xs text-fg-3">{who(task)}{task.projects?.name ? ` · ${task.projects.name}` : ''}</span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          {selected && !isPhone && <article key={selected.id} className="ws-section animate-fade-in overflow-hidden" aria-label={selected.title}>{detail}</article>}
         </div>
       )}
+
+      <Modal isOpen={isPhone && Boolean(selected)} onClose={() => setSelectedId(null)} title="Review" variant="sheet">
+        <div className="-mx-5 -my-4">{detail}</div>
+      </Modal>
 
       {/* The server requires a reason, and the assignee sees it. */}
       <Modal isOpen={Boolean(rejectTarget)} onClose={() => { if (!reviewingId) setRejectTarget(null); }} title="Send back">

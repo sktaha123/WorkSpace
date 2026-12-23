@@ -12,7 +12,7 @@ export default function AuthShell({ title, subtitle, children }) {
       <div className="flex min-h-full items-center justify-center px-4 py-12">
         <div className="w-full max-w-sm">
           <Mark className="mx-auto mb-6 w-11 text-fg" />
-          <div className="ws-card space-y-6 p-7">
+          <div className="ws-panel space-y-6 p-7">
             <div>
               <h1 className="text-xl font-semibold tracking-tight text-fg">{title}</h1>
               {subtitle && <p className="mt-1 text-xs text-fg-3">{subtitle}</p>}

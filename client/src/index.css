@@ -144,6 +144,7 @@ html, body {
 }
 
 @layer base {
+  html { -webkit-tap-highlight-color: transparent; }
   body {
     background-color: var(--ws-canvas);
     color: var(--ws-fg);
@@ -197,33 +198,19 @@ html, body {
   body { background-color: var(--ws-canvas); }
   .ws-ambient { background-color: var(--ws-canvas); isolation: isolate; }
   .ws-aurora { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
+  /* Inside the app it is a faint glow at the top edge, so it never sits behind text people read. */
+  .ws-app .ws-aurora { opacity: 0.3; -webkit-mask-image: linear-gradient(#000, transparent 42%); mask-image: linear-gradient(#000, transparent 42%); }
 
-  .ws-card {
-    background: color-mix(in srgb, var(--ws-surface) var(--ws-card-mix, 74%), transparent);
+  /* A block of a page. It has no box: space, a heading and hairlines separate it. It reaches past the
+     page margin by the padding of its rows, so row text lines up with the page title. */
+  .ws-section { margin-inline: -1rem; }
+  @media (min-width: 640px) { .ws-section { margin-inline: -1.25rem; } }
+
+  /* Something that floats over the page: dialogs. */
+  .ws-panel {
+    background: var(--ws-surface);
     border: 1px solid var(--ws-line);
-    border-radius: 10px;
-    box-shadow: var(--ws-shadow-card);
-  }
-
-  .ws-panel-container { background: transparent; }
-  .ws-section-divider { border-top: 1px solid var(--ws-line); }
-
-  /* A card you can open: the border answers the pointer and the focus ring. */
-  .ws-card-interactive {
-    background: color-mix(in srgb, var(--ws-surface) var(--ws-card-mix, 74%), transparent);
-    border: 1px solid var(--ws-line);
-    border-radius: 10px;
-    box-shadow: var(--ws-shadow-card);
-    cursor: pointer;
-    transition: border-color var(--duration-fast) var(--ease-ws), background-color var(--duration-fast) var(--ease-ws);
-  }
-  .ws-card-interactive:hover { border-color: var(--ws-line-strong); background: color-mix(in srgb, var(--ws-surface) 70%, var(--ws-surface-2)); }
-
-  .ws-card-dark {
-    background: var(--ws-surface-2);
-    border: 1px solid var(--ws-line-strong);
-    border-radius: 10px;
-    color: var(--ws-fg);
+    border-radius: 12px;
   }
 
   /* ---- Buttons ---- */
@@ -245,6 +232,9 @@ html, body {
     user-select: none;
     transition: background-color var(--duration-fast) var(--ease-ws), border-color var(--duration-fast) var(--ease-ws),
       transform var(--duration-fast) var(--ease-ws), opacity var(--duration-fast) var(--ease-ws);
+  }
+  @media (pointer: coarse) {
+    .ws-btn-primary, .ws-btn-secondary, .ws-btn-danger { min-height: 2.5rem; border-radius: 10px; }
   }
   .ws-btn-primary, .ws-btn-dark { background: var(--ws-accent); color: var(--ws-accent-fg); }
   .ws-btn-primary:hover:not(:disabled), .ws-btn-dark:hover:not(:disabled) { background: var(--ws-accent-hover); }
@@ -324,6 +314,9 @@ html, body {
 .animate-fade-in { animation: fadeIn var(--duration-slow) var(--ease-ws) both; }
 
 @keyframes sheetIn { from { transform: translateX(48px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* Phones: dialogs come up from the bottom edge. */
+@keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
+.animate-sheet-up { animation: sheetUp var(--duration-slow) var(--ease-ws) both; }
 .animate-sheet-in { animation: sheetIn var(--duration-slow) var(--ease-ws) both; }
 
 @keyframes slideDown { from { opacity: 0; transform: translateY(-8px) scale(0.98); } to { opacity: 1; transform: none; } }
@@ -412,10 +405,9 @@ a:hover .ws-ic .node, button:hover .ws-ic .node { transform: scale(1.3); }
   animation: sendingPulse 1s ease-in-out infinite;
 }
 
-/* The sidebar lets the aurora through only where it sits beside the page, not as a phone drawer. */
-.ws-sidebar { background: var(--ws-surface); }
+/* The sidebar is a darker rail, so the page needs no frame of its own. */
 @media (min-width: 1024px) {
-  .ws-sidebar { background: color-mix(in srgb, var(--ws-surface) var(--ws-card-mix, 65%), transparent); }
+  .ws-sidebar { background: var(--ws-rail); }
 }
 
 /* Sign-in film: soft light behind it, and the bar that shows how far each chapter is. */

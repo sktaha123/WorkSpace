@@ -219,8 +219,8 @@ export default function MembersPage() {
     const editable = canManageMembers && !locked && (roles.includes('ADMIN') || m.role !== 'ADMIN');
 
     return (
-      <li key={m.id || m.user_id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 transition-colors hover:bg-surface-2/60 sm:flex-nowrap sm:px-5">
-        <div className="flex min-w-0 flex-1 basis-full items-center gap-3 sm:basis-0">
+      <li key={m.id || m.user_id} className="flex items-center gap-x-3 px-4 py-3 transition-colors hover:bg-surface-2/60 sm:gap-x-4 sm:px-5">
+        <div className="flex min-w-0 flex-1 items-center gap-3">
           <Avatar name={profile.name || profile.username} src={profile.avatar_url} size="md" />
           <div className="min-w-0">
             <Link to={`/users/${getHandle(profile, '')}`} className="block truncate text-sm font-medium text-fg hover:underline">
@@ -228,12 +228,13 @@ export default function MembersPage() {
             </Link>
             <p className="truncate text-xs text-fg-3">
               @{getHandle(profile, 'user')}
-              {m.joined_at && ` · joined ${new Date(m.joined_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`}
+              {showsDay && att?.clock_in && !att?.clock_out && <span className="text-ok sm:hidden"> · In today</span>}
+              {m.joined_at && <span className="hidden sm:inline">{` · joined ${new Date(m.joined_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`}</span>}
             </p>
           </div>
         </div>
 
-        <div className="w-28 shrink-0 text-xs">
+        <div className="hidden w-28 shrink-0 text-xs sm:block">
           {!showsDay ? null : att?.clock_in && !att?.clock_out ? (
             <span className="inline-flex items-center gap-1.5 text-fg-2">
               <span className="h-2 w-2 rounded-full bg-ok" aria-hidden="true" />
@@ -250,7 +251,7 @@ export default function MembersPage() {
 
         <div className="ml-auto flex shrink-0 items-center justify-end gap-1 sm:w-40">
           {editable ? (
-            <select aria-label={`Role of ${name}`} value={m.role} onChange={(e) => handleRoleChange(m.id, e.target.value)} className="ws-input !w-28 py-1.5 text-xs">
+            <select aria-label={`Role of ${name}`} value={m.role} onChange={(e) => handleRoleChange(m.id, e.target.value)} className="w-[104px] cursor-pointer rounded-lg bg-surface-2 px-2.5 py-1.5 !text-[13px] text-fg-2">
               {roles.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
             </select>
           ) : (
@@ -284,7 +285,7 @@ export default function MembersPage() {
   const roleCounts = Object.fromEntries(ROLES.map((r) => [r.id, members.filter((m) => m.role === r.id).length]));
 
   return (
-    <div className="w-full space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+    <div className="w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Members"
         description={`${members.length} ${members.length === 1 ? 'person' : 'people'} in ${activeCompany?.name}.${canViewAllAttendance ? ` ${inToday} marked present today.` : ''}`}
@@ -295,9 +296,9 @@ export default function MembersPage() {
         )}
       />
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
-        <section className="ws-card overflow-hidden" aria-label="People">
-          <div className="border-b border-line p-3">
+      <div className="grid items-start gap-y-8 xl:gap-x-14 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <section className="ws-section overflow-hidden" aria-label="People">
+          <div className="border-b border-line px-4 pb-4 sm:px-5">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3" />
               <input
@@ -318,7 +319,7 @@ export default function MembersPage() {
         </section>
 
         <aside className="space-y-4">
-          <section className="ws-card p-2" aria-label="Filter by role">
+          <section className="ws-section p-2" aria-label="Filter by role">
             <h2 className="px-2 pb-1 pt-2 text-sm font-semibold text-fg">Roles</h2>
             {[{ id: 'ALL', can: null }, ...ROLES].map((r) => (
               <button
@@ -338,7 +339,7 @@ export default function MembersPage() {
           </section>
 
           {canManageMembers && pendingInvites.length > 0 && (
-            <section className="ws-card p-4" aria-label="Invitations waiting">
+            <section className="ws-section p-4" aria-label="Invitations waiting">
               <h2 className="text-sm font-semibold text-fg">Invited, not joined yet</h2>
               <ul className="mt-2 space-y-2">
                 {pendingInvites.map((invite) => (
@@ -399,7 +400,7 @@ export default function MembersPage() {
                   <li key={u.id} className="flex items-center gap-3 px-3 py-2">
                     <Avatar name={u.name || u.username} src={u.avatar_url} size="sm" />
                     <span className="min-w-0 flex-1 truncate text-sm text-fg">{getDisplayName(u)}</span>
-                    <select aria-label={`Role for ${getDisplayName(u)}`} value={role} onChange={(e) => updateQueueRole(u.id, e.target.value)} className="ws-input !w-28 py-1.5 text-xs">
+                    <select aria-label={`Role for ${getDisplayName(u)}`} value={role} onChange={(e) => updateQueueRole(u.id, e.target.value)} className="w-[104px] cursor-pointer rounded-lg bg-surface-2 px-2.5 py-1.5 !text-[13px] text-fg-2">
                       {roles.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
                     </select>
                     <button type="button" onClick={() => removeFromQueue(u.id)} className="rounded-lg p-1 text-fg-3 hover:bg-bad-soft hover:text-bad" aria-label={`Do not invite ${getDisplayName(u)}`}>

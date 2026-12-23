@@ -15,13 +15,13 @@ export default function SetupSteps({ done = {}, values = {} }) {
   const current = STEPS.find((step) => !done[step.key])?.key;
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-2">
+    <div className="grid items-start gap-y-8 lg:grid-cols-2 lg:gap-x-14">
       <ol className="space-y-2.5" aria-label={`Setup, ${count} of ${STEPS.length} done`}>
         {STEPS.map((step, i) => {
           const isDone = Boolean(done[step.key]);
           const isCurrent = step.key === current;
           return (
-            <li key={step.key} className={`ws-card flex flex-wrap items-center gap-3.5 p-4 ${isCurrent ? '!border-fg' : ''} ${!isDone && !isCurrent ? 'opacity-55' : ''}`}>
+            <li key={step.key} className={`ws-section flex flex-wrap items-center gap-3.5 p-4 ${isCurrent ? '!border-fg' : ''} ${!isDone && !isCurrent ? 'opacity-55' : ''}`}>
               <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${isDone ? 'border-accent bg-accent text-accent-fg' : 'border-line-strong text-fg-2'}`}>
                 {isDone ? <Check className="h-4 w-4" aria-label="Done" /> : i + 1}
               </span>
@@ -39,7 +39,7 @@ export default function SetupSteps({ done = {}, values = {} }) {
         })}
       </ol>
 
-      <dl className="ws-card divide-y divide-line px-5 py-1">
+      <dl className="ws-section divide-y divide-line px-5 py-1">
         {STEPS.map((step) => (
           <div key={step.key} className="flex min-h-[60px] items-center justify-between gap-4">
             <dt className="text-xs text-fg-3">{step.row}</dt>

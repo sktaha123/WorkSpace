@@ -104,7 +104,7 @@ function TeamTable({ rows }) {
 
 function HealthList({ title, rows, empty }) {
   return (
-    <section className="ws-card p-4 sm:p-5">
+    <section className="ws-section p-4 sm:p-5">
       <h2 className="text-sm font-semibold text-fg">{title}</h2>
       {rows.length === 0 ? <p className="mt-3 text-sm text-fg-3">{empty}</p> : (
         <ul className="mt-4 space-y-4">
@@ -164,7 +164,7 @@ export default function Dashboard() {
   const points = upToToday(chart.performance || [], range).map((p) => ({ label: p.label, completed: Number(p.completed || 0), created: Number(p.created || 0), rejected: Number(p.rejected || 0) }));
 
   return (
-    <div className="space-y-4 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">
+    <div className="space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Reports"
         description={`What got done at ${activeCompany?.name}, and where work is stuck.`}
@@ -189,14 +189,14 @@ export default function Dashboard() {
       />
 
       {range === 'custom' && (
-        <div className="ws-card flex flex-wrap items-center gap-3 p-3">
+        <div className="ws-section flex flex-wrap items-center gap-3 p-3">
           <label className="text-xs text-fg-3">From <input type="date" className="ws-input ml-2 !w-auto" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
           <label className="text-xs text-fg-3">To <input type="date" className="ws-input ml-2 !w-auto" value={to} onChange={(e) => setTo(e.target.value)} /></label>
         </div>
       )}
 
       {current?.failed ? (
-        <div className="ws-card"><EmptyState title="Reports did not load" description="Change a filter or refresh the page to try again." /></div>
+        <div className="ws-section"><EmptyState title="Reports did not load" description="Change a filter or refresh the page to try again." /></div>
       ) : !data ? (
         <SkeletonBody shape="cards" />
       ) : (
@@ -208,7 +208,7 @@ export default function Dashboard() {
             <Stat label="People" value={stats.totalEmployees ?? 0} sub={`${stats.todayAttendanceCount ?? 0} present today`} icon={PeopleIcon} />
           </StatRow>
 
-          <section className="ws-card p-4 sm:p-5">
+          <section className="ws-section p-4 sm:p-5">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-sm font-semibold text-fg">Tasks created, completed and sent back</h2>
               <div className="flex gap-4 text-xs text-fg-3">
@@ -222,14 +222,14 @@ export default function Dashboard() {
           <OkrSummaryCard />
 
           {isManager && (
-            <section className="ws-card overflow-hidden">
+            <section className="ws-section overflow-hidden">
               <h2 className="border-b border-line px-5 py-3.5 text-sm font-semibold text-fg">Team quality</h2>
               {chart.teamMatrix?.length ? <TeamTable rows={chart.teamMatrix} /> : <p className="px-5 py-6 text-sm text-fg-3">No assigned tasks yet.</p>}
             </section>
           )}
 
           {isManager && (
-            <div className="grid items-start gap-4 lg:grid-cols-2">
+            <div className="grid items-start gap-y-8 lg:grid-cols-2 lg:gap-x-14">
               <HealthList title="Department health" rows={chart.deptHealth || []} empty="No department has tasks yet." />
               <HealthList title="Project health" rows={chart.projectHealth || []} empty="No project has tasks yet." />
             </div>
