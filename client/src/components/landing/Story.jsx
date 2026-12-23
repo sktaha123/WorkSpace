@@ -7,7 +7,7 @@ const STEPS = [
   { image: 'goals', title: 'Set the goal.', line: 'Pick one number to reach. Everyone can see it.', alt: 'The Goals screen: company goals and the goals that support them, each against today.' },
   { image: 'work', title: 'Hand it out.', line: 'Every task gets one owner and one date.', alt: 'The task board: to do, in progress, in review and done.' },
   { image: 'review', title: 'Approve it.', line: 'Check the finished work, or send it back with a note.', alt: 'The Reviews screen: a finished pricing page waiting for approval.' },
-  { image: 'checkin', title: 'See it move.', line: 'Each check-in shows if the goal is on time.', alt: 'The check-in form: a new value, a note and how confident you are.' },
+  { image: 'result', title: 'Reach the goal.', line: 'See how close you are, and what got you there.', alt: 'One goal at 86 percent, ahead of today, with its key results and the notes from each check-in.' },
 ];
 
 const Picture = ({ step, ...props }) => (
