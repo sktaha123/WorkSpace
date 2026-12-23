@@ -175,7 +175,7 @@ export default function Projects() {
 
               <div className="space-y-1">
                 <p className="font-medium text-fg-2">People</p>
-                <p className="text-[11px] text-fg-3">You are added as project lead.</p>
+                <p className="text-2xs text-fg-3">You are added as project lead.</p>
                 <MemberPicker
                   people={people && people.filter((p) => p.id !== user?.id)}
                   departments={departments}

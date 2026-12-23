@@ -50,7 +50,7 @@ export default function TaskPanel({ task: current, decides, canDelete, onClose, 
     >
       <div className="space-y-6">
         <div>
-          <h3 className="font-display text-[28px] font-medium leading-[1.12] tracking-[-0.02em] text-fg">{task.title}</h3>
+          <h3 className="font-display text-2xl font-medium leading-[1.12] tracking-[-0.02em] text-fg">{task.title}</h3>
           {task.description && <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-fg-2">{task.description}</p>}
         </div>
 
@@ -78,7 +78,7 @@ export default function TaskPanel({ task: current, decides, canDelete, onClose, 
         </dl>
 
         {task.permissions?.requires_proof_of_work && task.status !== 'COMPLETED' && (
-          <p className="text-[13px] text-fg-3">This task needs a photo of the finished work before it can be approved.</p>
+          <p className="text-sm text-fg-3">This task needs a photo of the finished work before it can be approved.</p>
         )}
 
         <section aria-labelledby="task-steps">

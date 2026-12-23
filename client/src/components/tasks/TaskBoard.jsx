@@ -28,7 +28,7 @@ export default function TaskBoard({ tasks, decides, onOpen, onMove }) {
             onDrop={(e) => { e.preventDefault(); drop(stage.id); }}
             className={`flex min-h-[calc(100dvh-260px)] flex-col px-3 transition-colors first:pl-0 last:pr-0 ${over === stage.id ? 'bg-accent-soft' : ''}`}
           >
-            <h2 className="flex items-center gap-2 py-3 text-[13px] font-medium text-fg">
+            <h2 className="flex items-center gap-2 py-3 text-sm font-medium text-fg">
               <span className={`h-2 w-2 rounded-full ${stage.bar}`} aria-hidden="true" />{stage.title}
               <span className="font-normal font-mono text-fg-3">{rows.length}</span>
             </h2>
@@ -45,7 +45,7 @@ export default function TaskBoard({ tasks, decides, onOpen, onMove }) {
                     onDragEnd={() => { setDragId(null); setOver(null); }}
                     className={`relative cursor-grab rounded-lg bg-surface p-3 transition-colors hover:bg-surface-2 active:cursor-grabbing ${dragId === task.id ? 'opacity-40' : ''}`}
                   >
-                    <button type="button" onClick={() => onOpen(task.id)} className="block w-full text-left text-[13px] leading-snug text-fg after:absolute after:inset-0">{task.title}</button>
+                    <button type="button" onClick={() => onOpen(task.id)} className="block w-full text-left text-sm leading-snug text-fg after:absolute after:inset-0">{task.title}</button>
                     <p className="mt-1 truncate text-xs text-fg-3">{task.projects?.name}{total > 0 ? ` · ${done} of ${total} steps` : ''}</p>
                     <p className="mt-3 flex items-center gap-2 text-xs text-fg-3">
                       <span className={`h-2 w-2 rounded-[2px] ${priorityOf(task).dot}`} title={`${priorityOf(task).label} priority`} />

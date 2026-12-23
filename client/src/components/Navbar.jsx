@@ -36,7 +36,7 @@ function CreateMenu() {
               key={entry.label}
               type="button"
               onClick={() => { setOpen(false); entry.open(); }}
-              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[13px] text-fg-2 hover:bg-surface-2"
+              className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-fg-2 hover:bg-surface-2"
             >
               <entry.icon className="h-4 w-4" />
               {entry.label}
@@ -62,7 +62,7 @@ export default function Navbar() {
         </Link>
         <span className="h-4 w-px shrink-0 bg-line-strong" aria-hidden="true" />
 
-        <p className="min-w-0 truncate text-[13px] font-medium text-fg-2">{page}</p>
+        <p className="min-w-0 truncate text-sm font-medium text-fg-2">{page}</p>
 
         <div className="ml-auto flex items-center gap-2">
           <CycleChip companyId={activeCompany?.id} />

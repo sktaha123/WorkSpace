@@ -344,7 +344,7 @@ export default function Tasks() {
                 <div className="space-y-1.5">
                   <label className="text-xs font-medium text-fg-2 flex items-center justify-between">
                     <span>Project</span>
-                    <span className="text-[10px] text-bad font-normal">Required</span>
+                    <span className="text-2xs text-bad font-normal">Required</span>
                   </label>
                   <select
                     value={newTask.projectId}
@@ -363,7 +363,7 @@ export default function Tasks() {
                 <div className="space-y-1.5">
                   <label className="text-xs font-medium text-fg-2 flex items-center justify-between">
                     <span>Task title</span>
-                    <span className="text-[10px] text-bad font-normal">Required</span>
+                    <span className="text-2xs text-bad font-normal">Required</span>
                   </label>
                   <input
                     type="text"
@@ -443,7 +443,7 @@ export default function Tasks() {
 
               {/* --- Section 3: Task Permission Options --- */}
               <details>
-                <summary className="cursor-pointer text-[13px] font-medium text-fg-2 hover:text-fg">What the assignee may do</summary>
+                <summary className="cursor-pointer text-sm font-medium text-fg-2 hover:text-fg">What the assignee may do</summary>
                 <div className="mt-3 grid grid-cols-1 gap-3">
                   {TASK_PERMISSION_OPTIONS.map(opt => (
                     <label 

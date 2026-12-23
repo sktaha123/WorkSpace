@@ -47,7 +47,7 @@ export default function PhoneTopBar({ scrollRef, onSearch }) {
           <ChevronLeft className="h-6 w-6" />
         </button>
       )}
-      <p className={`min-w-0 flex-1 truncate text-center text-[15px] font-medium text-fg transition-opacity duration-200 ${scrolled ? 'opacity-100' : 'opacity-0'}`} aria-hidden="true">
+      <p className={`min-w-0 flex-1 truncate text-center text-sm font-medium text-fg transition-opacity duration-200 ${scrolled ? 'opacity-100' : 'opacity-0'}`} aria-hidden="true">
         {titleFor(pathname).split(' · ')[0]}
       </p>
       <button type="button" onClick={onSearch} className="flex h-12 w-10 items-center justify-center text-fg-2 active:opacity-50" aria-label="Search or jump to">

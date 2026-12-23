@@ -31,7 +31,7 @@ export default function CheckinHistory({ companyId, keyResult, refreshKey }) {
             </p>
             {c.note && <p className="text-xs text-fg-2 mt-0.5 whitespace-pre-wrap break-words">{c.note}</p>}
           </div>
-          <p className="text-[11px] text-fg-3 shrink-0 text-right">
+          <p className="text-2xs text-fg-3 shrink-0 text-right">
             {c.author?.name || 'Someone'}<br />{new Date(c.created_at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
           </p>
         </li>

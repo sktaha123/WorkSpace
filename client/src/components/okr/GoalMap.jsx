@@ -135,7 +135,7 @@ export default function GoalMap({ objectives, companyName }) {
           {!map.hubId && (
             <g transform={`translate(${map.centre} ${map.centre})`}>
               <circle r="40" className="fill-fg" />
-              <text className="fill-surface text-[15px] font-semibold" textAnchor="middle" dominantBaseline="central">
+              <text className="fill-surface text-sm font-semibold" textAnchor="middle" dominantBaseline="central">
                 {initials({ name: companyName })}
               </text>
             </g>
@@ -169,8 +169,8 @@ export default function GoalMap({ objectives, companyName }) {
                     style={{ transition: 'stroke-dashoffset 1s var(--ease-ws)' }}
                     opacity={value > 0 ? 1 : 0}
                   />
-                  <text className="fill-fg font-mono text-[12px]" textAnchor="middle" dominantBaseline="central">{Math.round(value)}%</text>
-                  <text y={r + 21} className="fill-fg-2 text-[12px]" textAnchor="middle">{short(objective.title)}</text>
+                  <text className="fill-fg font-mono text-xs" textAnchor="middle" dominantBaseline="central">{Math.round(value)}%</text>
+                  <text y={r + 21} className="fill-fg-2 text-xs" textAnchor="middle">{short(objective.title)}</text>
                 </g>
               </g>
             );
@@ -182,7 +182,7 @@ export default function GoalMap({ objectives, companyName }) {
         <p className="text-xs text-fg-3">{LEVEL_LABELS[current.level]} goal · {current.owner?.name || 'No owner'}</p>
         <h2 className="mb-3 mt-1.5 font-display text-2xl font-medium leading-tight tracking-tight text-fg">{current.title}</h2>
         <HealthBadge health={current.progress?.health} />
-        <p className="mb-2 mt-4 font-display font-medium text-4xl tabular-nums text-fg">{formatPct(current.progress?.progress_pct ?? 0)}</p>
+        <p className="mb-2 mt-4 font-display font-medium text-3xl tabular-nums text-fg">{formatPct(current.progress?.progress_pct ?? 0)}</p>
         <ProgressBar value={pct(current)} elapsed={current.progress?.elapsed_pct} health={current.progress?.health} label={`Progress of ${current.title}`} thin />
         <p className="mt-2 text-xs text-fg-3">
           {current.progress?.key_result_count ?? 0} key results

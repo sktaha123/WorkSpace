@@ -102,7 +102,7 @@ export default function TaskVerifications() {
   const detail = selected && (
     <>
             <div className="border-b border-line p-4 sm:p-5">
-              <h2 className="font-display text-[26px] font-medium leading-tight tracking-[-0.02em] text-fg">{selected.title}</h2>
+              <h2 className="font-display text-2xl font-medium leading-tight tracking-[-0.02em] text-fg">{selected.title}</h2>
               <p className="mt-1 text-sm text-fg-3">
                 Sent by {who(selected)}{selected.projects?.name ? ` in ${selected.projects.name}` : ''}
               </p>

@@ -75,9 +75,9 @@ export default function ThreadHero({ calm, onMore }) {
         <canvas className={`absolute inset-0 h-full w-full ${plain ? 'invisible' : ''}`} aria-hidden="true" />
 
         <div data-copy className="ws-lp-wrap relative will-change-transform pt-[clamp(104px,17svh,190px)]">
-          <h1 className="font-display font-medium text-[clamp(56px,10vw,172px)] leading-[0.92] tracking-[-0.04em]">
-            <span className="block overflow-clip"><span data-rise className="block">Know where</span></span>
-            <span className="block overflow-clip"><span data-rise className="block">the work stands.</span></span>
+          <h1 className="font-display font-medium text-hero leading-[0.98] tracking-[-0.035em]">
+            <span className="ws-lp-mask block"><span data-rise className="block">Know where</span></span>
+            <span className="ws-lp-mask block"><span data-rise className="block">the work stands.</span></span>
           </h1>
           <div data-soft className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4 lg:mt-10">
             <Link to="/register" className="ws-lp-button">Start free</Link>
@@ -86,12 +86,12 @@ export default function ThreadHero({ calm, onMore }) {
         </div>
 
         <div className={`ws-lp-wrap pointer-events-none flex flex-col justify-center ${calm ? 'relative py-24' : 'absolute inset-0 pt-16'}`}>
-          <h2 data-goals-title className="mb-14 font-display font-medium text-[clamp(40px,5.8vw,94px)] leading-[1] tracking-[-0.035em] lg:mb-20">Every goal, against today.</h2>
+          <h2 data-goals-title className="mb-14 font-display font-medium text-section leading-[1.04] tracking-[-0.03em] lg:mb-20">Every goal, against today.</h2>
           <div className="relative">
             <ul className="space-y-7 lg:space-y-[clamp(18px,3.4svh,36px)]">
               {GOALS.map((goal) => (
                 <li key={goal.title}>
-                  <span data-label className="mb-2 flex justify-between gap-4 text-[15px] lg:text-lg"><span>{goal.title}</span><span className={goal.text}>{goal.state}</span></span>
+                  <span data-label className="mb-2 flex justify-between gap-4 text-lead"><span>{goal.title}</span><span className={goal.text}>{goal.state}</span></span>
                   <span data-track className="block h-6 lg:h-[clamp(24px,4.4svh,42px)]">
                     {plain && <span data-label className="block h-full" style={{ width: `${goal.pct}%`, background: `rgb(${goal.tied})` }} />}
                   </span>
@@ -101,7 +101,7 @@ export default function ThreadHero({ calm, onMore }) {
             <span data-today className="absolute -bottom-5 -top-5 w-[3px] origin-top -translate-x-1/2 bg-white" style={{ left: `${TODAY}%` }} aria-hidden="true" />
             <span data-today-label className="absolute -top-11 -translate-x-1/2 text-sm font-medium" style={{ left: `${TODAY}%` }}>Today</span>
           </div>
-          <p data-label className="mt-9 text-[13px] text-fg-3">Example goals</p>
+          <p data-label className="mt-9 text-sm text-fg-3">Example goals</p>
         </div>
       </div>
     </section>

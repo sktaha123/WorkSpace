@@ -171,7 +171,7 @@ export default function NotificationsPage() {
                     <span className={`block text-sm ${n.is_read ? 'text-fg-2' : 'font-semibold text-fg'}`}>
                       {!n.is_read && <span className="sr-only">Unread: </span>}{n.title}
                     </span>
-                    <span className="mt-0.5 block text-[13px] leading-relaxed text-fg-3">{n.message}</span>
+                    <span className="mt-0.5 block text-sm leading-relaxed text-fg-3">{n.message}</span>
                   </span>
                   <span className="shrink-0 text-xs font-mono text-fg-3">{new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                 </button>

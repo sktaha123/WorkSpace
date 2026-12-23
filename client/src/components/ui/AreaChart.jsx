@@ -69,11 +69,11 @@ export default function AreaChart({ data, series, height = 240 }) {
         {[0, 0.5, 1].map((t) => (
           <g key={t}>
             <line x1={PAD.left} x2={width - PAD.right} y1={y(max * t)} y2={y(max * t)} className="stroke-line" />
-            <text x={PAD.left - 8} y={y(max * t)} textAnchor="end" dominantBaseline="central" className="fill-fg-3 text-[11px]">{Math.round(max * t)}</text>
+            <text x={PAD.left - 8} y={y(max * t)} textAnchor="end" dominantBaseline="central" className="fill-fg-3 text-2xs">{Math.round(max * t)}</text>
           </g>
         ))}
         {data.map((d, i) => (i % every === 0 ? (
-          <text key={d.label} x={x(i)} y={height - 6} textAnchor={data.length > 1 && i === data.length - 1 ? 'end' : 'middle'} className="fill-fg-3 text-[11px]">{d.label}</text>
+          <text key={d.label} x={x(i)} y={height - 6} textAnchor={data.length > 1 && i === data.length - 1 ? 'end' : 'middle'} className="fill-fg-3 text-2xs">{d.label}</text>
         ) : null))}
 
         {series.map((s, index) => {
@@ -105,7 +105,7 @@ export default function AreaChart({ data, series, height = 240 }) {
           className="pointer-events-none absolute top-2 z-10 min-w-[130px] rounded-xl border border-line-strong bg-surface-2 px-3 py-2 shadow-pop"
           style={x(active) > width / 2 ? { right: width - x(active) + 12 } : { left: x(active) + 12 }}
         >
-          <p className="text-[11px] text-fg-3">{data[active].label}</p>
+          <p className="text-2xs text-fg-3">{data[active].label}</p>
           {series.map((s) => (
             <p key={s.key} className="mt-1 flex items-center gap-2 text-xs text-fg-2">
               <span className="h-2 w-2 rounded-full" style={{ background: s.color }} />

@@ -222,7 +222,7 @@ export default function Profile() {
                   <Camera className="h-4 w-4" /> Change photo
                 </button>
                 {avatarPreview && (
-                  <button type="button" onClick={handleRemoveAvatar} className="rounded-lg px-2 py-1.5 text-[13px] text-bad hover:bg-bad-soft">Remove</button>
+                  <button type="button" onClick={handleRemoveAvatar} className="rounded-lg px-2 py-1.5 text-sm text-bad hover:bg-bad-soft">Remove</button>
                 )}
                 <input ref={fileInputRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" onChange={handleAvatarChange} />
               </div>
@@ -265,7 +265,7 @@ export default function Profile() {
           </SettingsRow>
           {PRIVACY_TOGGLES.map((item) => (
             <SettingsRow key={item.key} label={item.label}>
-              <label className="flex w-fit cursor-pointer items-center gap-2.5 py-1 text-[13px] text-fg-2">
+              <label className="flex w-fit cursor-pointer items-center gap-2.5 py-1 text-sm text-fg-2">
                 <input
                   type="checkbox"
                   checked={privacySettings[item.key] || false}

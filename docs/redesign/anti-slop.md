@@ -47,3 +47,11 @@ These rules are a working checklist drawn from community catalogues ([ban list](
 - Newsreader (`font-display`, weight 500): page titles, the name of the open item, and big numbers. Never for buttons, labels or anything under 22px.
 - Lexend (`font-sans`): everything people read or press.
 - Geist Mono (`font-mono`): small figures only, such as times, counts and percentages.
+
+## One text scale (December 2026)
+
+The sizes live in `client/src/index.css` and change with the screen, so a component names one size and never adds `lg:text-…` or `text-[13px]`.
+
+- App: `text-2xs` badges and times, `text-xs` details, `text-sm` rows, buttons and section headings, `text-base` sentences, `text-lg` brand, `text-2xl` the open item, `text-3xl` big numbers, `text-4xl` the page title.
+- Landing and sign-in: `text-lead`, `text-sub`, `text-section`, `text-hero`, each 1.3 to 1.9 times the one before.
+- A line that waits to slide in sits in `.ws-lp-mask` and is hidden with `autoAlpha` until its turn.

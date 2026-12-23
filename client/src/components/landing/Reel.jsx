@@ -28,7 +28,7 @@ export default function Reel({ calm }) {
           <h2 className="ws-lp-title w-[72vw] max-w-[420px] shrink-0 snap-start self-center lg:w-[31vw] lg:max-w-none">Your whole day, in one place.</h2>
           {SCREENS.map(([image, name]) => (
             <figure key={image} data-frame className="w-[74vw] max-w-[340px] shrink-0 snap-start lg:w-[min(60vw,104svh)] lg:max-w-none">
-              <figcaption data-name className="mb-4 font-display font-medium text-4xl tracking-[-0.03em] lg:mb-6 lg:text-[clamp(48px,5.6vw,94px)] lg:leading-none">{name}</figcaption>
+              <figcaption data-name className="mb-4 font-display font-medium text-sub leading-tight tracking-[-0.025em]">{name}</figcaption>
               <div className="overflow-hidden rounded-xl border border-line-strong">
                 <picture>
                   <source media="(min-width: 1024px)" srcSet={`/landing/${image}.webp`} width="2000" height="1250" />

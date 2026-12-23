@@ -32,8 +32,8 @@ export default function Story({ calm }) {
         if (i === 0) return;
         const at = i - 0.45;
         const inner = (el) => el.querySelectorAll('[data-slide]');
-        tl.to(inner(titles[i - 1]), { yPercent: -150, duration: 0.3, ease: 'power2.in', stagger: 0.04 }, at)
-          .fromTo(inner(title), { yPercent: 150 }, { yPercent: 0, duration: 0.34, ease: 'power3.out', stagger: 0.05 }, at + 0.26)
+        tl.to(inner(titles[i - 1]), { yPercent: -150, autoAlpha: 0, duration: 0.3, ease: 'power2.in', stagger: 0.04 }, at)
+          .fromTo(inner(title), { yPercent: 150, autoAlpha: 0 }, { yPercent: 0, autoAlpha: 1, duration: 0.34, ease: 'power3.out', stagger: 0.05 }, at + 0.34)
           .fromTo(screens[i], { clipPath: 'inset(0% 100% 0% 0%)' }, { clipPath: 'inset(0% 0% 0% 0%)', duration: 0.6, ease: 'power1.inOut' }, at)
           .fromTo('[data-edge]', { left: '0%' }, { left: '100%', duration: 0.6, ease: 'power1.inOut', immediateRender: false }, at)
           .set('[data-edge]', { autoAlpha: 1 }, at)
@@ -51,7 +51,7 @@ export default function Story({ calm }) {
           {STEPS.map((step) => (
             <li key={step.image}>
               <h2 className="ws-lp-title">{step.title}</h2>
-              <p className="mt-3 text-lg text-fg-2">{step.line}</p>
+              <p className="mt-3 text-lead text-fg-2">{step.line}</p>
               <Picture step={step} className="ws-lp-window mt-8 block aspect-[780/960] max-w-[520px] lg:aspect-[1500/1050] lg:max-w-[1000px]" />
             </li>
           ))}
@@ -66,12 +66,12 @@ export default function Story({ calm }) {
         <ol className="ws-lp-wrap relative h-[132px] shrink-0 lg:absolute lg:inset-x-0 lg:top-1/2 lg:h-[260px] lg:-translate-y-1/2">
           {STEPS.map((step) => (
             <li key={step.image} data-title className="absolute inset-x-5 top-0 sm:inset-x-8 lg:right-auto lg:w-[34%]">
-              <h2 className="ws-lp-title overflow-clip pb-[0.24em]"><span data-slide className="block">{step.title}</span></h2>
-              <p className="overflow-clip text-base text-fg-2 lg:mt-3 lg:text-xl"><span data-slide className="block">{step.line}</span></p>
+              <h2 className="ws-lp-title ws-lp-mask"><span data-slide className="block">{step.title}</span></h2>
+              <p className="ws-lp-mask !mt-2 text-lead text-fg-2 lg:!mt-4"><span data-slide className="block">{step.line}</span></p>
             </li>
           ))}
         </ol>
-        <div className="mx-5 min-h-0 [perspective:1400px] sm:mx-8 lg:ml-auto lg:mr-[max(2rem,calc((100vw-1400px)/2+2rem))] lg:w-[min(58vw,1000px)]">
+        <div className="mx-5 min-h-0 [perspective:1400px] sm:mx-8 lg:ml-auto lg:mr-[max(2rem,calc((100vw-1400px)/2+2rem))] lg:w-[min(58vw,900px)]">
           <div data-window className="ws-lp-window relative mx-auto aspect-[780/960] max-h-[calc(100svh-250px)] w-full max-w-[520px] origin-top lg:aspect-[1500/1050] lg:max-h-none lg:w-[min(100%,calc(78svh*1.4286))] lg:max-w-none">
             {STEPS.map((step) => <Picture key={step.image} step={step} data-screen className="absolute inset-0 block" />)}
             <span data-edge className="invisible absolute -bottom-4 -top-4 left-0 w-[3px] -translate-x-1/2 bg-accent" aria-hidden="true" />

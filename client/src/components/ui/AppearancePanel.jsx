@@ -29,11 +29,11 @@ export default function AppearancePanel() {
   return (
     <div className="space-y-2 px-2.5 py-2">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-[13px] text-fg-2">Theme</span>
+        <span className="text-sm text-fg-2">Theme</span>
         <ThemeSwitch />
       </div>
       <div className="flex items-center justify-between gap-3">
-        <span className="text-[13px] text-fg-2">Effects</span>
+        <span className="text-sm text-fg-2">Effects</span>
         <EffectsSwitch />
       </div>
     </div>

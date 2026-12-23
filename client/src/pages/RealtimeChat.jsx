@@ -71,15 +71,15 @@ function MessageBubble({ msg, isMe, prevMsg, onReact, activeReactionId, setActiv
     <div className={`group msg-pop-in relative flex gap-3 px-4 hover:bg-surface-2/60 ${grouped ? 'py-0.5' : 'mt-3 py-1'}`}>
       <div className="w-8 shrink-0">
         {grouped
-          ? <span className="block pt-0.5 text-right text-[10px] font-mono text-fg-3 opacity-0 group-hover:opacity-100">{getMsgTime(msg)}</span>
+          ? <span className="block pt-0.5 text-right text-2xs font-mono text-fg-3 opacity-0 group-hover:opacity-100">{getMsgTime(msg)}</span>
           : <Avatar name={name} src={sender.avatar_url} size="sm" />}
       </div>
 
       <div className="min-w-0 flex-1">
         {!grouped && (
           <p className="flex items-baseline gap-2">
-            <span className="text-[13px] font-semibold text-fg">{isMe ? 'You' : name}</span>
-            <span className="text-[11px] font-mono text-fg-3">{getMsgTime(msg)}</span>
+            <span className="text-sm font-semibold text-fg">{isMe ? 'You' : name}</span>
+            <span className="text-2xs font-mono text-fg-3">{getMsgTime(msg)}</span>
           </p>
         )}
         <p className={`whitespace-pre-wrap break-words text-sm leading-relaxed text-fg-2 ${isSending ? 'msg-sending' : ''}`}>
@@ -93,7 +93,7 @@ function MessageBubble({ msg, isMe, prevMsg, onReact, activeReactionId, setActiv
         {reactions.length > 0 && (
           <div className="mt-1 flex flex-wrap gap-1">
             {reactions.map((r, i) => (
-              <button key={i} type="button" onClick={() => onReact(msg.id, r.emoji)} className="flex items-center gap-1 rounded-md border border-line bg-surface px-1.5 py-0.5 text-[11px] text-fg-2 hover:border-line-strong">
+              <button key={i} type="button" onClick={() => onReact(msg.id, r.emoji)} className="flex items-center gap-1 rounded-md border border-line bg-surface px-1.5 py-0.5 text-2xs text-fg-2 hover:border-line-strong">
                 {r.emoji} {r.count > 1 && <span>{r.count}</span>}
               </button>
             ))}
@@ -380,7 +380,7 @@ export default function RealtimeChat() {
   const typingArray = Array.from(typingUsers);
   const onlineCount = teamMembers.filter(m => onlineUserIds.has(m.user_id)).length;
 
-  const conversation = (active) => `relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors ${active ? 'bg-surface-2 font-medium text-fg' : 'text-fg-2 hover:bg-surface-2/60 hover:text-fg'}`;
+  const conversation = (active) => `relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors ${active ? 'bg-surface-2 font-medium text-fg' : 'text-fg-2 hover:bg-surface-2/60 hover:text-fg'}`;
   const mark = <span aria-hidden="true" className="absolute bottom-1.5 left-0 top-1.5 w-0.5 bg-accent-text" />;
   const isDirect = activeChat?.type === 'DIRECT';
 
@@ -392,7 +392,7 @@ export default function RealtimeChat() {
         <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-4">
           <div>
             <p className="text-sm font-semibold text-fg">Conversations</p>
-            <p className="text-[11px] text-fg-3">{onlineCount} online now</p>
+            <p className="text-2xs text-fg-3">{onlineCount} online now</p>
           </div>
           <button type="button" onClick={() => setShowSidebar(false)} className="rounded-lg p-1.5 text-fg-3 hover:bg-surface-2 md:hidden" aria-label="Back to messages">
             <ArrowLeft className="h-4 w-4" />
@@ -402,7 +402,7 @@ export default function RealtimeChat() {
         <div className="scrollbar-thin flex-1 overflow-y-auto p-2" data-lenis-prevent>
           {channelChats.length > 0 && (
             <>
-              <p className="px-2.5 pb-1 pt-1 text-[11px] text-fg-3">Channels</p>
+              <p className="px-2.5 pb-1 pt-1 text-2xs text-fg-3">Channels</p>
               {channelChats.map((c) => (
                 <button key={c.id} type="button" onClick={() => { setActiveChat(c); setShowSidebar(false); }} className={conversation(activeChat?.id === c.id)}>
                   {activeChat?.id === c.id && mark}
@@ -414,7 +414,7 @@ export default function RealtimeChat() {
             </>
           )}
 
-          <p className="px-2.5 pb-1 pt-3 text-[11px] text-fg-3">People</p>
+          <p className="px-2.5 pb-1 pt-3 text-2xs text-fg-3">People</p>
           {teamMembers.filter((m) => m.user_id !== user?.id).map((m) => {
             const prof = m.profiles || {};
             const isOnline = onlineUserIds.has(m.user_id);
@@ -445,7 +445,7 @@ export default function RealtimeChat() {
           {activeChat && isDirect && <Avatar name={activeChat.name} size="xs" />}
           <div className="min-w-0">
             <h1 className="truncate text-sm font-semibold leading-tight text-fg">{activeChat?.name || 'Chat'}</h1>
-            <p className="text-[11px] leading-tight text-fg-3">{!activeChat ? 'Choose a conversation' : isDirect ? 'Only the two of you' : 'Channel'}</p>
+            <p className="text-2xs leading-tight text-fg-3">{!activeChat ? 'Choose a conversation' : isDirect ? 'Only the two of you' : 'Channel'}</p>
           </div>
         </header>
 
@@ -461,7 +461,7 @@ export default function RealtimeChat() {
             if (item.type === 'date') {
               return (
                 <div key={item.id} className="my-3 flex items-center gap-3 px-4">
-                  <span className="text-[11px] font-medium text-fg-3">{item.dateLabel}</span>
+                  <span className="text-2xs font-medium text-fg-3">{item.dateLabel}</span>
                   <span className="h-px flex-1 bg-line" />
                 </div>
               );
@@ -505,7 +505,7 @@ export default function RealtimeChat() {
               <Send className="h-4 w-4" aria-hidden="true" />
             </button>
           </div>
-          <p className="mt-1.5 hidden px-1 text-[11px] text-fg-3 sm:block">Enter sends. Shift and Enter starts a new line.</p>
+          <p className="mt-1.5 hidden px-1 text-2xs text-fg-3 sm:block">Enter sends. Shift and Enter starts a new line.</p>
         </form>
       </section>
     </div>

@@ -33,7 +33,7 @@ export default function SettingsLayout({ sections, children }) {
                 type="button"
                 aria-current={current === section.id ? 'true' : undefined}
                 onClick={() => { setCurrent(section.id); document.getElementById(section.id)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }}
-                className={`relative block w-full rounded-lg px-3 py-1.5 text-left text-[13px] transition-colors ${current === section.id ? 'bg-surface-2 font-medium text-fg' : 'text-fg-3 hover:text-fg'}`}
+                className={`relative block w-full rounded-lg px-3 py-1.5 text-left text-sm transition-colors ${current === section.id ? 'bg-surface-2 font-medium text-fg' : 'text-fg-3 hover:text-fg'}`}
               >
                 {current === section.id && <span aria-hidden="true" className="absolute bottom-1.5 left-0 top-1.5 w-0.5 bg-accent-text" />}
                 {section.label}
@@ -64,7 +64,7 @@ export function SettingsRow({ label, description, htmlFor, children }) {
   return (
     <div className="grid gap-1.5 px-4 py-3.5 sm:px-5 md:grid-cols-[220px_minmax(0,1fr)] md:gap-6">
       <div className="md:pt-2">
-        <label htmlFor={htmlFor} className="block text-[13px] font-medium text-fg">{label}</label>
+        <label htmlFor={htmlFor} className="block text-sm font-medium text-fg">{label}</label>
         {description && <p className="mt-0.5 text-xs leading-relaxed text-fg-3">{description}</p>}
       </div>
       <div className="flex min-w-0 flex-col justify-center">{children}</div>

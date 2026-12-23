@@ -193,7 +193,7 @@ export default function Okrs() {
       )}
 
       {closed && (
-        <div className="rounded-lg bg-surface-2 px-4 py-3 text-[13px] text-fg-2" role="status">
+        <div className="rounded-lg bg-surface-2 px-4 py-3 text-sm text-fg-2" role="status">
           This cycle is closed. Objectives are read-only{ownerOverride ? ' (as an Owner you can still make changes)' : ''}.
         </div>
       )}
@@ -294,7 +294,7 @@ function MineView({ mine, cycle, cycleStatus, canCheckin, canCreate, onCheckin, 
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-bold text-fg truncate">{k.title}</p>
                   <Link to={`/okrs/${k.objective.id}`} className="text-xs text-fg-3 hover:text-fg truncate block">{k.objective.title}</Link>
-                  <p className="text-[11px] text-fg-3 font-semibold mt-1 flex items-center gap-2 flex-wrap">
+                  <p className="text-2xs text-fg-3 font-semibold mt-1 flex items-center gap-2 flex-wrap">
                     <span>{checkinAgeLabel(k)}</span>
                     {needsUpdate(k, { objectiveStatus: k.objective.status, cycleStatus }) && (
                       <span className="ws-badge ws-badge-amber whitespace-nowrap">Needs update</span>

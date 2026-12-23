@@ -20,11 +20,11 @@ export default function Pocket({ calm }) {
     <section ref={root} id="phone" data-tone="red" className="ws-lp-weave relative scroll-mt-16 overflow-clip text-white">
       <div className="ws-lp-wrap grid gap-14 pt-28 lg:min-h-[100svh] lg:grid-cols-[5fr_6fr] lg:items-center lg:gap-10 lg:pt-0">
         <div>
-          <h2 className="font-display font-medium text-[clamp(58px,8.6vw,146px)] leading-[0.96] tracking-[-0.04em]">
-            <span className="block overflow-clip"><span data-pocket className="block">Fits in</span></span>
-            <span className="block overflow-clip pb-[0.24em]"><span data-pocket className="block">a pocket.</span></span>
+          <h2 className="font-display font-medium text-hero leading-[0.98] tracking-[-0.035em]">
+            <span className="ws-lp-mask block"><span data-pocket className="block">Fits in</span></span>
+            <span className="ws-lp-mask block"><span data-pocket className="block">a pocket.</span></span>
           </h2>
-          <p className="mt-3 text-lg text-white/90 lg:text-xl">Add it to your home screen. Nothing to download.</p>
+          <p className="mt-3 text-lead text-white/90">Add it to your home screen. Nothing to download.</p>
         </div>
         <div className="flex h-[400px] justify-center gap-4 [perspective:1500px] sm:h-[560px] sm:gap-8 lg:h-[100svh] lg:items-start lg:pt-[17svh]">
           {[['a', 'phone-task', 'A task open on a phone', ''], ['b', 'phone-goals', 'The Goals screen on a phone', 'mt-14 lg:mt-24']].map(([key, name, alt, offset]) => (

@@ -12,10 +12,10 @@ function TaskRow({ task, showPerson, step, onOpen, onMove }) {
       <span className={`h-2 w-2 shrink-0 self-start rounded-[2px] mt-[7px] ${priority.dot}`} title={`${priority.label} priority`} aria-hidden="true" />
       <span className="min-w-0 flex-1">
         {/* The whole row opens the task; the button on the right sits above it. */}
-        <button type="button" onClick={() => onOpen(task.id)} className="block max-w-full truncate text-left text-[15px] text-fg after:absolute after:inset-0 lg:text-sm">
+        <button type="button" onClick={() => onOpen(task.id)} className="block max-w-full truncate text-left text-sm text-fg after:absolute after:inset-0">
           {task.title}
         </button>
-        <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[13px] text-fg-3 lg:text-xs">
+        <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-fg-3">
           {due && <span className={`shrink-0 ${due.late ? 'text-bad' : ''}`}>{due.text}</span>}
           {due && task.projects?.name && <span aria-hidden="true">·</span>}
           <span className="truncate">{task.projects?.name}</span>
@@ -51,7 +51,7 @@ export default function TaskList({ tasks, showPerson, decides, onOpen, onMove })
   if (!tasks.length) {
     return (
       <div className="py-16 text-center">
-        <p className="text-[15px] font-medium text-fg">No tasks here</p>
+        <p className="text-sm font-medium text-fg">No tasks here</p>
         <p className="mx-auto mt-1 max-w-xs text-sm text-fg-3">Work given to you shows up in this list, most urgent first.</p>
       </div>
     );
@@ -64,7 +64,7 @@ export default function TaskList({ tasks, showPerson, decides, onOpen, onMove })
         if (!rows.length) return null;
         return (
           <section key={stage.id} aria-label={stage.title}>
-            <h2 className="flex items-center gap-2 border-b border-line px-4 pb-2 text-[13px] font-medium text-fg-2 sm:px-5">
+            <h2 className="flex items-center gap-2 border-b border-line px-4 pb-2 text-sm font-medium text-fg-2 sm:px-5">
               {stage.title} <span className="font-normal font-mono text-fg-3">{rows.length}</span>
             </h2>
             <ul className="ws-stagger divide-y divide-line">{rows.map(row)}</ul>
@@ -73,7 +73,7 @@ export default function TaskList({ tasks, showPerson, decides, onOpen, onMove })
       })}
       {done.length > 0 && (
         <details open={done.length === tasks.length}>
-          <summary className="cursor-pointer px-4 pb-2 text-[13px] font-medium text-fg-3 hover:text-fg sm:px-5">Done {done.length}</summary>
+          <summary className="cursor-pointer px-4 pb-2 text-sm font-medium text-fg-3 hover:text-fg sm:px-5">Done {done.length}</summary>
           <ul className="divide-y divide-line border-t border-line">{done.map(row)}</ul>
         </details>
       )}

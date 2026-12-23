@@ -194,7 +194,7 @@ export default function Departments() {
 
           <section className="ws-section overflow-hidden" aria-labelledby="department-name">
             <div className="border-b border-line p-4 sm:p-5">
-              <h2 id="department-name" className="font-display text-[26px] font-medium leading-tight tracking-[-0.02em] text-fg">{selected.name}</h2>
+              <h2 id="department-name" className="font-display text-2xl font-medium leading-tight tracking-[-0.02em] text-fg">{selected.name}</h2>
               <p className="mt-1 text-sm text-fg-3">{selected.description || 'No description.'}</p>
             </div>
 

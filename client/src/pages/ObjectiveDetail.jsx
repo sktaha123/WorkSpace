@@ -122,7 +122,7 @@ export default function ObjectiveDetail() {
       </Link>
 
       {(isArchived || isClosed) && (
-        <div className="rounded-lg bg-surface-2 px-4 py-3 text-[13px] text-fg-2" role="status">
+        <div className="rounded-lg bg-surface-2 px-4 py-3 text-sm text-fg-2" role="status">
           {isArchived ? 'This goal is archived and read-only.' : 'This cycle is closed.'}
           {isClosed && !ownerOverride ? ' Changes are limited to Owners.' : ''}
         </div>
@@ -136,12 +136,12 @@ export default function ObjectiveDetail() {
                 Supports: {objective.parent.title}
               </Link>
             )}
-            <h1 className="break-words font-display font-medium text-[30px] leading-[1.1] tracking-[-0.025em] text-fg sm:text-[36px]">{objective.title}</h1>
+            <h1 className="break-words font-display font-medium text-4xl leading-[1.1] tracking-[-0.025em] text-fg">{objective.title}</h1>
             <div className="flex flex-wrap items-center gap-2 mt-2">
               <span className="ws-badge ws-badge-gray">{LEVEL_LABELS[objective.level]}</span>
               {objective.status !== 'ACTIVE' && <span className="ws-badge ws-badge-gray">{STATUS_LABELS[objective.status]}</span>}
               <HealthBadge health={p?.health} />
-              {objective.health_override && <span className="text-[11px] text-fg-3 font-semibold">set manually</span>}
+              {objective.health_override && <span className="text-2xs text-fg-3 font-semibold">set manually</span>}
             </div>
           </div>
           {canManage && (
@@ -173,7 +173,7 @@ export default function ObjectiveDetail() {
 
         <div>
           <div className="flex items-baseline justify-between gap-3">
-            <p className="font-display font-medium text-4xl tabular-nums text-fg">{formatPct(p?.progress_pct ?? 0)}</p>
+            <p className="font-display font-medium text-3xl tabular-nums text-fg">{formatPct(p?.progress_pct ?? 0)}</p>
             {p && <p className="text-xs text-fg-3">{formatPct(p.elapsed_pct)} of the cycle has passed</p>}
           </div>
           <div className="mt-3"><ProgressBar value={p?.progress_pct ?? 0} elapsed={p?.elapsed_pct} health={p?.health} label="Goal progress" /></div>
@@ -221,12 +221,12 @@ export default function ObjectiveDetail() {
                   <div className="flex flex-col md:flex-row md:items-center gap-3 justify-between">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-bold text-fg break-words">{k.title}</p>
-                      <p className="text-[11px] text-fg-3 font-semibold mt-0.5">
+                      <p className="text-2xs text-fg-3 font-semibold mt-0.5">
                         {KR_TYPE_LABELS[k.type]} · weight {k.weight}
                         {k.owner?.name ? ` · ${k.owner.name}` : ''}
                         {k.due_date ? ` · due ${formatDate(k.due_date)}` : ''}
                       </p>
-                      <p className="text-[11px] text-fg-3 font-semibold mt-1 flex items-center gap-2 flex-wrap">
+                      <p className="text-2xs text-fg-3 font-semibold mt-1 flex items-center gap-2 flex-wrap">
                         <span>{checkinAgeLabel(k)}</span>
                         {needsUpdate(k, { objectiveStatus: objective.status, cycleStatus: cycle?.status }) && (
                           <span className="ws-badge ws-badge-amber whitespace-nowrap">Needs update</span>
@@ -239,7 +239,7 @@ export default function ObjectiveDetail() {
                         <p className="text-xs font-semibold text-fg">
                           {formatValue(k, k.current_value)} <span className="font-normal text-fg-3">/ {formatValue(k, k.target_value)}</span>
                         </p>
-                        <p className="text-[11px] text-fg-3 font-semibold">
+                        <p className="text-2xs text-fg-3 font-semibold">
                           {formatPct(pct)}{showRaw ? ` (${formatPct(raw)} raw)` : ''}
                         </p>
                       </div>
@@ -284,7 +284,7 @@ export default function ObjectiveDetail() {
               <Link key={c.id} to={`/okrs/${c.id}`} className="p-4 flex items-center justify-between gap-3 hover:bg-surface-2 transition">
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-fg truncate">{c.title}</p>
-                  <p className="text-[11px] text-fg-3 font-semibold">{LEVEL_LABELS[c.level]}{c.owner?.name ? ` · ${c.owner.name}` : ''}</p>
+                  <p className="text-2xs text-fg-3 font-semibold">{LEVEL_LABELS[c.level]}{c.owner?.name ? ` · ${c.owner.name}` : ''}</p>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
                   <span className="text-xs font-bold text-fg-2">{formatPct(c.progress?.progress_pct ?? 0)}</span>

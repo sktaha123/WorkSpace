@@ -54,7 +54,7 @@ export default function OkrSummaryCard() {
           <h2 id="dash-okr-heading" className="flex items-center gap-2 text-sm font-semibold text-fg">
             <Target className="w-4 h-4 text-accent-text" aria-hidden="true" />Goals{cycle ? <span className="font-normal text-fg-3">{cycle.name}</span> : null}
           </h2>
-          <p className="text-[11px] text-fg-3 font-medium mt-0.5">Goal health across the company and your own goals</p>
+          <p className="text-2xs text-fg-3 font-medium mt-0.5">Goal health across the company and your own goals</p>
         </div>
         <Link to="/okrs" className="inline-flex items-center gap-1 text-xs font-bold text-fg-2 hover:text-fg shrink-0">
           View all <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -79,7 +79,7 @@ export default function OkrSummaryCard() {
                 <span className={`ws-badge whitespace-nowrap ${meta.badge}`}>{meta.label}</span>
               </div>
             ))}
-            <p className="col-span-3 text-[11px] text-fg-3 font-medium">
+            <p className="col-span-3 text-2xs text-fg-3 font-medium">
               {active.length} active goal{active.length === 1 ? '' : 's'}
               {active.length - Object.values(counts).reduce((a, b) => a + b, 0) > 0 ? ', some without key results yet' : ''}
             </p>
@@ -98,12 +98,12 @@ export default function OkrSummaryCard() {
                   </div>
                   <div className="mt-2 flex items-center gap-2">
                     <div className="flex-1"><ProgressBar value={o.progress?.progress_pct ?? 0} elapsed={o.progress?.elapsed_pct} health={o.progress?.health} thin label={`Progress of ${o.title}`} /></div>
-                    <span className="text-[11px] font-bold text-fg-2 w-10 text-right">{formatPct(o.progress?.progress_pct ?? 0)}</span>
+                    <span className="text-2xs font-bold text-fg-2 w-10 text-right">{formatPct(o.progress?.progress_pct ?? 0)}</span>
                   </div>
                 </Link>
               ))
             )}
-            {myObjectives.length > MAX_MINE && <Link to="/okrs" className="text-[11px] font-bold text-fg-3 hover:text-fg">and {myObjectives.length - MAX_MINE} more</Link>}
+            {myObjectives.length > MAX_MINE && <Link to="/okrs" className="text-2xs font-bold text-fg-3 hover:text-fg">and {myObjectives.length - MAX_MINE} more</Link>}
             {stale > 0 && (
               <p className="text-xs font-semibold text-warn">
                 {stale} of your key results {stale === 1 ? 'needs' : 'need'} an update. <Link to="/okrs" className="underline">Check in</Link>

@@ -112,7 +112,7 @@ export default function AuthLayout() {
             </button>
           </div>
           {isSignUp ? (
-            <p className="mt-2 text-[13px] text-fg-3">Use at least 8 characters.</p>
+            <p className="mt-2 text-sm text-fg-3">Use at least 8 characters.</p>
           ) : (
             <p className="mt-1 text-right">
               <Link to="/forgot-password" className="inline-flex min-h-9 items-center text-sm text-fg-2 hover:text-fg hover:underline">
@@ -129,9 +129,9 @@ export default function AuthLayout() {
       </form>
 
       {googleBlocked ? (
-        <p className="mt-4 text-[13px] leading-relaxed text-fg-3">To use Google instead, open this page in your own browser. Google does not allow sign-in from inside this app.</p>
+        <p className="mt-4 text-sm leading-relaxed text-fg-3">To use Google instead, open this page in your own browser. Google does not allow sign-in from inside this app.</p>
       ) : (<>
-      <div className="my-5 flex items-center gap-3 text-[13px] text-fg-3" aria-hidden="true">
+      <div className="my-5 flex items-center gap-3 text-sm text-fg-3" aria-hidden="true">
         <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
       </div>
       <button type="button" onClick={loginWithGoogle} className="ws-btn-secondary !h-12 w-full !gap-3 !rounded-full !text-base">

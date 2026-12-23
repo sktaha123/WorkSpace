@@ -211,12 +211,12 @@ export default function SuperAdmin() {
                     <tr key={v.id} className="hover:bg-surface-2/80 transition-colors">
                       <td className="p-4 font-medium text-fg">
                         {v.company?.name}
-                        <span className="block text-[10px] text-fg-3 font-mono font-normal">{v.company?.unique_id}</span>
+                        <span className="block text-2xs text-fg-3 font-mono font-normal">{v.company?.unique_id}</span>
                       </td>
 
                       <td className="p-4 text-fg-2 font-semibold">
                         {v.identity_holder_name}
-                        <span className="block text-[10px] text-fg-3">By: {v.applicant?.name || v.applicant?.username}</span>
+                        <span className="block text-2xs text-fg-3">By: {v.applicant?.name || v.applicant?.username}</span>
                       </td>
 
                       <td className="p-4 font-mono text-xs font-bold text-fg">

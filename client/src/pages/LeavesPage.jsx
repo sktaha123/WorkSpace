@@ -149,11 +149,11 @@ export default function LeavesPage() {
             {l.user_id === user?.id && <span className="text-fg-3"> (you)</span>}
             <span className="text-fg-3"> · {LEAVE_TYPE_LABELS[type] || type}</span>
           </p>
-          <p className="mt-0.5 text-[13px] text-fg-2">
+          <p className="mt-0.5 text-sm text-fg-2">
             {shortDate(start)}{end && end !== start ? ` to ${shortDate(end)}` : ''}
             <span className="text-fg-3"> · {total} {total === 1 ? 'day' : 'days'}</span>
           </p>
-          {l.reason && <p className="mt-1 break-words text-[13px] text-fg-3">{l.reason}</p>}
+          {l.reason && <p className="mt-1 break-words text-sm text-fg-3">{l.reason}</p>}
         </div>
         {decide ? (
           <div className="flex w-full justify-end gap-2 sm:w-auto">

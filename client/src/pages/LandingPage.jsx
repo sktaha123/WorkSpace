@@ -82,10 +82,10 @@ function Landing() {
     <div id="ws-page" ref={page} className="ws-dark fixed inset-0 overflow-y-auto overflow-x-hidden bg-canvas text-fg">
       <div>
         <header className={`sticky top-0 z-30 -mb-16 transition-colors duration-300 ${top ? 'text-fg' : HEADER[tone]}`}>
-          <div className="ws-lp-wrap flex h-16 items-center gap-9">
+          <div className="ws-lp-wrap flex h-16 items-center gap-3 lg:gap-9">
             <Link to="/" className="flex items-center gap-2 sm:gap-2.5" aria-label="WorkSphere">
-              <Mark className="w-8" />
-              <span className="text-[17px] font-semibold tracking-tight">WorkSphere</span>
+              <Mark className="w-7 sm:w-8" />
+              <span className="text-base font-semibold tracking-tight sm:text-lg">WorkSphere</span>
             </Link>
             <nav aria-label="Page" className="hidden gap-7 text-sm lg:flex">
               <a href="#how" onClick={jump('how')} className="opacity-80 hover:opacity-100">How it works</a>
@@ -93,8 +93,8 @@ function Landing() {
               <a href="#phone" onClick={jump('phone')} className="opacity-80 hover:opacity-100">Phone</a>
             </nav>
             <div className="ml-auto flex items-center gap-1 whitespace-nowrap">
-              <Link to="/login" className="flex h-11 items-center px-2.5 text-sm opacity-80 sm:px-3 hover:opacity-100">Sign in</Link>
-              <Link to="/register" className={`flex h-10 items-center rounded-full px-4 text-sm sm:px-5 font-medium transition-colors ${tone === 'red' && !top ? 'bg-white text-[#14161a]' : 'bg-accent text-white hover:bg-[#a32739]'}`}>Start free</Link>
+              <Link to="/login" className="flex h-11 items-center px-2 text-sm opacity-80 sm:px-3 hover:opacity-100">Sign in</Link>
+              <Link to="/register" className={`flex h-10 items-center rounded-full px-3.5 text-sm sm:px-5 font-medium transition-colors ${tone === 'red' && !top ? 'bg-white text-[#14161a]' : 'bg-accent text-white hover:bg-[#a32739]'}`}>Start free</Link>
             </div>
           </div>
         </header>
@@ -108,11 +108,11 @@ function Landing() {
             <div className="ws-lp-wrap">
               {QUESTIONS.map(([question, answer]) => (
                 <details key={question} className="group border-b border-[#14161a]/15 first:border-t" onToggle={() => ScrollTrigger.refresh()}>
-                  <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-6 font-display text-[28px] font-medium tracking-[-0.02em] lg:py-8 lg:text-[46px] [&::-webkit-details-marker]:hidden">
+                  <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-6 font-display text-sub leading-tight font-medium tracking-[-0.02em] lg:py-8 [&::-webkit-details-marker]:hidden">
                     {question}
                     <Plus className="h-7 w-7 shrink-0 text-accent transition-transform duration-300 group-open:rotate-45" strokeWidth={1.5} aria-hidden="true" />
                   </summary>
-                  <p className="max-w-[52ch] pb-8 text-lg leading-relaxed text-fg-2">{answer}</p>
+                  <p className="max-w-[52ch] pb-8 text-lead leading-relaxed text-fg-2">{answer}</p>
                 </details>
               ))}
             </div>

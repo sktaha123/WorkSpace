@@ -68,7 +68,7 @@ export default function ProjectMembers({ companyId, projectId, members, canManag
               <Avatar name={nameOf(member)} src={member.profile?.avatar_url} size="sm" />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm text-fg">{nameOf(member)}</span>
-                {member.role === 'LEAD' && <span className="block text-[11px] text-fg-3">Project lead</span>}
+                {member.role === 'LEAD' && <span className="block text-2xs text-fg-3">Project lead</span>}
               </span>
               {canManage && (
                 <button type="button" className="rounded-md p-1.5 text-fg-3 hover:bg-surface-2 hover:text-bad" aria-label={`Remove ${nameOf(member)}`} onClick={() => remove(member)}>

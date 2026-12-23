@@ -42,14 +42,14 @@ export default function MemberPicker({ people, departments, failed, selected, on
             <label className="flex cursor-pointer items-center gap-2.5 px-3 py-2 hover:bg-surface-2">
               <input type="checkbox" className="h-4 w-4 shrink-0 accent-accent" checked={selected.includes(person.id)} onChange={() => toggle(person.id)} />
               <Avatar name={person.name} src={person.avatar} size="sm" />
-              <span className="min-w-0 flex-1 truncate text-[13px] text-fg">{person.name}</span>
-              <span className="text-[11px] text-fg-3">{String(person.role || '').toLowerCase()}</span>
+              <span className="min-w-0 flex-1 truncate text-sm text-fg">{person.name}</span>
+              <span className="text-2xs text-fg-3">{String(person.role || '').toLowerCase()}</span>
             </label>
           </li>
         ))}
         {shown.length === 0 && <li className="px-3 py-3 text-xs text-fg-3">No one matches that name.</li>}
       </ul>
-      <p className="text-[11px] text-fg-3" aria-live="polite">{selected.length} selected</p>
+      <p className="text-2xs text-fg-3" aria-live="polite">{selected.length} selected</p>
     </div>
   );
 }

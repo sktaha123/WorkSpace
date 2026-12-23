@@ -87,7 +87,7 @@ function TeamTable({ rows }) {
                   <Avatar name={member.name} src={member.avatar_url} size="sm" />
                   <span className="min-w-0">
                     <span className="block truncate text-fg">{member.name}</span>
-                    <span className="block text-[11px] text-fg-3">{String(member.role).toLowerCase()}</span>
+                    <span className="block text-2xs text-fg-3">{String(member.role).toLowerCase()}</span>
                   </span>
                 </span>
               </td>
@@ -203,7 +203,7 @@ export default function Dashboard() {
         <>
           <StatRow>
             <Stat label="Completion rate" value={stats.taskCompletionRate ?? 0} suffix="%" sub={`${stats.completedTasksCount ?? 0} of ${stats.totalTasks ?? 0} tasks`} icon={TasksIcon} />
-            <Stat label="Average time to finish" value={stats.avgResolutionHours || null} suffix="h" sub="From created to completed" icon={AttendanceIcon} />
+            <Stat label="Average time to finish" value={stats.avgResolutionHours || null} suffix="h" sub="Created to done" icon={AttendanceIcon} />
             <Stat label="Waiting over 48 hours" value={stats.reviewSlaBreaches ?? 0} tone={stats.reviewSlaBreaches ? 'bad' : 'default'} sub="Tasks still in review" icon={ReviewIcon} />
             <Stat label="People" value={stats.totalEmployees ?? 0} sub={`${stats.todayAttendanceCount ?? 0} present today`} icon={PeopleIcon} />
           </StatRow>

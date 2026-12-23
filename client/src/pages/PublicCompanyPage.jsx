@@ -116,7 +116,7 @@ export default function PublicCompanyPage() {
       <header className="flex flex-wrap items-center gap-4">
         <Avatar name={company.name} src={company.logo} size="xl" square />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate font-display font-medium text-[30px] leading-[1.1] tracking-[-0.025em] text-fg sm:text-[36px]">{company.name}</h1>
+          <h1 className="truncate font-display font-medium text-4xl leading-[1.1] tracking-[-0.025em] text-fg">{company.name}</h1>
           <p className="mt-0.5 text-sm text-fg-3">{[company.industry, location].filter(Boolean).join(' · ') || 'Company'}</p>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">

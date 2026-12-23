@@ -103,7 +103,7 @@ export default function PublicProfile() {
       <header className="flex flex-wrap items-center gap-4">
         <Avatar name={profile.name} src={profile.avatar_url} size="2xl" />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate font-display font-medium text-[30px] leading-[1.1] tracking-[-0.025em] text-fg sm:text-[36px]">{profile.name}</h1>
+          <h1 className="truncate font-display font-medium text-4xl leading-[1.1] tracking-[-0.025em] text-fg">{profile.name}</h1>
           <p className="text-sm text-fg-3">@{profile.username}{!profile.is_public && ' · Private account'}</p>
           <p className="mt-1 text-sm text-fg-2">
             <strong className="font-semibold text-fg">{profile.followers_count}</strong> followers

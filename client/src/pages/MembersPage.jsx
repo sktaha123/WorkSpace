@@ -251,7 +251,7 @@ export default function MembersPage() {
 
         <div className="ml-auto flex shrink-0 items-center justify-end gap-1 sm:w-40">
           {editable ? (
-            <select aria-label={`Role of ${name}`} value={m.role} onChange={(e) => handleRoleChange(m.id, e.target.value)} className="w-[104px] cursor-pointer rounded-lg bg-surface-2 px-2.5 py-1.5 !text-[13px] text-fg-2">
+            <select aria-label={`Role of ${name}`} value={m.role} onChange={(e) => handleRoleChange(m.id, e.target.value)} className="w-[124px] cursor-pointer rounded-lg bg-surface-2 px-2.5 py-1.5 !text-sm text-fg-2">
               {roles.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
             </select>
           ) : (
@@ -329,7 +329,7 @@ export default function MembersPage() {
                 onClick={() => setRoleFilter(r.id)}
                 className={`block w-full rounded-lg px-2 py-2 text-left transition-colors ${roleFilter === r.id ? 'bg-surface-2' : 'hover:bg-surface-2/60'}`}
               >
-                <span className="flex items-center justify-between text-[13px] font-medium text-fg">
+                <span className="flex items-center justify-between text-sm font-medium text-fg">
                   {r.id === 'ALL' ? 'All roles' : roleLabel(r.id)}
                   <span className="font-normal font-mono text-fg-3">{r.id === 'ALL' ? members.length : roleCounts[r.id]}</span>
                 </span>
@@ -343,7 +343,7 @@ export default function MembersPage() {
               <h2 className="text-sm font-semibold text-fg">Invited, not joined yet</h2>
               <ul className="mt-2 space-y-2">
                 {pendingInvites.map((invite) => (
-                  <li key={invite.id} className="flex items-center justify-between gap-2 text-[13px]">
+                  <li key={invite.id} className="flex items-center justify-between gap-2 text-sm">
                     <span className="truncate text-fg-2">@{invite.recipient_username || 'user'}</span>
                     <span className="shrink-0 text-xs text-fg-3">{roleLabel(invite.role || 'EMPLOYEE')}</span>
                   </li>
@@ -400,7 +400,7 @@ export default function MembersPage() {
                   <li key={u.id} className="flex items-center gap-3 px-3 py-2">
                     <Avatar name={u.name || u.username} src={u.avatar_url} size="sm" />
                     <span className="min-w-0 flex-1 truncate text-sm text-fg">{getDisplayName(u)}</span>
-                    <select aria-label={`Role for ${getDisplayName(u)}`} value={role} onChange={(e) => updateQueueRole(u.id, e.target.value)} className="w-[104px] cursor-pointer rounded-lg bg-surface-2 px-2.5 py-1.5 !text-[13px] text-fg-2">
+                    <select aria-label={`Role for ${getDisplayName(u)}`} value={role} onChange={(e) => updateQueueRole(u.id, e.target.value)} className="w-[124px] cursor-pointer rounded-lg bg-surface-2 px-2.5 py-1.5 !text-sm text-fg-2">
                       {roles.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
                     </select>
                     <button type="button" onClick={() => removeFromQueue(u.id)} className="rounded-lg p-1 text-fg-3 hover:bg-bad-soft hover:text-bad" aria-label={`Do not invite ${getDisplayName(u)}`}>

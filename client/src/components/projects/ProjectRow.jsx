@@ -33,13 +33,13 @@ export default function ProjectRow({ project }) {
           {project.members?.length > 0 && (
             <span className="mt-2 flex items-center -space-x-1.5">
               {project.members.slice(0, 5).map((m) => <Avatar key={m.user_id} name={m.profile?.name || m.profile?.username} src={m.profile?.avatar_url} size="xs" className="ring-2 ring-surface" />)}
-              <span className="!ml-2 text-[11px] text-fg-3">{project.members.length} {project.members.length === 1 ? 'person' : 'people'}</span>
+              <span className="!ml-2 text-2xs text-fg-3">{project.members.length} {project.members.length === 1 ? 'person' : 'people'}</span>
             </span>
           )}
         </span>
         <span className="block">
           <ProgressBar value={progress} elapsed={elapsed} tone="bg-fg-2" label={`${project.name} progress`} />
-          <span className="mt-2 flex justify-between gap-2 text-[11px] text-fg-3">
+          <span className="mt-2 flex justify-between gap-2 text-2xs text-fg-3">
             <span>{start ? `Started ${shortDate(start)}` : ''}</span>
             <span className={late ? 'font-medium text-bad' : ''}>{deadline ? `${late ? 'Overdue, was due' : 'Due'} ${shortDate(deadline)}` : 'No deadline'}</span>
           </span>

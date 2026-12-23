@@ -88,7 +88,7 @@ export default function InvitesPage() {
                   Join as {String(invite.role || 'EMPLOYEE').toLowerCase()}
                   {invite.created_at && ` · sent ${new Date(invite.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`}
                 </p>
-                {invite.message && <p className="mt-1 text-[13px] text-fg-2">“{invite.message}”</p>}
+                {invite.message && <p className="mt-1 text-sm text-fg-2">“{invite.message}”</p>}
               </div>
               <div className="flex w-full justify-end gap-2 sm:w-auto">
                 <button type="button" onClick={() => handleRespond(invite, 'DECLINE')} disabled={responding === `${invite.id}-DECLINE`} className="ws-btn-secondary">

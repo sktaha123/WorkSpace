@@ -21,7 +21,7 @@ function Tab({ item, pathname, ownPaths }) {
     <Link
       to={item.path}
       aria-current={active ? 'page' : undefined}
-      className={`flex h-[52px] flex-col items-center justify-center gap-1 text-[10.5px] transition-transform duration-100 active:scale-95 ${active ? 'font-medium text-fg' : 'text-fg-3'}`}
+      className={`flex h-[52px] flex-col items-center justify-center gap-1 text-2xs transition-transform duration-100 active:scale-95 ${active ? 'font-medium text-fg' : 'text-fg-3'}`}
     >
       <item.icon className={`h-[22px] w-[22px] ${active ? 'text-accent-text' : ''}`} />
       {item.label}
@@ -60,8 +60,8 @@ export default function PhoneTabBar() {
               <button type="button" onClick={() => { setCreating(false); item.open(); }} className="flex w-full items-center gap-4 px-5 py-3.5 text-left active:bg-surface-2">
                 <item.icon className="h-6 w-6 shrink-0 text-accent-text" />
                 <span>
-                  <span className="block text-[15px] font-medium text-fg">{item.label}</span>
-                  <span className="block text-[13px] text-fg-3">{item.text}</span>
+                  <span className="block text-sm font-medium text-fg">{item.label}</span>
+                  <span className="block text-xs text-fg-3">{item.text}</span>
                 </span>
               </button>
             </li>

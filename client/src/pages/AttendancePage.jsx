@@ -181,7 +181,7 @@ export default function AttendancePage() {
               return (
                 <li key={log.id || log.user_id} className={`flex items-center gap-2 rounded-lg border py-1.5 pl-1.5 pr-3 ${log.user_id === user?.id ? 'border-accent' : 'border-line'}`}>
                   <Avatar name={nameOf(emp)} src={emp.avatar_url} size="sm" />
-                  <span className="text-[13px] text-fg">{nameOf(emp)}</span>
+                  <span className="text-sm text-fg">{nameOf(emp)}</span>
                 </li>
               );
             })}
@@ -214,7 +214,7 @@ export default function AttendancePage() {
         <div ref={sheetRef} className="overflow-x-auto" data-lenis-prevent>
           <table className="w-full border-collapse text-left">
             <thead>
-              <tr className="text-[11px] text-fg-3">
+              <tr className="text-2xs text-fg-3">
                 <th scope="col" className="sticky left-0 z-10 min-w-[150px] bg-surface px-4 py-2 font-medium">Person</th>
                 {days.map((day) => {
                   const key = dateKey(day);
@@ -245,7 +245,7 @@ export default function AttendancePage() {
                     <th scope="row" className="sticky left-0 z-10 bg-surface px-4 py-2 font-normal">
                       <span className="flex items-center gap-2">
                         <Avatar name={nameOf(person)} src={person.avatar_url} size="sm" />
-                        <span className="max-w-[120px] truncate text-[13px] text-fg">{nameOf(person)}</span>
+                        <span className="max-w-[120px] truncate text-sm text-fg">{nameOf(person)}</span>
                       </span>
                     </th>
                     {days.map((day) => {
@@ -263,7 +263,7 @@ export default function AttendancePage() {
                         </td>
                       );
                     })}
-                    <td className="px-4 py-2 text-right text-[13px] font-mono text-fg-2">{total}</td>
+                    <td className="px-4 py-2 text-right text-sm font-mono text-fg-2">{total}</td>
                   </tr>
                 );
               })}
