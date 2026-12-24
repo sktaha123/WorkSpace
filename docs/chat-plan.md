@@ -9,7 +9,7 @@ Agreed order (2026-12-24). Each step is built, tested and released on its own.
 | 2a. Control | Seen ticks, edit, delete for me or everyone, reply, copy, press and hold | Live 2026-12-24 |
 | 2b. Alerts | Phone alerts for messages, the app's own sound (`docs/phone-alerts.md`) | Live 2026-12-24 |
 | 2c. Files | Photos and files, and file space per company (`docs/file-space.md`) | Live 2026-12-24 |
-| 2d. Unsent messages | Kept on the device and sent by themselves when the connection returns | Built |
+| 2d. Unsent messages | Kept on the device and sent by themselves when the connection returns | Live 2026-12-24 |
 | 2e. Basics | older messages, "new messages" line, jump to latest | Next |
 | 3. Team | @mentions, a chat per project, message to task, share a task or goal | After 2 |
 | Later | Own groups, search, pins, mute, announcements channel, voice messages, last seen, link previews, polls, calls | When asked for |
