@@ -1,6 +1,6 @@
 -- ============================================================
 -- Phase 7 / 18: deadline reminders
--- STATUS: NOT APPLIED
+-- STATUS: APPLIED to the live database on 2026-12-24 (recorded there as p7_deadline_reminders).
 --
 -- Adds one table and one daily timer. It changes no existing table, function, policy or row.
 --   public.task_reminders   which reminder was sent, to whom and for which due day, so none is sent twice

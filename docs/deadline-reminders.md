@@ -25,4 +25,5 @@ If the server address changes, change it in the timer too:
 
 The time zone and hours are constants at the top of the job. A time zone per company would need a new column.
 
-Needs `supabase/migrations/20261225000018_p7_deadline_reminders.sql`. Apply it before deploying the server.
+Needs `supabase/migrations/20261225000018_p7_deadline_reminders.sql`. It was applied to the live
+database on 2026-12-24. In a new environment, apply it before deploying the server.
