@@ -1,7 +1,9 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { actorRole, isManager, canReviewOwn } = require('../utils/roles');
 const { findInCompany, canAccessTask, requireTask, areActiveMembers } = require('../utils/access');
-const { isHttpsUrl } = require('../utils/input');
+const { isHttpsUrl, isDay } = require('../utils/input');
+const { clock } = require('../utils/clock');
+const { plan, readSchedule } = require('../utils/repeats');
 const { addProjectMembers, visibleProjectIds } = require('../utils/projects');
 const { pushNotification } = require('../utils/push');
 const { readGoalLink, withGoals } = require('../utils/goals');
@@ -39,7 +41,7 @@ exports.getTasks = async (req, res) => {
 
     let query = supabaseAdmin
       .from('tasks')
-      .select('*, projects(id, name, status, priority, objective_id), subtasks(*)')
+      .select('*, projects(id, name, status, priority, objective_id), subtasks(*), repeat:task_repeats(frequency, weekdays, month_day, paused)')
       .eq('company_id', req.company.id)
       .order('updated_at', { ascending: false });
 
@@ -98,6 +100,7 @@ exports.createTask = async (req, res) => {
       permissions,
       effortPoints,
       dueDate,
+      repeat: sentRepeat,
     } = req.body;
 
     // ENFORCE MANDATORY FIELDS (Requirement 1 & 2)
@@ -168,9 +171,38 @@ exports.createTask = async (req, res) => {
       requires_proof_of_work: false,
     };
 
+    // A repeating task: the schedule is kept apart, and this is its first task (docs/repeating-tasks.md).
+    let repeat = null;
+    if (sentRepeat) {
+      if (!isDay(deadline)) return res.status(400).json({ success: false, message: 'Choose the first due date of the repeating task.' });
+      const schedule = readSchedule(sentRepeat, deadline);
+      if (schedule.error) return res.status(400).json({ success: false, message: schedule.error });
+      const { data, error: repeatError } = await supabaseAdmin
+        .from('task_repeats')
+        .insert({
+          company_id: req.company.id,
+          project_id: projectId,
+          objective_id: goal.value || null,
+          title,
+          description: description || null,
+          priority: taskPriority,
+          effort_points: effortPoints || 1,
+          permissions: taskPermissions,
+          assigned_to: assignedTo,
+          created_by: req.user.id,
+          ...schedule.value,
+          ...plan(schedule.value, deadline, clock().today),
+        })
+        .select('id')
+        .single();
+      if (repeatError) throw repeatError;
+      repeat = data;
+    }
+
     const { data: task, error } = await supabaseAdmin
       .from('tasks')
       .insert({
+        ...(repeat && { repeat_id: repeat.id, repeat_on: deadline }),
         company_id: req.company.id,
         project_id: projectId,
         objective_id: goal.value || null,
@@ -189,7 +221,10 @@ exports.createTask = async (req, res) => {
       .select('*, projects(id, name)')
       .single();
 
-    if (error) throw error;
+    if (error) {
+      if (repeat) await supabaseAdmin.from('task_repeats').delete().eq('id', repeat.id);
+      throw error;
+    }
 
     // Whoever gets a task is part of its project. The task stands even if this fails.
     await addProjectMembers(projectId, [assignedTo]).catch((e) => console.error('Add assignee to project:', e.message));

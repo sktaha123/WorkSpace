@@ -297,6 +297,18 @@ exports.removeMember = async (req, res) => {
       });
     }
 
+    // A repeating task would put them back on the project.
+    const { data: repeats, error: repeatError } = await supabaseAdmin
+      .from('task_repeats')
+      .select('id')
+      .eq('project_id', project.id)
+      .eq('assigned_to', userId)
+      .eq('paused', false);
+    if (repeatError) throw repeatError;
+    if (repeats.length > 0) {
+      return res.status(409).json({ success: false, message: 'Give their repeating tasks in this project to someone else first.' });
+    }
+
     const { data: removed, error } = await supabaseAdmin
       .from('project_members')
       .delete()

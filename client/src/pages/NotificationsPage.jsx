@@ -85,6 +85,7 @@ export default function NotificationsPage() {
 
   const getNotificationIcon = (type) => {
     switch (type) {
+      case 'TASK_REPEAT_PAUSED':
       case 'TASK_ASSIGNED':
       case 'SUBTASK_ASSIGNED':
         return <FileText className="h-4 w-4" />;
@@ -118,7 +119,7 @@ export default function NotificationsPage() {
 
   const filtered = notifications.filter(n => {
     if (activeTab === 'UNREAD') return !n.is_read;
-    if (activeTab === 'TASKS') return ['TASK_ASSIGNED', 'TASK_COMPLETED', 'SUBTASK_ASSIGNED', 'TASK_COMMENT_ADDED', 'TASK_DUE', 'TASK_LATE'].includes(n.type);
+    if (activeTab === 'TASKS') return ['TASK_ASSIGNED', 'TASK_REPEAT_PAUSED', 'TASK_COMPLETED', 'SUBTASK_ASSIGNED', 'TASK_COMMENT_ADDED', 'TASK_DUE', 'TASK_LATE'].includes(n.type);
     if (activeTab === 'VERIFICATION') return ['COMPANY_VERIFICATION_SUBMITTED', 'COMPANY_VERIFICATION_APPROVED', 'COMPANY_VERIFICATION_REJECTED'].includes(n.type);
     if (activeTab === 'INVITES') return ['COMPANY_INVITATION', 'INVITATION_ACCEPTED', 'INVITATION_REJECTED'].includes(n.type);
     return true;

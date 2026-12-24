@@ -4,7 +4,7 @@ import useLoad from '../hooks/useLoad';
 import LoadFailed from '../components/LoadFailed';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
-import { Plus } from 'lucide-react';
+import { Plus, Repeat } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 import TaskVerificationModal from '../components/TaskVerificationModal';
@@ -14,6 +14,8 @@ import Segmented from '../components/ui/Segmented';
 import TaskBoard from '../components/tasks/TaskBoard';
 import TaskList from '../components/tasks/TaskList';
 import TaskPanel from '../components/tasks/TaskPanel';
+import RepeatFields from '../components/tasks/RepeatFields';
+import RepeatingTasks from '../components/tasks/RepeatingTasks';
 import GoalSelect from '../components/okr/GoalSelect';
 import { dueOf, STAGES } from '../components/tasks/taskMeta';
 import { useConfirm } from '../context/confirmStore';
@@ -22,6 +24,7 @@ import Modal from '../components/Modal';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Spinner } from '../components/Brand';
 import useMyTeam from '../hooks/useMyTeam';
+import { followDay } from '../utils/repeat';
 
 const TASK_PERMISSION_OPTIONS = [
   { key: 'can_create_subtasks', label: 'Add steps' },
@@ -40,6 +43,7 @@ const EMPTY_TASK = {
   deadline: '',
   assignedTo: '',
   objectiveId: '', // '' helps the project's goal, if it has one
+  repeat: null, // { frequency, weekdays }, see RepeatFields
   checklists: [],
   permissions: {
     can_create_subtasks: true,
@@ -74,6 +78,7 @@ export default function Tasks() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [newTask, setNewTask] = useState(EMPTY_TASK);
   const [submitting, setSubmitting] = useState(false);
+  const [showRepeats, setShowRepeats] = useState(false);
 
   // Whose tasks, how they are laid out and which one is open. Employees only ever receive their own tasks.
   const [scope, setScope] = useState(null); // 'MINE' | 'ALL'; null picks for you
@@ -129,11 +134,16 @@ export default function Tasks() {
       return;
     }
 
+    if (newTask.repeat && !newTask.deadline) {
+      toast.error('Choose the first due date.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       const res = await API.post(`/companies/${activeCompany.id}/tasks`, newTask);
       if (res.data.success) {
-        toast.success('Task created');
+        toast.success(newTask.repeat ? 'Repeating task created' : 'Task created');
         lastProject.current = newTask.projectId;
         setIsCreateOpen(false);
         setNewTask(EMPTY_TASK);
@@ -279,8 +289,9 @@ export default function Tasks() {
     }
   };
 
-  const handleDeleteTask = async ({ id: taskId, title }) => {
-    if (!(await confirm({ title: 'Delete this task?', message: `"${title}" and its steps will be deleted. This cannot be undone.`, confirmLabel: 'Delete', tone: 'danger' }))) return;
+  const handleDeleteTask = async ({ id: taskId, title, repeat }) => {
+    const next = repeat && !repeat.paused ? ' The next one still comes. To end that, open Repeating.' : '';
+    if (!(await confirm({ title: 'Delete this task?', message: `"${title}" and its steps will be deleted. This cannot be undone.${next}`, confirmLabel: 'Delete', tone: 'danger' }))) return;
     try {
       const res = await API.delete(`/companies/${activeCompany.id}/tasks/${taskId}`);
       if (res.data.success) {
@@ -419,15 +430,18 @@ export default function Tasks() {
   );
   const dueField = (
     <div className="space-y-1.5">
-      <label className="text-xs font-medium text-fg-2">Due date</label>
+      <label htmlFor="new-task-due" className="text-xs font-medium text-fg-2">{newTask.repeat ? 'First due date' : 'Due date'}</label>
       <input
+        id="new-task-due"
         type="date"
+        required={Boolean(newTask.repeat)}
         value={newTask.deadline}
-        onChange={e => setNewTask({ ...newTask, deadline: e.target.value })}
+        onChange={e => setNewTask({ ...newTask, deadline: e.target.value, repeat: followDay(newTask.repeat, newTask.deadline, e.target.value) })}
         className="ws-input"
       />
     </div>
   );
+  const repeatField = <RepeatFields id="new-task-repeat" value={newTask.repeat} onChange={repeat => setNewTask({ ...newTask, repeat })} day={newTask.deadline} />;
   const goalField = (
     <GoalSelect
       id="new-task-goal" companyId={companyId} value={newTask.objectiveId} inherited={projects.find(p => p.id === newTask.projectId)?.objective_id}
@@ -483,6 +497,11 @@ export default function Tasks() {
                   ))}
                 </select>
                 {canCreateTask && (
+                  <button type="button" onClick={() => setShowRepeats(true)} aria-label="Repeating tasks" className="ws-btn-secondary shrink-0">
+                    <Repeat className="h-4 w-4" /> <span className="max-lg:sr-only">Repeating</span>
+                  </button>
+                )}
+                {canCreateTask && (
                   <button onClick={handleOpenCreateModal} className="ws-btn-primary shrink-0 max-lg:hidden">
                     <Plus className="w-4 h-4" />
                     <span>New task</span>
@@ -526,6 +545,7 @@ export default function Tasks() {
                     {titleField}
                     {assigneeField}
                     {dueField}
+                    {repeatField}
                     {projectField}
                   </div>
                   <details>
@@ -553,6 +573,7 @@ export default function Tasks() {
                     {priorityField}
                     {dueField}
                   </div>
+                  {repeatField}
                   <details>
                     <summary className="cursor-pointer text-sm font-medium text-fg-2 hover:text-fg">What the assignee may do</summary>
                     <div className="mt-3">{permissionFields}</div>
@@ -579,6 +600,8 @@ export default function Tasks() {
               </div>
             </form>
       </Modal>
+
+      {showRepeats && <RepeatingTasks companyId={companyId} people={assignable} onClose={() => setShowRepeats(false)} />}
 
       {/* Proof of Work Modal */}
       <TaskVerificationModal
