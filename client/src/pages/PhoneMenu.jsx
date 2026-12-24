@@ -1,5 +1,4 @@
 import { Link, Navigate } from 'react-router-dom';
-import { BarChart3, CalendarDays, ChevronRight, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCounts } from '../context/liveStore';
 import { useIsPhone } from '../hooks/useIsPhone';
@@ -8,31 +7,33 @@ import AlertsRow from '../components/phone/AlertsRow';
 import SoundRow from '../components/phone/SoundRow';
 import Avatar from '../components/ui/Avatar';
 import { EffectsSwitch, ThemeSwitch } from '../components/ui/AppearancePanel';
-import { AttendanceIcon, BellIcon, ChatIcon, LeaveIcon, PeopleIcon, PlusIcon, ProjectsIcon, ReviewIcon, SettingsIcon } from '../components/Icons';
+import { AttendanceIcon, CalendarIcon, ChatIcon, LeaveIcon, PeopleIcon, ProjectsIcon, ReportsIcon, ReviewIcon } from '../components/Icons';
 
 const roleLabel = (role) => String(role || 'member').toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
-function Row({ to, icon: Icon, label, count = 0, tone = 'text-fg' }) {
+const Count = ({ n, className = '' }) => (n > 0 ? <span className={`font-mono text-xs text-accent-text ${className}`}>{n > 99 ? '99+' : n}</span> : null);
+
+/** A place to go: its icon, with the name small under it. */
+function Place({ to, icon: Icon, label, count = 0 }) {
   return (
     <li>
-      <Link to={to} className={`flex min-h-[52px] items-center gap-4 px-4 active:bg-surface-2 sm:px-6 ${tone}`}>
-        <Icon className="h-[22px] w-[22px] shrink-0 text-fg-3" />
-        <span className="flex-1 text-sm">{label}</span>
-        {count > 0 && <span className="font-mono text-sm text-accent-text">{count > 99 ? '99+' : count}</span>}
-        <ChevronRight className="h-4 w-4 text-fg-3" aria-hidden="true" />
+      <Link to={to} aria-label={count > 0 ? `${label}, ${count} waiting` : undefined} className="flex flex-col items-center gap-2.5 rounded-xl py-3.5 text-fg active:opacity-60">
+        <span className="relative">
+          <Icon className="h-7 w-7" />
+          <Count n={count} className="absolute -top-1.5 left-full" />
+        </span>
+        <span className="text-2xs text-fg-3">{label}</span>
       </Link>
     </li>
   );
 }
 
-function Group({ title, children }) {
-  return (
-    <section>
-      <h2 className="px-4 pb-1.5 text-xs text-fg-3 sm:px-6">{title}</h2>
-      <ul className="divide-y divide-line border-y border-line">{children}</ul>
-    </section>
-  );
-}
+/** Something to open now and then: words only. */
+const Item = ({ to, label, count = 0, tone = 'text-fg' }) => (
+  <li>
+    <Link to={to} className={`flex min-h-12 items-center justify-between gap-4 px-4 text-sm sm:px-6 ${tone}`}>{label}<Count n={count} /></Link>
+  </li>
+);
 
 /** Phones only: everything the tab bar has no room for. The desktop sidebar covers the same ground. */
 export default function PhoneMenu() {
@@ -45,50 +46,44 @@ export default function PhoneMenu() {
   const name = user?.name || user?.username || user?.email || 'Account';
 
   return (
-    <div className="space-y-7 pb-8 pt-1">
-      <h1 className="px-4 font-display font-medium text-4xl leading-[1.1] tracking-[-0.025em] text-fg sm:px-6">Menu</h1>
+    <div className="space-y-6 pb-8 pt-1">
+      <h1 className="sr-only">Menu</h1>
 
-      <Link to="/profile" className="!mt-4 flex items-center gap-3.5 px-4 py-1 active:opacity-60 sm:px-6">
+      <Link to="/profile" className="flex items-center gap-3.5 px-4 py-2 active:opacity-60 sm:px-6">
         <Avatar name={name} src={user?.avatar_url} size="lg" />
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-lg font-medium text-fg">{name}</span>
-          <span className="block truncate text-xs text-fg-3">{activeCompany ? `${roleLabel(userRole)} at ${activeCompany.name}` : 'View profile'}</span>
+          <span className="block truncate font-display text-2xl font-medium leading-tight text-fg">{name}</span>
+          <span className="block truncate text-xs text-fg-3">{activeCompany ? roleLabel(userRole) : 'View profile'}</span>
         </span>
-        <ChevronRight className="h-4 w-4 text-fg-3" aria-hidden="true" />
       </Link>
 
       {activeCompany && (
-        <>
-          <Group title="Work">
-            {canReviewWork && <Row to="/verifications" icon={ReviewIcon} label="Reviews" count={reviews} />}
-            <Row to="/calendar" icon={CalendarDays} label="Calendar" />
-            <Row to="/projects" icon={ProjectsIcon} label="Projects" />
-            {canManage && <Row to="/dashboard/reports" icon={BarChart3} label="Reports" />}
-          </Group>
-          <Group title="Team">
-            <Row to="/chat" icon={ChatIcon} label="Chat" count={chat} />
-            <Row to="/members" icon={PeopleIcon} label="People" />
-            <Row to="/attendance" icon={AttendanceIcon} label="Attendance" />
-            <Row to="/leaves" icon={LeaveIcon} label="Leave" />
-          </Group>
-        </>
+        <ul aria-label="Go to" className="grid grid-cols-4 gap-y-2 border-y border-line px-2 py-3">
+          {canReviewWork && <Place to="/verifications" icon={ReviewIcon} label="Reviews" count={reviews} />}
+          <Place to="/chat" icon={ChatIcon} label="Chat" count={chat} />
+          <Place to="/calendar" icon={CalendarIcon} label="Calendar" />
+          <Place to="/projects" icon={ProjectsIcon} label="Projects" />
+          <Place to="/members" icon={PeopleIcon} label="People" />
+          <Place to="/attendance" icon={AttendanceIcon} label="Attendance" />
+          <Place to="/leaves" icon={LeaveIcon} label="Leave" />
+          {canManage && <Place to="/dashboard/reports" icon={ReportsIcon} label="Reports" />}
+        </ul>
       )}
 
-      <Group title="Workspace">
-        <Row to="/notifications" icon={BellIcon} label="Inbox and invitations" count={inbox} />
-        {activeCompany && <Row to="/company-profile" icon={SettingsIcon} label="Company settings" />}
-        <Row to="/companies/new" icon={PlusIcon} label="Create a company" />
-        {isSuperAdmin && <Row to="/superadmin" icon={ShieldAlert} label="Admin console" tone="text-warn" />}
-      </Group>
+      <ul>
+        <Item to="/notifications" label="Inbox and invitations" count={inbox} />
+        {activeCompany && <Item to="/company-profile" label="Company settings" />}
+        <Item to="/companies/new" label="Create a company" />
+        {isSuperAdmin && <Item to="/superadmin" label="Admin console" tone="text-warn" />}
+      </ul>
 
-      <Group title="This phone">
+      <ul aria-label="This phone" className="border-t border-line pt-3">
         <AlertsRow />
         <SoundRow />
         <li className="flex min-h-[52px] items-center justify-between gap-4 px-4 text-sm text-fg sm:px-6">Theme <ThemeSwitch /></li>
         <li className="flex min-h-[52px] items-center justify-between gap-4 px-4 text-sm text-fg sm:px-6">Background effects <EffectsSwitch /></li>
-      </Group>
-
-      <button type="button" onClick={logout} className="block w-full border-y border-line px-4 py-3.5 text-left text-sm text-bad active:bg-surface-2 sm:px-6">Sign out</button>
+        <li><button type="button" onClick={logout} className="block min-h-12 w-full px-4 text-left text-sm text-bad sm:px-6">Sign out</button></li>
+      </ul>
     </div>
   );
 }

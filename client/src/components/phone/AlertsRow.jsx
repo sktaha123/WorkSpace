@@ -1,7 +1,7 @@
 import usePhoneAlerts from '../../hooks/usePhoneAlerts';
 import SwitchRow from './SwitchRow';
 
-const ABOUT = 'Chat messages, new tasks, work sent back and leave decisions.';
+const ABOUT = 'Messages, tasks and leave.';
 const HINT = {
   install: 'Add Goalstrand to your Home Screen first, then open it from there and switch alerts on.',
   blocked: 'Alerts are blocked for this app in your phone settings.',

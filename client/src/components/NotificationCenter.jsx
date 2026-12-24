@@ -8,6 +8,7 @@ import {
   BarChart3, Bell, Clock, CheckCircle2, AlertCircle, UserPlus, Mail,
   ShieldCheck, FileText, Check, ArrowRight, Search, MessageSquare
 } from 'lucide-react';
+import { BellIcon } from './Icons';
 import toast from 'react-hot-toast';
 
 const getNotificationIcon = (type) => {
@@ -135,7 +136,7 @@ export default function NotificationCenter() {
         aria-expanded={isOpen}
         title="Notifications"
       >
-        <Bell className="h-5 w-5 lg:h-4 lg:w-4" />
+        <BellIcon className="h-5 w-5 lg:h-4 lg:w-4" />
         {unreadCount > 0 && <span className="absolute right-2 top-3 lg:right-1.5 lg:top-1.5 h-2 w-2 rounded-full bg-accent-text ring-2 ring-surface" />}
       </button>
 

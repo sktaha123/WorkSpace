@@ -1,143 +1,33 @@
-// Goalstrand's navigation icons. 24px grid, 1.6 stroke, and on most of them one solid "node" that
-// grows slightly when the row is hovered (styles: .ws-ic in index.css).
-function Icon({ className = 'w-4 h-4', children }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={`ws-ic ${className}`}
-      aria-hidden="true"
-    >
-      {children}
-    </svg>
-  );
+// Goalstrand's icons, drawn like the logo's G: one smooth line that is left open, and one short
+// "thread" that finishes it. 24px grid, round ends, no fills. The thread takes the accent where a
+// parent sets --ws-ic-thread (the open tab), and the icon's own colour everywhere else.
+function icon(line, thread) {
+  return function Icon({ className = 'w-4 h-4' }) {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className={`ws-ic ${className}`} aria-hidden="true">
+        <path d={line} />
+        <path d={thread} className="ws-ic-thread" />
+      </svg>
+    );
+  };
 }
 
-const Node = ({ x, y, r = 2 }) => <circle className="node" cx={x} cy={y} r={r} />;
-
-export const HomeIcon = (props) => (
-  <Icon {...props}>
-    <path d="M4 11 12 4.5 20 11v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z" />
-    <Node x={12} y={14} r={2.3} />
-  </Icon>
-);
-
-export const GoalsIcon = (props) => (
-  <Icon {...props}>
-    <circle cx="12" cy="12" r="9" />
-    <circle cx="12" cy="12" r="4.8" />
-    <Node x={12} y={12} r={1.9} />
-  </Icon>
-);
-
-export const ProjectsIcon = (props) => (
-  <Icon {...props}>
-    <path d="M12 3.5 21 8.5l-9 5-9-5z" />
-    <path d="M4 13.5l8 4.5 8-4.5" />
-    <Node x={12} y={8.5} r={1.8} />
-  </Icon>
-);
-
-export const TasksIcon = (props) => (
-  <Icon {...props}>
-    <rect x="3.5" y="4.5" width="15.5" height="15.5" rx="5" />
-    <path d="M7.5 12.5l2.7 2.7 5-5.4" />
-    <Node x={19.5} y={4.5} r={2.4} />
-  </Icon>
-);
-
-export const ReviewIcon = (props) => (
-  <Icon {...props}>
-    <path d="M3.5 13.5 6 5.5h12l2.5 8V19a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z" />
-    <path d="M3.5 13.5H9a3 3 0 0 0 6 0h5.5" />
-    <Node x={12} y={9} r={1.9} />
-  </Icon>
-);
-
-export const DepartmentsIcon = (props) => (
-  <Icon {...props}>
-    <rect x="9" y="3.5" width="6" height="5" rx="1.5" />
-    <rect x="3" y="15.5" width="6" height="5" rx="1.5" />
-    <rect x="15" y="15.5" width="6" height="5" rx="1.5" />
-    <path d="M12 8.5V12M6 15.5V12h12v3.5" />
-  </Icon>
-);
-
-export const AttendanceIcon = (props) => (
-  <Icon {...props}>
-    <circle cx="12" cy="12" r="8.8" />
-    <path d="M12 7v5l3.4 2" />
-    <Node x={12} y={12} r={1.6} />
-  </Icon>
-);
-
-export const LeaveIcon = (props) => (
-  <Icon {...props}>
-    <rect x="3.5" y="5" width="17" height="15.5" rx="3" />
-    <path d="M3.5 10h17M8 3.5v3M16 3.5v3" />
-    <Node x={15.5} y={15.5} r={2} />
-  </Icon>
-);
-
-export const ChatIcon = (props) => (
-  <Icon {...props}>
-    <path d="M4 5.5h16V17H10l-6 4z" />
-    <Node x={8.5} y={11.3} r={1.2} />
-    <Node x={12} y={11.3} r={1.2} />
-    <Node x={15.5} y={11.3} r={1.2} />
-  </Icon>
-);
-
-export const PeopleIcon = (props) => (
-  <Icon {...props}>
-    <circle cx="9" cy="8.5" r="3.4" />
-    <path d="M3 19.5a6 6 0 0 1 12 0M16 13.5a5 5 0 0 1 5 5" />
-    <Node x={17} y={8} r={2.4} />
-  </Icon>
-);
-
-export const CompanyIcon = (props) => (
-  <Icon {...props}>
-    <path d="M5 20.5v-16h9v16M14 9.5h5v11M3 20.5h18" />
-    <path d="M8 8.5h3M8 12h3M8 15.5h3" />
-  </Icon>
-);
-
-export const SettingsIcon = (props) => (
-  <Icon {...props}>
-    <path d="M4 7.5h16M4 16.5h16" />
-    <Node x={9} y={7.5} r={2.6} />
-    <Node x={15} y={16.5} r={2.6} />
-  </Icon>
-);
-
-export const SearchIcon = (props) => (
-  <Icon {...props}>
-    <circle cx="11" cy="11" r="6.5" />
-    <path d="M16 16l4 4" />
-  </Icon>
-);
-
-export const PlusIcon = (props) => (
-  <Icon {...props}>
-    <path d="M12 5v14M5 12h14" />
-  </Icon>
-);
-
-export const ShieldIcon = (props) => (
-  <Icon {...props}>
-    <path d="M12 3.5 19.5 6v6c0 4.5-3.2 7.3-7.5 8.5C7.7 19.3 4.5 16.5 4.5 12V6z" />
-    <path d="M8.8 12.2l2.3 2.3 4.2-4.5" />
-  </Icon>
-);
-
-export const BellIcon = (props) => (
-  <Icon {...props}>
-    <path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" />
-    <Node x={17.5} y={6} r={2.4} />
-  </Icon>
-);
+export const HomeIcon = icon('M4.5 19.5v-7.3a3 3 0 0 1 1.1-2.3l4.5-3.7a3 3 0 0 1 3.8 0l4.5 3.7a3 3 0 0 1 1.1 2.3v7.3', 'M9 19.5h6');
+export const GoalsIcon = icon('M18.4 6.6A8.4 8.4 0 1 0 20.4 12M14.8 9.4A3.8 3.8 0 1 0 15.8 12', 'M20.4 12H12');
+export const ProjectsIcon = icon('M10.6 4.9 4.9 7.8a.8.8 0 0 0 0 1.4l5.7 2.9a3 3 0 0 0 2.8 0l5.7-2.9a.8.8 0 0 0 0-1.4l-5.7-2.9a3 3 0 0 0-2.8 0z', 'M4.5 14.6l6.1 3.1a3 3 0 0 0 2.8 0l6.1-3.1');
+export const TasksIcon = icon('M19.5 13v2.5a4 4 0 0 1-4 4h-7a4 4 0 0 1-4-4v-7a4 4 0 0 1 4-4h6', 'M9 11.4l3 3 7.5-8');
+export const ReviewIcon = icon('M4.5 13v2.5a4 4 0 0 0 4 4h7a4 4 0 0 0 4-4V13', 'M8 9l3.2 3.2L17 5.5');
+export const DepartmentsIcon = icon('M6 19.5V17a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2.5M12 13V8.5', 'M9 4.5h6');
+export const AttendanceIcon = icon('M15.6 4.5A8.4 8.4 0 1 0 20 9.4', 'M12 7.8V12l2.8 1.8');
+export const CalendarIcon = icon('M19.5 13v2.5a4 4 0 0 1-4 4h-7a4 4 0 0 1-4-4v-5a4 4 0 0 1 4-4h7a4 4 0 0 1 4 2.6M8.5 4v2.5M15.5 4v2.5', 'M8.5 12.5h4');
+export const LeaveIcon = icon('M7 15.5a5 5 0 0 1 10 0M12 4.5v2.2M4.6 8.1l1.6 1.6M19.4 8.1l-1.6 1.6', 'M4 19.5h16');
+export const ChatIcon = icon('M17 5.8A8 8 0 0 0 5.2 16.2L4.2 19.8l3.8-1A8 8 0 0 0 20 12.5', 'M9.3 12h5');
+export const PeopleIcon = icon('M12.4 8.3a3.4 3.4 0 1 1-6.8 0 3.4 3.4 0 0 1 6.8 0zM3 19.5a6 6 0 0 1 12 0', 'M16 5.4a3.4 3.4 0 0 1 0 5.8M18.2 14.6a6 6 0 0 1 2.8 4.9');
+export const ReportsIcon = icon('M5.5 19.5v-5M12 19.5v-10', 'M18.5 19.5v-15');
+export const CompanyIcon = icon('M5 19.5V8a3 3 0 0 1 3-3h3a3 3 0 0 1 3 3v11.5M14 11h2a3 3 0 0 1 3 3v5.5', 'M8.2 10h2.6');
+export const SettingsIcon = icon('M4 8h4.6M13.4 8H20M13.4 8a2.4 2.4 0 1 1-4.8 0 2.4 2.4 0 0 1 4.8 0z', 'M4 16h8.6M17.4 16H20M17.4 16a2.4 2.4 0 1 1-4.8 0 2.4 2.4 0 0 1 4.8 0z');
+export const MenuIcon = icon('M4.5 9h15', 'M4.5 15h9');
+export const SearchIcon = icon('M17.2 9.4a6.6 6.6 0 1 1-3.7-4', 'M15.9 15.9l3.6 3.6');
+export const PlusIcon = icon('M5 12h14', 'M12 5v14');
+export const ShieldIcon = icon('M19 9.5V12c0 4-3 6.7-7 8-4-1.3-7-4-7-8V7.3a1 1 0 0 1 .7-1L12 4l3.5 1.3', 'M9 11.3l2.8 2.8L19 6.5');
+export const BellIcon = icon('M17.3 8.3A5.7 5.7 0 0 0 6.3 10.3v2.5c0 1.6-1.6 2.2-1.6 4.2h14.6c0-2-1.6-2.6-1.6-4.2v-.8', 'M10 20.2h4');

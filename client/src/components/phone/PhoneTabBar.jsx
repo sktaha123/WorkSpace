@@ -13,19 +13,18 @@ function Tab({ item, pathname, ownPaths, waiting = '' }) {
     <Link
       to={item.path}
       aria-current={active ? 'page' : undefined}
-      className={`flex h-[52px] flex-col items-center justify-center gap-1 text-2xs transition-transform duration-100 active:scale-95 ${active ? 'font-medium text-fg' : 'text-fg-3'}`}
+      className={`flex h-[54px] items-center justify-center transition-transform duration-100 active:scale-90 ${active ? 'text-fg [--ws-ic-thread:var(--ws-accent-text)]' : 'text-fg-3'}`}
+      aria-label={waiting ? `${item.label}, ${waiting}` : item.label}
     >
       <span className="relative">
-        <item.icon className={`h-[22px] w-[22px] ${active ? 'text-accent-text' : ''}`} />
+        <item.icon className="h-[26px] w-[26px]" />
         {waiting && <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-accent-text ring-2 ring-rail" aria-hidden="true" />}
       </span>
-      {item.label}
-      {waiting && <span className="sr-only">, {waiting}</span>}
     </Link>
   );
 }
 
-/** The phone's main navigation. People who can create things get Create in the middle; others get Projects and Chat. */
+/** The phone's main navigation: icons only, named for screen readers. People who can create things get Create in the middle; others get Projects and Chat. */
 export default function PhoneTabBar() {
   const { pathname } = useLocation();
   const { tabs, create } = usePhoneTabs();
@@ -48,7 +47,7 @@ export default function PhoneTabBar() {
       <nav aria-label="Main" className="z-20 grid shrink-0 grid-flow-col auto-cols-fr items-center border-t border-line bg-rail px-1 pb-[env(safe-area-inset-bottom)]">
         {tabs.slice(0, 2).map(tab)}
         {canCreate && (
-          <button type="button" onClick={() => setCreating(true)} className="flex h-[52px] items-center justify-center transition-transform duration-100 active:scale-90" aria-label="Create">
+          <button type="button" onClick={() => setCreating(true)} className="flex h-[54px] items-center justify-center transition-transform duration-100 active:scale-90" aria-label="Create">
             <span className="flex h-9 w-12 items-center justify-center rounded-[12px] bg-accent text-accent-fg"><PlusIcon className="h-5 w-5" /></span>
           </button>
         )}
