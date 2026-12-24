@@ -20,6 +20,7 @@ import MemberPicker from '../components/projects/MemberPicker';
 import ProjectFields from '../components/projects/ProjectFields';
 import useWorkspacePeople from '../components/projects/useWorkspacePeople';
 
+import { ProjectItem } from '../components/phone/ProgressRow';
 import ProjectRow from '../components/projects/ProjectRow';
 const EMPTY_PROJECT = { name: '', description: '', priority: 'MEDIUM', budget: '', deadline: '', objectiveId: '', memberIds: [] };
 
@@ -80,7 +81,6 @@ export default function Projects() {
 
   const paceOf = new Map(projects.map((p) => [p.id, projectPace(p).pace]));
   const paceCount = (key) => projects.filter((p) => paceOf.get(p.id) === key).length;
-  const trouble = [paceCount('OVERDUE') && `${paceCount('OVERDUE')} overdue`, paceCount('BEHIND') && `${paceCount('BEHIND')} behind`].filter(Boolean).join(', ');
   const listed = isPhone && pace && paceCount(pace) ? projects.filter((p) => paceOf.get(p.id) === pace) : projects;
 
   return (
@@ -117,8 +117,6 @@ export default function Projects() {
           ) : (
             <>
             <Overview
-              headline={trouble || (paceCount('ON_PACE') ? 'No project is behind' : 'Nothing is running late')}
-              note={`${projects.length} ${projects.length === 1 ? 'project' : 'projects'}`}
               segments={Object.keys(PROJECT_PACE)
                 .map((key) => ({ key, label: PROJECT_PACE[key].label, bar: PROJECT_PACE[key].bar, value: paceCount(key) }))
                 .filter((s) => s.value > 0)}
@@ -127,9 +125,9 @@ export default function Projects() {
             />
             <section className="ws-section overflow-hidden" aria-label="Projects">
               <ul className="ws-stagger divide-y divide-line">
-                {listed.map((proj) => <ProjectRow key={proj.id} project={proj} />)}
+                {listed.map((proj) => (isPhone ? <ProjectItem key={proj.id} project={proj} withPeople /> : <ProjectRow key={proj.id} project={proj} />))}
               </ul>
-              <p className="border-t border-line px-4 py-2.5 text-xs text-fg-3 sm:px-5">The marker is how much of the time to the deadline has passed. The bar is how much of the work is done.</p>
+              <p className="border-t border-line px-4 py-2.5 text-xs text-fg-3 sm:px-5">{isPhone ? 'The red mark is today.' : 'The marker is how much of the time to the deadline has passed. The bar is how much of the work is done.'}</p>
             </section>
             </>
           )}

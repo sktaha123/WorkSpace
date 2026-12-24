@@ -4,20 +4,14 @@ import { Check, ChevronRight } from 'lucide-react';
 import useMarkPresent from '../../hooks/useMarkPresent';
 import { healthMeta } from '../../utils/okr';
 import { cycleTiming } from '../../utils/cycle';
-import { PROJECT_PACE, projectPace } from '../../utils/project';
 import { timeOf } from '../home/homeData';
 import { Spinner } from '../Brand';
-import ProgressBar from '../okr/ProgressBar';
+import { ProgressRow, ProjectItem } from './ProgressRow';
+import { shortDate } from '../../utils/project';
 import Avatar from '../ui/Avatar';
 
 const FIRST = 4;
 const clock = (value) => timeOf(value).replace(/^0/, '');
-/** The year is said only when it is another one. */
-const shortDate = (value) => {
-  const date = new Date(value);
-  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(date.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
-};
-
 function Section({ id, title, note, to, link = 'See all', children }) {
   return (
     <section aria-labelledby={id} className="ws-section">
@@ -91,34 +85,6 @@ function DoNext({ items, failed, onCheckin }) {
         </ul>
       )}
     </Section>
-  );
-}
-
-/** One thing that moves towards an end: its name, how far it is, and one line that says how that is going. */
-function ProgressRow({ to, title, value, elapsed, bar, note, tone = 'text-fg-3' }) {
-  return (
-    <li>
-      <Link to={to} className="px-4 sm:px-5 block py-3.5">
-        <span className="flex items-baseline justify-between gap-3">
-          <span className="truncate text-sm font-medium text-fg">{title}</span>
-          <span className="shrink-0 font-mono text-xs text-fg-2">{value}%</span>
-        </span>
-        <span className="mt-2.5 block"><ProgressBar value={value} elapsed={elapsed} tone={bar} label={`${title} progress`} /></span>
-        <span className={`mt-2.5 block truncate text-xs ${tone}`}>{note}</span>
-      </Link>
-    </li>
-  );
-}
-
-function ProjectItem({ project }) {
-  const { progress, deadline, elapsed, pace } = projectPace(project);
-  const { label, text } = PROJECT_PACE[pace];
-  return (
-    <ProgressRow
-      to={`/projects/${project.id}`} title={project.name} value={Math.min(100, progress)} elapsed={pace === 'DONE' ? null : elapsed} bar="bg-fg-2"
-      note={!deadline || pace === 'DONE' ? label : pace === 'OVERDUE' ? `Overdue since ${shortDate(deadline)}` : `${label}, due ${shortDate(deadline)}`}
-      tone={pace === 'OVERDUE' || pace === 'BEHIND' ? text : undefined}
-    />
   );
 }
 

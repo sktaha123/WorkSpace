@@ -23,3 +23,9 @@ export function projectPace(project, now = Date.now()) {
 
 /** Projects store priority in upper case. */
 export const PRIORITY_LABELS = { CRITICAL: 'Critical', HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low' };
+
+/** The year is said only when it is another one. */
+export const shortDate = (value) => {
+  const date = new Date(value);
+  return date.toLocaleDateString(undefined, { day: 'numeric', month: 'short', ...(date.getFullYear() !== new Date().getFullYear() && { year: 'numeric' }) });
+};
