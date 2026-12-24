@@ -25,8 +25,8 @@ function Tab({ item, pathname, ownPaths, waiting = '' }) {
   );
 }
 
-/** The phone's main navigation. `floating`: the page scrolls under it. People who can create things get Create in the middle; others get Projects and Chat. */
-export default function PhoneTabBar({ floating = true }) {
+/** The phone's main navigation. People who can create things get Create in the middle; others get Projects and Chat. */
+export default function PhoneTabBar() {
   const { pathname } = useLocation();
   const { tabs, create } = usePhoneTabs();
   const { reviews, chat } = useCounts();
@@ -45,7 +45,7 @@ export default function PhoneTabBar({ floating = true }) {
 
   return (
     <>
-      <nav aria-label="Main" className={`z-20 grid shrink-0 grid-flow-col auto-cols-fr items-center border-t border-line px-1 pb-[env(safe-area-inset-bottom)] ${floating ? 'ws-glass absolute inset-x-0 bottom-0' : 'bg-rail'}`}>
+      <nav aria-label="Main" className="z-20 grid shrink-0 grid-flow-col auto-cols-fr items-center border-t border-line bg-rail px-1 pb-[env(safe-area-inset-bottom)]">
         {tabs.slice(0, 2).map(tab)}
         {canCreate && (
           <button type="button" onClick={() => setCreating(true)} className="flex h-[52px] items-center justify-center transition-transform duration-100 active:scale-90" aria-label="Create">
