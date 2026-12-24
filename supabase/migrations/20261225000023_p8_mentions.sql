@@ -1,6 +1,6 @@
 -- ============================================================
 -- Phase 8 / 23: mentions in channels
--- STATUS: NOT APPLIED
+-- STATUS: APPLIED 2026-12-24
 --
 --   messages.mentions  who a channel message mentions: [{ "id": <profile id>, "name": <the name as written> }].
 --                      The name is kept so that old messages still show it after someone changes theirs.
