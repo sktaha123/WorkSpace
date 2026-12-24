@@ -235,24 +235,10 @@ html, body {
   /* Inside the app it is a faint glow at the top edge, so it never sits behind text people read. */
   .ws-app .ws-aurora { opacity: 0.3; -webkit-mask-image: linear-gradient(#000, transparent 42%); mask-image: linear-gradient(#000, transparent 42%); }
 
-  /* A block of a page. On desktop it has no box: space, a heading and hairlines separate it, and it
-     reaches past the page margin by the padding of its rows, so row text lines up with the page title.
-     Below the desktop layout it is an inset card (next rule). */
+  /* A block of a page. It has no box: space, a heading and hairlines separate it. It reaches past the
+     page margin by the padding of its rows, so row text lines up with the page title. */
   .ws-section { margin-inline: -1rem; }
   @media (min-width: 640px) { .ws-section { margin-inline: -1.25rem; } }
-
-  /* .ws-group is for a block that has a box on phones only. */
-  @media (max-width: 1023.98px) {
-    /* Phones: every block is an inset card on the canvas, as in a native app's grouped list. */
-    .ws-section, .ws-group {
-      margin-inline: 0;
-      background: var(--ws-surface);
-      border: 1px solid var(--ws-line);
-      border-radius: 16px;
-      box-shadow: var(--ws-shadow-card);
-      overflow: clip;
-    }
-  }
 
   /* Something that floats over the page: dialogs. */
   .ws-panel {
@@ -337,10 +323,6 @@ html, body {
    PHONE APP FEEL (below the desktop layout; unlayered so it wins over utilities)
    ========================================================================== */
 @media (max-width: 1023.98px) {
-  /* One typeface for titles and figures, like a system app. The serif stays on desktop and public pages. */
-  .ws-app .font-display { font-family: var(--font-sans); font-weight: 600; }
-  .ws-app h1.font-display { font-size: 1.75rem; line-height: 1.2; }
-
   /* The frame behaves like an app, not a page: no text selection or long-press menu on controls. */
   .ws-app :is(header, nav, button, summary) { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
   .ws-app button, .ws-app a { touch-action: manipulation; }

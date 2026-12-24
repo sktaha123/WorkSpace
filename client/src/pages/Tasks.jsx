@@ -7,11 +7,12 @@ import toast from 'react-hot-toast';
 import { PageSkeleton } from '../components/SkeletonLoader';
 import TaskVerificationModal from '../components/TaskVerificationModal';
 import PageHeader from '../components/PageHeader';
+import Overview from '../components/phone/Overview';
 import Segmented from '../components/ui/Segmented';
 import TaskBoard from '../components/tasks/TaskBoard';
 import TaskList from '../components/tasks/TaskList';
 import TaskPanel from '../components/tasks/TaskPanel';
-import { STAGES } from '../components/tasks/taskMeta';
+import { dueOf, STAGES } from '../components/tasks/taskMeta';
 import { useConfirm } from '../context/confirmStore';
 import { useIsPhone } from '../hooks/useIsPhone';
 import Modal from '../components/Modal';
@@ -73,6 +74,7 @@ export default function Tasks() {
   const [scope, setScope] = useState(null); // 'MINE' | 'ALL'; null picks for you
   const [layout, setLayout] = useState(savedLayout);
   const [openId, setOpenId] = useState(null);
+  const [stage, setStage] = useState(null); // phones: the overview filters the list by stage
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -283,6 +285,12 @@ export default function Tasks() {
   };
   const openTask = tasks.find(task => task.id === openId) || null;
   const showsOthers = seesOthers && activeScope === 'ALL';
+  const openTasks = boardTasks.filter(task => task.status !== 'COMPLETED');
+  const overdue = openTasks.filter(task => dueOf(task)?.late).length;
+  const dueToday = openTasks.filter(task => dueOf(task)?.text === 'Due today').length;
+  const headline = [overdue && `${overdue} overdue`, dueToday && `${dueToday} due today`].filter(Boolean).join(', ')
+    || (openTasks.length ? 'Nothing overdue or due today' : 'No open work');
+  const listed = isPhone && stage ? boardTasks.filter(task => task.status === stage) : boardTasks;
   const View = layout === 'BOARD' && !isPhone ? TaskBoard : TaskList;
 
   return (
@@ -295,7 +303,7 @@ export default function Tasks() {
             actions={
               <>
                 {seesOthers && (
-                  <Segmented label="Whose tasks" value={activeScope} onChange={setScope} options={[{ value: 'MINE', label: 'Assigned to me' }, { value: 'ALL', label: leadsDepartment ? 'My team' : 'Everyone' }]} />
+                  <Segmented label="Whose tasks" value={activeScope} onChange={setScope} options={[{ value: 'MINE', label: isPhone ? 'Mine' : 'Assigned to me' }, { value: 'ALL', label: leadsDepartment ? 'My team' : 'Everyone' }]} />
                 )}
                 {!isPhone && (
                   <Segmented label="Layout" value={layout} onChange={chooseLayout} options={[{ value: 'LIST', label: 'List' }, { value: 'BOARD', label: 'Board' }]} />
@@ -304,7 +312,7 @@ export default function Tasks() {
                   aria-label="Project"
                   value={selectedProjectId}
                   onChange={e => setSelectedProjectId(e.target.value)}
-                  className="ws-input !w-44"
+                  className="ws-input max-lg:min-w-0 max-lg:flex-1 lg:!w-44"
                 >
                   <option value="">All projects</option>
                   {projects.map(p => (
@@ -321,7 +329,14 @@ export default function Tasks() {
             }
           />
 
-          <View tasks={boardTasks} showPerson={showsOthers} decides={decides} onOpen={setOpenId} onMove={handleUpdateStatus} />
+          <Overview
+            headline={headline}
+            segments={STAGES.map((s) => ({ key: s.id, label: s.title, bar: s.bar, value: boardTasks.filter(task => task.status === s.id).length }))}
+            selected={stage}
+            onSelect={setStage}
+          />
+
+          <View tasks={listed} showPerson={showsOthers} decides={decides} onOpen={setOpenId} onMove={handleUpdateStatus} />
         </div>
 
       <TaskPanel

@@ -61,11 +61,12 @@ export default function MainLayout() {
         {!isPhone && <Sidebar onSearch={openCommand} />}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          {isPhone ? <PhoneTopBar scrollRef={mainContentRef} onSearch={openCommand} /> : <Navbar />}
+          {/* A conversation brings its own header, so chat does not get a second one. */}
+          {isPhone ? !isChat && <PhoneTopBar scrollRef={mainContentRef} onSearch={openCommand} /> : <Navbar />}
 
           <main
             ref={mainContentRef}
-            className={`min-h-0 flex-1 ${isChat ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain'}`}
+            className={`min-h-0 flex-1 ${isChat ? 'overflow-hidden max-lg:pt-[env(safe-area-inset-top)]' : 'overflow-y-auto overscroll-contain'}`}
             id="main-content"
             style={{ WebkitOverflowScrolling: 'touch' }}
           >

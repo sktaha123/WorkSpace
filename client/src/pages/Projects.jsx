@@ -8,6 +8,9 @@ import toast from 'react-hot-toast';
 import { PageSkeleton } from '../components/SkeletonLoader';
 import PageHeader from '../components/PageHeader';
 import { ProjectsIcon } from '../components/Icons';
+import Overview from '../components/phone/Overview';
+import { PROJECT_PACE, projectPace } from '../utils/project';
+import { useIsPhone } from '../hooks/useIsPhone';
 import EmptyState from '../components/EmptyState';
 import Modal from '../components/Modal';
 import { Spinner } from '../components/Brand';
@@ -27,6 +30,8 @@ export default function Projects() {
 
   const [projects, setProjects] = useState([]);
   const [loading, setLoading] = useState(true);
+  const isPhone = useIsPhone();
+  const [pace, setPace] = useState(null); // phones: the overview filters the list by pace
   const [showModal, setShowModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [newProject, setNewProject] = useState(EMPTY_PROJECT);
@@ -84,6 +89,11 @@ export default function Projects() {
     );
   }
 
+  const paceOf = new Map(projects.map((p) => [p.id, projectPace(p).pace]));
+  const paceCount = (key) => projects.filter((p) => paceOf.get(p.id) === key).length;
+  const trouble = [paceCount('OVERDUE') && `${paceCount('OVERDUE')} overdue`, paceCount('BEHIND') && `${paceCount('BEHIND')} behind`].filter(Boolean).join(', ');
+  const listed = isPhone && pace && paceCount(pace) ? projects.filter((p) => paceOf.get(p.id) === pace) : projects;
+
   return (
     <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6 animate-fade-in">
           <PageHeader
@@ -116,12 +126,23 @@ export default function Projects() {
               />
             </div>
           ) : (
+            <>
+            <Overview
+              headline={trouble || (paceCount('ON_PACE') ? 'No project is behind' : 'Nothing is running late')}
+              note={`${projects.length} ${projects.length === 1 ? 'project' : 'projects'}`}
+              segments={Object.keys(PROJECT_PACE)
+                .map((key) => ({ key, label: PROJECT_PACE[key].label, bar: PROJECT_PACE[key].bar, value: paceCount(key) }))
+                .filter((s) => s.value > 0)}
+              selected={pace}
+              onSelect={setPace}
+            />
             <section className="ws-section overflow-hidden" aria-label="Projects">
               <ul className="ws-stagger divide-y divide-line">
-                {projects.map((proj) => <ProjectRow key={proj.id} project={proj} />)}
+                {listed.map((proj) => <ProjectRow key={proj.id} project={proj} />)}
               </ul>
               <p className="border-t border-line px-4 py-2.5 text-xs text-fg-3 sm:px-5">The marker is how much of the time to the deadline has passed. The bar is how much of the work is done.</p>
             </section>
+            </>
           )}
 
       <Modal isOpen={showModal} onClose={() => { setShowModal(false); setNewProject(EMPTY_PROJECT); }} title="New project" variant="sheet">

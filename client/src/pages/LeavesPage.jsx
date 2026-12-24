@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import { Plus, Check, X } from 'lucide-react';
+import Overview from '../components/phone/Overview';
 import Segmented from '../components/ui/Segmented';
 import toast from 'react-hot-toast';
 import { PageSkeleton } from '../components/SkeletonLoader';
@@ -131,6 +132,11 @@ export default function LeavesPage() {
   const shown = record.filter((l) => filter === 'ALL' || l.status === filter);
   const count = (status) => record.filter((l) => l.status === status).length;
 
+  const todayKey = new Date().toLocaleDateString('en-CA');
+  const awayToday = new Set(displayedLeaves
+    .filter((l) => l.status === 'APPROVED' && (l.start_date || l.startDate) <= todayKey && todayKey <= (l.end_date || l.endDate))
+    .map((l) => l.user_id)).size;
+
   const row = (l, decide) => {
     const emp = l.profiles || {};
     const config = STATUS_CONFIG[l.status] || STATUS_CONFIG.PENDING;
@@ -183,6 +189,13 @@ export default function LeavesPage() {
         )}
       />
 
+      <Overview
+        headline={canApproveLeave
+          ? (waiting.length ? `${waiting.length} ${waiting.length === 1 ? 'request needs' : 'requests need'} your decision` : 'Nothing to decide')
+          : (count('PENDING') ? `${count('PENDING')} ${count('PENDING') === 1 ? 'request' : 'requests'} waiting for an answer` : 'No request is waiting')}
+        note={canApproveLeave ? `${awayToday} away on leave today` : null}
+      />
+
       {canApproveLeave && (
         <section className="ws-section overflow-hidden" aria-labelledby="leave-waiting">
           <h2 id="leave-waiting" className="border-b border-line px-4 py-3 text-sm font-semibold text-fg sm:px-5">
@@ -197,6 +210,7 @@ export default function LeavesPage() {
       <section className="ws-section overflow-hidden" aria-labelledby="leave-record">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5 sm:px-5">
           <h2 id="leave-record" className="text-sm font-semibold text-fg">{canApproveLeave ? 'All other requests' : 'Your requests'}</h2>
+          <div className="max-w-full overflow-x-auto">
           <Segmented
             label="Filter requests"
             value={filter}
@@ -208,6 +222,7 @@ export default function LeavesPage() {
               { value: 'REJECTED', label: `Rejected ${count('REJECTED')}` },
             ]}
           />
+          </div>
         </div>
         {shown.length === 0
           ? <p className="px-5 py-8 text-center text-sm text-fg-3">{record.length === 0 ? 'No requests yet.' : 'No requests with this status.'}</p>

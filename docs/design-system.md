@@ -47,13 +47,12 @@ Radius: cards 10px (`rounded-2xl`), controls 7 to 8px (`rounded-xl`), badges 5px
 
 ## Phones and tablets (below 1024px)
 
-The app should feel like an installed app, not a narrowed website. Desktop is unaffected.
-
-- A block of a page is an inset card on the canvas: `ws-section` does this by itself. Use `ws-group` for a block that needs a card on phones only.
-- Titles and figures use Lexend inside the app; Newsreader stays on desktop and public pages.
-- Section tabs are one full-width switch. Toolbars wrap; nothing is cut off at the screen edge.
-- Screens opened from another screen (a goal, a project) slide in. Top-level screens fade.
-- Toasts appear at the top centre. Dialogs rise from the bottom.
+- **Say what is going on first.** List screens open with `components/phone/Overview.jsx`: one sentence, then the whole list as one bar with a count per part. Pressing a part filters the list. My work splits by stage, Goals by health, Projects by pace (`utils/project.js`), Members by who is in.
+- No boxed cards here either: flat, full-width rows and hairlines.
+- Wide tables get a phone shape. Attendance is a month calendar with the chosen day's people under it (`components/phone/PhoneAttendance.jsx`).
+- A row shows information and one action. Rarer actions, such as a member's role, open in a sheet.
+- Toolbars wrap; nothing is cut off at the screen edge.
+- Chat has its own header, so the app's top bar is hidden there. Goal and project screens slide in. Toasts appear at the top centre.
 
 ## Page shapes
 

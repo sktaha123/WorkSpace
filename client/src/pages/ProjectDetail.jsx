@@ -54,7 +54,7 @@ export default function ProjectDetail() {
 
   if (!project) {
     return (
-      <div className="ws-section p-12 text-center space-y-3 max-w-lg mx-auto mt-8 max-lg:mx-4">
+      <div className="ws-section p-12 text-center space-y-3 max-w-lg mx-auto mt-8">
         <ProjectsIcon className="w-10 h-10 text-fg-3 mx-auto" />
         <h2 className="text-base font-semibold text-fg">Project not found</h2>
         <button onClick={() => navigate('/projects')} className="ws-btn-primary mt-2">

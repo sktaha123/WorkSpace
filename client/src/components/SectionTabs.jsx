@@ -8,15 +8,15 @@ export default function SectionTabs({ tabs }) {
   if (visible.length < 2) return null;
 
   return (
-    <nav aria-label="Section" className="flex overflow-x-auto max-lg:mx-4 max-lg:mt-1 max-lg:rounded-xl max-lg:bg-surface-3 max-lg:p-1 sm:max-lg:mx-6 lg:gap-5 lg:border-b lg:border-line lg:px-8 scrollbar-thin">
+    <nav aria-label="Section" className="flex gap-5 overflow-x-auto border-b border-line px-4 sm:px-6 lg:px-8 scrollbar-thin">
       {visible.map((tab) => (
         <NavLink
           key={tab.path}
           to={tab.path}
           end
           className={({ isActive }) =>
-            `whitespace-nowrap text-sm font-medium transition-colors max-lg:flex-1 max-lg:rounded-lg max-lg:px-3 max-lg:py-2 max-lg:text-center lg:-mb-px lg:border-b-2 lg:py-3 ${
-              isActive ? 'border-fg text-fg max-lg:bg-surface' : 'border-transparent text-fg-3 hover:text-fg'
+            `-mb-px whitespace-nowrap border-b-2 py-3 text-sm font-medium transition-colors ${
+              isActive ? 'border-fg text-fg' : 'border-transparent text-fg-3 hover:text-fg'
             }`
           }
         >

@@ -1,3 +1,6 @@
+import Overview from '../components/phone/Overview';
+import PhoneAttendance from '../components/phone/PhoneAttendance';
+import { useIsPhone } from '../hooks/useIsPhone';
 import Avatar from '../components/ui/Avatar';
 import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
@@ -24,6 +27,7 @@ export default function AttendancePage() {
 
   const [members, setMembers] = useState([]);
   const sheetRef = useRef(null);
+  const isPhone = useIsPhone();
   const [searchEmployee, setSearchEmployee] = useState('');
 
   // Bulletproof local date string YYYY-MM-DD
@@ -73,7 +77,7 @@ export default function AttendancePage() {
     if (!sheet || loading) return;
     const cell = sheet.querySelector('[data-today]');
     sheet.scrollLeft = cell ? cell.offsetLeft - sheet.clientWidth + cell.offsetWidth * 2 : 0;
-  }, [loading, month]);
+  }, [loading, month, isPhone]);
 
   const handleMarkPresent = async () => {
     if (isMarkedPresent) {
@@ -140,6 +144,16 @@ export default function AttendancePage() {
     setSelectedDate(next.getFullYear() === d.getFullYear() && next.getMonth() === d.getMonth() ? localToday : dateKey(next));
   };
 
+  const search = (
+    <div className="relative">
+      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3" />
+      <input type="search" value={searchEmployee} onChange={(e) => setSearchEmployee(e.target.value)} placeholder="Find a person" aria-label="Find a person" className="ws-input w-full !pl-9" />
+    </div>
+  );
+  const inToday = [...people.keys()].filter((id) => todayLogs.some((log) => log.user_id === id)).length;
+  // A record can carry the UTC date; today must read the same here as in the count above.
+  const phonePresent = new Set([...present, ...todayLogs.map((log) => `${log.user_id}|${localToday}`)]);
+
   return (
     <div className="w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
@@ -159,6 +173,19 @@ export default function AttendancePage() {
         )}
       />
 
+      <Overview
+        headline={seesOthers ? `${inToday} of ${people.size} present today` : isMarkedPresent ? 'You are marked present today' : 'You have not marked today yet'}
+        note={seesOthers ? (isMarkedPresent ? 'You are marked present.' : 'You have not marked today yet.') : null}
+      />
+
+      {isPhone ? (
+        <PhoneAttendance
+          month={month} days={days} rows={rows} present={phonePresent} today={localToday} selected={selectedDate} isThisMonth={isThisMonth}
+          seesOthers={seesOthers} userId={user?.id} dateKey={dateKey} longDate={longDate} nameOf={nameOf}
+          onSelect={setSelectedDate} onShift={shiftMonth} search={search}
+        />
+      ) : (
+      <>
       {seesOthers && (
       <section className="ws-section p-4 sm:p-5" aria-live="polite">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -204,10 +231,7 @@ export default function AttendancePage() {
             </button>
           </div>
           {seesOthers && (
-            <div className="relative w-full sm:w-56">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3" />
-              <input type="search" value={searchEmployee} onChange={(e) => setSearchEmployee(e.target.value)} placeholder="Find a person" aria-label="Find a person" className="ws-input w-full !pl-9" />
-            </div>
+            <div className="w-full sm:w-56">{search}</div>
           )}
         </div>
 
@@ -279,6 +303,8 @@ export default function AttendancePage() {
           {seesOthers && <span>Choose a date to see who was in.</span>}
         </p>
       </section>
+      </>
+      )}
     </div>
   );
 }

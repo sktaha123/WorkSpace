@@ -58,13 +58,13 @@ export default function TaskList({ tasks, showPerson, decides, onOpen, onMove })
   }
 
   return (
-    <div className="space-y-3 lg:-mx-5 lg:space-y-7">
+    <div className="ws-section space-y-7">
       {open.map((stage) => {
         const rows = inStage(stage.id);
         if (!rows.length) return null;
         return (
-          <section key={stage.id} aria-label={stage.title} className="ws-group">
-            <h2 className="flex items-center gap-2 border-b border-line px-4 pb-2 pt-3 text-sm lg:pt-0 font-medium text-fg-2 sm:px-5">
+          <section key={stage.id} aria-label={stage.title}>
+            <h2 className="flex items-center gap-2 border-b border-line px-4 pb-2 text-sm font-medium text-fg-2 sm:px-5">
               {stage.title} <span className="font-normal font-mono text-fg-3">{rows.length}</span>
             </h2>
             <ul className="ws-stagger divide-y divide-line">{rows.map(row)}</ul>
@@ -72,8 +72,8 @@ export default function TaskList({ tasks, showPerson, decides, onOpen, onMove })
         );
       })}
       {done.length > 0 && (
-        <details open={done.length === tasks.length} className="ws-group">
-          <summary className="cursor-pointer px-4 py-3 text-sm lg:pt-0 lg:pb-2 font-medium text-fg-3 hover:text-fg sm:px-5">Done {done.length}</summary>
+        <details open={done.length === tasks.length}>
+          <summary className="cursor-pointer px-4 pb-2 text-sm font-medium text-fg-3 hover:text-fg sm:px-5">Done {done.length}</summary>
           <ul className="divide-y divide-line border-t border-line">{done.map(row)}</ul>
         </details>
       )}
