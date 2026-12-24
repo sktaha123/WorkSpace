@@ -250,3 +250,28 @@ test('older messages come a page at a time, none missing, also with equal times'
   }
   assert.equal((await call(chats.getChatMessages, CARL, { chatId: DIRECT }, {}, undefined, { before: at(5) })).code, 404);
 });
+
+const idOf = (name) => db.profiles.find((p) => p.name === name).id;
+const say = async (chatId, content, ids, sender = ANA) => (await call(chats.sendMessage, sender, { chatId }, { content, mentions: ids })).body.message;
+
+test('a channel message mentions active members whose name is written in it, and nobody else', async () => {
+  db.company_members.find((m) => m.user_id === CARL).status = 'REMOVED';
+  const all = PEOPLE.join(',');
+  const message = await say(CHANNEL, 'Hi @Person 2, @Person 3 and @Person 1. Mail x@Person 4', all);
+  assert.deepEqual(message.mentions, [{ id: BEN, name: 'Person 2' }]); // 3 left, 1 wrote it, 4 is inside a word
+  assert.deepEqual((await say(CHANNEL, '@Person 10 only', all)).mentions, [{ id: idOf('Person 10'), name: 'Person 10' }]);
+  assert.equal((await say(CHANNEL, 'Hi Person 2', all)).mentions, undefined);
+  assert.equal((await say(CHANNEL, 'Hi @Person 2', undefined)).mentions, undefined);
+  assert.equal((await say(CHANNEL, 'Hi @Person 2', 'x,1) or (1=1')).mentions, undefined);
+  assert.equal((await say(DIRECT, 'Hi @Person 2', all)).mentions, undefined);
+});
+
+test('names with signs and other alphabets are found, and an edit changes who is mentioned', async () => {
+  db.profiles.find((p) => p.id === BEN).name = 'Ana (Ops) *';
+  db.profiles.find((p) => p.id === CARL).name = 'Zoë Şahin';
+  const message = await say(CHANNEL, 'see @Ana (Ops) *, @Zoë Şahin!', `${BEN},${CARL}`);
+  assert.deepEqual(message.mentions.map((m) => m.id), [BEN, CARL]);
+  await call(messages.editMessage, ANA, { messageId: message.id }, { content: 'see @Zoë Şahin', mentions: `${BEN},${CARL}` });
+  const [, , changed] = sent.findLast(([event]) => event === 'message_changed');
+  assert.deepEqual(changed.mentions, [{ id: CARL, name: 'Zoë Şahin' }]);
+});

@@ -78,3 +78,10 @@ test('a failing database never reaches the sender', async (t) => {
   t.mock.method(supabaseAdmin, 'from', () => { throw new Error('down'); });
   await alertChat(DIRECT, { id: 'm1', sender_id: ANA_ID, created_at: SENT_AT }, ANA, 0);
 });
+
+test('someone who is mentioned gets an alert that says so, in place of the ordinary one', async (t) => {
+  const { sent, options } = await run(t, CHANNEL, { message: { content: 'Hi @Ben', mentions: [{ id: BEN, name: 'Ben' }] } });
+  assert.equal(options.length, 2);
+  assert.deepEqual([sent[BEN].title, sent[BEN].body, sent[BEN].tag], ['Ana mentioned you in #general', 'Hi @Ben', 'mention-c1']);
+  assert.deepEqual([sent[CARL].title, sent[CARL].tag], ['#general', 'chat-c1']);
+});

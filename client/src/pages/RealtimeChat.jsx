@@ -2,7 +2,7 @@ import Avatar from '../components/ui/Avatar';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
-import { Send, Hash, ChevronLeft, X, Check, Paperclip } from 'lucide-react';
+import { AtSign, Send, Hash, ChevronLeft, X, Check, Paperclip } from 'lucide-react';
 import { openSocket } from '../services/socket';
 import toast from 'react-hot-toast';
 import { useSearchParams } from 'react-router-dom';
@@ -11,6 +11,7 @@ import useLostConnection from '../hooks/useLostConnection';
 import useLive, { announceChange } from '../hooks/useLive';
 import useTyping from '../hooks/useTyping';
 import useAttachments from '../hooks/useAttachments';
+import useMentions from '../hooks/useMentions';
 import useUnsent from '../hooks/useUnsent';
 import { drop, listenSent, post, retry } from '../services/outbox';
 import { peekSaved } from '../services/savedData';
@@ -21,8 +22,10 @@ import { firstNew, mergeReads, messageText, seenBy, withRead, withUnsent } from 
 import ConversationList from '../components/chat/ConversationList';
 import Thread from '../components/chat/Thread';
 import MessageMenu from '../components/chat/MessageMenu';
+import MentionList from '../components/chat/MentionList';
 import ChosenFiles from '../components/chat/ChosenFiles';
 import PhotoView from '../components/chat/PhotoView';
+import { isMentioned, MENTION_LIST, mentionOption } from '../utils/mentions';
 import { chooseFiles } from '../utils/files';
 
 const ASK_MS = 4000; // while the live connection is down
@@ -140,7 +143,7 @@ export default function RealtimeChat() {
   /* ── Fetch chats ── */
   const showChats = useCallback((list, members) => {
     const reading = document.hidden ? null : shownId.current;
-    setChats(list.map((c) => (c.id === reading ? { ...c, unread: 0 } : c)));
+    setChats(list.map((c) => (c.id === reading ? { ...c, unread: 0, mentioned: false } : c)));
     setChosenChat((current) => current || list[0] || null);
     setTeamMembers(members);
     setListState('ready');
@@ -169,7 +172,7 @@ export default function RealtimeChat() {
 
   // Opening a conversation reads it, and so does a message that arrives while it is open and visible.
   const markRead = useCallback(async (chatId) => {
-    setChats((prev) => prev.map((c) => (c.id === chatId && c.unread ? { ...c, unread: 0 } : c)));
+    setChats((prev) => prev.map((c) => (c.id === chatId && c.unread ? { ...c, unread: 0, mentioned: false } : c)));
     clearChatAlert(chatId).catch(() => {});
     try {
       await API.post(`/companies/${activeCompany.id}/communication/chats/${chatId}/read`);
@@ -307,7 +310,7 @@ export default function RealtimeChat() {
       const open = chatId === activeChat?.id;
       const seen = open && !document.hidden;
       setChats(prev => prev.map(c => (c.id === chatId
-        ? { ...c, last_message: msg, unread: mine || seen ? c.unread || 0 : (c.unread || 0) + 1 }
+        ? { ...c, last_message: msg, unread: mine || seen ? c.unread || 0 : (c.unread || 0) + 1, mentioned: c.mentioned || (!mine && !seen && isMentioned(msg, userId)) }
         : c)));
       if (open && !recall(userId, chatId)) remember(userId, chatId, []); // still loading: kept, and merged with the answer
       change(chatId, (shown) => receive(shown, msg));
@@ -359,6 +362,14 @@ export default function RealtimeChat() {
     setTimeout(() => { const field = inputRef.current; field?.focus(); field?.setSelectionRange(field.value.length, field.value.length); }, 0);
   };
   const endDraft = () => { if (draft?.kind === 'edit') setInputText(draft.kept); setDraftFor(null); };
+  // People can be mentioned in channels. In a direct chat there is nobody else to call.
+  const channelId = activeChat && activeChat.type !== 'DIRECT' ? activeId : null;
+  const people = useMemo(() => (channelId ? teamMembers : [])
+    .filter((m) => m.user_id !== userId && (m.status || 'ACTIVE') === 'ACTIVE' && m.profiles?.name?.trim())
+    .map(({ user_id: id, profiles: { name, username, avatar_url } }) => ({ id, name: name.trim(), username, avatar_url }))
+    .sort((a, b) => a.name.localeCompare(b.name)), [channelId, teamMembers, userId]);
+  const mention = useMentions({ people, text: inputText, setText: setInputText, field: inputRef });
+
   // An edit belongs to its conversation: leaving it gives the field back.
   const leftEdit = draftFor?.kind === 'edit' && draftFor.chatId !== activeId;
   useEffect(() => { if (leftEdit) { setInputText(draftFor.kept); setDraftFor(null); } }, [leftEdit, draftFor]);
@@ -370,10 +381,11 @@ export default function RealtimeChat() {
   };
   const saveEdit = async (message, text) => {
     const chatId = activeId;
+    const mentions = mention.read(text, message.mentions || []);
     endDraft();
     if (text === message.content) return;
-    change(chatId, (shown) => amend(shown, { ...message, content: text, edited_at: new Date().toISOString() }));
-    try { await API.patch(`/companies/${companyId}/communication/messages/${message.id}`, { content: text }); } catch (err) { refused(err, chatId); }
+    change(chatId, (shown) => amend(shown, { ...message, content: text, mentions, edited_at: new Date().toISOString() }));
+    try { await API.patch(`/companies/${companyId}/communication/messages/${message.id}`, { content: text, mentions: mentions.map((m) => m.id).join(',') }); } catch (err) { refused(err, chatId); }
   };
   const act = async (action, message) => {
     const chatId = activeId;
@@ -406,6 +418,7 @@ export default function RealtimeChat() {
     companyId,
     chatId: activeId,
     content,
+    mentions: mention.read(content),
     reply: answered ? { id: answered.id, sender_id: answered.sender_id, name: answered.sender?.name || 'Team member', text: messageText(answered) } : null,
     file: file && { file: file.file, preview: file.preview, photo: file.photo, width: file.width, height: file.height },
   });
@@ -428,6 +441,7 @@ export default function RealtimeChat() {
     const [first, ...others] = files.items;
     send(text, answered, first?.ready);
     others.forEach((item) => send('', null, item.ready));
+    mention.reset();
     setLine(null); // answering means it was read
   };
   const handlePaste = (e) => {
@@ -440,6 +454,7 @@ export default function RealtimeChat() {
   const canSend = Boolean(activeChat) && (draft?.kind === 'edit' ? Boolean(inputText.trim()) : !files.waiting && Boolean(inputText.trim() || files.items.length));
 
   const handleKeyDown = (e) => {
+    if (mention.onKey(e)) return;
     if (e.key === 'Escape' && draft) { e.preventDefault(); endDraft(); return; }
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSendMessage(); }
   };
@@ -529,7 +544,7 @@ export default function RealtimeChat() {
                   <Hash className="h-4 w-4 shrink-0 text-fg-3" />
                   <span className={`min-w-0 flex-1 truncate ${c.unread > 0 ? 'font-semibold text-fg' : ''}`}>{c.name || 'general'}</span>
                   {typing[c.id]?.length > 0 && activeChat?.id !== c.id && <TypingDots />}
-                  {c.unread > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-accent-text" aria-label="New messages" />}
+                  {c.unread > 0 && c.mentioned ? <AtSign className="h-4 w-4 shrink-0 text-accent-text" role="img" aria-label="You were mentioned" /> : c.unread > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-accent-text" aria-label="New messages" />}
                 </button>
               ))}
             </>
@@ -602,7 +617,8 @@ export default function RealtimeChat() {
             </div>
           )}
           {draft?.kind !== 'edit' && <ChosenFiles items={files.items} onDrop={files.drop} />}
-          <div className="flex items-end gap-1 rounded-2xl border border-line bg-surface p-1.5 transition-colors focus-within:border-line-strong">
+          <div className="relative flex items-end gap-1 rounded-2xl border border-line bg-surface p-1.5 transition-colors focus-within:border-line-strong">
+            <MentionList people={mention.list} active={mention.active} onPick={mention.pick} />
             {draft?.kind !== 'edit' && (
               <button type="button" onClick={() => chooseFiles(files.add)} disabled={!activeChat} aria-label="Add photos or files" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-fg-3 hover:bg-surface-2 hover:text-fg disabled:opacity-50">
                 <Paperclip className="h-[18px] w-[18px]" aria-hidden="true" />
@@ -614,7 +630,11 @@ export default function RealtimeChat() {
               aria-label="Message"
               value={inputText}
               disabled={!activeChat}
-              onChange={(e) => { setInputText(e.target.value); if (draft?.kind !== 'edit') type(e.target.value); }}
+              aria-autocomplete="list"
+              aria-controls={mention.list.length ? MENTION_LIST : undefined}
+              aria-activedescendant={mention.list.length ? mentionOption(mention.list[mention.active]) : undefined}
+              onSelect={mention.onCaret}
+              onChange={(e) => { setInputText(e.target.value); mention.onCaret(e); if (draft?.kind !== 'edit') type(e.target.value); }}
               onKeyDown={handleKeyDown}
               onPaste={handlePaste}
               placeholder={activeChat ? `Message ${isDirect ? activeChat.name || 'member' : `#${activeChat.name || 'chat'}`}` : 'Choose a conversation first'}

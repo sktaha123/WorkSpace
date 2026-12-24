@@ -1,5 +1,6 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { areActiveMembers } = require('./access');
+const { isMentioned } = require('./mentions');
 const { messageRooms } = require('../src/socket');
 
 // More unread messages than this are counted as this many. The app shows "99+" long before.
@@ -15,9 +16,12 @@ const tally = (messages, readAt, since) => messages.reduce((counts, m) => {
   return counts;
 }, {});
 
-/** { chatId: unread } for one person, or null when this database cannot store it yet. */
-const unreadCounts = async (userId, chatIds, since) => {
-  if (chatIds.length === 0) return {};
+/**
+ * What waits for one person: { counts: { chatId: unread }, mentions: { chatId: unread that mention them } }. Null when
+ * this database cannot store it yet.
+ */
+const unreadChats = async (userId, chatIds, since) => {
+  if (chatIds.length === 0) return { counts: {}, mentions: {} };
   const { data: reads, error } = await supabaseAdmin
     .from('chat_reads').select('chat_id, last_read_at').eq('user_id', userId).in('chat_id', chatIds);
   if (isMissingTable(error)) return null;
@@ -26,14 +30,20 @@ const unreadCounts = async (userId, chatIds, since) => {
   const readAt = Object.fromEntries(reads.map((r) => [r.chat_id, r.last_read_at]));
   const times = chatIds.map((id) => readAt[id] || since);
   let query = supabaseAdmin
-    .from('messages').select('chat_id, created_at').in('chat_id', chatIds).neq('sender_id', userId)
+    .from('messages').select('chat_id, created_at, mentions').in('chat_id', chatIds).neq('sender_id', userId)
     .order('created_at', { ascending: false }).limit(COUNT_LIMIT);
   // Nothing before the oldest read time can be unread.
   if (times.every(Boolean)) query = query.gt('created_at', times.reduce((a, b) => (new Date(a) < new Date(b) ? a : b)));
   const { data: messages, error: messagesError } = await query;
   if (messagesError) throw messagesError;
-  return tally(messages, readAt, since);
+  return {
+    counts: tally(messages, readAt, since),
+    mentions: tally(messages.filter((m) => isMentioned(m, userId)), readAt, since),
+  };
 };
+
+/** { chatId: unread } for one person, or null when this database cannot store it yet. */
+const unreadCounts = async (...args) => (await unreadChats(...args))?.counts ?? null;
 
 // Looked through for one this person did not delete for themselves.
 const LAST_LOOKED = 10;
@@ -118,5 +128,5 @@ const messageAudience = async (chat) => {
 };
 
 module.exports = {
-  tally, unreadCounts, lastMessages, hiddenMessages, markRead, isMissingTable, messageAudience, chatPeople, chatReads, seenBy, canEdit, canDeleteForAll,
+  tally, unreadChats, unreadCounts, lastMessages, hiddenMessages, markRead, isMissingTable, messageAudience, chatPeople, chatReads, seenBy, canEdit, canDeleteForAll,
 };

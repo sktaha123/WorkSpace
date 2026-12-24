@@ -3,8 +3,9 @@ const { requireChat, isChatParticipant, areActiveMembers } = require('../utils/a
 const { isUuid } = require('../utils/input');
 const { privatePath, signMessageFiles } = require('../utils/storage');
 const { storeFiles, dropFiles, answerRefusal } = require('../utils/company-files');
-const { lastMessages, unreadCounts, markRead, messageAudience, hiddenMessages, chatReads } = require('../utils/chats');
+const { lastMessages, unreadCounts, unreadChats, markRead, messageAudience, hiddenMessages, chatReads } = require('../utils/chats');
 const { alertChat } = require('../utils/chat-alerts');
+const { readMentions } = require('../utils/mentions');
 
 // A direct chat is shown to each side under the OTHER person's name. Setting
 // recipient_user_id to the other person keeps the current client matching.
@@ -43,11 +44,11 @@ exports.getCompanyChats = async (req, res) => {
     const [chats, last, unread] = await Promise.all([
       presentChats(mine, req.user.id),
       extra(lastMessages(req.user.id, ids)),
-      extra(unreadCounts(req.user.id, ids, req.membership.joined_at)),
+      extra(unreadChats(req.user.id, ids, req.membership.joined_at)),
     ]);
     res.status(200).json({
       success: true,
-      chats: chats.map((c) => ({ ...c, last_message: last?.[c.id] || null, unread: unread?.[c.id] || 0 })),
+      chats: chats.map((c) => ({ ...c, last_message: last?.[c.id] || null, unread: unread?.counts[c.id] || 0, mentioned: Boolean(unread?.mentions[c.id]) })),
     });
   } catch (error) {
     console.error('Get Chats Error:', error.message);
@@ -298,6 +299,8 @@ exports.sendMessage = async (req, res) => {
       if (!reply) return res.status(409).json({ success: false, message: 'The message you are answering was deleted.' });
     }
 
+    const mentions = await readMentions(chat, req.user.id, content, req.body.mentions);
+
     // The attachment goes to the PRIVATE bucket; the message stores only the path.
     // A failed upload fails the request instead of silently dropping the file.
     const attached = attachment(req, chatId);
@@ -317,6 +320,7 @@ exports.sendMessage = async (req, res) => {
           ...attached?.row,
           reactions: [],
           ...(reply && { reply_to: reply.id }),
+          ...(mentions && { mentions }),
         })
         .select()
         .single(),

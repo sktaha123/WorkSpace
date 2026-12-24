@@ -1,6 +1,7 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { areActiveMembers } = require('./access');
 const { chatPeople } = require('./chats');
+const { isMentioned } = require('./mentions');
 const { publicKey, pushTo } = require('./push');
 
 // Someone who has the chat open reads a message within this time, on any device, and needs no alert.
@@ -22,7 +23,7 @@ const alertChat = async (chat, message, sender, wait = WAIT_MS) => {
   try {
     await new Promise((resolve) => { setTimeout(resolve, wait); });
     const [{ data: current, error }, { data: reads, error: readsError }, people] = await Promise.all([
-      supabaseAdmin.from('messages').select('content, file_name, deleted_at').eq('id', message.id).maybeSingle(),
+      supabaseAdmin.from('messages').select('content, file_name, deleted_at, mentions').eq('id', message.id).maybeSingle(),
       supabaseAdmin.from('chat_reads').select('user_id, last_read_at').eq('chat_id', chat.id),
       receivers(chat, message.sender_id),
     ]);
@@ -32,15 +33,22 @@ const alertChat = async (chat, message, sender, wait = WAIT_MS) => {
 
     const text = current.content || current.file_name || 'Attachment';
     const direct = chat.type === 'DIRECT';
-    await pushTo(people.filter((id) => !seen.has(id)), {
-      title: direct ? sender.name : `#${chat.name || 'channel'}`,
+    const waiting = people.filter((id) => !seen.has(id));
+    const channel = `#${chat.name || 'channel'}`;
+    const alert = {
+      title: direct ? sender.name : channel,
       message: direct ? text : `${sender.name}: ${text}`,
       link: `/chat?chat=${chat.id}`,
       company_id: chat.company_id,
       tag: `chat-${chat.id}`,
       icon: direct ? sender.avatar_url : null,
       urgency: 'high',
-    });
+    };
+    await Promise.all([
+      pushTo(waiting.filter((id) => !isMentioned(current, id)), alert),
+      // An alert of its own: later messages of the channel do not take its place.
+      pushTo(waiting.filter((id) => isMentioned(current, id)), { ...alert, title: `${sender.name} mentioned you in ${channel}`, message: text, tag: `mention-${chat.id}` }),
+    ]);
   } catch (err) {
     console.error('Chat alert error:', err.message);
   }

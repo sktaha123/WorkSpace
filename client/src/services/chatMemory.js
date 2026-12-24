@@ -42,8 +42,8 @@ export const prepend = (shown, page) => {
 export const receive = (shown, message) => (shown.some((m) => m.id === message.id) ? shown : [...shown, { ...message, _at: Date.now() }]);
 
 /** A message was edited, or deleted with a line left in its place. Replies that quote it follow. */
-export const amend = (shown, { id, content, edited_at, deleted_at }) => shown.map((m) => {
-  if (m.id === id) return { ...m, content, edited_at, deleted_at, ...(deleted_at && { file_url: null, file_name: null, file_meta: null, reactions: [] }) };
+export const amend = (shown, { id, content, mentions, edited_at, deleted_at }) => shown.map((m) => {
+  if (m.id === id) return { ...m, content, mentions, edited_at, deleted_at, ...(deleted_at && { file_url: null, file_name: null, file_meta: null, reactions: [] }) };
   if (m.reply?.id !== id) return m;
   return { ...m, reply: deleted_at ? { id, gone: true } : { ...m.reply, text: content } };
 });

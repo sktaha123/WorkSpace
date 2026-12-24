@@ -11,7 +11,8 @@ Agreed order (2026-12-24). Each step is built, tested and released on its own.
 | 2c. Files | Photos and files, and file space per company (`docs/file-space.md`) | Live 2026-12-24 |
 | 2d. Unsent messages | Kept on the device and sent by themselves when the connection returns | Live 2026-12-24 |
 | 2e. Basics | older messages, "new messages" line, jump to latest | Live 2026-12-24 |
-| 3. Team | @mentions, a chat per project, message to task, share a task or goal | After 2 |
+| 3a. Mentions | @name in channels, with an alert and a mark in the list | Built |
+| 3b. Team | A chat per project, message to task, share a task or goal | After 2 |
 | Later | Own groups, search, pins, mute, announcements channel, voice messages, last seen, link previews, polls, calls | When asked for |
 
 Keeping the server awake needs a paid Render plan, so it is the owner's decision.
@@ -67,6 +68,12 @@ The owner's rules (2026-12-24). The server enforces them (`server/controllers/me
 - A conversation opens with its newest 100 messages. The page before that is fetched when the person gets near the top (`?before=<time>`; the answer's `before` says where the next one starts), and what they were reading stays in place. Tapping a quote fetches up to 10 pages to find the original.
 - "New messages" is drawn above the first message that arrived since the person last looked, and the conversation opens there. It goes when they answer or leave.
 - Someone who is reading further up is not moved by a new message. The round button takes them to the end and counts what arrived.
+
+## Mentions
+
+- Only in channels, and only active members of the company. A direct chat has nobody else to call.
+- The app sends who it thinks is mentioned; `server/utils/mentions.js` keeps those who belong there and whose "@name" is in the text, and stores them with the message (`messages.mentions`, migration 23) with the name as it was written.
+- A mentioned person gets an alert of their own ("Priya Nair mentioned you in #general") in place of the ordinary one, and an @ in the chat list until they open the channel. An edit changes who is mentioned but sends no second alert.
 
 ## Where the API runs
 
