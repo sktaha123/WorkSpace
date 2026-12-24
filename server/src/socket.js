@@ -1,6 +1,7 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { isUuid } = require('../utils/input');
 const { isChatParticipant } = require('../utils/access');
+const logger = require('../utils/logger');
 
 const onlineUsers = new Map(); // socketId -> { userId, companyId }
 
@@ -86,6 +87,7 @@ const initSocket = (io) => {
   io.on('connection', (socket) => {
     const chats = new Map(); // the chats this connection entered
     socket.join(`user_${socket.data.userId}`);
+    logger.info('live_connected', { user: socket.data.userId, via: socket.conn?.transport?.name });
     const expiry = setTimeout(
       () => socket.disconnect(true),
       Math.max(0, socket.data.exp * 1000 - Date.now()),
@@ -121,8 +123,9 @@ const initSocket = (io) => {
     socket.on('typing', relay('user_typing'));
     socket.on('stop_typing', relay('user_stop_typing'));
 
-    socket.on('disconnect', () => {
+    socket.on('disconnect', (reason) => {
       clearTimeout(expiry);
+      logger.info('live_disconnected', { user: socket.data.userId, reason });
       const info = onlineUsers.get(socket.id);
       if (!info) return;
       onlineUsers.delete(socket.id);

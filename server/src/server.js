@@ -9,6 +9,12 @@ require('dotenv').config();
 const logger = require('../utils/logger');
 const { assertEnv } = require('../config/env');
 
+// The API has moved to another server: this one only passes everything on (docs/chat-plan.md).
+if (process.env.FORWARD_TO) {
+  require('./forward').startForwarding(process.env.FORWARD_TO, process.env.PORT || 5000);
+  return;
+}
+
 // Refuse to start with a broken environment instead of failing on the first request that needs a key.
 try {
   for (const warning of assertEnv()) logger.warn('env_warning', { warning });
@@ -34,6 +40,9 @@ const io = new Server(server, {
     methods: ['GET', 'POST', 'PUT', 'DELETE', 'PATCH'],
     credentials: true,
   },
+  // A phone that lost its network is noticed, and catches up, within 18 seconds (45 by default).
+  pingInterval: 10000,
+  pingTimeout: 8000,
 });
 
 // Number of reverse proxies in front of the API, so rate limiting sees real client IPs.

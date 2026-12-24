@@ -6,6 +6,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { titleFor } from './utils/pageTitle';
 import { Toaster } from 'react-hot-toast';
 import { useIsPhone } from './hooks/useIsPhone';
+import useAppUpdate from './hooks/useAppUpdate';
 import { Loader } from './components/Brand';
 
 import AuthLayout from './layouts/AuthLayout';
@@ -62,6 +63,7 @@ function TitleSync() {
 }
 
 function Screens() {
+  useAppUpdate();
   return (
     <>
       <TitleSync />

@@ -7,6 +7,7 @@ import { openSocket } from '../services/socket';
 import toast from 'react-hot-toast';
 import { useSearchParams } from 'react-router-dom';
 import { useIsPhone } from '../hooks/useIsPhone';
+import useLostConnection from '../hooks/useLostConnection';
 import useLive, { announceChange } from '../hooks/useLive';
 import useTyping from '../hooks/useTyping';
 import { peekSaved } from '../services/savedData';
@@ -14,6 +15,7 @@ import { confirm, merge, recall, receive, remember } from '../services/chatMemor
 import LoadFailed from '../components/LoadFailed';
 import ConversationList from '../components/chat/ConversationList';
 
+const ASK_MS = 4000; // while the live connection is down
 const EMOJI_OPTIONS = ['👍', '❤️', '🎉', '🔥', '🚀', '😂'];
 
 /* ─── Helpers ──────────────────────────────────────────────────── */
@@ -160,6 +162,7 @@ export default function RealtimeChat() {
   const userId = user?.id;
   const companyId = activeCompany?.id;
   const { typing, type, stop: stopTyping } = useTyping(socket, activeId);
+  const lost = useLostConnection(socket);
   const messages = (thread.chatId === activeId && thread.messages) || [];
   const loadingThread = Boolean(activeId) && !(thread.chatId === activeId && thread.messages);
   const shownId = useRef(null);
@@ -203,6 +206,15 @@ export default function RealtimeChat() {
       messagesEndRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' });
     });
   }, []);
+
+  // Once the newest message is on the page, however it came. Without a new one, stay where they are reading.
+  const newestId = messages.at(-1)?.id;
+  const scrolledChat = useRef(null);
+  useEffect(() => {
+    if (!newestId) return;
+    scrollToBottom(scrolledChat.current === activeId);
+    scrolledChat.current = activeId;
+  }, [activeId, newestId, scrollToBottom]);
 
   const openChat = useCallback((chat) => {
     if (isPhone) setParams({ chat: chat.id });
@@ -258,7 +270,7 @@ export default function RealtimeChat() {
       const next = merge(recall(userId, chatId) || [], list);
       remember(userId, chatId, next);
       // A slow answer for a conversation that is no longer open waits in memory.
-      if (chatId === shownId.current) { setThread({ chatId, messages: next }); scrollToBottom(false); }
+      if (chatId === shownId.current) setThread({ chatId, messages: next });
     };
     if (!recall(userId, chatId)) {
       peekSaved(userId, url).then((saved) => { if (saved?.messages && !recall(userId, chatId)) show(saved.messages); });
@@ -270,7 +282,7 @@ export default function RealtimeChat() {
       console.error(err);
       if (chatId === shownId.current && !recall(userId, chatId)) setThreadFailed(true);
     }
-  }, [companyId, userId, scrollToBottom]);
+  }, [companyId, userId]);
 
   // A conversation opened before shows at once, then catches up.
   useEffect(() => {
@@ -298,6 +310,15 @@ export default function RealtimeChat() {
     socket.io.on('reconnect', catchUp);
     return () => socket.io.off('reconnect', catchUp);
   }, [socket, activeChat, fetchMessages, fetchChatsAndMembers]);
+
+  // While the live connection is down, ask every few seconds instead.
+  useEffect(() => {
+    if (!lost) return undefined;
+    const ask = () => { if (document.hidden) return; fetchChatsAndMembers(); if (activeId) fetchMessages(activeId); };
+    ask();
+    const timer = setInterval(ask, ASK_MS);
+    return () => clearInterval(timer);
+  }, [lost, activeId, fetchChatsAndMembers, fetchMessages]);
 
   // The same after coming back to the app, or when data kept on the phone was shown first.
   useLive(() => { fetchChatsAndMembers(); if (activeId) fetchMessages(activeId); }, ['messages']);
@@ -486,7 +507,7 @@ export default function RealtimeChat() {
           {activeChat && isDirect && <Avatar name={activeChat.name} size="xs" />}
           <div className="min-w-0">
             <h1 className="truncate text-sm font-semibold leading-tight text-fg">{activeChat?.name || 'Chat'}</h1>
-            <p className="text-2xs leading-tight text-fg-3">{!activeChat ? 'Choose a conversation' : isDirect ? 'Only the two of you' : 'Channel'}</p>
+            <p className="text-2xs leading-tight text-fg-3">{!activeChat ? 'Choose a conversation' : lost ? 'Connecting. Messages may take a few seconds.' : isDirect ? 'Only the two of you' : 'Channel'}</p>
           </div>
         </header>
 

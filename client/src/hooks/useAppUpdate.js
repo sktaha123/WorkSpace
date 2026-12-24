@@ -1,0 +1,38 @@
+import { useEffect } from 'react';
+
+const TRIED_KEY = 'ws:update-tried';
+const RETRY_MS = 10 * 60 * 1000;
+
+// A form, typed text or a file being chosen would be lost.
+const busy = () => Boolean(document.querySelector('[role="dialog"], input[type="file"]'))
+  || [...document.querySelectorAll('textarea, input:not([type="checkbox"]):not([type="radio"])')].some((field) => field.value);
+
+// A slow connection can open the saved old version again, so the same version is not tried in a loop.
+const triedLately = (version) => {
+  try {
+    const [tried, at] = (sessionStorage.getItem(TRIED_KEY) || '').split(' ');
+    if (tried === version && Date.now() - Number(at) < RETRY_MS) return true;
+    sessionStorage.setItem(TRIED_KEY, `${version} ${Date.now()}`);
+    return false;
+  } catch {
+    return true;
+  }
+};
+
+/** An app left open keeps running the version it started with. Coming back to it loads the newest one. */
+export default function useAppUpdate() {
+  useEffect(() => {
+    if (!import.meta.env.PROD) return undefined;
+    const check = async () => {
+      if (document.hidden) return;
+      try {
+        const res = await fetch('/version.json', { cache: 'no-store' });
+        const { version } = await res.json();
+        if (!version || version === import.meta.env.BUILD_VERSION || document.hidden || busy() || triedLately(version)) return;
+        window.location.reload();
+      } catch { /* offline: next time */ }
+    };
+    document.addEventListener('visibilitychange', check);
+    return () => document.removeEventListener('visibilitychange', check);
+  }, []);
+}
