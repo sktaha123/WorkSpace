@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 // In-memory stand-in for the parts of the Supabase client these handlers use.
 const db = {};
 const removedFiles = [];
+let usedBytes = 0;
 const query = (table) => {
   const filters = [];
   let action = 'select';
@@ -32,9 +33,10 @@ const query = (table) => {
   };
   return b;
 };
-const storage = { from: () => ({ remove: async (paths) => { removedFiles.push(...paths); return { error: null }; }, createSignedUrls: async (p) => ({ data: p.map((path) => ({ path, signedUrl: `signed:${path}` })) }) }) };
+const uploaded = {};
+const storage = { from: () => ({ upload: async (path, buffer, { contentType }) => { uploaded[path] = contentType; return { error: null }; }, remove: async (paths) => { removedFiles.push(...paths); return { error: null }; }, createSignedUrls: async (p) => ({ data: p.map((path) => ({ path, signedUrl: `signed:${path}` })) }) }) };
 const supabasePath = require.resolve('../config/supabase');
-require.cache[supabasePath] = { id: supabasePath, filename: supabasePath, loaded: true, exports: { supabaseAdmin: { from: query, storage } } };
+require.cache[supabasePath] = { id: supabasePath, filename: supabasePath, loaded: true, exports: { supabaseAdmin: { from: query, storage, rpc: () => ({ single: async () => ({ data: { used: usedBytes, total: usedBytes }, error: null }) }) } } };
 
 const chats = require('../controllers/chat.controller');
 const messages = require('../controllers/message.controller');
@@ -65,9 +67,9 @@ test.beforeEach(() => {
   db.message_hides = [];
 });
 const io = { to: (rooms) => ({ emit: (event, body) => sent.push([event, [].concat(rooms), body]) }) };
-const call = async (handler, userId, params, body = {}) => {
+const call = async (handler, userId, params, body = {}, files) => {
   const res = { code: 200, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
-  await handler({ io, company: { id: COMPANY }, user: { id: userId, name: 'Someone' }, params, body }, res);
+  await handler({ io, company: { id: COMPANY }, user: { id: userId, name: 'Someone' }, params, body, files }, res);
   return res;
 };
 const find = (messageId) => db.messages.find((m) => m.id === messageId);
@@ -159,4 +161,40 @@ test('reading a chat tells the people in it, and never dates before its newest m
   assert.deepEqual(sent[0], ['chat_read', [`chat_${DIRECT}`], { chatId: DIRECT, userId: BEN, at: future }]);
   const { seen } = (await call(chats.getChatMessages, ANA, { chatId: DIRECT })).body;
   assert.deepEqual([seen.members, seen.reads.some((r) => r.user_id === BEN)], [2, true]);
+});
+
+const upload = (name, type, size = 1000) => ({ originalname: Buffer.from(name, 'utf8').toString('latin1'), mimetype: type, size, buffer: Buffer.alloc(size) });
+
+test('a photo is sent without text, with its preview, and both are deleted with it', async () => {
+  const files = { file: [upload('IMG_1.jpg', 'image/jpeg')], preview: [upload('preview.jpg', 'image/jpeg', 100)] };
+  const res = await call(chats.sendMessage, ANA, { chatId: DIRECT }, { content: '', width: '1600', height: '1200' }, files);
+  assert.equal(res.code, 201);
+  const { message } = res.body;
+  assert.equal(message.file_name, 'Photo');
+  assert.match(message.file_url, /^signed:chat\/.*IMG_1\.jpg$/);
+  assert.match(message.file_meta.preview, /^signed:chat\/.*preview\.jpg$/);
+  assert.deepEqual([message.file_meta.width, message.file_meta.height, message.file_meta.size], [1600, 1200, 1000]);
+  const row = find(message.id);
+  const paths = [row.file_url, row.file_meta.preview];
+  assert.ok(paths.every((path) => path.startsWith(`chat/${COMPANY}/${DIRECT}/`) && uploaded[path]));
+  const shown = (await call(chats.getChatMessages, BEN, { chatId: DIRECT })).body.messages.find((m) => m.id === message.id);
+  assert.equal(shown.file_meta.preview, message.file_meta.preview);
+  await call(messages.deleteMessage, ANA, { messageId: message.id });
+  assert.deepEqual(removedFiles, paths);
+});
+
+test('a file keeps its name in any language, and has no preview', async () => {
+  const files = { file: [upload('रिपोर्ट.pdf', 'application/pdf')], preview: [upload('p.jpg', 'image/jpeg', 100)] };
+  const { message } = (await call(chats.sendMessage, ANA, { chatId: DIRECT }, { content: 'Here', width: 'x' }, files)).body;
+  assert.equal(message.file_name, 'रिपोर्ट.pdf');
+  assert.deepEqual(message.file_meta, { type: 'application/pdf', size: 1000 });
+});
+
+test('without file space a file is refused with a reason, and text still goes', async () => {
+  usedBytes = 100 * 1024 * 1024;
+  const before = db.messages.length;
+  const res = await call(chats.sendMessage, ANA, { chatId: DIRECT }, { content: 'x' }, { file: [upload('a.pdf', 'application/pdf')] });
+  assert.deepEqual([res.code, res.body.code, db.messages.length], [413, 'COMPANY_FULL', before]);
+  assert.equal((await call(chats.sendMessage, ANA, { chatId: DIRECT }, { content: 'x' })).code, 201);
+  usedBytes = 0;
 });

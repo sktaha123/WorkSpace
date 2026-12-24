@@ -2,7 +2,7 @@ import Avatar from '../components/ui/Avatar';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
-import { Send, Hash, ChevronLeft, X, Check } from 'lucide-react';
+import { Send, Hash, ChevronLeft, X, Check, Paperclip } from 'lucide-react';
 import { openSocket } from '../services/socket';
 import toast from 'react-hot-toast';
 import { useSearchParams } from 'react-router-dom';
@@ -10,6 +10,7 @@ import { useIsPhone } from '../hooks/useIsPhone';
 import useLostConnection from '../hooks/useLostConnection';
 import useLive, { announceChange } from '../hooks/useLive';
 import useTyping from '../hooks/useTyping';
+import useAttachments from '../hooks/useAttachments';
 import { peekSaved } from '../services/savedData';
 import { amend, confirm, merge, recall, receive, remember, remove, setReadingChat } from '../services/chatMemory';
 import { clearChatAlert } from '../services/push';
@@ -19,8 +20,12 @@ import LoadFailed from '../components/LoadFailed';
 import ConversationList from '../components/chat/ConversationList';
 import Message from '../components/chat/Message';
 import MessageMenu from '../components/chat/MessageMenu';
+import ChosenFiles from '../components/chat/ChosenFiles';
+import PhotoView from '../components/chat/PhotoView';
+import { chooseFiles } from '../utils/files';
 
 const ASK_MS = 4000; // while the live connection is down
+const LINKS_MS = 25 * 60 * 1000; // the server's links to photos and files work for at least 30 minutes
 
 /* ─── Helpers ──────────────────────────────────────────────────── */
 function formatDateSeparator(dateString) {
@@ -88,6 +93,8 @@ export default function RealtimeChat() {
 
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
+  const [photo, setPhoto] = useState(null); // the message whose photo fills the screen
+  const closePhoto = useCallback(() => setPhoto(null), []);
   const localIds = useRef(0);
   const sending = useRef(Promise.resolve()); // messages leave one after the other, so they arrive in order
 
@@ -95,6 +102,7 @@ export default function RealtimeChat() {
   const userId = user?.id;
   const companyId = activeCompany?.id;
   const { typing, type, stop: stopTyping } = useTyping(socket, activeId);
+  const files = useAttachments(activeId);
   const lost = useLostConnection(socket);
   const messages = (thread.chatId === activeId && thread.messages) || [];
   const loadingThread = Boolean(activeId) && !(thread.chatId === activeId && thread.messages);
@@ -152,6 +160,10 @@ export default function RealtimeChat() {
     scrollToBottom(scrolledChat.current === activeId);
     scrolledChat.current = activeId;
   }, [activeId, newestId, scrollToBottom]);
+
+  // Chosen files take room above the field: the newest message stays in sight.
+  const choosing = files.items.length > 0;
+  useEffect(() => { if (choosing) scrollToBottom(false); }, [choosing, scrollToBottom]);
 
   // Desktop: a link to a conversation (a tapped alert) opens it once the list is here.
   const linked = !isPhone && openId ? chats.find((c) => c.id === openId) : null;
@@ -271,6 +283,13 @@ export default function RealtimeChat() {
     return () => clearInterval(timer);
   }, [lost, activeId, fetchChatsAndMembers, fetchMessages]);
 
+  // A conversation left open gets new links before the old ones stop working.
+  useEffect(() => {
+    if (!activeId) return undefined;
+    const timer = setInterval(() => { if (!document.hidden) fetchMessages(activeId); }, LINKS_MS);
+    return () => clearInterval(timer);
+  }, [activeId, fetchMessages]);
+
   // The same after coming back to the app, or when data kept on the phone was shown first.
   useLive(() => { fetchChatsAndMembers(); if (activeId) fetchMessages(activeId); }, ['messages']);
 
@@ -386,19 +405,8 @@ export default function RealtimeChat() {
   };
 
   /* ── OPTIMISTIC SEND ── */
-  const handleSendMessage = (e) => {
-    e?.preventDefault();
-    const text = inputText.trim();
-    if (!text || !activeChat) return;
-    if (draft?.kind === 'edit') { saveEdit(draft.message, text); return; }
-    const answered = draft?.message;
-
-    setInputText('');
-    setDraftFor(null);
-    inputRef.current?.focus();
-    stopTyping();
-
-    const chatId = activeChat.id;
+  // Shows the message at once and sends it after those before it. `file`: { file, photo, url, preview, width, height }.
+  const post = (chatId, text, answered, file) => {
     localIds.current += 1;
     const localId = `opt-${localIds.current}`;
     const mine = {
@@ -410,23 +418,64 @@ export default function RealtimeChat() {
       created_at: new Date().toISOString(),
       reactions: [],
       reply: answered ? { id: answered.id, sender_id: answered.sender_id, name: answered.sender?.name || 'Team member', text: messageText(answered) } : null,
+      ...(file && {
+        file_url: URL.createObjectURL(file.file),
+        file_name: file.photo ? 'Photo' : file.file.name,
+        file_meta: { type: file.file.type, size: file.file.size, width: file.width, height: file.height },
+        ...(file.photo && { _preview: file.url }),
+      }),
     };
-    if (!recall(userId, chatId)) remember(userId, chatId, []); // written before the conversation loaded
     change(chatId, (shown) => [...shown, mine]);
-    scrollToBottom(true);
 
+    let body = { content: text, reply_to: answered?.id };
+    if (file) {
+      body = new FormData();
+      const parts = { content: text, reply_to: answered?.id, width: file.width, height: file.height, file: file.file, preview: file.preview };
+      Object.entries(parts).forEach(([key, value]) => { if (value) body.append(key, value); });
+    }
     sending.current = sending.current.then(async () => {
       try {
-        const res = await API.post(`/companies/${companyId}/communication/chats/${chatId}/messages`, { content: text, reply_to: answered?.id });
+        const res = await API.post(`/companies/${companyId}/communication/chats/${chatId}/messages`, body);
         const sent = res.data.message;
         change(chatId, (shown) => confirm(shown, localId, sent));
         setChats(prev => prev.map(c => (c.id === chatId ? { ...c, last_message: sent } : c)));
       } catch (err) {
         change(chatId, (shown) => shown.map(m => (m.id === localId ? { ...m, _failed: true, _optimistic: false } : m)));
-        toast.error(err.response?.status === 409 ? err.response.data.message : 'Failed to send message');
+        toast.error([409, 413, 415, 429].includes(err.response?.status) ? err.response.data.message : 'Failed to send message');
       }
     });
   };
+
+  const handleSendMessage = (e) => {
+    e?.preventDefault();
+    const text = inputText.trim();
+    if (!activeChat) return;
+    if (draft?.kind === 'edit') { if (text) saveEdit(draft.message, text); return; }
+    if (files.waiting || (!text && !files.items.length)) return;
+    const answered = draft?.message;
+
+    setInputText('');
+    setDraftFor(null);
+    files.clear();
+    inputRef.current?.focus();
+    stopTyping();
+
+    const chatId = activeChat.id;
+    if (!recall(userId, chatId)) remember(userId, chatId, []); // written before the conversation loaded
+    // Each file is a message of its own. The text and the reply go with the first.
+    const [first, ...others] = files.items;
+    post(chatId, text, answered, first?.ready);
+    others.forEach((item) => post(chatId, '', null, item.ready));
+    scrollToBottom(true);
+  };
+  const handlePaste = (e) => {
+    const pasted = [...(e.clipboardData?.files || [])];
+    if (!pasted.length || draft?.kind === 'edit') return;
+    e.preventDefault();
+    files.add(pasted);
+  };
+
+  const canSend = Boolean(activeChat) && (draft?.kind === 'edit' ? Boolean(inputText.trim()) : !files.waiting && Boolean(inputText.trim() || files.items.length));
 
   const handleKeyDown = (e) => {
     if (e.key === 'Escape' && draft) { e.preventDefault(); endDraft(); return; }
@@ -586,6 +635,7 @@ export default function RealtimeChat() {
                 onMenu={(m) => setMenuId(m.id)}
                 onReact={handleToggleReaction}
                 onOpenQuote={showQuoted}
+                onOpenPhoto={setPhoto}
               />
             );
           })}
@@ -607,7 +657,13 @@ export default function RealtimeChat() {
               <button type="button" onClick={endDraft} aria-label={draft.kind === 'edit' ? 'Stop editing' : 'Remove the reply'} className="flex h-10 w-10 shrink-0 items-center justify-center text-fg-3 hover:text-fg"><X className="h-4 w-4" aria-hidden="true" /></button>
             </div>
           )}
-          <div className="flex items-end gap-2 rounded-2xl border border-line bg-surface p-1.5 transition-colors focus-within:border-line-strong">
+          {draft?.kind !== 'edit' && <ChosenFiles items={files.items} onDrop={files.drop} />}
+          <div className="flex items-end gap-1 rounded-2xl border border-line bg-surface p-1.5 transition-colors focus-within:border-line-strong">
+            {draft?.kind !== 'edit' && (
+              <button type="button" onClick={() => chooseFiles(files.add)} disabled={!activeChat} aria-label="Add photos or files" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-fg-3 hover:bg-surface-2 hover:text-fg disabled:opacity-50">
+                <Paperclip className="h-[18px] w-[18px]" aria-hidden="true" />
+              </button>
+            )}
             <textarea
               ref={inputRef}
               rows={1}
@@ -616,10 +672,11 @@ export default function RealtimeChat() {
               disabled={!activeChat}
               onChange={(e) => { setInputText(e.target.value); if (draft?.kind !== 'edit') type(e.target.value); }}
               onKeyDown={handleKeyDown}
+              onPaste={handlePaste}
               placeholder={activeChat ? `Message ${isDirect ? activeChat.name || 'member' : `#${activeChat.name || 'chat'}`}` : 'Choose a conversation first'}
-              className="scrollbar-thin max-h-32 min-h-[36px] flex-1 resize-none bg-transparent px-2.5 py-2 text-sm leading-relaxed text-fg placeholder:text-fg-3 focus:outline-none focus-visible:!outline-none"
+              className="scrollbar-thin max-h-32 min-h-[36px] flex-1 resize-none bg-transparent px-1.5 py-2 text-sm leading-relaxed text-fg placeholder:text-fg-3 focus:outline-none focus-visible:!outline-none"
             />
-            <button type="submit" aria-label={draft?.kind === 'edit' ? 'Save changes' : 'Send message'} disabled={!inputText.trim() || !activeChat} className="ws-btn-primary !h-9 !w-9 shrink-0 !p-0">
+            <button type="submit" aria-label={draft?.kind === 'edit' ? 'Save changes' : 'Send message'} disabled={!canSend} className="ws-btn-primary !h-9 !w-9 shrink-0 !p-0">
               {draft?.kind === 'edit' ? <Check className="h-4 w-4" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
             </button>
           </div>
@@ -637,6 +694,7 @@ export default function RealtimeChat() {
         onAction={(action) => act(action, menuMessage)}
         onClose={() => setMenuId(null)}
       />
+      <PhotoView msg={photo} me={userId} onClose={closePhoto} />
     </div>
   );
 }

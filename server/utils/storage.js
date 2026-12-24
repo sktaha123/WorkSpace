@@ -25,10 +25,11 @@ const uploadPrivate = async (path, buffer, contentType) => {
   return path;
 };
 
-/** Deletes a stored file. A public URL from before the private bucket is left alone. */
-const removePrivate = async (path) => {
-  if (!path || isLegacyUrl(path)) return;
-  const { error } = await supabaseAdmin.storage.from(PRIVATE_BUCKET).remove([path]);
+/** Deletes stored files. Public URLs from before the private bucket are left alone. */
+const removePrivate = async (paths) => {
+  const stored = paths.filter((path) => path && !isLegacyUrl(path));
+  if (!stored.length) return;
+  const { error } = await supabaseAdmin.storage.from(PRIVATE_BUCKET).remove(stored);
   if (error) throw error;
 };
 
@@ -46,6 +47,12 @@ const signPath = async (value) => {
   return data.signedUrl;
 };
 
+// Signed URLs handed out lately. Giving out the same one again lets a phone use the picture it already downloaded.
+// Whatever is handed out stays valid for at least half of SIGNED_URL_SECONDS.
+const signed = new Map();
+const REUSE_MS = (SIGNED_URL_SECONDS * 1000) / 2;
+const MAX_SIGNED = 5000;
+
 /** Batch version. Returns an object { path: url|null } for the given values. */
 const signMany = async (values) => {
   const unique = [...new Set(values.filter(Boolean))];
@@ -53,6 +60,7 @@ const signMany = async (values) => {
   const stored = [];
   for (const value of unique) {
     if (isLegacyUrl(value)) out[value] = value;
+    else if (signed.get(value)?.until > Date.now()) out[value] = signed.get(value).url;
     else stored.push(value);
   }
   if (stored.length) {
@@ -60,7 +68,11 @@ const signMany = async (values) => {
       .from(PRIVATE_BUCKET)
       .createSignedUrls(stored, SIGNED_URL_SECONDS);
     if (error) console.error('Sign URLs error:', error.message);
-    for (const item of data || []) out[item.path] = item.error ? null : item.signedUrl;
+    if (signed.size > MAX_SIGNED) signed.clear();
+    for (const item of data || []) {
+      out[item.path] = item.error ? null : item.signedUrl;
+      if (out[item.path]) signed.set(item.path, { url: item.signedUrl, until: Date.now() + REUSE_MS });
+    }
   }
   return out;
 };
@@ -73,10 +85,14 @@ const signTaskProofs = async (tasks) => {
     : t));
 };
 
-/** Messages: replace stored attachment paths with signed URLs. */
+/** Messages: replace the stored paths of the file and its preview with signed URLs. */
 const signMessageFiles = async (messages) => {
-  const map = await signMany(messages.map((m) => m.file_url));
-  return messages.map((m) => (m.file_url ? { ...m, file_url: map[m.file_url] ?? null } : m));
+  const map = await signMany(messages.flatMap((m) => [m.file_url, m.file_meta?.preview]));
+  return messages.map((m) => (m.file_url ? {
+    ...m,
+    file_url: map[m.file_url] ?? null,
+    ...(m.file_meta?.preview && { file_meta: { ...m.file_meta, preview: map[m.file_meta.preview] ?? null } }),
+  } : m));
 };
 
 /** Never broadcast proof material to a whole company room. */

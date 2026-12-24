@@ -13,10 +13,14 @@ export const remember = (userId, chatId, messages) => {
   threads.set(chatId, messages);
   if (threads.size > MAX) threads.delete(threads.keys().next().value);
 };
-export const forgetAll = () => { owner = null; threads.clear(); };
+export const forgetAll = () => { owner = null; threads.clear(); previews.clear(); };
+
+// Photos sent from here keep showing the picture on this device instead of downloading it back.
+const previews = new Map();
+export const sentPreview = (messageId) => previews.get(messageId);
 
 const isLocal = (m) => m._optimistic || m._failed;
-const arrived = (m) => ({ ...m, _at: Date.now() });
+const arrived = (m, sent) => { if (sent?._preview) previews.set(m.id, sent._preview); return { ...m, _at: Date.now() }; };
 
 /**
  * The server's messages, plus those only this screen knows: unsent ones, and any that arrived since `askedAt`, when the
@@ -31,18 +35,18 @@ export const merge = (shown, fetched, askedAt) => {
 export const receive = (shown, message, mine) => {
   if (shown.some((m) => m.id === message.id)) return shown;
   const at = mine ? shown.findIndex((m) => m._optimistic && m.content === message.content) : -1;
-  return at === -1 ? [...shown, arrived(message)] : shown.map((m, i) => (i === at ? arrived(message) : m));
+  return at === -1 ? [...shown, arrived(message)] : shown.map((m, i) => (i === at ? arrived(message, m) : m));
 };
 
 /** The server confirmed a message this screen was sending. The live copy may have arrived first. */
 export const confirm = (shown, localId, message) => {
   if (shown.some((m) => m.id === message.id)) return shown.filter((m) => m.id !== localId);
-  return shown.some((m) => m.id === localId) ? shown.map((m) => (m.id === localId ? arrived(message) : m)) : [...shown, arrived(message)];
+  return shown.some((m) => m.id === localId) ? shown.map((m) => (m.id === localId ? arrived(message, m) : m)) : [...shown, arrived(message)];
 };
 
 /** A message was edited, or deleted with a line left in its place. Replies that quote it follow. */
 export const amend = (shown, { id, content, edited_at, deleted_at }) => shown.map((m) => {
-  if (m.id === id) return { ...m, content, edited_at, deleted_at, ...(deleted_at && { file_url: null, file_name: null, reactions: [] }) };
+  if (m.id === id) return { ...m, content, edited_at, deleted_at, ...(deleted_at && { file_url: null, file_name: null, file_meta: null, reactions: [] }) };
   if (m.reply?.id !== id) return m;
   return { ...m, reply: deleted_at ? { id, gone: true } : { ...m.reply, text: content } };
 });
