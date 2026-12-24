@@ -3,6 +3,7 @@ const { requireChat, isChatParticipant, areActiveMembers } = require('../utils/a
 const { isUuid } = require('../utils/input');
 const { privatePath, uploadPrivate, signMessageFiles } = require('../utils/storage');
 const { messageRooms } = require('../src/socket');
+const { lastMessages, unreadCounts, markRead } = require('../utils/chats');
 
 // A direct chat is shown to each side under the OTHER person's name. Setting
 // recipient_user_id to the other person keeps the current client matching.
@@ -35,10 +36,49 @@ exports.getCompanyChats = async (req, res) => {
 
     // Channels for every member; direct chats only for their two participants.
     const mine = data.filter((c) => isChatParticipant(c, req.user.id));
-    res.status(200).json({ success: true, chats: await presentChats(mine, req.user.id) });
+    const ids = mine.map((c) => c.id);
+    // The list still opens if its extras fail.
+    const extra = (promise) => promise.catch((e) => { console.error('Chat list:', e.message); return null; });
+    const [chats, last, unread] = await Promise.all([
+      presentChats(mine, req.user.id),
+      extra(lastMessages(ids)),
+      extra(unreadCounts(req.user.id, ids, req.membership.joined_at)),
+    ]);
+    res.status(200).json({
+      success: true,
+      chats: chats.map((c) => ({ ...c, last_message: last?.[c.id] || null, unread: unread?.[c.id] || 0 })),
+    });
   } catch (error) {
     console.error('Get Chats Error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to fetch chats.' });
+  }
+};
+
+// How many messages wait for this person in this company. Null when that cannot be stored yet.
+exports.getUnread = async (req, res) => {
+  try {
+    const { data, error } = await supabaseAdmin
+      .from('chats')
+      .select('id, type, initiator_user_id, recipient_user_id')
+      .eq('company_id', req.company.id);
+    if (error) throw error;
+    const ids = data.filter((c) => isChatParticipant(c, req.user.id)).map((c) => c.id);
+    const counts = await unreadCounts(req.user.id, ids, req.membership.joined_at);
+    res.status(200).json({ success: true, unread: counts && Object.values(counts).reduce((sum, n) => sum + n, 0) });
+  } catch (error) {
+    console.error('Get Unread Error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to count messages.' });
+  }
+};
+
+exports.markChatRead = async (req, res) => {
+  try {
+    const { chatId } = req.params;
+    if (!(await requireChat(req, res, chatId))) return;
+    res.status(200).json({ success: true, saved: await markRead(req.user.id, chatId) });
+  } catch (error) {
+    console.error('Mark Chat Read Error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to mark the chat as read.' });
   }
 };
 
@@ -101,14 +141,16 @@ exports.getChatMessages = async (req, res) => {
     const { chatId } = req.params;
     if (!(await requireChat(req, res, chatId))) return;
 
-    const { data: messages, error } = await supabaseAdmin
+    // The newest 100, shown oldest first.
+    const { data: newest, error } = await supabaseAdmin
       .from('messages')
       .select('*')
       .eq('chat_id', chatId)
-      .order('created_at', { ascending: true })
+      .order('created_at', { ascending: false })
       .limit(100);
 
     if (error) throw error;
+    const messages = newest.reverse();
 
     // Fetch sender profiles
     const senderIds = [...new Set(messages?.map(m => m.sender_id).filter(Boolean) || [])];

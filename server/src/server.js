@@ -74,12 +74,14 @@ const dashboardRoutes = require('../routes/dashboard.routes');
 const superAdminRoutes = require('../routes/superadmin.routes');
 const profileRoutes = require('../routes/profile.routes');
 const notificationRoutes = require('../routes/notification.routes');
+const pushRoutes = require('../routes/push.routes');
 const verificationRoutes = require('../routes/verification.routes');
 
 // Mount API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/users', profileRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/push', pushRoutes);
 app.use('/api/companies', companyRoutes);
 app.use('/api/companies/:companyId/departments', departmentRoutes);
 app.use('/api/companies/:companyId/projects', projectRoutes);

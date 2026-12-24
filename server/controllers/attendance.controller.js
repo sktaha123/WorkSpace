@@ -2,6 +2,7 @@ const { supabaseAdmin } = require('../config/supabase');
 const { actorRole, isManager, canReviewOwn } = require('../utils/roles');
 const { manages, departmentManagerOf } = require('../utils/departments');
 const { LEAVE_TYPES, normalizeEnum, upper } = require('../utils/enums');
+const { pushNotification } = require('../utils/push');
 
 // --- ATTENDANCE ---
 
@@ -356,6 +357,7 @@ exports.reviewLeave = async (req, res) => {
       .single();
 
     req.io?.to(`user_${leave.user_id}`).emit('notification', notification);
+    if (leave.user_id !== req.user.id) pushNotification(notification);
 
     res.status(200).json({ success: true, message: `Leave ${status.toLowerCase()}.`, leave });
   } catch (error) {

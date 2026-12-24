@@ -41,6 +41,10 @@ function validateEnv(env = process.env) {
 
   if (env.CLIENT_URL && !isUrl(env.CLIENT_URL)) errors.push('CLIENT_URL must be an http(s) URL.');
 
+  if (Boolean(env.VAPID_PUBLIC_KEY) !== Boolean(env.VAPID_PRIVATE_KEY)) {
+    warnings.push('Phone alerts are off: they need both VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY.');
+  }
+
   if (production) {
     if (!env.CLIENT_URL) errors.push('CLIENT_URL is required in production (it is the only allowed browser origin).');
     else if (!String(env.CLIENT_URL).startsWith('https://')) warnings.push('CLIENT_URL is not https in production.');
