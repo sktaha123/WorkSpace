@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
+import useLoad from '../hooks/useLoad';
+import LoadFailed from '../components/LoadFailed';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import { Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { PageSkeleton } from '../components/SkeletonLoader';
+import { RouteSkeleton } from '../components/SkeletonLoader';
 import TaskVerificationModal from '../components/TaskVerificationModal';
 import PageHeader from '../components/PageHeader';
 import Overview from '../components/phone/Overview';
@@ -54,16 +56,17 @@ export default function Tasks() {
   const confirm = useConfirm();
   const isPhone = useIsPhone();
   const { activeCompany, user, userRole } = useAuth();
+  const companyId = activeCompany?.id;
+  const location = useLocation();
   const { canCreateTask, leadsDepartment } = usePermissions();
   const team = useMyTeam();
 
   const [tasks, setTasks] = useState([]);
   const [projects, setProjects] = useState([]);
   const [members, setMembers] = useState([]);
-  const [loading, setLoading] = useState(true);
 
   // Filter state
-  const [selectedProjectId, setSelectedProjectId] = useState('');
+  const [selectedProjectId, setSelectedProjectId] = useState(() => location.state?.projectId || '');
 
   // Modal State
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -75,33 +78,21 @@ export default function Tasks() {
   const [layout, setLayout] = useState(savedLayout);
   const [openId, setOpenId] = useState(null);
   const [stage, setStage] = useState(null); // phones: the overview filters the list by stage
-  const location = useLocation();
   const navigate = useNavigate();
 
-  const fetchData = useCallback(async () => {
-    if (!activeCompany) return;
-    try {
-      const [tasksRes, projRes, compRes] = await Promise.all([
-        API.get(`/companies/${activeCompany.id}/tasks${selectedProjectId ? `?projectId=${selectedProjectId}` : ''}`),
-        API.get(`/companies/${activeCompany.id}/projects`),
-        API.get(`/companies/${activeCompany.id}`),
-      ]);
-
-      if (tasksRes.data.success) setTasks(tasksRes.data.tasks || []);
-      if (projRes.data.success) setProjects(projRes.data.projects || []);
-      if (compRes.data.success) setMembers(compRes.data.company?.company_members || []);
-    } catch (err) {
-      console.error('Error loading tasks page:', err);
-      toast.error('Failed to load tasks.');
-    } finally {
-      setLoading(false);
-    }
-  }, [activeCompany, selectedProjectId]);
-
-  useEffect(() => {
-    setLoading(true);
-    fetchData();
-  }, [fetchData]);
+  const load = useCallback(async () => {
+    const [tasksRes, projRes, compRes] = await Promise.all([
+      API.get(`/companies/${companyId}/tasks${selectedProjectId ? `?projectId=${selectedProjectId}` : ''}`),
+      API.get(`/companies/${companyId}/projects`),
+      API.get(`/companies/${companyId}`),
+    ]);
+    return () => {
+      setTasks(tasksRes.data.tasks || []);
+      setProjects(projRes.data.projects || []);
+      setMembers(compRes.data.company?.company_members || []);
+    };
+  }, [companyId, selectedProjectId]);
+  const { loading, failed, refreshing, reload } = useLoad(load, ['tasks', 'projects', 'company']);
 
   const handleOpenCreateModal = () => {
     if (projects.length === 0) {
@@ -142,7 +133,7 @@ export default function Tasks() {
         toast.success('Task created');
         setIsCreateOpen(false);
         setNewTask(EMPTY_TASK);
-        fetchData();
+        reload();
       }
     } catch (err) {
       console.error('Create task error:', err);
@@ -196,7 +187,7 @@ export default function Tasks() {
   const handleAddSubtask = async (taskId, title) => {
     try {
       const res = await API.post(`/companies/${activeCompany.id}/tasks/${taskId}/subtasks`, { title });
-      if (res.data.success) await fetchData();
+      if (res.data.success) await reload();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Could not add the step.');
     }
@@ -242,7 +233,7 @@ export default function Tasks() {
           ...task,
           subtasks: task.subtasks?.filter(subtask => subtask.id !== subtaskId) || [],
         })));
-        fetchData();
+        reload();
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Could not delete the step.');
@@ -270,9 +261,8 @@ export default function Tasks() {
     navigate(location.pathname, { replace: true, state: null });
   }, [location.state, loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (loading) {
-    return <PageSkeleton />;
-  }
+  if (loading) return <RouteSkeleton />;
+  if (failed) return <LoadFailed onRetry={reload} />;
 
   const seesOthers = isCompanyAdmin || leadsDepartment;
   const activeScope = scope || (tasks.some(task => task.assigned_to === user?.id) ? 'MINE' : 'ALL');
@@ -336,7 +326,9 @@ export default function Tasks() {
             onSelect={setStage}
           />
 
-          <View tasks={listed} showPerson={showsOthers} decides={decides} onOpen={setOpenId} onMove={handleUpdateStatus} />
+          <div aria-busy={refreshing} className={`transition-opacity delay-150 ${refreshing ? 'opacity-50' : ''}`}>
+            <View tasks={listed} showPerson={showsOthers} decides={decides} onOpen={setOpenId} onMove={handleUpdateStatus} />
+          </div>
         </div>
 
       <TaskPanel
@@ -508,7 +500,7 @@ export default function Tasks() {
         activeCompanyId={activeCompany?.id}
         onSuccess={(updatedTask) => {
           setTasks(prev => prev.map(t => t.id === updatedTask.id ? { ...t, ...updatedTask } : t));
-          fetchData();
+          reload();
         }}
       />
     </div>

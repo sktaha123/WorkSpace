@@ -48,7 +48,7 @@ export function Loader({ fullScreen = false, label = 'Loading' }) {
     <div
       role="status"
       aria-label={label}
-      className={`flex items-center justify-center text-fg ${fullScreen ? 'fixed inset-0 bg-surface-2' : 'w-full py-10'}`}
+      className={`flex items-center justify-center text-fg ${fullScreen ? 'fixed inset-0 bg-canvas' : 'w-full py-10'}`}
     >
       <div className="relative w-14">
         <Mark className="w-full opacity-15" />

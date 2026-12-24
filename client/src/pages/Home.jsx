@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import useLive from '../hooks/useLive';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import { cycleTiming } from '../utils/cycle';
@@ -9,11 +10,11 @@ import PaceBoard from '../components/okr/PaceBoard';
 import Avatar from '../components/ui/Avatar';
 import SetupSteps from '../components/SetupSteps';
 import CheckinModal from '../components/okr/CheckinModal';
-import { PageSkeleton } from '../components/SkeletonLoader';
+import { RouteSkeleton } from '../components/SkeletonLoader';
 import { GoalsIcon } from '../components/Icons';
 import DoNext from '../components/home/DoNext';
 import YourDay from '../components/home/YourDay';
-import { dayKey, doNext, loadHome, plural, timeOf } from '../components/home/homeData';
+import { dayKey, doNext, loadHome, plural, timeOf, mergeHome, HOME_AREAS } from '../components/home/homeData';
 import EmployeeHome from './EmployeeHome';
 
 const LoadError = ({ what }) => <p className="px-5 py-4 text-sm text-fg-3" role="alert">{what} did not load.</p>;
@@ -31,18 +32,18 @@ function ManagerHome() {
 
   const [data, setData] = useState(null);
   const [checkinFor, setCheckinFor] = useState(null);
-  const refresh = useCallback(() => loadHome(companyId, canManage).then(setData), [companyId, canManage]);
+  const refresh = useCallback(() => loadHome(companyId, canManage).then((next) => setData(mergeHome(next))), [companyId, canManage]);
 
   useEffect(() => {
     let cancelled = false;
-    setData(null);
     loadHome(companyId, canManage).then((result) => { if (!cancelled) setData(result); });
     return () => { cancelled = true; };
   }, [companyId, canManage]);
+  useLive(refresh, HOME_AREAS);
 
   if (!data) {
     return (
-      <PageSkeleton shape="columns" />
+      <RouteSkeleton />
     );
   }
 

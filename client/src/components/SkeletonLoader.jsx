@@ -1,3 +1,5 @@
+import { useLocation } from 'react-router-dom';
+
 // Placeholders shaped like the page that is about to appear, so nothing jumps when the data lands.
 // The sweep itself is `skeleton-shimmer` in index.css.
 
@@ -31,6 +33,17 @@ const Panel = ({ lines = 4 }) => (
   <div className="ws-section space-y-3 p-4 sm:p-5">
     <Bone className="h-4 w-40" />
     {times(lines).map((i) => <Bone key={i} className={`h-3 ${i % 2 ? 'w-4/5' : 'w-full'}`} />)}
+  </div>
+);
+
+// Phones: list screens open with a sentence, a bar and its counts (components/phone/Overview.jsx).
+const OverviewBones = () => (
+  <div className="lg:hidden">
+    <Bone className="h-4 w-52" />
+    <Bone className="mt-4 h-2.5 w-full !rounded-[2px]" />
+    <div className="mt-4 flex gap-8">
+      {times(3).map((i) => <div key={i} className="space-y-2"><Bone className="h-4 w-8" /><Bone className="h-3 w-14" /></div>)}
+    </div>
   </div>
 );
 
@@ -85,27 +98,57 @@ const SHAPES = {
 };
 
 /** Placeholder for the content of a page whose header is already on screen. */
-export function SkeletonBody({ shape = 'rows', rows }) {
+export function SkeletonBody({ shape = 'rows', rows, overview = false }) {
   const Shape = SHAPES[shape];
   return (
-    <div role="status" aria-label="Loading">
+    <div role="status" aria-label="Loading" className="space-y-6">
+      {overview && <OverviewBones />}
       <Shape rows={rows} />
     </div>
   );
 }
 
 /** Placeholder for a whole page: title, sentence, content. `width` matches the page's own max width. */
-export function PageSkeleton({ shape = 'rows', rows, width = '' }) {
+export function PageSkeleton({ shape = 'rows', rows, width = '', overview = false }) {
   const Shape = SHAPES[shape];
   return (
     <div role="status" aria-label="Loading" className={`mx-auto w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8 ${width}`}>
       <div className="space-y-2 pb-1">
-        <Bone className="h-7 w-44" />
-        <Bone className="h-3.5 w-72 max-w-full" />
+        <Bone className="h-9 w-44 lg:h-7" />
+        <Bone className="h-3.5 w-72 max-w-full max-lg:hidden" />
       </div>
+      {overview && <OverviewBones />}
       <Shape rows={rows} />
     </div>
   );
+}
+
+// What each screen looks like while its code and then its data arrive. The screens use the same entry,
+// so a person sees one placeholder, not two.
+const ROUTES = {
+  '/dashboard': { shape: 'columns' },
+  '/dashboard/reports': { shape: 'cards', overview: true },
+  '/tasks': { overview: true },
+  '/okrs': { overview: true },
+  '/okrs/': { shape: 'columns' },
+  '/projects': { rows: 4, overview: true },
+  '/projects/': { shape: 'columns' },
+  '/verifications': { shape: 'split', overview: true },
+  '/departments': { shape: 'split', overview: true },
+  '/members': { overview: true },
+  '/attendance': { shape: 'sheet' },
+  '/leaves': { rows: 4, width: 'max-w-4xl' },
+  '/company-profile': { shape: 'settings', width: 'max-w-5xl' },
+  '/notifications': { width: 'max-w-3xl' },
+  '/invites': { rows: 2, width: 'max-w-3xl' },
+};
+
+/** The placeholder for the current screen. */
+export function RouteSkeleton() {
+  const { pathname } = useLocation();
+  if (pathname === '/profile') return <ProfileSkeleton />;
+  const parent = pathname.replace(/[^/]+$/, '');
+  return <PageSkeleton {...(ROUTES[pathname] || ROUTES[parent])} />;
 }
 
 export function ProfileSkeleton() {

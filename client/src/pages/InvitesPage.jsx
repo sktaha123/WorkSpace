@@ -4,6 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Check, X } from 'lucide-react';
 import Avatar from '../components/ui/Avatar';
 import toast from 'react-hot-toast';
+import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
 import { PageSkeleton } from '../components/SkeletonLoader';
 import { Spinner } from '../components/Brand';
@@ -11,6 +12,7 @@ import { Spinner } from '../components/Brand';
 export default function InvitesPage() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { refreshProfile } = useAuth();
   const [invites, setInvites] = useState([]);
   const [loading, setLoading] = useState(true);
   const [responding, setResponding] = useState(null);
@@ -50,6 +52,7 @@ export default function InvitesPage() {
 
       if (res.data.success) {
         setInvites(prev => prev.filter(i => i.id !== invite.id));
+        if (action === 'ACCEPT') await refreshProfile(); // adds the company to the switcher
         toast.success(action === 'ACCEPT' ? 'Invite accepted.' : 'Invite declined.');
         if (selectedToken === invite.token) {
           navigate('/dashboard', { replace: true });

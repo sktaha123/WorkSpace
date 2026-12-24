@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import useLoad from '../hooks/useLoad';
+import LoadFailed from '../components/LoadFailed';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import { Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { PageSkeleton } from '../components/SkeletonLoader';
+import { RouteSkeleton } from '../components/SkeletonLoader';
 import PageHeader from '../components/PageHeader';
 import { ProjectsIcon } from '../components/Icons';
 import Overview from '../components/phone/Overview';
@@ -24,12 +26,12 @@ const EMPTY_PROJECT = { name: '', description: '', priority: 'MEDIUM', budget: '
 
 export default function Projects() {
   const { activeCompany, user } = useAuth();
+  const companyId = activeCompany?.id;
   const { canManage } = usePermissions();
   const navigate = useNavigate();
   const location = useLocation();
 
   const [projects, setProjects] = useState([]);
-  const [loading, setLoading] = useState(true);
   const isPhone = useIsPhone();
   const [pace, setPace] = useState(null); // phones: the overview filters the list by pace
   const [showModal, setShowModal] = useState(false);
@@ -37,22 +39,11 @@ export default function Projects() {
   const [newProject, setNewProject] = useState(EMPTY_PROJECT);
   const { people, departments, failed: peopleFailed } = useWorkspacePeople(activeCompany?.id, showModal);
 
-  const fetchProjects = useCallback(async () => {
-    if (!activeCompany) return;
-    try {
-      const res = await API.get(`/companies/${activeCompany.id}/projects`);
-      if (res.data.success) setProjects(res.data.projects || []);
-    } catch (err) {
-      console.error('Error loading projects:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [activeCompany]);
-
-  useEffect(() => {
-    setLoading(true);
-    fetchProjects();
-  }, [fetchProjects]);
+  const load = useCallback(async () => {
+    const res = await API.get(`/companies/${companyId}/projects`);
+    return () => setProjects(res.data.projects || []);
+  }, [companyId]);
+  const { loading, failed, reload } = useLoad(load, ['projects', 'tasks']);
 
   const handleCreateProject = async (e) => {
     e.preventDefault();
@@ -65,7 +56,7 @@ export default function Projects() {
         else toast.success('Project created');
         setShowModal(false);
         setNewProject(EMPTY_PROJECT);
-        fetchProjects();
+        reload();
       }
     } catch (err) {
       console.error('Error creating project:', err);
@@ -83,11 +74,8 @@ export default function Projects() {
     navigate(location.pathname, { replace: true, state: null });
   }, [location.state, loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (loading) {
-    return (
-      <PageSkeleton rows={4} />
-    );
-  }
+  if (loading) return <RouteSkeleton />;
+  if (failed) return <LoadFailed onRetry={reload} />;
 
   const paceOf = new Map(projects.map((p) => [p.id, projectPace(p).pace]));
   const paceCount = (key) => projects.filter((p) => paceOf.get(p.id) === key).length;

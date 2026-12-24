@@ -1,4 +1,5 @@
 const { supabaseAdmin } = require('../config/supabase');
+const { announce } = require('../utils/live');
 const crypto = require('crypto');
 const {
   COMPANY_ROLES, isOwnerOrAdmin, canAssign, canManage, roleChangeError, actorRole,
@@ -501,6 +502,7 @@ exports.respondToInvitation = async (req, res) => {
       is_read: false,
     });
 
+    if (accepting) announce(req.io, invitation.company_id, 'company');
     return res.status(200).json({
       success: true,
       message: accepting ? 'Successfully joined the company!' : 'Invitation declined.',

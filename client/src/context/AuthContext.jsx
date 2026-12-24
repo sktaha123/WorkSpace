@@ -1,10 +1,13 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
 import API from '../services/api';
 import { withRetry } from '../utils/retry';
 import toast from 'react-hot-toast';
 
 const AuthContext = createContext();
+
+// Keeps the current object when a refetch brings the same data, so screens do not reload for nothing.
+const keep = (next) => (prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -15,6 +18,7 @@ export const AuthProvider = ({ children }) => {
   // True when the workspace list could not be loaded, so "no company" is not mistaken for a new account.
   const [profileError, setProfileError] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
+  const loadedFor = useRef(null); // whose profile is on screen
 
   // Fetch profile and memberships from backend
   const fetchProfile = async (accessToken, sessionUser = null) => {
@@ -23,19 +27,22 @@ export const AuthProvider = ({ children }) => {
         headers: { Authorization: `Bearer ${accessToken}` },
       }));
       if (res.data?.success && res.data.user) {
-        setUser(res.data.user);
+        setUser(keep(res.data.user));
+        loadedFor.current = res.data.user.id;
         const memberships = res.data.memberships || [];
-        setCompanies(memberships);
+        setCompanies(keep(memberships));
         setProfileError(false);
 
         // Restore saved active company or pick first
         const savedId = localStorage.getItem('worksphere_active_company_id');
         const found = memberships.find(m => m.companies?.id === savedId);
         if (found) {
-          setActiveCompany(found.companies);
+          setActiveCompany(keep(found.companies));
         } else if (memberships.length > 0) {
           setActiveCompany(memberships[0].companies);
           localStorage.setItem('worksphere_active_company_id', memberships[0].companies.id);
+        } else {
+          setActiveCompany(null);
         }
 
         // Fetch unread notification count (best-effort) in the background
@@ -54,6 +61,8 @@ export const AuthProvider = ({ children }) => {
     } catch (err) {
       console.warn('Backend profile fetch failed, using session user:', err.message);
     }
+    // A failed refresh keeps the workspace that is already open.
+    if (sessionUser && loadedFor.current === sessionUser.id) return null;
     setProfileError(true);
 
     // Fallback to session user if backend API endpoint failed or returned empty
@@ -98,9 +107,14 @@ export const AuthProvider = ({ children }) => {
       async (event, newSession) => {
         if (!mounted) return;
         setSession(newSession);
+        // initSession covers the first load. Supabase also repeats SIGNED_IN whenever the app comes back to the
+        // foreground, and refreshes tokens hourly; neither changes who is signed in.
+        if (event === 'INITIAL_SESSION') return;
+        if (newSession && loadedFor.current === newSession.user?.id && ['SIGNED_IN', 'TOKEN_REFRESHED'].includes(event)) return;
         if (newSession?.access_token) {
           await fetchProfile(newSession.access_token, newSession.user);
         } else {
+          loadedFor.current = null;
           setUser(null);
           setCompanies([]);
           setActiveCompany(null);
@@ -229,6 +243,7 @@ export const AuthProvider = ({ children }) => {
   const logout = async () => {
     await supabase.auth.signOut();
     localStorage.removeItem('worksphere_active_company_id');
+    loadedFor.current = null;
     setUser(null);
     setSession(null);
     setCompanies([]);

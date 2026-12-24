@@ -1,30 +1,26 @@
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { Menu } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
-import useCreateItems from '../../hooks/useCreateItems';
+import { useCounts } from '../../context/liveStore';
+import usePhoneTabs from '../../hooks/usePhoneTabs';
 import Modal from '../Modal';
-import { ChatIcon, GoalsIcon, HomeIcon, PlusIcon, ProjectsIcon, TasksIcon } from '../Icons';
+import { PlusIcon } from '../Icons';
 
-const HOME = { path: '/dashboard', label: 'Home', icon: HomeIcon };
-const WORK = { path: '/tasks', label: 'My work', icon: TasksIcon };
-const GOALS = { path: '/okrs', label: 'Goals', icon: GoalsIcon };
-const PROJECTS = { path: '/projects', label: 'Projects', icon: ProjectsIcon };
-const CHAT = { path: '/chat', label: 'Chat', icon: ChatIcon };
-const MENU = { path: '/menu', label: 'Menu', icon: Menu };
-
-function Tab({ item, pathname, ownPaths }) {
+function Tab({ item, pathname, ownPaths, waiting }) {
   // Screens without a tab of their own live in the menu, so the menu lights up for them.
   const owns = (path) => pathname === path || pathname.startsWith(`${path}/`);
-  const active = item === MENU ? !ownPaths.some(owns) : item === HOME ? pathname === '/dashboard' : owns(item.path);
+  const active = item.path === '/menu' ? !ownPaths.some(owns) : item.exact ? pathname === item.path : owns(item.path);
   return (
     <Link
       to={item.path}
       aria-current={active ? 'page' : undefined}
       className={`flex h-[52px] flex-col items-center justify-center gap-1 text-2xs transition-transform duration-100 active:scale-95 ${active ? 'font-medium text-fg' : 'text-fg-3'}`}
     >
-      <item.icon className={`h-[22px] w-[22px] ${active ? 'text-accent-text' : ''}`} />
+      <span className="relative">
+        <item.icon className={`h-[22px] w-[22px] ${active ? 'text-accent-text' : ''}`} />
+        {waiting > 0 && <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-accent-text ring-2 ring-rail" aria-hidden="true" />}
+      </span>
       {item.label}
+      {waiting > 0 && <span className="sr-only">, {waiting} to review</span>}
     </Link>
   );
 }
@@ -32,14 +28,13 @@ function Tab({ item, pathname, ownPaths }) {
 /** The phone's main navigation. People who can create things get Create in the middle; others get Projects and Chat. */
 export default function PhoneTabBar() {
   const { pathname } = useLocation();
-  const { activeCompany } = useAuth();
-  const create = useCreateItems();
+  const { tabs, create } = usePhoneTabs();
+  const { reviews } = useCounts();
   const [creating, setCreating] = useState(false);
 
   const canCreate = create.length > 0;
-  const tabs = !activeCompany ? [HOME, MENU] : canCreate ? [HOME, WORK, GOALS, MENU] : [HOME, WORK, PROJECTS, CHAT, MENU];
-  const ownPaths = tabs.filter((t) => t !== MENU).map((t) => t.path).filter((p) => p !== '/dashboard').concat(pathname === '/dashboard' ? '/dashboard' : []);
-  const tab = (item) => <Tab key={item.path} item={item} pathname={pathname} ownPaths={ownPaths} />;
+  const ownPaths = tabs.filter((t) => t.path !== '/menu').map((t) => t.path).filter((p) => p !== '/dashboard').concat(pathname === '/dashboard' ? '/dashboard' : []);
+  const tab = (item) => <Tab key={item.path} item={item} pathname={pathname} ownPaths={ownPaths} waiting={item.path === '/menu' ? reviews : 0} />;
 
   return (
     <>

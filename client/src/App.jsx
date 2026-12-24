@@ -6,7 +6,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { titleFor } from './utils/pageTitle';
 import { Toaster } from 'react-hot-toast';
 import { useIsPhone } from './hooks/useIsPhone';
-import { PageSkeleton } from './components/SkeletonLoader';
+import { Loader } from './components/Brand';
 
 import AuthLayout from './layouts/AuthLayout';
 import MainLayout from './layouts/MainLayout';
@@ -88,7 +88,7 @@ export default function App() {
             },
           }}
         />
-        <Suspense fallback={<PageSkeleton />}>
+        <Suspense fallback={<Loader fullScreen />}>
           <Routes>
             {/* Landing Route */}
             <Route path="/" element={<LandingPage />} />

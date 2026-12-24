@@ -3,7 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { BadgeCheck, BarChart3, Check, ChevronsUpDown, LogOut, ShieldAlert, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
-import API from '../services/api';
+import { useCounts } from '../context/liveStore';
+import useSwitchCompany from '../hooks/useSwitchCompany';
 import { SECTIONS } from '../utils/sections';
 import Avatar from './ui/Avatar';
 import AppearancePanel from './ui/AppearancePanel';
@@ -68,7 +69,8 @@ function useDismiss() {
 const roleLabel = (role) => String(role || 'member').toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
 function CompanySwitcher() {
-  const { activeCompany, companies, switchCompany, userRole } = useAuth();
+  const { activeCompany, companies, userRole } = useAuth();
+  const switchCompany = useSwitchCompany();
   const navigate = useNavigate();
   const { ref, open, setOpen } = useDismiss();
   const create = () => { setOpen(false); navigate('/companies/new'); };
@@ -225,30 +227,7 @@ function SidebarBody({ counts, onSearch }) {
 }
 
 export default function Sidebar({ onSearch }) {
-  const { pathname } = useLocation();
-  const { activeCompany } = useAuth();
-  const { canReviewWork } = usePermissions();
-  const [unread, setUnread] = useState(0);
-  const [reviews, setReviews] = useState(0);
-  const companyId = activeCompany?.id;
-
-  useEffect(() => {
-    const handler = (e) => { if (typeof e.detail?.unread === 'number') setUnread(e.detail.unread); };
-    window.addEventListener('ws:notification-counts', handler);
-    return () => window.removeEventListener('ws:notification-counts', handler);
-  }, []);
-
-  // How many tasks wait for this reviewer. Re-read when the screen changes.
-  useEffect(() => {
-    if (!companyId || !canReviewWork) { setReviews(0); return undefined; }
-    let cancelled = false;
-    API.get(`/companies/${companyId}/tasks/verifications/pending`)
-      .then((r) => { if (!cancelled) setReviews(r.data.verifications?.length || 0); })
-      .catch(() => { if (!cancelled) setReviews(0); });
-    return () => { cancelled = true; };
-  }, [companyId, canReviewWork, pathname]);
-
-  const counts = { inbox: unread, reviews };
+  const counts = useCounts();
 
   return (
     <aside className="z-30 flex h-full w-[232px] shrink-0">

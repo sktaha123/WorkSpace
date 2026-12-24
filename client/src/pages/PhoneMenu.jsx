@@ -1,6 +1,7 @@
 import { Link, Navigate } from 'react-router-dom';
-import { BarChart3, Check, ChevronRight, ShieldAlert } from 'lucide-react';
+import { BarChart3, ChevronRight, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { useCounts } from '../context/liveStore';
 import { useIsPhone } from '../hooks/useIsPhone';
 import { usePermissions } from '../hooks/usePermissions';
 import Avatar from '../components/ui/Avatar';
@@ -9,12 +10,13 @@ import { AttendanceIcon, BellIcon, ChatIcon, LeaveIcon, PeopleIcon, PlusIcon, Pr
 
 const roleLabel = (role) => String(role || 'member').toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
-function Row({ to, icon: Icon, label, tone = 'text-fg' }) {
+function Row({ to, icon: Icon, label, count = 0, tone = 'text-fg' }) {
   return (
     <li>
       <Link to={to} className={`flex min-h-[52px] items-center gap-4 px-4 active:bg-surface-2 sm:px-6 ${tone}`}>
         <Icon className="h-[22px] w-[22px] shrink-0 text-fg-3" />
         <span className="flex-1 text-sm">{label}</span>
+        {count > 0 && <span className="font-mono text-sm text-accent-text">{count > 99 ? '99+' : count}</span>}
         <ChevronRight className="h-4 w-4 text-fg-3" aria-hidden="true" />
       </Link>
     </li>
@@ -33,8 +35,9 @@ function Group({ title, children }) {
 /** Phones only: everything the tab bar has no room for. The desktop sidebar covers the same ground. */
 export default function PhoneMenu() {
   const isPhone = useIsPhone();
-  const { user, logout, activeCompany, companies, switchCompany, userRole } = useAuth();
+  const { user, logout, activeCompany, userRole } = useAuth();
   const { canManage, canReviewWork, isSuperAdmin } = usePermissions();
+  const { reviews, inbox } = useCounts();
   if (!isPhone) return <Navigate to="/dashboard" replace />;
 
   const name = user?.name || user?.username || user?.email || 'Account';
@@ -55,7 +58,7 @@ export default function PhoneMenu() {
       {activeCompany && (
         <>
           <Group title="Work">
-            {canReviewWork && <Row to="/verifications" icon={ReviewIcon} label="Reviews" />}
+            {canReviewWork && <Row to="/verifications" icon={ReviewIcon} label="Reviews" count={reviews} />}
             <Row to="/projects" icon={ProjectsIcon} label="Projects" />
             {canManage && <Row to="/dashboard/reports" icon={BarChart3} label="Reports" />}
           </Group>
@@ -69,16 +72,7 @@ export default function PhoneMenu() {
       )}
 
       <Group title="Workspace">
-        {companies.length > 1 && companies.map(({ companies: company }) => company && (
-          <li key={company.id}>
-            <button type="button" onClick={() => switchCompany(company)} className="flex min-h-[52px] w-full items-center gap-4 px-4 text-left active:bg-surface-2 sm:px-6">
-              <Avatar name={company.name} src={company.logo} size="xs" square />
-              <span className="flex-1 truncate text-sm text-fg">{company.name}</span>
-              {activeCompany?.id === company.id && <Check className="h-5 w-5 text-accent-text" aria-label="Current" />}
-            </button>
-          </li>
-        ))}
-        <Row to="/notifications" icon={BellIcon} label="Inbox and invitations" />
+        <Row to="/notifications" icon={BellIcon} label="Inbox and invitations" count={inbox} />
         {activeCompany && <Row to="/company-profile" icon={SettingsIcon} label="Company settings" />}
         <Row to="/companies/new" icon={PlusIcon} label="Create a company" />
         {isSuperAdmin && <Row to="/superadmin" icon={ShieldAlert} label="Admin console" tone="text-warn" />}

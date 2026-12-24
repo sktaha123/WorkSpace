@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Target, ArrowRight } from 'lucide-react';
+import useLive from '../../hooks/useLive';
 import { useAuth } from '../../context/AuthContext';
 import { okrApi, errorMessage } from '../../services/okrApi';
 import { HEALTH, formatPct, needsUpdate, pickDefaultCycle } from '../../utils/okr';
@@ -18,9 +19,9 @@ export default function OkrSummaryCard() {
   const companyId = activeCompany?.id;
   const [state, setState] = useState({ loading: true, error: null, cycle: null, objectives: [], mine: null });
 
-  const load = useCallback(async () => {
+  const load = useCallback(async ({ quiet = false } = {}) => {
     if (!companyId) return;
-    setState((s) => ({ ...s, loading: true, error: null }));
+    if (!quiet) setState((s) => ({ ...s, loading: true, error: null }));
     try {
       const { cycles = [] } = await okrApi.listCycles(companyId);
       const id = pickDefaultCycle(cycles);
@@ -35,11 +36,12 @@ export default function OkrSummaryCard() {
       ]);
       setState({ loading: false, error: null, cycle, objectives: all.objectives || [], mine });
     } catch (err) {
-      setState((s) => ({ ...s, loading: false, error: errorMessage(err, 'Could not load OKRs.') }));
+      if (!quiet) setState((s) => ({ ...s, loading: false, error: errorMessage(err, 'Could not load OKRs.') }));
     }
   }, [companyId]);
 
   useEffect(() => { load(); }, [load]);
+  useLive(() => load({ quiet: true }), ['okrs']);
 
   const { loading, error, cycle, objectives, mine } = state;
   const active = objectives.filter((o) => o.status === 'ACTIVE');
@@ -66,7 +68,7 @@ export default function OkrSummaryCard() {
       ) : error ? (
         <div className="rounded-2xl border border-line px-4 py-3 text-xs text-fg-2 flex items-center justify-between gap-3" role="alert">
           <span>{error}</span>
-          <button type="button" className="ws-btn-secondary" onClick={load}>Try again</button>
+          <button type="button" className="ws-btn-secondary" onClick={() => load()}>Try again</button>
         </div>
       ) : !cycle ? (
         <p className="text-xs text-fg-3">No cycle yet. <Link to="/okrs" className="font-bold text-fg-2 underline">Open Goals</Link></p>

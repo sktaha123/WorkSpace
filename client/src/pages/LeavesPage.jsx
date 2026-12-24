@@ -1,14 +1,16 @@
 import Avatar from '../components/ui/Avatar';
 import PageHeader from '../components/PageHeader';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
+import useLoad from '../hooks/useLoad';
+import LoadFailed from '../components/LoadFailed';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import { Plus, Check, X } from 'lucide-react';
 import Overview from '../components/phone/Overview';
 import Segmented from '../components/ui/Segmented';
 import toast from 'react-hot-toast';
-import { PageSkeleton } from '../components/SkeletonLoader';
+import { RouteSkeleton } from '../components/SkeletonLoader';
 import Modal from '../components/Modal';
 import { Spinner } from '../components/Brand';
 
@@ -38,9 +40,9 @@ export default function LeavesPage() {
   const { user } = useAuth();
   const { isOwner, canApproveLeave } = usePermissions();
   const { activeCompany } = useAuth();
+  const companyId = activeCompany?.id;
 
   const [leaves, setLeaves] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [reviewingId, setReviewingId] = useState(null);
@@ -48,22 +50,11 @@ export default function LeavesPage() {
   const [newLeave, setNewLeave] = useState(EMPTY_LEAVE);
   const [filter, setFilter] = useState('ALL');
 
-  const fetchLeaves = useCallback(async () => {
-    if (!activeCompany) return;
-    try {
-      const res = await API.get(`/companies/${activeCompany.id}/attendance/leaves`);
-      if (res.data.success) setLeaves(res.data.leaves || []);
-    } catch (err) {
-      console.error('Error fetching leaves:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [activeCompany]);
-
-  useEffect(() => {
-    setLoading(true);
-    fetchLeaves();
-  }, [fetchLeaves]);
+  const load = useCallback(async () => {
+    const res = await API.get(`/companies/${companyId}/attendance/leaves`);
+    return () => setLeaves(res.data.leaves || []);
+  }, [companyId]);
+  const { loading, failed, reload } = useLoad(load, ['attendance']);
 
   const handleApplyLeave = async (e) => {
     e.preventDefault();
@@ -82,7 +73,7 @@ export default function LeavesPage() {
         toast.success('Leave request sent');
         setShowModal(false);
         setNewLeave(EMPTY_LEAVE);
-        fetchLeaves();
+        reload();
       }
     } catch (err) {
       console.error('Error submitting leave:', err);
@@ -121,11 +112,8 @@ export default function LeavesPage() {
     ? leaves
     : leaves.filter(l => canApproveLeave || l.user_id === user?.id);
 
-  if (loading) {
-    return (
-      <PageSkeleton rows={4} width="max-w-4xl" />
-    );
-  }
+  if (loading) return <RouteSkeleton />;
+  if (failed) return <LoadFailed onRetry={reload} />;
 
   const waiting = canApproveLeave ? displayedLeaves.filter((l) => l.status === 'PENDING' && l.user_id !== user?.id) : [];
   const record = displayedLeaves.filter((l) => !waiting.includes(l));
