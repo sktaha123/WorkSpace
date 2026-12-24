@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { BadgeCheck, BarChart3, CalendarDays, Check, ChevronsUpDown, LogOut, ShieldAlert, User } from 'lucide-react';
+import { BadgeCheck, Check, ChevronsUpDown, LogOut, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import { useCounts } from '../context/liveStore';
@@ -10,7 +10,8 @@ import Avatar from './ui/Avatar';
 import AppearancePanel from './ui/AppearancePanel';
 import {
   HomeIcon, GoalsIcon, ProjectsIcon, TasksIcon, ReviewIcon, BellIcon,
-  AttendanceIcon, ChatIcon, PeopleIcon, SettingsIcon, SearchIcon, PlusIcon,
+  AttendanceIcon, CalendarIcon, ChatIcon, ReportsIcon, PeopleIcon, SettingsIcon, SearchIcon, PlusIcon,
+  ShieldIcon,
 } from './Icons';
 
 // The menu follows the work: plan it, do it, see the team. Each thing has exactly one place.
@@ -20,14 +21,14 @@ const GROUPS = [
     title: 'Plan',
     items: [
       { label: 'Goals', path: '/okrs', icon: GoalsIcon, tourClass: 'tour-okrs' },
-      { label: 'Reports', path: '/dashboard/reports', icon: BarChart3, section: 'reports', roles: ['OWNER', 'ADMIN', 'MANAGER'] },
+      { label: 'Reports', path: '/dashboard/reports', icon: ReportsIcon, section: 'reports', roles: ['OWNER', 'ADMIN', 'MANAGER'] },
     ],
   },
   {
     title: 'Work',
     items: [
       { label: 'My work', path: '/tasks', icon: TasksIcon, tourClass: 'tour-tasks' },
-      { label: 'Calendar', path: '/calendar', icon: CalendarDays },
+      { label: 'Calendar', path: '/calendar', icon: CalendarIcon },
       { label: 'Projects', employeeLabel: 'My projects', path: '/projects', icon: ProjectsIcon, tourClass: 'tour-projects' },
       { label: 'Reviews', path: '/verifications', icon: ReviewIcon, badge: 'reviews', reviewers: true },
     ],
@@ -147,7 +148,7 @@ function AccountMenu() {
           <div className="border-y border-line"><AppearancePanel /></div>
           {isSuperAdmin && (
             <button type="button" onClick={() => go('/superadmin')} className="mt-1 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-warn hover:bg-warn-soft">
-              <ShieldAlert className="h-4 w-4" /> Admin console
+              <ShieldIcon className="h-4 w-4" /> Admin console
             </button>
           )}
           <button type="button" onClick={() => go('/profile')} className="mt-1 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-fg-2 hover:bg-surface-2">

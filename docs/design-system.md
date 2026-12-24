@@ -41,7 +41,7 @@ Radius: cards 10px (`rounded-2xl`), controls 7 to 8px (`rounded-xl`), badges 5px
 | A number with a label | `components/ui/Stat.jsx` |
 | Cards, buttons, badges, inputs | `ws-card`, `ws-btn-primary` / `-secondary` / `-dark` / `-danger` (destructive confirmations only), `ws-badge` + colour, `ws-input` |
 | Loading | `components/Brand.jsx` (`Loader`, `Spinner`), `skeleton-shimmer` |
-| Icons | `components/Icons.jsx` for navigation; `lucide-react` elsewhere until redrawn |
+| Icons | `components/Icons.jsx` for navigation: one smooth open line and one short "thread" that finishes it, like the logo's G. The thread is red only on the open tab. `lucide-react` elsewhere until redrawn |
 | Dialogs and side panels | `components/Modal.jsx` |
 | A page edited once in a while | `components/settings/SettingsLayout.jsx` (section list, rows of label and control) |
 
@@ -54,6 +54,7 @@ Radius: cards 10px (`rounded-2xl`), controls 7 to 8px (`rounded-xl`), badges 5px
 - A row shows information and one action. Rarer actions, such as a member's role, open in a sheet.
 - Toolbars wrap; nothing is cut off at the screen edge.
 - The company you are in is always at the top left of a tab screen, and opens the list of your companies (`components/phone/CompanySwitcher.jsx`). A screen that is not one of this person's tabs has a back button instead (`hooks/usePhoneTabs.js`).
+- The tab bar is icons only; each has its name for screen readers. Menu is a grid of places (icon, small name), then plain words without icons for things opened now and then.
 - Work that waits is counted where people look for it: a dot on Menu, a number on Reviews and Inbox.
 - **Gestures repeat what a button already does.** Swiping a row right runs its one action (`components/phone/SwipeRow.jsx`), dragging a sheet's header down closes it (`Modal.jsx`), pulling a page down loads it again (`PullToRefresh.jsx`). A swipe that approves work asks first. Swipes that start at the screen edge belong to the phone.
 - Marking a task done offers Undo for six seconds. It restores the stage and the steps that were open.
