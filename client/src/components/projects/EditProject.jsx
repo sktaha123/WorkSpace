@@ -13,6 +13,7 @@ const formOf = (project) => ({
   priority: project.priority || 'MEDIUM',
   budget: Number(project.budget) ? String(project.budget) : '',
   deadline: String(project.due_date || project.deadline || '').slice(0, 10),
+  objectiveId: project.objective_id || '',
 });
 
 /** Edit a project, and delete it when `canDelete`. Mount it to open it, so the form starts from the project as it is now. */
@@ -54,7 +55,7 @@ export default function EditProject({ companyId, project, canDelete, onClose, on
   return (
     <Modal isOpen onClose={onClose} title="Edit project" variant="sheet">
       <form onSubmit={save} className="space-y-4 text-xs">
-        <ProjectFields value={form} onChange={setForm} />
+        <ProjectFields value={form} onChange={setForm} companyId={companyId} goal={project.goal} />
         <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line pt-4">
           {canDelete && (
             <button type="button" onClick={remove} disabled={Boolean(busy)} className="ws-btn-danger mr-auto">

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import Modal from '../Modal';
+import GoalSelect from '../okr/GoalSelect';
 import Avatar from '../ui/Avatar';
 import { STAGES, dueOf, nextStep, priorityOf, subtaskCount } from './taskMeta';
 
 /** One task: what it is, where it stands and its steps. A side panel on desktop, a bottom sheet on phones. */
-export default function TaskPanel({ task: current, decides, canDelete, onClose, onMove, onAddSubtask, onToggleSubtask, onDeleteSubtask, onDelete }) {
+export default function TaskPanel({ task: current, companyId, decides, canDelete, onClose, onGoal, onMove, onAddSubtask, onToggleSubtask, onDeleteSubtask, onDelete }) {
   const [title, setTitle] = useState('');
   const [adding, setAdding] = useState(false);
   const inputRef = useRef(null);
@@ -17,6 +19,7 @@ export default function TaskPanel({ task: current, decides, canDelete, onClose, 
   const priority = priorityOf(task);
   const { done, total } = subtaskCount(task);
   const step = nextStep(task, decides);
+  const canLink = decides || Boolean(task.permissions?.can_edit_task); // as for editing the task (the server decides)
   // Only someone who may approve this work can put it in Done.
   const stages = STAGES.filter((s) => decides || s.id !== 'COMPLETED' || task.status === 'COMPLETED');
 
@@ -52,6 +55,9 @@ export default function TaskPanel({ task: current, decides, canDelete, onClose, 
         <div>
           <h3 className="font-display text-2xl font-medium leading-[1.12] tracking-[-0.02em] text-fg">{task.title}</h3>
           {task.description && <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-fg-2">{task.description}</p>}
+          {task.goal && (
+            <Link to={`/okrs/${task.goal.id}`} className="mt-3 block text-sm text-fg-3 hover:text-fg">Helps the goal <span className="font-medium text-fg-2">{task.goal.title}</span></Link>
+          )}
         </div>
 
         <dl className="divide-y divide-line border-y border-line text-sm">
@@ -75,6 +81,19 @@ export default function TaskPanel({ task: current, decides, canDelete, onClose, 
             <dt className="text-fg-3">Priority</dt>
             <dd className="flex items-center gap-2 text-fg"><span className={`h-2 w-2 rounded-[2px] ${priority.dot}`} />{priority.label}</dd>
           </div>
+          {canLink && (
+            <GoalSelect
+              key={task.id} id="task-goal" companyId={companyId} value={task.objective_id} current={task.objective_id ? task.goal : null} inherited={task.projects?.objective_id}
+              onChange={(goalId) => onGoal(task.id, goalId)}
+              className="min-w-0 max-w-full cursor-pointer truncate rounded-lg bg-surface-2 px-3 py-1.5 text-sm text-fg"
+              render={(select) => (
+                <div className="flex min-h-12 items-center justify-between gap-4">
+                  <dt className="shrink-0 text-fg-3"><label htmlFor="task-goal">Goal</label></dt>
+                  <dd className="flex min-w-0 justify-end">{select}</dd>
+                </div>
+              )}
+            />
+          )}
         </dl>
 
         {task.permissions?.requires_proof_of_work && task.status !== 'COMPLETED' && (

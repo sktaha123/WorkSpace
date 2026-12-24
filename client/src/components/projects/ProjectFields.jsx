@@ -1,7 +1,9 @@
+import GoalSelect from '../okr/GoalSelect';
 import { PRIORITY_LABELS } from '../../utils/project';
 
-/** The fields a project has, shared by the create form and the edit form. `value` holds them, `onChange` gets the whole new value. */
-export default function ProjectFields({ value, onChange }) {
+/** The fields a project has, shared by the create form and the edit form. `value` holds them, `onChange` gets the whole new value.
+ * `goal` is the saved goal, if any. */
+export default function ProjectFields({ value, onChange, companyId, goal }) {
   const set = (key) => (e) => onChange({ ...value, [key]: e.target.value });
   const label = 'block font-medium text-fg-2';
 
@@ -34,6 +36,8 @@ export default function ProjectFields({ value, onChange }) {
           <input id="project-deadline" type="date" value={value.deadline} onChange={set('deadline')} className="ws-input w-full" />
         </div>
       </div>
+
+      <GoalSelect id="project-goal" companyId={companyId} value={value.objectiveId} current={goal} onChange={(objectiveId) => onChange({ ...value, objectiveId })} />
     </>
   );
 }

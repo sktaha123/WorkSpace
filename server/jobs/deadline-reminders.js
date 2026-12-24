@@ -1,21 +1,14 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { pushNotification } = require('../utils/push');
 const logger = require('../utils/logger');
+const { clock, dayOf } = require('../utils/clock');
 
-// Deadlines are calendar days, so "tomorrow" and "late" need one time zone. Every company uses this one for now.
-const TIME_ZONE = 'Asia/Kolkata';
 const FROM_HOUR = 9;
 const UNTIL_HOUR = 20; // a server that wakes at night does not alert anyone
 // Days a task can be late and still get its reminder, for when the server was down. Older tasks stay quiet.
 const LATE_DAYS = 3;
 
 const addDays = (day, count) => new Date(Date.parse(`${day}T00:00:00Z`) + count * 86400000).toISOString().slice(0, 10);
-
-/** The calendar day and the hour in the reminder time zone. */
-const clock = (now) => ({
-  today: new Intl.DateTimeFormat('en-CA', { timeZone: TIME_ZONE, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now),
-  hour: Number(new Intl.DateTimeFormat('en-GB', { timeZone: TIME_ZONE, hour: '2-digit', hourCycle: 'h23' }).format(now)),
-});
 
 /** Which reminder a due day gets today, or null. */
 const kindOf = (dueOn, today) => {
@@ -59,7 +52,7 @@ const findDue = async (today) => {
     .gte('deadline', `${addDays(today, -LATE_DAYS)}T00:00:00Z`)
     .lt('deadline', `${addDays(today, 2)}T00:00:00Z`));
   const due = tasks
-    .map((t) => ({ ...t, dueOn: new Date(t.deadline).toISOString().slice(0, 10) }))
+    .map((t) => ({ ...t, dueOn: dayOf(t.deadline) }))
     .map((t) => ({ ...t, kind: kindOf(t.dueOn, today) }))
     .filter((t) => t.kind);
   if (due.length === 0) return [];
@@ -141,4 +134,4 @@ const sendDeadlineReminders = async (io, now = new Date()) => {
   return sent;
 };
 
-module.exports = { sendDeadlineReminders, clock, kindOf, wording };
+module.exports = { sendDeadlineReminders, kindOf, wording };

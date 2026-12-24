@@ -9,9 +9,9 @@ const crypto = require('crypto');
 // creates a table that is missing here, so a new table cannot silently go unbacked.
 const TABLES = [
   'profiles', 'companies', 'company_verifications', 'departments', 'company_members', 'invitations',
-  'projects', 'project_members', 'tasks', 'subtasks', 'proof_of_work', 'task_rejections',
+  'okr_cycles', 'objectives', 'projects', 'project_members', 'tasks', 'subtasks', 'proof_of_work', 'task_rejections',
   'task_comments', 'task_files', 'leaves', 'attendance', 'chats', 'messages', 'notifications',
-  'activity_logs', 'profile_connections', 'okr_cycles', 'objectives',
+  'activity_logs', 'profile_connections',
   'key_results', 'okr_checkins', 'chat_reads', 'push_subscriptions', 'task_reminders',
 ];
 
@@ -26,10 +26,12 @@ const REFERENCES = [
   ['company_members', 'user_id', 'profiles'],
   ['invitations', 'company_id', 'companies'],
   ['projects', 'company_id', 'companies'],
+  ['projects', 'objective_id', 'objectives'],
   ['project_members', 'project_id', 'projects'],
   ['project_members', 'user_id', 'profiles'],
   ['tasks', 'company_id', 'companies'],
   ['tasks', 'project_id', 'projects'],
+  ['tasks', 'objective_id', 'objectives'],
   ['tasks', 'parent_task_id', 'tasks'],
   ['subtasks', 'task_id', 'tasks'],
   ['subtasks', 'company_id', 'companies'],

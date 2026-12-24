@@ -14,6 +14,7 @@ import Segmented from '../components/ui/Segmented';
 import TaskBoard from '../components/tasks/TaskBoard';
 import TaskList from '../components/tasks/TaskList';
 import TaskPanel from '../components/tasks/TaskPanel';
+import GoalSelect from '../components/okr/GoalSelect';
 import { dueOf, STAGES } from '../components/tasks/taskMeta';
 import { useConfirm } from '../context/confirmStore';
 import { useIsPhone } from '../hooks/useIsPhone';
@@ -38,6 +39,7 @@ const EMPTY_TASK = {
   priority: 'MEDIUM',
   deadline: '',
   assignedTo: '',
+  objectiveId: '', // '' helps the project's goal, if it has one
   checklists: [],
   permissions: {
     can_create_subtasks: true,
@@ -92,7 +94,7 @@ export default function Tasks() {
       setMembers(compRes.data.company?.company_members || []);
     };
   }, [companyId, selectedProjectId]);
-  const { loading, failed, refreshing, reload } = useLoad(load, ['tasks', 'projects', 'company']);
+  const { loading, failed, refreshing, reload } = useLoad(load, ['tasks', 'projects', 'company', 'okrs']);
 
   const lastProject = useRef(null); // the next task usually belongs to the same project
   const handleOpenCreateModal = () => {
@@ -208,6 +210,16 @@ export default function Tasks() {
       } else {
         toast.error(err.response?.data?.message || 'Permission denied: Cannot update task status.');
       }
+    }
+  };
+
+  const handleGoal = async (taskId, objectiveId) => {
+    try {
+      await API.patch(`/companies/${companyId}/tasks/${taskId}/status`, { objectiveId: objectiveId || null });
+      await reload();
+      toast.success('Goal saved');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not save the goal.');
     }
   };
 
@@ -416,6 +428,12 @@ export default function Tasks() {
       />
     </div>
   );
+  const goalField = (
+    <GoalSelect
+      id="new-task-goal" companyId={companyId} value={newTask.objectiveId} inherited={projects.find(p => p.id === newTask.projectId)?.objective_id}
+      onChange={objectiveId => setNewTask({ ...newTask, objectiveId })}
+    />
+  );
   const permissionFields = (
     <div className="grid grid-cols-1 gap-3">
       {TASK_PERMISSION_OPTIONS.map(opt => (
@@ -488,6 +506,8 @@ export default function Tasks() {
 
       <TaskPanel
         task={openTask}
+        companyId={companyId}
+        onGoal={handleGoal}
         decides={openTask ? Boolean(decides(openTask)) : false}
         canDelete={Boolean(openTask) && (isCompanyAdmin || (leadsDepartment && openTask.created_by === user?.id))}
         onClose={() => setOpenId(null)}
@@ -513,6 +533,7 @@ export default function Tasks() {
                     <div className="mt-4 space-y-4">
                       {descriptionField}
                       {priorityField}
+                      {goalField}
                       <p className="text-xs font-medium text-fg-2">What the assignee may do</p>
                       {permissionFields}
                     </div>
@@ -524,6 +545,7 @@ export default function Tasks() {
                     {projectField}
                     {titleField}
                     {descriptionField}
+                    {goalField}
                   </div>
                   <hr className="border-line" />
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
