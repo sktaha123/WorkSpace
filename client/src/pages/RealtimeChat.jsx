@@ -8,6 +8,10 @@ import toast from 'react-hot-toast';
 import { useSearchParams } from 'react-router-dom';
 import { useIsPhone } from '../hooks/useIsPhone';
 import useLive, { announceChange } from '../hooks/useLive';
+import useTyping from '../hooks/useTyping';
+import { peekSaved } from '../services/savedData';
+import { confirm, merge, recall, receive, remember } from '../services/chatMemory';
+import LoadFailed from '../components/LoadFailed';
 import ConversationList from '../components/chat/ConversationList';
 
 const EMOJI_OPTIONS = ['👍', '❤️', '🎉', '🔥', '🚀', '😂'];
@@ -61,6 +65,8 @@ function TypingBubble({ names }) {
     </p>
   );
 }
+
+const TypingDots = () => <span className="flex shrink-0 items-center gap-0.5" role="img" aria-label="Typing"><span className="typing-dot" /><span className="typing-dot" /><span className="typing-dot" /></span>;
 
 /* ─── One message ─────────────────────────────────────────────── */
 function MessageBubble({ msg, isMe, prevMsg, onReact, activeReactionId, setActiveReactionId }) {
@@ -138,41 +144,58 @@ export default function RealtimeChat() {
   const [listState, setListState] = useState('loading'); // 'loading' | 'ready' | 'failed'
   const [chosenChat, setChosenChat] = useState(null); // desktop
   const activeChat = isPhone ? chats.find((c) => c.id === openId) || null : chosenChat;
-  const [messages, setMessages] = useState([]);
+  const [thread, setThread] = useState({ chatId: null, messages: null }); // messages: null while loading
+  const [threadFailed, setThreadFailed] = useState(false);
   const [inputText, setInputText] = useState('');
   const [socket, setSocket] = useState(null);
-  const [typingUsers, setTypingUsers] = useState(new Set());
   const [onlineUserIds, setOnlineUserIds] = useState(new Set());
   const [activeReactionId, setActiveReactionId] = useState(null);
 
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
-  const typingTimeoutRef = useRef(null);
-  const socketRef = useRef(null);
+  const localIds = useRef(0);
+  const sending = useRef(Promise.resolve()); // messages leave one after the other, so they arrive in order
 
   const activeId = activeChat?.id;
+  const userId = user?.id;
+  const companyId = activeCompany?.id;
+  const { typing, type, stop: stopTyping } = useTyping(socket, activeId);
+  const messages = (thread.chatId === activeId && thread.messages) || [];
+  const loadingThread = Boolean(activeId) && !(thread.chatId === activeId && thread.messages);
   const shownId = useRef(null);
   useEffect(() => { shownId.current = activeId; }, [activeId]);
+
+  // Changes the messages of a conversation, open or not. One that was never opened is left to load when it is.
+  const change = useCallback((chatId, update) => {
+    const before = recall(userId, chatId);
+    if (!before) return;
+    const next = update(before);
+    remember(userId, chatId, next);
+    if (chatId === shownId.current) setThread({ chatId, messages: next });
+  }, [userId]);
 
   /* ── Socket init ── */
   useEffect(() => {
     const { socket: socketClient, close } = openSocket();
     setSocket(socketClient);
-    socketRef.current = socketClient;
     return close;
   }, []);
 
-  // Join rooms now, and again after every reconnect (rooms are lost on disconnect).
+  // Enter now, and again after every reconnect (rooms are lost on disconnect).
   useEffect(() => {
-    if (!socket || !user || !activeCompany) return undefined;
-    const join = () => {
-      socket.emit('user_online', { companyId: activeCompany.id });
-      if (activeId) socket.emit('join_chat', activeId);
-    };
-    join();
-    socket.on('connect', join);
-    return () => socket.off('connect', join);
-  }, [socket, user, activeCompany, activeId]);
+    if (!socket || !userId || !companyId) return undefined;
+    const enter = () => socket.emit('user_online', { companyId });
+    if (socket.connected) enter();
+    socket.on('connect', enter);
+    return () => socket.off('connect', enter);
+  }, [socket, userId, companyId]);
+  useEffect(() => {
+    if (!socket || !activeId) return undefined;
+    const enter = () => socket.emit('join_chat', activeId);
+    if (socket.connected) enter();
+    socket.on('connect', enter);
+    return () => socket.off('connect', enter);
+  }, [socket, activeId]);
 
   /* ── Scroll to bottom ── */
   const scrollToBottom = useCallback((smooth = true) => {
@@ -189,24 +212,32 @@ export default function RealtimeChat() {
   const closeChat = () => { if (window.history.state?.idx > 0) window.history.back(); else setParams({}, { replace: true }); };
 
   /* ── Fetch chats ── */
+  const showChats = useCallback((list, members) => {
+    const reading = document.hidden ? null : shownId.current;
+    setChats(list.map((c) => (c.id === reading ? { ...c, unread: 0 } : c)));
+    setChosenChat((current) => current || list[0] || null);
+    setTeamMembers(members);
+    setListState('ready');
+  }, []);
+  const listLoaded = useRef(false);
   const fetchChatsAndMembers = useCallback(async () => {
-    if (!activeCompany) return;
+    if (!companyId) return;
+    const urls = [`/companies/${companyId}/communication/chats`, `/companies/${companyId}`];
+    if (!listLoaded.current) {
+      // Phones: what was there last time, until the answer is here.
+      Promise.all(urls.map((url) => peekSaved(userId, url))).then(([saved, company]) => {
+        if (saved?.chats && company?.company && !listLoaded.current) showChats(saved.chats, company.company.company_members || []);
+      });
+    }
     try {
-      const [chatRes, compRes] = await Promise.all([
-        API.get(`/companies/${activeCompany.id}/communication/chats`),
-        API.get(`/companies/${activeCompany.id}`),
-      ]);
-      const list = chatRes.data.chats || [];
-      const reading = document.hidden ? null : shownId.current;
-      setChats(list.map((c) => (c.id === reading ? { ...c, unread: 0 } : c)));
-      setChosenChat((current) => current || list[0] || null);
-      setTeamMembers(compRes.data.company?.company_members || []);
-      setListState('ready');
+      const [chatRes, compRes] = await Promise.all(urls.map((url) => API.get(url)));
+      listLoaded.current = true;
+      showChats(chatRes.data.chats || [], compRes.data.company?.company_members || []);
     } catch (err) {
       console.error(err);
       setListState((state) => (state === 'ready' ? state : 'failed'));
     }
-  }, [activeCompany]);
+  }, [companyId, userId, showChats]);
 
   useEffect(() => { fetchChatsAndMembers(); }, [fetchChatsAndMembers]);
 
@@ -221,23 +252,35 @@ export default function RealtimeChat() {
 
   /* ── Fetch messages ── */
   const fetchMessages = useCallback(async (chatId) => {
-    if (!activeCompany || !chatId) return;
+    if (!companyId || !chatId) return;
+    const url = `/companies/${companyId}/communication/chats/${chatId}/messages`;
+    const show = (list) => {
+      const next = merge(recall(userId, chatId) || [], list);
+      remember(userId, chatId, next);
+      // A slow answer for a conversation that is no longer open waits in memory.
+      if (chatId === shownId.current) { setThread({ chatId, messages: next }); scrollToBottom(false); }
+    };
+    if (!recall(userId, chatId)) {
+      peekSaved(userId, url).then((saved) => { if (saved?.messages && !recall(userId, chatId)) show(saved.messages); });
+    }
     try {
-      const res = await API.get(`/companies/${activeCompany.id}/communication/chats/${chatId}/messages`);
-      // A slow answer for a conversation that is no longer open is dropped.
-      if (res.data.success && chatId === shownId.current) { setMessages(res.data.messages || []); scrollToBottom(false); }
-    } catch (err) { console.error(err); }
-  }, [activeCompany, scrollToBottom]);
+      const res = await API.get(url);
+      if (res.data.success) show(res.data.messages || []);
+    } catch (err) {
+      console.error(err);
+      if (chatId === shownId.current && !recall(userId, chatId)) setThreadFailed(true);
+    }
+  }, [companyId, userId, scrollToBottom]);
 
-  // Nothing from the last conversation carries over.
+  // A conversation opened before shows at once, then catches up.
   useEffect(() => {
-    setTypingUsers(new Set());
-    setMessages([]);
+    setThreadFailed(false);
     if (!activeId) return;
+    setThread({ chatId: activeId, messages: recall(userId, activeId) });
+    scrollToBottom(false);
     fetchMessages(activeId);
-    socketRef.current?.emit('join_chat', activeId);
     markRead(activeId);
-  }, [activeId, fetchMessages, markRead]);
+  }, [activeId, userId, fetchMessages, markRead, scrollToBottom]);
 
   // Messages that arrived while the app was in the background are read on return.
   const waiting = activeChat?.unread > 0;
@@ -271,101 +314,67 @@ export default function RealtimeChat() {
       setChats(prev => prev.map(c => (c.id === chatId
         ? { ...c, last_message: msg, unread: mine || seen ? c.unread || 0 : (c.unread || 0) + 1 }
         : c)));
+      if (open && !recall(userId, chatId)) remember(userId, chatId, []); // still loading: kept, and merged with the answer
+      change(chatId, (shown) => receive(shown, msg, mine));
       if (!open) {
         // A conversation that is new to us is not in the list yet.
         if (!chats.some(c => c.id === chatId)) fetchChatsAndMembers();
         return;
       }
       if (seen && !mine) markRead(chatId);
-      setMessages(prev => {
-        if (prev.some(m => m.id === msg.id)) return prev;
-        const idx = prev.findIndex(m => m._optimistic && m.content === msg.content);
-        if (idx !== -1) { const next = [...prev]; next[idx] = msg; return next; }
-        return [...prev, msg];
-      });
       scrollToBottom(true);
     };
-
-    const handleTyping = ({ chatId, username }) => {
-      // The server never echoes your own typing back, so no name check is needed.
-      if (activeChat && chatId === activeChat.id) {
-        setTypingUsers(prev => new Set(prev).add(username));
-      }
-    };
-    const handleStopTyping = ({ chatId, username }) => {
-      if (activeChat && chatId === activeChat.id) {
-        setTypingUsers(prev => { const s = new Set(prev); s.delete(username); return s; });
-      }
-    };
     const handlePresence = ({ onlineUserIds: ids }) => setOnlineUserIds(new Set(ids || []));
-    const handleReaction = ({ messageId, reactions }) => setMessages(prev => prev.map(m => m.id === messageId ? { ...m, reactions } : m));
+    const handleReaction = ({ messageId, reactions }) => { if (activeId) change(activeId, (shown) => shown.map(m => (m.id === messageId ? { ...m, reactions } : m))); };
 
     socket.on('new_message', handleNewMsg);
-    socket.on('user_typing', handleTyping);
-    socket.on('user_stop_typing', handleStopTyping);
     socket.on('presence_update', handlePresence);
     socket.on('message_reaction_updated', handleReaction);
 
     return () => {
       socket.off('new_message', handleNewMsg);
-      socket.off('user_typing', handleTyping);
-      socket.off('user_stop_typing', handleStopTyping);
       socket.off('presence_update', handlePresence);
       socket.off('message_reaction_updated', handleReaction);
     };
-  }, [socket, activeChat, chats, user, scrollToBottom, fetchChatsAndMembers, markRead]);
-
-  /* ── Typing ── */
-  const handleInputChange = (e) => {
-    setInputText(e.target.value);
-    if (socket && activeChat) {
-      socket.emit('typing', { chatId: activeChat.id, username: user?.name || user?.username });
-      clearTimeout(typingTimeoutRef.current);
-      typingTimeoutRef.current = setTimeout(() => {
-        socket.emit('stop_typing', { chatId: activeChat.id, username: user?.name || user?.username });
-      }, 2000);
-    }
-  };
+  }, [socket, activeId, activeChat, chats, user, userId, change, scrollToBottom, fetchChatsAndMembers, markRead]);
 
   /* ── OPTIMISTIC SEND ── */
-  const handleSendMessage = async (e) => {
+  const handleSendMessage = (e) => {
     e?.preventDefault();
     const text = inputText.trim();
     if (!text || !activeChat) return;
 
     setInputText('');
     inputRef.current?.focus();
-    socket?.emit('stop_typing', { chatId: activeChat.id, username: user?.name || user?.username });
+    stopTyping();
 
-    const optimisticId = `opt-${Date.now()}`;
-    const optimisticMsg = {
-      id: optimisticId,
-      _optimisticId: optimisticId,
+    const chatId = activeChat.id;
+    localIds.current += 1;
+    const localId = `opt-${localIds.current}`;
+    const mine = {
+      id: localId,
       _optimistic: true,
       content: text,
-      senderId: user?.id,
-      sender_id: user?.id,
+      sender_id: userId,
       sender: { name: user?.name, avatar_url: user?.avatar_url },
       created_at: new Date().toISOString(),
       reactions: [],
     };
-    setMessages(prev => [...prev, optimisticMsg]);
+    if (!recall(userId, chatId)) remember(userId, chatId, []); // written before the conversation loaded
+    change(chatId, (shown) => [...shown, mine]);
     scrollToBottom(true);
 
-    try {
-      const res = await API.post(`/companies/${activeCompany.id}/communication/chats/${activeChat.id}/messages`, { content: text });
-      if (res.data.success && res.data.message) {
+    sending.current = sending.current.then(async () => {
+      try {
+        const res = await API.post(`/companies/${companyId}/communication/chats/${chatId}/messages`, { content: text });
         const sent = res.data.message;
-        // The live copy may have arrived first.
-        setMessages(prev => (prev.some(m => m.id === sent.id)
-          ? prev.filter(m => m._optimisticId !== optimisticId)
-          : prev.map(m => m._optimisticId === optimisticId ? sent : m)));
-        setChats(prev => prev.map(c => (c.id === activeChat.id ? { ...c, last_message: sent } : c)));
+        change(chatId, (shown) => confirm(shown, localId, sent));
+        setChats(prev => prev.map(c => (c.id === chatId ? { ...c, last_message: sent } : c)));
+      } catch {
+        change(chatId, (shown) => shown.map(m => (m.id === localId ? { ...m, _failed: true, _optimistic: false } : m)));
+        toast.error('Failed to send message');
       }
-    } catch {
-      setMessages(prev => prev.map(m => m._optimisticId === optimisticId ? { ...m, _failed: true, _optimistic: false } : m));
-      toast.error('Failed to send message');
-    }
+    });
   };
 
   const handleKeyDown = (e) => {
@@ -375,6 +384,8 @@ export default function RealtimeChat() {
   /* ── DM ── */
   const handleOpenDM = async (memberUserId, memberName) => {
     if (memberUserId === user?.id) return;
+    const known = chats.find((c) => c.type === 'DIRECT' && c.recipient_user_id === memberUserId);
+    if (known) { openChat(known); return; }
     try {
       const res = await API.post(`/companies/${activeCompany.id}/communication/dm`, { targetUserId: memberUserId });
       if (res.data.success && res.data.chat) {
@@ -389,14 +400,13 @@ export default function RealtimeChat() {
   const handleToggleReaction = async (messageId, emoji) => {
     try {
       const res = await API.post(`/companies/${activeCompany.id}/communication/messages/${messageId}/reactions`, { emoji });
-      if (res.data.success) { setMessages(prev => prev.map(m => m.id === messageId ? { ...m, reactions: res.data.reactions } : m)); setActiveReactionId(null); }
+      if (res.data.success) { change(activeId, (shown) => shown.map(m => (m.id === messageId ? { ...m, reactions: res.data.reactions } : m))); setActiveReactionId(null); }
     } catch { console.error('Reaction error'); }
   };
 
   const channelChats = chats.filter(c => c.type !== 'DIRECT');
   const dmChats = chats.filter(c => c.type === 'DIRECT');
   const groupedItems = groupMessagesByDate(messages);
-  const typingArray = Array.from(typingUsers);
   const onlineCount = teamMembers.filter(m => onlineUserIds.has(m.user_id)).length;
 
   const conversation = (active) => `relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors ${active ? 'bg-surface-2 font-medium text-fg' : 'text-fg-2 hover:bg-surface-2/60 hover:text-fg'}`;
@@ -413,6 +423,7 @@ export default function RealtimeChat() {
           members={teamMembers.filter((m) => m.user_id !== user?.id)}
           me={user?.id}
           online={onlineUserIds}
+          typing={typing}
           onOpen={openChat}
           onOpenPerson={handleOpenDM}
           onRetry={() => { setListState('loading'); fetchChatsAndMembers(); }}
@@ -436,6 +447,7 @@ export default function RealtimeChat() {
                   {activeChat?.id === c.id && mark}
                   <Hash className="h-4 w-4 shrink-0 text-fg-3" />
                   <span className={`min-w-0 flex-1 truncate ${c.unread > 0 ? 'font-semibold text-fg' : ''}`}>{c.name || 'general'}</span>
+                  {typing[c.id]?.length > 0 && activeChat?.id !== c.id && <TypingDots />}
                   {c.unread > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-accent-text" aria-label="New messages" />}
                 </button>
               ))}
@@ -456,6 +468,7 @@ export default function RealtimeChat() {
                   {isOnline && <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-ok ring-2 ring-surface" title="Online" />}
                 </span>
                 <span className={`min-w-0 flex-1 truncate ${dmChat?.unread > 0 ? 'font-semibold text-fg' : ''}`}>{prof.name || 'Team member'}</span>
+                {typing[dmChat?.id]?.length > 0 && !active && <TypingDots />}
                 {dmChat?.unread > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-accent-text" aria-label="New messages" />}
               </button>
             );
@@ -478,7 +491,19 @@ export default function RealtimeChat() {
         </header>
 
         <div data-lenis-prevent className="scrollbar-thin flex-1 overflow-y-auto py-3">
-          {groupedItems.length === 0 && (
+          {loadingThread && (threadFailed
+            ? <LoadFailed onRetry={() => { setThreadFailed(false); fetchMessages(activeId); }} />
+            : (
+              <div role="status" aria-label="Loading messages" className="space-y-5 px-4">
+                {['w-2/3', 'w-1/2', 'w-3/4', 'w-2/5'].map((width) => (
+                  <div key={width} className="flex gap-3">
+                    <span className="skeleton-shimmer h-8 w-8 shrink-0 rounded-full" />
+                    <span className="flex-1 space-y-2 pt-1"><span className="skeleton-shimmer block h-3 w-24" /><span className={`skeleton-shimmer block h-3.5 ${width}`} /></span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          {groupedItems.length === 0 && !loadingThread && (
             <div className="flex h-full flex-col items-center justify-center px-4 text-center">
               <p className="text-sm font-semibold text-fg">{activeChat ? 'No messages yet' : 'No conversation open'}</p>
               <p className="mt-1 text-sm text-fg-3">{activeChat ? 'Write the first one below.' : 'Choose a channel or a person.'}</p>
@@ -513,7 +538,7 @@ export default function RealtimeChat() {
         </div>
 
         <div className="h-5 shrink-0 px-5" aria-live="polite">
-          <TypingBubble names={typingArray} />
+          <TypingBubble names={typing[activeId] || []} />
         </div>
 
         <form onSubmit={handleSendMessage} className="shrink-0 px-3 pb-3 sm:px-4 sm:pb-4">
@@ -524,7 +549,7 @@ export default function RealtimeChat() {
               aria-label="Message"
               value={inputText}
               disabled={!activeChat}
-              onChange={handleInputChange}
+              onChange={(e) => { setInputText(e.target.value); type(e.target.value); }}
               onKeyDown={handleKeyDown}
               placeholder={activeChat ? `Message ${isDirect ? activeChat.name || 'member' : `#${activeChat.name || 'chat'}`}` : 'Choose a conversation first'}
               className="scrollbar-thin max-h-32 min-h-[36px] flex-1 resize-none bg-transparent px-2.5 py-2 text-sm leading-relaxed text-fg placeholder:text-fg-3 focus:outline-none focus-visible:outline-none"

@@ -39,13 +39,15 @@ function Row({ icon, name, message, unread = 0, onClick }) {
 }
 
 /** Phones: every conversation, newest first, with its last message. People without one yet come after. */
-export default function ConversationList({ state, chats, members, me, online, onOpen, onOpenPerson, onRetry }) {
+export default function ConversationList({ state, chats, members, me, online, typing, onOpen, onOpenPerson, onRetry }) {
   const [query, setQuery] = useState('');
   const matches = (name) => String(name || '').toLowerCase().includes(query.trim().toLowerCase());
   const personOf = (id) => members.find((m) => m.user_id === id)?.profiles;
 
   const last = (chat) => {
     const m = chat.last_message;
+    const writing = typing[chat.id];
+    if (writing?.length) return { text: chat.type === 'DIRECT' ? 'Typing…' : `${writing.map((name) => name.split(' ')[0]).join(', ')} ${writing.length === 1 ? 'is' : 'are'} typing…`, at: m?.created_at };
     if (!m) return { text: m === null ? 'No messages yet' : '' };
     const sender = m.sender_id === me ? 'You' : chat.type === 'DIRECT' ? null : personOf(m.sender_id)?.name?.split(' ')[0];
     return { text: `${sender ? `${sender}: ` : ''}${m.content || m.file_name || 'Attachment'}`, at: m.created_at };
