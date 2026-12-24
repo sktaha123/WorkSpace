@@ -1,6 +1,6 @@
 -- ============================================================
 -- Phase 8 / 22: file space per company, and files in chat
--- STATUS: NOT YET APPLIED TO THE LIVE DATABASE
+-- STATUS: APPLIED 2026-12-24
 --
 --   companies.plan              which plan the company is on. What a plan includes is in server/config/plans.js
 --   companies.storage_limit_mb  a limit agreed with one company, instead of its plan's. Null for everyone else
