@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { BadgeCheck, BarChart3, Check, ChevronsUpDown, LogOut, ShieldAlert, User } from 'lucide-react';
+import { BadgeCheck, BarChart3, CalendarDays, Check, ChevronsUpDown, LogOut, ShieldAlert, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import { useCounts } from '../context/liveStore';
@@ -27,6 +27,7 @@ const GROUPS = [
     title: 'Work',
     items: [
       { label: 'My work', path: '/tasks', icon: TasksIcon, tourClass: 'tour-tasks' },
+      { label: 'Calendar', path: '/calendar', icon: CalendarDays },
       { label: 'Projects', employeeLabel: 'My projects', path: '/projects', icon: ProjectsIcon, tourClass: 'tour-projects' },
       { label: 'Reviews', path: '/verifications', icon: ReviewIcon, badge: 'reviews', reviewers: true },
     ],

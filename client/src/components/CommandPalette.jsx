@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Building2, User, BarChart3 } from 'lucide-react';
+import { Building2, User, BarChart3, CalendarDays } from 'lucide-react';
 import API from '../services/api';
 import { okrApi } from '../services/okrApi';
 import { usePermissions } from '../hooks/usePermissions';
@@ -15,6 +15,7 @@ const PAGES = [
   { label: 'Go to Weekly summary', path: '/dashboard/week', icon: BarChart3, roles: ['OWNER', 'ADMIN', 'MANAGER'] },
   { label: 'Go to Reports', path: '/dashboard/reports', icon: BarChart3, roles: ['OWNER', 'ADMIN', 'MANAGER'] },
   { label: 'Go to My work', path: '/tasks', icon: TasksIcon },
+  { label: 'Go to Calendar', path: '/calendar', icon: CalendarDays },
   { label: 'Go to Goals', path: '/okrs', icon: GoalsIcon },
   { label: 'Go to Projects', path: '/projects', icon: ProjectsIcon },
   { label: 'Go to Inbox', path: '/notifications', icon: ReviewIcon },

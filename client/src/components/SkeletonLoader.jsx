@@ -129,6 +129,7 @@ const ROUTES = {
   '/dashboard': { shape: 'columns' },
   '/dashboard/reports': { shape: 'cards', overview: true },
   '/dashboard/week': { shape: 'cards' },
+  '/calendar': { shape: 'sheet' },
   '/tasks': { overview: true },
   '/okrs': { overview: true },
   '/okrs/': { shape: 'columns' },

@@ -85,6 +85,7 @@ const chatRoutes = require('../routes/chat.routes');
 const dashboardRoutes = require('../routes/dashboard.routes');
 const superAdminRoutes = require('../routes/superadmin.routes');
 const profileRoutes = require('../routes/profile.routes');
+const calendarRoutes = require('../routes/calendar.routes');
 const notificationRoutes = require('../routes/notification.routes');
 const pushRoutes = require('../routes/push.routes');
 const verificationRoutes = require('../routes/verification.routes');
@@ -103,6 +104,7 @@ app.use('/api/companies/:companyId/attendance', attendanceRoutes);
 app.use('/api/companies/:companyId/verification', verificationRoutes);
 app.use('/api/companies/:companyId/communication', chatRoutes);
 app.use('/api/companies/:companyId/dashboard', dashboardRoutes);
+app.use('/api/companies/:companyId/calendar', calendarRoutes);
 app.use('/api/superadmin', superAdminRoutes);
 
 // Scheduled Task: Run attendance auto-close check every hour & on startup
