@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import Modal from '../Modal';
 import GoalSelect from '../okr/GoalSelect';
 import Avatar from '../ui/Avatar';
+import { repeatText } from '../../utils/repeat';
 import { STAGES, dueOf, nextStep, priorityOf, subtaskCount } from './taskMeta';
 
 /** One task: what it is, where it stands and its steps. A side panel on desktop, a bottom sheet on phones. */
@@ -77,6 +78,12 @@ export default function TaskPanel({ task: current, companyId, decides, canDelete
             <dt className="text-fg-3">Due</dt>
             <dd className={due?.late ? 'text-bad' : 'text-fg'}>{due ? due.text.replace(/^Due /, '').replace(/^t/, 'T') : 'No date'}</dd>
           </div>
+          {task.repeat && (
+            <div className="flex min-h-12 items-center justify-between gap-4">
+              <dt className="text-fg-3">Repeats</dt>
+              <dd className="text-right text-fg">{task.repeat.paused ? 'Paused' : repeatText(task.repeat)}</dd>
+            </div>
+          )}
           <div className="flex min-h-12 items-center justify-between gap-4">
             <dt className="text-fg-3">Priority</dt>
             <dd className="flex items-center gap-2 text-fg"><span className={`h-2 w-2 rounded-[2px] ${priority.dot}`} />{priority.label}</dd>

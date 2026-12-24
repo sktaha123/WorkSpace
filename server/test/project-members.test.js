@@ -102,6 +102,9 @@ test('a person with open tasks stays on the project until the tasks move', async
   assert.match(blocked.body.message, /1 open task/);
 
   db.tasks[0].status = 'COMPLETED';
+  db.task_repeats = [{ id: id(9), project_id: PROJECT, assigned_to: WORKER, paused: false }];
+  assert.match((await call(controller.removeMember, { params })).body.message, /repeating tasks/);
+  db.task_repeats[0].paused = true;
   assert.equal((await call(controller.removeMember, { params })).code, 200);
   assert.deepEqual(db.project_members.map((m) => m.user_id), [OWNER]);
   assert.equal((await call(controller.removeMember, { params })).code, 404);

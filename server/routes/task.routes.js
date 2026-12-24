@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router({ mergeParams: true });
 const taskController = require('../controllers/task.controller');
+const repeatController = require('../controllers/repeat.controller');
 const { authenticateToken } = require('../middleware/auth.middleware');
 const { checkCompanyAccess } = require('../middleware/tenant.middleware');
 const { withTeam, requireLead } = require('../utils/departments');
@@ -13,6 +14,11 @@ router.patch('/:taskId/status', authenticateToken, checkCompanyAccess, withTeam,
 router.post('/:taskId/comments', authenticateToken, checkCompanyAccess, withTeam, taskController.addTaskComment);
 router.post('/:taskId/files', authenticateToken, checkCompanyAccess, withTeam, uploadLimiter, fileUpload.single('file'), taskController.uploadTaskFile);
 router.delete('/:taskId', authenticateToken, checkCompanyAccess, withTeam, requireLead, taskController.deleteTask);
+
+// Repeating tasks
+router.get('/repeats', authenticateToken, checkCompanyAccess, withTeam, requireLead, repeatController.getRepeats);
+router.patch('/repeats/:repeatId', authenticateToken, checkCompanyAccess, withTeam, requireLead, repeatController.updateRepeat);
+router.delete('/repeats/:repeatId', authenticateToken, checkCompanyAccess, withTeam, requireLead, repeatController.deleteRepeat);
 
 // Subtask endpoints
 router.post('/:taskId/subtasks', authenticateToken, checkCompanyAccess, withTeam, taskController.createSubtask);
