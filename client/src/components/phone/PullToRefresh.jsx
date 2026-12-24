@@ -8,7 +8,7 @@ import { whenLoaded } from '../../services/savedData';
 const FAR_ENOUGH = 70;
 const MAX = 100;
 // Screens that fetch again when told to (hooks/useLive.js). Forms are left out on purpose.
-const SCREENS = ['/dashboard', '/tasks', '/okrs', '/projects', '/verifications', '/departments', '/attendance', '/leaves', '/members', '/notifications'];
+const SCREENS = ['/dashboard', '/calendar', '/tasks', '/okrs', '/projects', '/verifications', '/departments', '/attendance', '/leaves', '/members', '/notifications'];
 
 /** Phones: pulling the page down from its top fetches it again. `scrollRef` is the element that scrolls. */
 export default function PullToRefresh({ scrollRef }) {

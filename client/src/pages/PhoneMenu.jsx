@@ -1,5 +1,5 @@
 import { Link, Navigate } from 'react-router-dom';
-import { BarChart3, ChevronRight, ShieldAlert } from 'lucide-react';
+import { BarChart3, CalendarDays, ChevronRight, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCounts } from '../context/liveStore';
 import { useIsPhone } from '../hooks/useIsPhone';
@@ -61,6 +61,7 @@ export default function PhoneMenu() {
         <>
           <Group title="Work">
             {canReviewWork && <Row to="/verifications" icon={ReviewIcon} label="Reviews" count={reviews} />}
+            <Row to="/calendar" icon={CalendarDays} label="Calendar" />
             <Row to="/projects" icon={ProjectsIcon} label="Projects" />
             {canManage && <Row to="/dashboard/reports" icon={BarChart3} label="Reports" />}
           </Group>

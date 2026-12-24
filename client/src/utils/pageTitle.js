@@ -9,6 +9,7 @@ const TITLES = {
   '/dashboard/reports': 'Reports',
   '/dashboard/week': 'Weekly summary',
   '/okrs': 'Goals',
+  '/calendar': 'Calendar',
   '/projects': 'Projects',
   '/tasks': 'My work',
   '/verifications': 'Reviews',
