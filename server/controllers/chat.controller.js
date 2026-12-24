@@ -1,7 +1,8 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { requireChat, isChatParticipant, areActiveMembers } = require('../utils/access');
 const { isUuid } = require('../utils/input');
-const { privatePath, uploadPrivate, signMessageFiles } = require('../utils/storage');
+const { privatePath, signMessageFiles } = require('../utils/storage');
+const { storeFiles, dropFiles, answerRefusal } = require('../utils/company-files');
 const { lastMessages, unreadCounts, markRead, messageAudience, hiddenMessages, chatReads } = require('../utils/chats');
 const { alertChat } = require('../utils/chat-alerts');
 
@@ -205,14 +206,40 @@ exports.getChatMessages = async (req, res) => {
   }
 };
 
+const MAX_PREVIEW = 200 * 1024;
+const side = (value) => (Number(value) >= 1 && Number(value) <= 20000 ? Math.round(Number(value)) : null);
+
+/** What a message's row and the storage need for the uploaded file, or null when there is none. */
+const attachment = (req, chatId) => {
+  const file = req.files?.file?.[0];
+  if (!file) return null;
+  const image = file.mimetype.startsWith('image/');
+  // Browsers send the name as UTF-8, multer reads it as Latin-1.
+  const name = image ? 'Photo' : Buffer.from(file.originalname, 'latin1').toString('utf8').slice(0, 255);
+  const stored = ({ buffer, mimetype }, as) => ({ path: privatePath('chat', req.company.id, chatId, as), buffer, type: mimetype });
+  const files = [stored(file, file.originalname)];
+  const small = req.files.preview?.[0];
+  if (image && small?.mimetype === 'image/jpeg' && small.size <= MAX_PREVIEW) files.push(stored(small, 'small-preview.jpg'));
+  const [width, height] = [side(req.body.width), side(req.body.height)];
+  return {
+    files,
+    row: {
+      file_url: files[0].path,
+      file_name: name,
+      file_meta: { type: file.mimetype, size: file.size, ...(image && width && height && { width, height }), ...(files[1] && { preview: files[1].path }) },
+    },
+  };
+};
+
 exports.sendMessage = async (req, res) => {
+  let stored = [];
   try {
     const { chatId } = req.params;
     const chat = await requireChat(req, res, chatId);
     if (!chat) return;
 
     const content = typeof req.body.content === 'string' ? req.body.content.slice(0, 4000) : '';
-    if (!content.trim() && !req.file) {
+    if (!content.trim() && !req.files?.file) {
       return res.status(400).json({ success: false, message: 'Message cannot be empty.' });
     }
 
@@ -228,16 +255,10 @@ exports.sendMessage = async (req, res) => {
 
     // The attachment goes to the PRIVATE bucket; the message stores only the path.
     // A failed upload fails the request instead of silently dropping the file.
-    let fileUrl = null;
-    let fileName = null;
-
-    if (req.file) {
-      fileUrl = await uploadPrivate(
-        privatePath('chat', req.company.id, chatId, req.file.originalname),
-        req.file.buffer,
-        req.file.mimetype,
-      );
-      fileName = req.file.originalname;
+    const attached = attachment(req, chatId);
+    if (attached) {
+      await storeFiles(req.company, attached.files);
+      stored = attached.files.map((f) => f.path);
     }
 
     const [{ data: message, error }, audience] = await Promise.all([
@@ -247,8 +268,7 @@ exports.sendMessage = async (req, res) => {
           chat_id: chatId,
           sender_id: req.user.id,
           content,
-          file_url: fileUrl,
-          file_name: fileName,
+          ...attached?.row,
           reactions: [],
           ...(reply && { reply_to: reply.id }),
         })
@@ -258,6 +278,7 @@ exports.sendMessage = async (req, res) => {
     ]);
 
     if (error) throw error;
+    stored = []; // the message has them now
 
     // Everyone who receives this is authorised to read the chat, so the
     // signed URL can travel with the broadcast.
@@ -277,6 +298,8 @@ exports.sendMessage = async (req, res) => {
     alertChat(chat, message, fullMessage.sender);
     res.status(201).json({ success: true, message: fullMessage });
   } catch (error) {
+    await dropFiles(stored);
+    if (answerRefusal(res, error)) return;
     console.error('Send Message Error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to send message.' });
   }

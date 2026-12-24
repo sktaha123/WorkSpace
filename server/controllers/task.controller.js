@@ -6,7 +6,8 @@ const { addProjectMembers, visibleProjectIds } = require('../utils/projects');
 const { pushNotification } = require('../utils/push');
 const { readGoalLink, withGoals } = require('../utils/goals');
 const { manages, departmentManagerOf } = require('../utils/departments');
-const { PRIVATE_BUCKET, privatePath, uploadPrivate, signPath, signMany, signTaskProofs, stripProof } = require('../utils/storage');
+const { privatePath, signPath, signMany, signTaskProofs, stripProof } = require('../utils/storage');
+const { storeFiles, dropFiles, taskFiles, answerRefusal } = require('../utils/company-files');
 
 const { TASK_STATUSES, SUBTASK_STATUSES, TASK_PRIORITIES, lower, normalizeEnum } = require('../utils/enums');
 
@@ -663,6 +664,7 @@ exports.deleteTask = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Task not found.' });
     }
 
+    const files = await taskFiles(req.company.id, 'id', taskId);
     const { error } = await supabaseAdmin
       .from('tasks')
       .delete()
@@ -670,6 +672,7 @@ exports.deleteTask = async (req, res) => {
       .eq('company_id', req.company.id);
 
     if (error) throw error;
+    await dropFiles(files);
 
     req.io?.to(`company_${req.company.id}`).emit('task_deleted', { taskId });
     res.status(200).json({ success: true, message: 'Task deleted.' });
@@ -687,11 +690,8 @@ exports.uploadTaskFile = async (req, res) => {
     }
     if (!(await requireTask(req, res, taskId))) return;
 
-    const path = await uploadPrivate(
-      privatePath('task', req.company.id, taskId, req.file.originalname),
-      req.file.buffer,
-      req.file.mimetype,
-    );
+    const path = privatePath('task', req.company.id, taskId, req.file.originalname);
+    await storeFiles(req.company, [{ path, buffer: req.file.buffer, type: req.file.mimetype }]);
 
     const { data: file, error } = await supabaseAdmin
       .from('task_files')
@@ -708,12 +708,13 @@ exports.uploadTaskFile = async (req, res) => {
 
     if (error) {
       // Do not leave an object in the bucket that no row points to.
-      await supabaseAdmin.storage.from(PRIVATE_BUCKET).remove([path]);
+      await dropFiles([path]);
       throw error;
     }
 
     res.status(201).json({ success: true, file: { ...file, file_url: await signPath(file.file_path) } });
   } catch (error) {
+    if (answerRefusal(res, error)) return;
     console.error('Upload Task File Error:', error.message);
     res.status(500).json({ success: false, message: 'Error uploading file.' });
   }
@@ -744,11 +745,8 @@ exports.submitTaskVerification = async (req, res) => {
 
     // Upload to the PRIVATE bucket. The database stores the path; readers get a
     // short-lived signed URL after the usual access checks.
-    const imageUrl = await uploadPrivate(
-      privatePath('proof', req.company.id, taskId, req.file.originalname),
-      req.file.buffer,
-      req.file.mimetype,
-    );
+    const imageUrl = privatePath('proof', req.company.id, taskId, req.file.originalname);
+    await storeFiles(req.company, [{ path: imageUrl, buffer: req.file.buffer, type: req.file.mimetype }]);
 
     // Update task status to REVIEW and record verification info
     const { data: updatedTask, error: updateErr } = await supabaseAdmin
@@ -765,7 +763,10 @@ exports.submitTaskVerification = async (req, res) => {
       .select('*, projects(id, name)')
       .single();
 
-    if (updateErr) throw updateErr;
+    if (updateErr) {
+      await dropFiles([imageUrl]);
+      throw updateErr;
+    }
 
     // Also record the file in task_files. The task already moved to REVIEW and the
     // proof is on the task row, so a failure here is logged, not fatal.
@@ -809,6 +810,7 @@ exports.submitTaskVerification = async (req, res) => {
       task: signedTask,
     });
   } catch (error) {
+    if (answerRefusal(res, error)) return;
     console.error('Submit Task Verification Error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to submit task verification.' });
   }

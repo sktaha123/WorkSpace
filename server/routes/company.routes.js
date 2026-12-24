@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const companyController = require('../controllers/company.controller');
+const storageController = require('../controllers/storage.controller');
 const { authenticateToken } = require('../middleware/auth.middleware');
 const { checkCompanyAccess, authorizeRoles } = require('../middleware/tenant.middleware');
 const { logoUpload } = require('../middleware/upload.middleware');
@@ -29,6 +30,10 @@ router.put(
   uploadLimiter, logoUpload.single('logo'),
   companyController.updateCompanyProfile
 );
+
+// File space
+router.get('/:companyId/storage', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER', 'ADMIN'), storageController.getStorage);
+router.post('/:companyId/storage/clear-chat', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER', 'ADMIN'), storageController.clearChat);
 
 // Toggle Directory Visibility
 router.patch(

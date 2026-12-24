@@ -1,5 +1,6 @@
 import { Check, CheckCheck, Clock, MoreHorizontal } from 'lucide-react';
 import Avatar from '../ui/Avatar';
+import Attachment from './Attachment';
 import useLongPress from '../../hooks/useLongPress';
 import { useIsPhone } from '../../hooks/useIsPhone';
 import { messageText, messageTime } from '../../utils/chat';
@@ -22,7 +23,7 @@ export function Quote({ reply, me, onClick }) {
 }
 
 /** One message. Press and hold (phones) or the button that shows on hover opens what can be done with it. */
-export default function Message({ msg, me, grouped, seen, onMenu, onReact, onOpenQuote }) {
+export default function Message({ msg, me, grouped, seen, onMenu, onReact, onOpenQuote, onOpenPhoto }) {
   const isPhone = useIsPhone();
   const isMe = msg.sender_id === me;
   const sender = msg.sender || {};
@@ -51,6 +52,7 @@ export default function Message({ msg, me, grouped, seen, onMenu, onReact, onOpe
           </p>
         )}
         {msg.reply && !msg.deleted_at && <Quote reply={msg.reply} me={me} onClick={() => onOpenQuote(msg.reply.id)} />}
+        {(msg.file_url || msg.file_meta) && !msg.deleted_at && <Attachment msg={msg} onOpen={onOpenPhoto} />}
         {msg.deleted_at ? <p className="text-sm italic leading-relaxed text-fg-3">{messageText(msg)}</p> : (
           <p className={`whitespace-pre-wrap break-words text-sm leading-relaxed text-fg-2 ${msg._optimistic ? 'msg-sending' : ''}`}>
             {msg.content}

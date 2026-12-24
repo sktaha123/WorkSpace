@@ -11,6 +11,7 @@ import { roleLabel } from '../utils/roles';
 import SettingsLayout, { SettingsSection, SettingsRow } from '../components/settings/SettingsLayout';
 import toast from 'react-hot-toast';
 import useUnsaved from '../hooks/useUnsaved';
+import StorageSection from '../components/settings/StorageSection';
 import LoadFailed from '../components/LoadFailed';
 import { PageSkeleton } from '../components/SkeletonLoader';
 import { Spinner } from '../components/Brand';
@@ -225,6 +226,7 @@ export default function CompanyProfile() {
           { id: 'contact', label: 'Contact' },
           { id: 'location', label: 'Location' },
           { id: 'links', label: 'Links' },
+          ...(canManage ? [{ id: 'storage', label: 'File space' }] : []),
           { id: 'directory', label: 'Directory' },
         ]}
       >
@@ -290,6 +292,8 @@ export default function CompanyProfile() {
             </div>
           )}
         </form>
+
+        {canManage && <StorageSection companyId={companyId} />}
 
         <SettingsSection id="directory" title="Directory" description="Choose who is listed for this company.">
           {people.map((m) => {

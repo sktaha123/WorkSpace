@@ -1,7 +1,7 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { requireChat } = require('../utils/access');
 const { isUuid } = require('../utils/input');
-const { removePrivate } = require('../utils/storage');
+const { dropFiles } = require('../utils/company-files');
 const { messageAudience, chatReads, seenBy, canEdit, canDeleteForAll } = require('../utils/chats');
 
 const failed = (res, what, error) => {
@@ -69,11 +69,11 @@ exports.deleteMessage = async (req, res) => {
         : 'Half of the members have seen this message, so it can only be deleted for you.');
     }
 
-    const { id, chat_id: chatId, file_url: file } = own.message;
+    const { id, chat_id: chatId, file_url: file, file_meta: meta } = own.message;
     const audience = await messageAudience(own.chat);
     let message = null;
     if (own.seen) {
-      message = await change(id, { content: null, file_url: null, file_name: null, reactions: [], deleted_at: new Date().toISOString() });
+      message = await change(id, { content: null, file_url: null, file_name: null, file_meta: null, reactions: [], deleted_at: new Date().toISOString() });
       req.io?.to(audience).emit('message_changed', message);
     } else {
       const { error } = await supabaseAdmin.from('messages').delete().eq('id', id);
@@ -81,7 +81,7 @@ exports.deleteMessage = async (req, res) => {
       req.io?.to(audience).emit('message_removed', { id, chat_id: chatId });
     }
     // The message is gone either way; a file that could not be removed is only logged.
-    if (file) await removePrivate(file).catch((e) => console.error('Delete chat file:', e.message));
+    await dropFiles([file, meta?.preview]);
     res.status(200).json({ success: true, message });
   } catch (error) { failed(res, 'Delete Message Error', error); }
 };

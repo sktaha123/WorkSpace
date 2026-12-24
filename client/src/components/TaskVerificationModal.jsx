@@ -4,6 +4,7 @@ import Modal from './Modal';
 import toast from 'react-hot-toast';
 import API from '../services/api';
 import { Spinner } from './Brand';
+import { shrinkPhoto } from '../utils/photo';
 
 const MAX_FILE_SIZE_MB = 5;
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
@@ -13,11 +14,12 @@ export default function TaskVerificationModal({ isOpen, onClose, task, activeCom
   const [previewUrl, setPreviewUrl] = useState(null);
   const [note, setNote] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [opening, setOpening] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
   if (!isOpen || !task) return null;
 
-  const handleFileChange = (e) => {
+  const handleFileChange = async (e) => {
     const selectedFile = e.target.files?.[0];
     setErrorMsg('');
 
@@ -33,18 +35,20 @@ export default function TaskVerificationModal({ isOpen, onClose, task, activeCom
       return;
     }
 
-    if (selectedFile.size > MAX_FILE_SIZE_BYTES) {
-      setErrorMsg(`Image size must be less than ${MAX_FILE_SIZE_MB}MB.`);
-      toast.error(`File size exceeds ${MAX_FILE_SIZE_MB}MB limit.`);
-      return;
+    // A large photo is made smaller here, so only a picture that stays too large is refused.
+    setOpening(true);
+    try {
+      const { file: small } = await shrinkPhoto(selectedFile);
+      if (small.size > MAX_FILE_SIZE_BYTES) throw new Error(`The picture can be up to ${MAX_FILE_SIZE_MB} MB.`);
+      setFile(small);
+      setPreviewUrl(URL.createObjectURL(small));
+    } catch (err) {
+      setFile(null);
+      setPreviewUrl(null);
+      setErrorMsg(err.message);
+    } finally {
+      setOpening(false);
     }
-
-    setFile(selectedFile);
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setPreviewUrl(reader.result);
-    };
-    reader.readAsDataURL(selectedFile);
   };
 
   const handleSubmit = async (e) => {
@@ -95,20 +99,20 @@ export default function TaskVerificationModal({ isOpen, onClose, task, activeCom
 
         <div>
           <span className="mb-1.5 flex items-center justify-between text-xs font-medium text-fg-2">
-            Picture <span className="font-normal text-fg-3">Up to {MAX_FILE_SIZE_MB} MB</span>
+            Picture
           </span>
           <label className={`relative block cursor-pointer rounded-lg border border-dashed p-4 text-center transition-colors focus-within:border-accent ${previewUrl ? 'border-line-strong' : 'border-line hover:border-line-strong'}`}>
             <input type="file" accept="image/*" onChange={handleFileChange} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label="Choose a picture" />
             {previewUrl ? (
               <>
                 <img src={previewUrl} alt="Preview of your picture" className="mx-auto max-h-48 rounded-md object-contain" />
-                <span className="mt-2 block truncate text-xs text-fg-3">{file?.name} · choose another to replace it</span>
+                <span className="mt-2 block truncate text-xs text-fg-3">Choose another to replace it</span>
               </>
             ) : (
               <span className="flex flex-col items-center gap-1.5 py-3">
-                <Upload className="h-5 w-5 text-fg-3" />
-                <span className="text-sm text-fg">Choose a photo or screenshot</span>
-                <span className="text-xs text-fg-3">PNG, JPG or WebP</span>
+                {opening ? <Spinner className="w-5" /> : <Upload className="h-5 w-5 text-fg-3" />}
+                <span className="text-sm text-fg">{opening ? 'Getting the picture ready' : 'Choose a photo or screenshot'}</span>
+                <span className="text-xs text-fg-3">Large photos are made smaller</span>
               </span>
             )}
           </label>
@@ -123,7 +127,7 @@ export default function TaskVerificationModal({ isOpen, onClose, task, activeCom
 
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} disabled={submitting} className="ws-btn-secondary">Cancel</button>
-          <button type="submit" disabled={submitting || !file} className="ws-btn-primary">
+          <button type="submit" disabled={submitting || opening || !file} className="ws-btn-primary">
             {submitting ? <><Spinner className="w-4" /> Sending…</> : 'Send for review'}
           </button>
         </div>

@@ -10,12 +10,13 @@ import {
 import { Link } from 'react-router-dom';
 import SettingsLayout, { SettingsSection, SettingsRow } from '../components/settings/SettingsLayout';
 import { EffectsSwitch, ThemeSwitch } from '../components/ui/AppearancePanel';
+import { shrinkPhoto } from '../utils/photo';
 import toast from 'react-hot-toast';
 import useUnsaved from '../hooks/useUnsaved';
 import { Spinner } from '../components/Brand';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_FILE_SIZE = 500 * 1024; // 500 KB
+const AVATAR_PIXELS = 512 * 512;
 
 const PRIVACY_TOGGLES = [
   { key: 'hide_bio', label: 'Bio', description: 'Hide from people who do not follow me' },
@@ -76,7 +77,7 @@ export default function Profile() {
     fetchConnections();
   }, [fetchConnections]);
 
-  const handleAvatarChange = (e) => {
+  const handleAvatarChange = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -85,14 +86,14 @@ export default function Profile() {
       return;
     }
 
-    if (file.size > MAX_FILE_SIZE) {
-      toast.error(`File size exceeds 500 KB. (Your file: ${(file.size / 1024).toFixed(1)} KB)`);
-      return;
+    try {
+      const { file: small } = await shrinkPhoto(file, AVATAR_PIXELS);
+      setAvatarFile(small);
+      setAvatarPreview(URL.createObjectURL(small));
+      toast.success('Image selected. Save changes to apply it.');
+    } catch (err) {
+      toast.error(err.message);
     }
-
-    setAvatarFile(file);
-    setAvatarPreview(URL.createObjectURL(file));
-    toast.success('Image selected. Save changes to apply it.');
   };
 
   const handleRemoveAvatar = async () => {
@@ -220,7 +221,7 @@ export default function Profile() {
               </button>
             )}
           >
-            <SettingsRow label="Photo" description="JPG, PNG or WEBP, up to 500 KB.">
+            <SettingsRow label="Photo" description="JPG, PNG or WEBP. Large photos are made smaller.">
               <div className="flex flex-wrap items-center gap-3">
                 <Avatar name={user?.name} src={avatarPreview} size="xl" />
                 <button type="button" onClick={() => fileInputRef.current?.click()} className="ws-btn-secondary">

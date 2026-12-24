@@ -29,7 +29,7 @@ const TASK_PERMISSION_OPTIONS = [
   { key: 'can_reassign_task', label: 'Give it to someone else' },
   { key: 'can_mark_complete', label: 'Mark it done' },
   { key: 'can_invite_collaborators', label: 'Invite others to help' },
-  { key: 'requires_proof_of_work', label: 'Ask for a photo of the finished work (up to 5 MB)' },
+  { key: 'requires_proof_of_work', label: 'Ask for a photo of the finished work' },
 ];
 
 const EMPTY_TASK = {

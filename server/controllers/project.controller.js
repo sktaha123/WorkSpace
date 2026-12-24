@@ -5,6 +5,7 @@ const { isUuid, isDay } = require('../utils/input');
 const { addProjectMembers, visibleProjectIds, membersByProject } = require('../utils/projects');
 const { readGoalLink, goalsById } = require('../utils/goals');
 const { signTaskProofs } = require('../utils/storage');
+const { taskFiles, dropFiles } = require('../utils/company-files');
 const { PROJECT_PRIORITIES, normalizeEnum, upper } = require('../utils/enums');
 
 exports.getProjects = async (req, res) => {
@@ -233,6 +234,8 @@ exports.updateProject = async (req, res) => {
 exports.deleteProject = async (req, res) => {
   try {
     if (!isUuid(req.params.projectId)) return res.status(404).json({ success: false, message: 'Project not found.' });
+    // Its tasks go with it, and their files too.
+    const files = await taskFiles(req.company.id, 'project_id', req.params.projectId);
     const { data: deleted, error } = await supabaseAdmin
       .from('projects')
       .delete()
@@ -241,6 +244,7 @@ exports.deleteProject = async (req, res) => {
       .select('id');
     if (error) throw error;
     if (deleted.length === 0) return res.status(404).json({ success: false, message: 'Project not found.' });
+    await dropFiles(files);
 
     res.status(200).json({ success: true, message: 'Project deleted.' });
   } catch (error) {
