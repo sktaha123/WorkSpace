@@ -1,6 +1,6 @@
 -- ============================================================
 -- Phase 9 / 24: weekly summary
--- STATUS: NOT APPLIED
+-- STATUS: APPLIED to the live database on 2026-12-24
 --
 --   companies.weekly_summary_on  the Monday whose summary was last sent to the company's managers, so none is sent
 --                                twice. Null until the first one.
