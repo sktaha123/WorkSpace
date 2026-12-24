@@ -5,6 +5,7 @@ import { useCounts } from '../context/liveStore';
 import { useIsPhone } from '../hooks/useIsPhone';
 import { usePermissions } from '../hooks/usePermissions';
 import AlertsRow from '../components/phone/AlertsRow';
+import SoundRow from '../components/phone/SoundRow';
 import Avatar from '../components/ui/Avatar';
 import { EffectsSwitch, ThemeSwitch } from '../components/ui/AppearancePanel';
 import { AttendanceIcon, BellIcon, ChatIcon, LeaveIcon, PeopleIcon, PlusIcon, ProjectsIcon, ReviewIcon, SettingsIcon } from '../components/Icons';
@@ -81,6 +82,7 @@ export default function PhoneMenu() {
 
       <Group title="This phone">
         <AlertsRow />
+        <SoundRow />
         <li className="flex min-h-[52px] items-center justify-between gap-4 px-4 text-sm text-fg sm:px-6">Theme <ThemeSwitch /></li>
         <li className="flex min-h-[52px] items-center justify-between gap-4 px-4 text-sm text-fg sm:px-6">Background effects <EffectsSwitch /></li>
       </Group>

@@ -14,6 +14,7 @@ Never commit the private key. Changing the pair ends every existing subscription
 
 ## What sends an alert
 
+- Someone writes to you, or in a channel you are in (see below).
 - Someone gives you a task.
 - Your work is sent back.
 - Your leave request is decided.
@@ -21,3 +22,19 @@ Never commit the private key. Changing the pair ends every existing subscription
 
 Nobody is alerted about their own action. Each person turns alerts on for each phone, in Menu, under "This phone". Signing out turns them off for that phone.
 On iPhone, alerts work only after the app is added to the Home Screen.
+
+## Chat messages
+
+`server/utils/chat-alerts.js` sends them, two seconds after the message. Anyone who has the chat open has read it by then, on any device, and gets no alert. A message deleted within that time sends nothing.
+
+- Messages of one chat are one alert with the last five lines (`client/src/sw.js`). Reading the chat on that phone removes it.
+- Tapping it opens the chat, in the right company.
+- Deleting a message for everyone does not take back an alert a phone already shows.
+- The alert shows the words of the message. People who do not want that on the lock screen can hide it in their phone's settings.
+
+## Sound
+
+Web apps cannot choose the sound of a phone's alert, on Android or iPhone. So:
+
+- **App open**: it plays its own sound, `client/src/assets/notification.mp3` (`client/src/services/sound.js`), for chat messages and notifications, except in the chat being read. The switch is in Menu on phones and in the account menu on computers.
+- **App closed**: the phone plays its own sound. On Android, Menu offers the file, to be chosen for Goalstrand in the phone's settings where the phone allows it.

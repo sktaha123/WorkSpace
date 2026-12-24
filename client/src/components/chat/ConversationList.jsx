@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Hash } from 'lucide-react';
 import Avatar from '../ui/Avatar';
 import LoadFailed from '../LoadFailed';
+import AlertsPrompt from './AlertsPrompt';
 import SearchInput from '../SearchInput';
 import { messageText } from '../../utils/chat';
 
@@ -82,6 +83,7 @@ export default function ConversationList({ state, chats, members, me, online, ty
       ) : (
         <>
           <div className="px-4 pb-4 sm:px-6"><SearchInput value={query} onChange={setQuery} placeholder="Find a person or channel" /></div>
+          <AlertsPrompt />
           {conversations.length > 0 && (
             <ul className="divide-y divide-line border-y border-line">
               {conversations.map((chat) => (

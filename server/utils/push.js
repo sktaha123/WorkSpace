@@ -40,24 +40,26 @@ const publicKey = () => {
 };
 
 /**
- * Shows a stored notification on the phones of the person it is for. Never throws and is not awaited by callers:
- * the notification is already in their inbox.
+ * Shows `alert` on every phone where these people switched alerts on. Never throws. Alerts with the same `tag` are
+ * shown as one (client/src/sw.js). `urgency: 'high'` also wakes a phone that is asleep.
  */
-const pushNotification = async (notification) => {
-  if (!notification?.user_id || !publicKey()) return;
+const pushTo = async (userIds, alert) => {
+  if (!userIds.length || !publicKey()) return;
   try {
     const { data: devices, error } = await supabaseAdmin
-      .from('push_subscriptions').select('id, endpoint, p256dh, auth').eq('user_id', notification.user_id);
+      .from('push_subscriptions').select('id, endpoint, p256dh, auth').in('user_id', userIds);
     if (error) throw error;
     const payload = JSON.stringify({
-      title: notification.title,
-      body: String(notification.message || '').slice(0, 180),
-      link: notification.link || '/notifications',
-      companyId: notification.company_id || null,
+      title: alert.title,
+      body: String(alert.message || '').slice(0, 180),
+      link: alert.link || '/notifications',
+      companyId: alert.company_id || null,
+      ...(alert.tag && { tag: alert.tag }),
+      ...(alert.icon && { icon: alert.icon }),
     });
     await Promise.all(devices.map(async ({ id, endpoint, p256dh, auth }) => {
       try {
-        await webpush.sendNotification({ endpoint, keys: { p256dh, auth } }, payload, { TTL: 24 * 60 * 60, timeout: 10000 });
+        await webpush.sendNotification({ endpoint, keys: { p256dh, auth } }, payload, { TTL: 24 * 60 * 60, timeout: 10000, urgency: alert.urgency || 'normal' });
       } catch (err) {
         // 404 and 410: the person removed the app or took the permission back.
         if ([404, 410].includes(err.statusCode)) await supabaseAdmin.from('push_subscriptions').delete().eq('id', id);
@@ -69,4 +71,9 @@ const pushNotification = async (notification) => {
   }
 };
 
-module.exports = { parseSubscription, publicKey, pushNotification };
+/** Shows a stored notification on the phones of the person it is for. Not awaited by callers: it is in their inbox. */
+const pushNotification = async (notification) => {
+  if (notification?.user_id) await pushTo([notification.user_id], notification);
+};
+
+module.exports = { parseSubscription, publicKey, pushTo, pushNotification };

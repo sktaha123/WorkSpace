@@ -45,7 +45,7 @@ test('every device gets the alert, and one that is gone is forgotten', async (t)
   assert.equal(publicKey(), pair.publicKey);
   const removed = [];
   t.mock.method(supabaseAdmin, 'from', () => ({
-    select: () => ({ eq: async (_, userId) => ({ data: userId === 'u1' ? [{ id: 1, endpoint: 'one' }, { id: 2, endpoint: 'two' }] : [], error: null }) }),
+    select: () => ({ in: async (_, userIds) => ({ data: userIds.includes('u1') ? [{ id: 1, endpoint: 'one' }, { id: 2, endpoint: 'two' }] : [], error: null }) }),
     delete: () => ({ eq: async (_, id) => { removed.push(id); return {}; } }),
   }));
   const sent = [];

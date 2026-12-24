@@ -26,12 +26,14 @@ export default function useAlertLinks() {
     return () => navigator.serviceWorker.removeEventListener('message', onMessage);
   }, [navigate]);
 
-  // Opened from an alert while the app was closed: /tasks?company=<id>
+  // Opened from an alert while the app was closed: /tasks?company=<id>, /chat?chat=<id>&company=<id>
   const fromAlert = new URLSearchParams(search).get('company');
   useEffect(() => {
     if (!fromAlert || !user) return;
-    latest.current(fromAlert).then(() => navigate(pathname, { replace: true }));
-  }, [fromAlert, user, pathname, navigate]);
+    const rest = new URLSearchParams(search);
+    rest.delete('company');
+    latest.current(fromAlert).then(() => navigate({ pathname, search: rest.toString() }, { replace: true }));
+  }, [fromAlert, user, pathname, search, navigate]);
 
   useEffect(() => { if (user?.id) checkAlerts(user.id).catch(() => {}); }, [user?.id]);
 }
