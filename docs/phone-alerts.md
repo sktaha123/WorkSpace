@@ -36,5 +36,5 @@ On iPhone, alerts work only after the app is added to the Home Screen.
 
 Web apps cannot choose the sound of a phone's alert, on Android or iPhone. So:
 
-- **App open**: it plays its own sound, `client/src/assets/strand.mp3` (`client/src/services/sound.js`), for chat messages and notifications, except in the chat being read. The switch is in Menu on phones and in the account menu on computers.
+- **App open**: it plays its own sound, `client/src/assets/notification.mp3` (`client/src/services/sound.js`), for chat messages and notifications, except in the chat being read. The switch is in Menu on phones and in the account menu on computers.
 - **App closed**: the phone plays its own sound. On Android, Menu offers the file, to be chosen for Goalstrand in the phone's settings where the phone allows it.

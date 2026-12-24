@@ -1,7 +1,7 @@
-import strand from '../assets/strand.mp3';
+import file from '../assets/notification.mp3';
 
-/** The app's own sound: a strand pulled tight and let go. For news that arrives while the app is open. */
-export const soundFile = strand;
+/** The app's own sound: two short notes. For news that arrives while the app is open. */
+export const soundFile = file;
 
 const KEY = 'ws_sound';
 const PLAYED = 'ws_sound_at';
@@ -20,7 +20,7 @@ const prepare = () => {
   const Context = window.AudioContext || window.webkitAudioContext;
   if (!Context) return Promise.reject(new Error('No sound here'));
   context ||= new Context();
-  buffer ||= fetch(strand)
+  buffer ||= fetch(file)
     .then((res) => { if (!res.ok) throw new Error('Sound not loaded'); return res.arrayBuffer(); })
     .then((data) => new Promise((resolve, reject) => { context.decodeAudioData(data, resolve, reject); }))
     .catch((err) => { buffer = null; throw err; });
