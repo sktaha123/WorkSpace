@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import useLive from '../hooks/useLive';
 import API from '../services/api';
 import {
-  Bell, Check, Trash2, CheckCircle2,
+  Bell, Check, Clock, Trash2, CheckCircle2,
   AlertCircle, Mail, UserPlus, FileText, ShieldCheck, Search, MessageSquare
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -91,6 +91,9 @@ export default function NotificationsPage() {
       case 'TASK_COMPLETED':
       case 'PROJECT_COMPLETED':
         return <CheckCircle2 className="h-4 w-4" />;
+      case 'TASK_DUE':
+      case 'TASK_LATE':
+        return <Clock className="h-4 w-4" />;
       case 'TASK_REVIEW':
         return <Search className="h-4 w-4" />;
       case 'TASK_COMMENT_ADDED':
@@ -113,7 +116,7 @@ export default function NotificationsPage() {
 
   const filtered = notifications.filter(n => {
     if (activeTab === 'UNREAD') return !n.is_read;
-    if (activeTab === 'TASKS') return ['TASK_ASSIGNED', 'TASK_COMPLETED', 'SUBTASK_ASSIGNED', 'TASK_COMMENT_ADDED'].includes(n.type);
+    if (activeTab === 'TASKS') return ['TASK_ASSIGNED', 'TASK_COMPLETED', 'SUBTASK_ASSIGNED', 'TASK_COMMENT_ADDED', 'TASK_DUE', 'TASK_LATE'].includes(n.type);
     if (activeTab === 'VERIFICATION') return ['COMPANY_VERIFICATION_SUBMITTED', 'COMPANY_VERIFICATION_APPROVED', 'COMPANY_VERIFICATION_REJECTED'].includes(n.type);
     if (activeTab === 'INVITES') return ['COMPANY_INVITATION', 'INVITATION_ACCEPTED', 'INVITATION_REJECTED'].includes(n.type);
     return true;
