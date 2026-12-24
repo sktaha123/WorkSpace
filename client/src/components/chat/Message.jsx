@@ -6,8 +6,9 @@ import { useIsPhone } from '../../hooks/useIsPhone';
 import { messageText, messageTime } from '../../utils/chat';
 
 const Tick = ({ msg, seen }) => {
-  if (msg._failed) return <span className="ml-2 text-xs text-bad">Not sent</span>;
-  const [Icon, label, tone] = msg._optimistic ? [Clock, 'Sending', 'text-fg-3'] : seen ? [CheckCheck, 'Seen', 'text-fg'] : [Check, 'Sent', 'text-fg-3'];
+  if (msg._unsent === 'failed') return <span className="ml-2 text-xs text-bad">Not sent</span>;
+  if (msg._unsent === 'waiting') return <span className="ml-2 text-xs text-fg-3"><Clock className="mr-1 inline h-3 w-3" aria-hidden="true" />Waiting to send</span>;
+  const [Icon, label, tone] = msg._unsent ? [Clock, 'Sending', 'text-fg-3'] : seen ? [CheckCheck, 'Seen', 'text-fg'] : [Check, 'Sent', 'text-fg-3'];
   return <Icon className={`ml-1.5 inline h-3 w-3 ${tone}`} role="img" aria-label={label} />;
 };
 
@@ -28,7 +29,7 @@ export default function Message({ msg, me, grouped, seen, onMenu, onReact, onOpe
   const isMe = msg.sender_id === me;
   const sender = msg.sender || {};
   const name = sender.name || 'Team member';
-  const canOpen = !msg._optimistic && !msg._failed;
+  const canOpen = msg._unsent !== 'sending';
   const hold = useLongPress(isPhone && canOpen ? () => onMenu(msg) : null);
 
   return (
@@ -54,7 +55,7 @@ export default function Message({ msg, me, grouped, seen, onMenu, onReact, onOpe
         {msg.reply && !msg.deleted_at && <Quote reply={msg.reply} me={me} onClick={() => onOpenQuote(msg.reply.id)} />}
         {(msg.file_url || msg.file_meta) && !msg.deleted_at && <Attachment msg={msg} onOpen={onOpenPhoto} />}
         {msg.deleted_at ? <p className="text-sm italic leading-relaxed text-fg-3">{messageText(msg)}</p> : (
-          <p className={`whitespace-pre-wrap break-words text-sm leading-relaxed text-fg-2 ${msg._optimistic ? 'msg-sending' : ''}`}>
+          <p className={`whitespace-pre-wrap break-words text-sm leading-relaxed text-fg-2 ${msg._unsent === 'sending' ? 'msg-sending' : ''}`}>
             {msg.content}
             {msg.edited_at && <span className="ml-1.5 text-2xs text-fg-3">edited</span>}
             {isMe && <Tick msg={msg} seen={seen} />}

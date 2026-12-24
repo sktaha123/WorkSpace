@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
+import { isSending } from '../services/outbox';
 
 const TRIED_KEY = 'ws:update-tried';
 const RETRY_MS = 10 * 60 * 1000;
 
-// A form, typed text or a file being chosen would be lost.
-const busy = () => Boolean(document.querySelector('[role="dialog"], input[type="file"], [data-unsent]'))
+// A form, typed text or a file being chosen would be lost, and a message being sent would start again.
+const busy = () => isSending() || Boolean(document.querySelector('[role="dialog"], input[type="file"], [data-unsent]'))
   || [...document.querySelectorAll('textarea, input:not([type="checkbox"]):not([type="radio"])')].some((field) => field.value);
 
 // A slow connection can open the saved old version again, so the same version is not tried in a loop.

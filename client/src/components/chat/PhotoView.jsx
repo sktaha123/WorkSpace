@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ExternalLink, X } from 'lucide-react';
+import { sentPreview } from '../../services/chatMemory';
 import { messageTime } from '../../utils/chat';
 
 /** A photo from a conversation over the whole screen. The preview shows until the full picture is here. */
@@ -19,7 +20,7 @@ export default function PhotoView({ msg, me, onClose }) {
   }, [open, onClose]);
 
   if (!msg) return null;
-  const small = msg._preview || msg.file_meta?.preview;
+  const small = sentPreview(msg.id) || msg.file_meta?.preview;
   const button = 'flex h-11 w-11 items-center justify-center rounded-full text-white/80 hover:bg-white/10 hover:text-white';
   return createPortal(
     <div role="dialog" aria-modal="true" aria-label="Photo" className="fixed inset-0 z-50 flex animate-fade-in flex-col bg-black pb-[env(safe-area-inset-bottom)] pt-[env(safe-area-inset-top)]">

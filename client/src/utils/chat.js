@@ -22,6 +22,21 @@ export const mergeReads = (known, fetched) => ({
   }).concat((known?.reads || []).filter((k) => !fetched.reads.some((r) => r.user_id === k.user_id))),
 });
 
+/**
+ * A conversation with this person's unsent messages. What is still on its way comes last, because that is when it will
+ * arrive. A refused message stays where it was written.
+ */
+export const withUnsent = (arrived, unsent) => {
+  const list = [...arrived];
+  for (const m of unsent) {
+    if (arrived.some((a) => a.id === m.id)) continue;
+    let at = list.length;
+    if (m._unsent === 'failed') while (at > 0 && new Date(list[at - 1].created_at) > new Date(m.created_at)) at -= 1;
+    list.splice(at, 0, m);
+  }
+  return list;
+};
+
 export const messageText = (m) => (m.deleted_at ? 'This message was deleted' : m.content || m.file_name || 'Attachment');
 
 export const messageTime = (m) => (m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');

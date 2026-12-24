@@ -12,6 +12,7 @@ const query = (table) => {
   let one = false;
   const run = () => {
     const rows = db[table].filter((r) => filters.every((f) => f(r)));
+    if (action === 'insert' && payload.id && db[table].some((r) => r.id === payload.id)) return { data: null, error: { code: '23505', message: 'duplicate key' } };
     if (action === 'insert') { const row = { id: id(80 + db[table].length), created_at: new Date().toISOString(), ...payload }; db[table].push(row); return { data: row, error: null }; }
     if (action === 'upsert') { db[table].push(payload); return { error: null }; }
     if (action === 'update') rows.forEach((r) => Object.assign(r, payload));
@@ -197,4 +198,33 @@ test('without file space a file is refused with a reason, and text still goes', 
   assert.deepEqual([res.code, res.body.code, db.messages.length], [413, 'COMPANY_FULL', before]);
   assert.equal((await call(chats.sendMessage, ANA, { chatId: DIRECT }, { content: 'x' })).code, 201);
   usedBytes = 0;
+});
+
+test('a message sent again because no answer came stays one message, with its reply and file', async () => {
+  const again = { id: id(77), content: 'Once', reply_to: OTHER };
+  const files = () => ({ file: [upload('a.pdf', 'application/pdf')] });
+  const first = await call(chats.sendMessage, ANA, { chatId: DIRECT }, again, files());
+  assert.deepEqual([first.code, first.body.message.id], [201, id(77)]);
+  const count = Object.keys(uploaded).length;
+  const second = await call(chats.sendMessage, ANA, { chatId: DIRECT }, again, files());
+  assert.equal(second.code, 200);
+  assert.deepEqual([second.body.message.id, second.body.message.reply.text, second.body.message.file_name], [id(77), 'To Ben', 'a.pdf']);
+  assert.equal(db.messages.filter((m) => m.id === id(77)).length, 1);
+  assert.equal(Object.keys(uploaded).length, count, 'the file is not stored twice');
+  assert.equal(sent.filter(([event]) => event === 'new_message').length, 1);
+});
+
+test('the same message arriving twice at the same moment is stored once', async () => {
+  const body = { id: id(78), content: 'Twice' };
+  const results = await Promise.all([1, 2].map(() => call(chats.sendMessage, ANA, { chatId: DIRECT }, body)));
+  assert.deepEqual(results.map((r) => r.code).sort(), [200, 201]);
+  assert.equal(db.messages.filter((m) => m.id === id(78)).length, 1);
+});
+
+test('the id of another message cannot be used to read or replace it', async () => {
+  for (const [user, chat] of [[BEN, DIRECT], [ANA, CHANNEL]]) {
+    const res = await call(chats.sendMessage, user, { chatId: chat }, { id: OTHER, content: 'Mine now' });
+    assert.deepEqual([res.code, res.body.message.includes('To Ben')], [409, false]);
+  }
+  assert.equal(find(OTHER).content, 'To Ben');
 });

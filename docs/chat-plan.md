@@ -9,7 +9,8 @@ Agreed order (2026-12-24). Each step is built, tested and released on its own.
 | 2a. Control | Seen ticks, edit, delete for me or everyone, reply, copy, press and hold | Live 2026-12-24 |
 | 2b. Alerts | Phone alerts for messages, the app's own sound (`docs/phone-alerts.md`) | Live 2026-12-24 |
 | 2c. Files | Photos and files, and file space per company (`docs/file-space.md`) | Live 2026-12-24 |
-| 2d. Basics | Retry, older messages, "new messages" line, jump to latest | Next |
+| 2d. Unsent messages | Kept on the device and sent by themselves when the connection returns | Built |
+| 2e. Basics | older messages, "new messages" line, jump to latest | Next |
 | 3. Team | @mentions, a chat per project, message to task, share a task or goal | After 2 |
 | Later | Own groups, search, pins, mute, announcements channel, voice messages, last seen, link previews, polls, calls | When asked for |
 
@@ -19,7 +20,7 @@ Keeping the server awake needs a paid Render plan, so it is the owner's decision
 
 - **Sending** saves the message and checks the other person's membership at the same time, and takes the sender from the signed-in profile. Four waits for the database instead of six for a direct message.
 - **Opening** a conversation again shows it at once from memory (`client/src/services/chatMemory.js`, emptied on sign-out), then catches up. The first time after starting, phones show what they kept from last time.
-- **Unsent messages** stay visible when the conversation refreshes or is left and opened again, until the app is closed. Messages leave one after the other, so fast typing keeps its order.
+- **Messages leave one after the other**, so fast typing keeps its order. Unsent ones: see "Unsent messages" below.
 - **Typing** (`client/src/hooks/useTyping.js`) also shows in the conversation list, and clears after 5 seconds without a sign of life. Who hears it is decided in `typingRooms` in `server/src/socket.js`: the company for a channel, only the other person for a direct chat.
 
 ## Measured
@@ -48,6 +49,16 @@ The owner's rules (2026-12-24). The server enforces them (`server/controllers/me
 - Messages from before 2026-12-24 count as seen by everyone, because that is when read times were first saved.
 - Owners and Admins have no extra rights here: they cannot edit or delete someone else's message.
 - Deleting for everyone removes the text and file from the database for good. Backups made before still hold them.
+
+## Unsent messages
+
+`client/src/services/outbox.js`. A message is written to the device (IndexedDB, photo or file included) before it is sent, and removed once the server has it.
+
+- No connection, a server that is starting, too many requests or an expired sign-in: it says "Waiting to send" and goes by itself. It is tried when the connection returns, when the app is opened again on any screen, and in between after 2 to 30 seconds.
+- A real refusal, such as no file space left: it says "Not sent", does not hold up later messages, and its menu has the reason, Try again and Delete.
+- The app gives each message its final id. The server answers a repeat with the message it already has, so a lost answer never makes a second copy.
+- Phones do not let a closed app send, so waiting messages leave the next time it is opened.
+- Signing out removes unsent messages from the device. An expired sign-in keeps them for the same person.
 
 ## Where the API runs
 

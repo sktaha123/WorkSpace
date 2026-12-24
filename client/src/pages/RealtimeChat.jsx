@@ -1,5 +1,5 @@
 import Avatar from '../components/ui/Avatar';
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
 import { Send, Hash, ChevronLeft, X, Check, Paperclip } from 'lucide-react';
@@ -11,11 +11,13 @@ import useLostConnection from '../hooks/useLostConnection';
 import useLive, { announceChange } from '../hooks/useLive';
 import useTyping from '../hooks/useTyping';
 import useAttachments from '../hooks/useAttachments';
+import useUnsent from '../hooks/useUnsent';
+import { drop, listenSent, post, retry } from '../services/outbox';
 import { peekSaved } from '../services/savedData';
-import { amend, confirm, merge, recall, receive, remember, remove, setReadingChat } from '../services/chatMemory';
+import { amend, merge, recall, receive, remember, remove, setReadingChat } from '../services/chatMemory';
 import { clearChatAlert } from '../services/push';
 import { useConfirm } from '../context/confirmStore';
-import { mergeReads, messageText, seenBy, withRead } from '../utils/chat';
+import { mergeReads, messageText, seenBy, withRead, withUnsent } from '../utils/chat';
 import LoadFailed from '../components/LoadFailed';
 import ConversationList from '../components/chat/ConversationList';
 import Message from '../components/chat/Message';
@@ -95,8 +97,6 @@ export default function RealtimeChat() {
   const inputRef = useRef(null);
   const [photo, setPhoto] = useState(null); // the message whose photo fills the screen
   const closePhoto = useCallback(() => setPhoto(null), []);
-  const localIds = useRef(0);
-  const sending = useRef(Promise.resolve()); // messages leave one after the other, so they arrive in order
 
   const activeId = activeChat?.id;
   const userId = user?.id;
@@ -104,7 +104,11 @@ export default function RealtimeChat() {
   const { typing, type, stop: stopTyping } = useTyping(socket, activeId);
   const files = useAttachments(activeId);
   const lost = useLostConnection(socket);
-  const messages = (thread.chatId === activeId && thread.messages) || [];
+  const queued = useUnsent(user);
+  const messages = useMemo(() => {
+    const arrived = (thread.chatId === activeId && thread.messages) || [];
+    return withUnsent(arrived, queued[activeId] || []);
+  }, [thread, activeId, queued]);
   const loadingThread = Boolean(activeId) && !(thread.chatId === activeId && thread.messages);
   const shownId = useRef(null);
   useEffect(() => {
@@ -222,6 +226,7 @@ export default function RealtimeChat() {
     const url = `/companies/${companyId}/communication/chats/${chatId}/messages`;
     const askedAt = Date.now();
     const show = (list) => {
+      list.forEach((m) => drop(m.id)); // sent after all, though the answer never came
       const next = merge(recall(userId, chatId) || [], list, askedAt);
       remember(userId, chatId, next);
       // A slow answer for a conversation that is no longer open waits in memory.
@@ -293,12 +298,19 @@ export default function RealtimeChat() {
   // The same after coming back to the app, or when data kept on the phone was shown first.
   useLive(() => { fetchChatsAndMembers(); if (activeId) fetchMessages(activeId); }, ['messages']);
 
+  // Messages from here that reached the server, also when the live connection is down.
+  useEffect(() => listenSent((item, message) => {
+    change(item.chatId, (shown) => receive(shown, message));
+    setChats((prev) => prev.map((c) => (c.id === item.chatId ? { ...c, last_message: message } : c)));
+  }), [change]);
+
   /* ── Socket events ── */
   useEffect(() => {
     if (!socket) return;
 
     const handleNewMsg = (msg) => {
       const chatId = msg.chat_id;
+      drop(msg.id);
       const mine = msg.sender_id === user?.id;
       const open = chatId === activeChat?.id;
       const seen = open && !document.hidden;
@@ -306,7 +318,7 @@ export default function RealtimeChat() {
         ? { ...c, last_message: msg, unread: mine || seen ? c.unread || 0 : (c.unread || 0) + 1 }
         : c)));
       if (open && !recall(userId, chatId)) remember(userId, chatId, []); // still loading: kept, and merged with the answer
-      change(chatId, (shown) => receive(shown, msg, mine));
+      change(chatId, (shown) => receive(shown, msg));
       if (!open) {
         // A conversation that is new to us is not in the list yet.
         if (!chats.some(c => c.id === chatId)) fetchChatsAndMembers();
@@ -378,6 +390,8 @@ export default function RealtimeChat() {
     const url = `/companies/${companyId}/communication/messages/${message.id}`;
     setMenuId(null);
     if (action === 'reply' || action === 'edit') { startDraft(action, message); return; }
+    if (action === 'retry') { retry(message.id); return; }
+    if (action === 'discard') { drop(message.id); return; }
     if (action === 'copy') {
       try { await navigator.clipboard.writeText(message.content); toast.success('Copied'); } catch { toast.error('Could not copy the text'); }
       return;
@@ -404,47 +418,15 @@ export default function RealtimeChat() {
     setTimeout(() => el.classList.remove('bg-surface-2'), 1400);
   };
 
-  /* ── OPTIMISTIC SEND ── */
-  // Shows the message at once and sends it after those before it. `file`: { file, photo, url, preview, width, height }.
-  const post = (chatId, text, answered, file) => {
-    localIds.current += 1;
-    const localId = `opt-${localIds.current}`;
-    const mine = {
-      id: localId,
-      _optimistic: true,
-      content: text,
-      sender_id: userId,
-      sender: { name: user?.name, avatar_url: user?.avatar_url },
-      created_at: new Date().toISOString(),
-      reactions: [],
-      reply: answered ? { id: answered.id, sender_id: answered.sender_id, name: answered.sender?.name || 'Team member', text: messageText(answered) } : null,
-      ...(file && {
-        file_url: URL.createObjectURL(file.file),
-        file_name: file.photo ? 'Photo' : file.file.name,
-        file_meta: { type: file.file.type, size: file.file.size, width: file.width, height: file.height },
-        ...(file.photo && { _preview: file.url }),
-      }),
-    };
-    change(chatId, (shown) => [...shown, mine]);
-
-    let body = { content: text, reply_to: answered?.id };
-    if (file) {
-      body = new FormData();
-      const parts = { content: text, reply_to: answered?.id, width: file.width, height: file.height, file: file.file, preview: file.preview };
-      Object.entries(parts).forEach(([key, value]) => { if (value) body.append(key, value); });
-    }
-    sending.current = sending.current.then(async () => {
-      try {
-        const res = await API.post(`/companies/${companyId}/communication/chats/${chatId}/messages`, body);
-        const sent = res.data.message;
-        change(chatId, (shown) => confirm(shown, localId, sent));
-        setChats(prev => prev.map(c => (c.id === chatId ? { ...c, last_message: sent } : c)));
-      } catch (err) {
-        change(chatId, (shown) => shown.map(m => (m.id === localId ? { ...m, _failed: true, _optimistic: false } : m)));
-        toast.error([409, 413, 415, 429].includes(err.response?.status) ? err.response.data.message : 'Failed to send message');
-      }
-    });
-  };
+  /* ── Send ── */
+  // Shown at once and sent after those before it (services/outbox.js).
+  const send = (content, answered, file) => post({
+    companyId,
+    chatId: activeId,
+    content,
+    reply: answered ? { id: answered.id, sender_id: answered.sender_id, name: answered.sender?.name || 'Team member', text: messageText(answered) } : null,
+    file: file && { file: file.file, preview: file.preview, photo: file.photo, width: file.width, height: file.height },
+  });
 
   const handleSendMessage = (e) => {
     e?.preventDefault();
@@ -460,12 +442,10 @@ export default function RealtimeChat() {
     inputRef.current?.focus();
     stopTyping();
 
-    const chatId = activeChat.id;
-    if (!recall(userId, chatId)) remember(userId, chatId, []); // written before the conversation loaded
     // Each file is a message of its own. The text and the reply go with the first.
     const [first, ...others] = files.items;
-    post(chatId, text, answered, first?.ready);
-    others.forEach((item) => post(chatId, '', null, item.ready));
+    send(text, answered, first?.ready);
+    others.forEach((item) => send('', null, item.ready));
     scrollToBottom(true);
   };
   const handlePaste = (e) => {
@@ -505,6 +485,11 @@ export default function RealtimeChat() {
     } catch { console.error('Reaction error'); }
   };
 
+  // The list shows what is still waiting to be sent.
+  const listed = chats.map((c) => {
+    const mine = queued[c.id]?.at(-1);
+    return mine && withUnsent(c.last_message ? [c.last_message] : [], [mine]).at(-1) === mine ? { ...c, last_message: mine } : c;
+  });
   const channelChats = chats.filter(c => c.type !== 'DIRECT');
   const dmChats = chats.filter(c => c.type === 'DIRECT');
   const groupedItems = groupMessagesByDate(messages);
@@ -523,7 +508,7 @@ export default function RealtimeChat() {
       {isPhone && !activeChat && (
         <ConversationList
           state={listState}
-          chats={chats}
+          chats={listed}
           members={teamMembers.filter((m) => m.user_id !== user?.id)}
           me={user?.id}
           online={onlineUserIds}
