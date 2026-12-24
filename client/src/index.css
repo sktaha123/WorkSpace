@@ -52,6 +52,7 @@
 
 .ws-light, :root[data-theme="light"] {
   color-scheme: light;
+  --ws-group-lift: #ffffff;
   --ws-canvas: #f4f5f7;
   --ws-rail: #e9ebef;
   --ws-surface: #ffffff;
@@ -330,6 +331,16 @@ html, body {
   /* A pressed row answers at once. */
   .ws-app li > :is(a, button):active { background: var(--ws-surface-2); }
 
+  /* Rows that belong together, on one soft rounded surface. Lines sit between rows only, never around them. */
+  .ws-group { overflow: hidden; border-radius: 18px; background: color-mix(in srgb, var(--ws-surface) 60%, var(--ws-group-lift, var(--ws-surface-2))); }
+  .ws-group-row { padding-inline: 1rem; }
+  .ws-group li + li { position: relative; }
+  .ws-group li + li::before { content: ''; position: absolute; top: 0; right: 0; left: calc(1rem + var(--ws-group-inset, 0rem)); height: 1px; background: var(--ws-line); }
+
+  /* The tab bar is frosted glass: the page passes under it. */
+  .ws-glass { background: color-mix(in srgb, var(--ws-rail) 84%, transparent); -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%); }
+  .ws-under-tabs { padding-bottom: calc(53px + env(safe-area-inset-bottom)); }
+
   .ws-screen-push { animation: screenPush var(--duration-slow) var(--ease-ws) both; }
 }
 @keyframes screenPush { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
@@ -555,5 +566,7 @@ a:hover .ws-ic .node, button:hover .ws-ic .node { transform: scale(1.3); }
 /* Phones: a flat window reads better than a fixed angle. */
 @media (max-width: 639px) { .ws-tilt { transform: none; } }
 /* Background effects switched off (Profile, Appearance): no aurora, every panel solid. */
+:root[data-effects="off"] .ws-glass { background: var(--ws-rail); -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (prefers-reduced-transparency: reduce) { .ws-glass { background: var(--ws-rail) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; } }
 :root[data-effects="off"] { --ws-card-mix: 100%; }
 :root[data-effects="off"] .ws-auth-aside { background: var(--ws-surface-2); }

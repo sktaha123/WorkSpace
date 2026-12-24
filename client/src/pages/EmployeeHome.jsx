@@ -4,9 +4,11 @@ import useLive from '../hooks/useLive';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import { checkinAgeLabel } from '../utils/okr';
+import { useIsPhone } from '../hooks/useIsPhone';
 import PageHeader from '../components/PageHeader';
 import CheckinModal from '../components/okr/CheckinModal';
 import { RouteSkeleton } from '../components/SkeletonLoader';
+import PhoneHome from '../components/phone/PhoneHome';
 import MyProjects from '../components/home/MyProjects';
 import DoNext from '../components/home/DoNext';
 import YourDay from '../components/home/YourDay';
@@ -28,6 +30,7 @@ export default function EmployeeHome() {
   // A department manager also has their people's work and leave waiting for them.
   const { leadsDepartment } = usePermissions();
 
+  const isPhone = useIsPhone();
   const [data, setData] = useState(null);
   const [checkinFor, setCheckinFor] = useState(null);
   const refresh = useCallback(() => loadHome(companyId, leadsDepartment).then((next) => setData(mergeHome(next))), [companyId, leadsDepartment]);
@@ -56,12 +59,38 @@ export default function EmployeeHome() {
   const myLog = (data.attendance || []).find((l) => l.user_id === user?.id && (l.date === today || l.date === utcToday));
   const keyResults = data.keyResults || [];
 
+  const title = `${greeting}${firstName ? `, ${firstName}` : ''}`;
+  const note = urgent ? `${plural(urgent, 'thing needs', 'things need')} you today.` : 'Nothing is urgent today.';
+  const checkin = <CheckinModal isOpen={Boolean(checkinFor)} onClose={() => setCheckinFor(null)} companyId={companyId} keyResult={checkinFor} onSaved={refresh} />;
+
+  if (isPhone) {
+    return (
+      <>
+        <PhoneHome
+          title={title}
+          note={note}
+          counts={[
+            { label: 'Open tasks', value: open && open.length, to: '/tasks' },
+            { label: 'Overdue', value: overdue, to: '/tasks', tone: 'text-bad' },
+            { label: 'In review', value: inReview, to: '/tasks' },
+          ]}
+          day={{ companyId, failed: data.attendance === null, log: myLog, onMarked: refresh }}
+          items={items}
+          tasksFailed={data.tasks === null}
+          onCheckin={setCheckinFor}
+          projects={data.projects}
+          keyResults={keyResults.slice(0, 5).map((kr) => ({ keyResult: kr, note: checkinAgeLabel(kr) }))}
+        />
+        {checkin}
+      </>
+    );
+  }
+
   return (
     <div className="space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
-        title={`${greeting}${firstName ? `, ${firstName}` : ''}`}
-        description={urgent ? `${plural(urgent, 'thing needs', 'things need')} you today.` : 'Nothing is urgent today.'}
-        keepDescription
+        title={title}
+        description={note}
       />
 
       <div className="grid grid-cols-3 gap-x-4 border-y border-line py-4 lg:gap-x-8 lg:py-6">
@@ -71,13 +100,13 @@ export default function EmployeeHome() {
       </div>
 
       <div className="grid grid-cols-1 items-start gap-y-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-16">
-        <div className="max-lg:contents min-w-0 lg:space-y-8">
+        <div className="min-w-0 space-y-8">
           <DoNext items={items} failed={data.tasks === null} onCheckin={setCheckinFor} />
 
           <MyProjects projects={data.projects} />
         </div>
 
-        <div className="max-lg:contents lg:space-y-8">
+        <div className="space-y-8">
           <YourDay companyId={companyId} failed={data.attendance === null} log={myLog} onMarked={refresh} />
 
           {keyResults.length > 0 && (
@@ -99,7 +128,7 @@ export default function EmployeeHome() {
         </div>
       </div>
 
-      <CheckinModal isOpen={Boolean(checkinFor)} onClose={() => setCheckinFor(null)} companyId={companyId} keyResult={checkinFor} onSaved={refresh} />
+      {checkin}
     </div>
   );
 }

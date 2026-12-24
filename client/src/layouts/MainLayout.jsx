@@ -68,7 +68,7 @@ export default function MainLayout() {
         {!isPhone && <Aurora />}
         {!isPhone && <Sidebar onSearch={openCommand} />}
 
-        <div className="flex min-w-0 flex-1 flex-col">
+        <div className="relative flex min-w-0 flex-1 flex-col">
           {/* A conversation brings its own header, so chat does not get a second one. */}
           {isPhone ? !isChat && <PhoneTopBar scrollRef={mainContentRef} onSearch={openCommand} /> : <Navbar />}
           {isPhone && <SavedNotice atTop={isChat} />}
@@ -76,7 +76,7 @@ export default function MainLayout() {
 
           <main
             ref={mainContentRef}
-            className={`min-h-0 flex-1 ${isChat ? 'overflow-hidden max-lg:pt-[env(safe-area-inset-top)]' : 'overflow-y-auto overscroll-contain'}`}
+            className={`min-h-0 flex-1 ${isChat ? 'overflow-hidden max-lg:pt-[env(safe-area-inset-top)]' : 'overflow-y-auto overscroll-contain max-lg:scroll-pb-24'} ${isPhone && !isChat ? 'ws-under-tabs' : ''}`}
             id="main-content"
             style={{ WebkitOverflowScrolling: 'touch' }}
           >
@@ -96,7 +96,7 @@ export default function MainLayout() {
             </div>
           </main>
 
-          {isPhone && <PhoneTabBar />}
+          {isPhone && <PhoneTabBar floating={!isChat} />}
         </div>
 
         <CommandPalette isOpen={isCommandOpen} onClose={closeCommand} />

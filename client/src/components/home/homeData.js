@@ -54,6 +54,7 @@ export function doNext(data, userId, canReview, today) {
       sort: `${due || '9999'}-${PRIORITY_RANK[String(task.priority).toUpperCase()] ?? 2}`,
       title: task.title,
       meta: [task.projects?.name, overdue ? `Overdue since ${formatDate(due)}` : due === today ? 'Due today' : due ? `Due ${formatDate(due)}` : 'No due date'].filter(Boolean).join(' · '),
+      project: task.projects?.name, due, late: overdue, today: due === today,
       tag: overdue ? { text: 'Overdue', className: 'ws-badge-red' } : null,
     });
   });
