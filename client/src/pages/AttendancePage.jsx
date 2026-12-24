@@ -168,11 +168,18 @@ export default function AttendancePage() {
     setSelectedDate(next.getFullYear() === d.getFullYear() && next.getMonth() === d.getMonth() ? localToday : dateKey(next));
   };
 
-  // Correcting a day someone forgot. Today is left to the person. A day added by hand has no clock-in time.
+  // A record can carry the UTC date; today must read the same as in the count of who is in today.
+  const phonePresent = new Set([...present, ...todayLogs.map((log) => `${log.user_id}|${localToday}`)]);
+
+  // The Owner can mark other people for today and the 7 days before it (the server applies the same rule, in UTC
+  // days). For today the Owner uses their own button. A day added by hand has no clock-in time.
+  const firstOpenDay = new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0];
+  const openDay = (isOwner || isSuperAdmin) && selectedDate >= firstOpenDay && selectedDate <= localToday;
+  const recordDate = selectedDate === localToday ? utcToday : selectedDate;
   const active = new Set(members.filter((m) => !m.status || m.status === 'ACTIVE').map((m) => m.user_id));
-  const canCorrect = (id) => selectedDate < localToday && (id === user?.id ? isOwner || isSuperAdmin : canViewAllAttendance || team.has(id));
-  const addedLog = (id) => logs.find((log) => log.user_id === id && log.date === selectedDate && !log.clock_in);
-  const canAdd = (id) => canCorrect(id) && active.has(id) && !present.has(`${id}|${selectedDate}`);
+  const canCorrect = (id) => openDay && !(id === user?.id && selectedDate === localToday);
+  const addedLog = (id) => dayLogs.find((log) => log.user_id === id && !log.clock_in);
+  const canAdd = (id) => canCorrect(id) && active.has(id) && !phonePresent.has(`${id}|${selectedDate}`);
   const missed = [...people.entries()].filter(([id]) => canAdd(id)).sort(([, a], [, b]) => nameOf(a).localeCompare(nameOf(b)));
   const busy = Boolean(correcting) || refreshing;
 
@@ -183,8 +190,6 @@ export default function AttendancePage() {
     </div>
   );
   const inToday = [...people.keys()].filter((id) => todayLogs.some((log) => log.user_id === id)).length;
-  // A record can carry the UTC date; today must read the same here as in the count above.
-  const phonePresent = new Set([...present, ...todayLogs.map((log) => `${log.user_id}|${localToday}`)]);
 
   return (
     <div className="w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
@@ -216,7 +221,7 @@ export default function AttendancePage() {
           seesOthers={seesOthers} userId={user?.id} dateKey={dateKey} longDate={longDate} nameOf={nameOf}
           onSelect={setSelectedDate} onShift={shiftMonth} search={search}
           canAdd={canAdd} canCorrect={canCorrect} addedLog={addedLog} correcting={correcting} busy={busy}
-          onAdd={(id) => addMissedDay(id, selectedDate)} onRemove={removeMissedDay}
+          onAdd={(id) => addMissedDay(id, recordDate)} onRemove={removeMissedDay}
         />
       ) : (
       <>
@@ -255,9 +260,9 @@ export default function AttendancePage() {
           </ul>
         )}
         {missed.length > 0 && (
-          <form onSubmit={(e) => { e.preventDefault(); addMissedDay(missedId, selectedDate); }} className="mt-4 flex flex-wrap items-end gap-2">
+          <form onSubmit={(e) => { e.preventDefault(); addMissedDay(missedId, recordDate); }} className="mt-4 flex flex-wrap items-end gap-2">
             <label className="w-64">
-              <span className="mb-1.5 block text-xs font-medium text-fg-2">Forgot to mark present</span>
+              <span className="mb-1.5 block text-xs font-medium text-fg-2">Mark someone present</span>
               <select value={missedId} onChange={(e) => setMissedId(e.target.value)} className="ws-input w-full" required>
                 <option value="">Choose someone</option>
                 {missed.map(([id, person]) => <option key={id} value={id}>{nameOf(person)}</option>)}

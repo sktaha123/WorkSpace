@@ -158,11 +158,10 @@ exports.getCompanyAttendance = async (req, res) => {
   }
 };
 
-/** Whose attendance the caller may correct: their people's, and their own only as an Owner (as for leave, B5). */
-const correctionError = (req, userId) => {
-  if (userId === req.user.id) return canReviewOwn(req) ? null : 'Ask your manager to correct your own attendance.';
-  return isManager(req) || manages(req, userId) ? null : 'You can only correct attendance for people in your department.';
-};
+// Only the Owner marks attendance for other people (see the routes), and only for today and the 7 days before it.
+const CORRECTION_DAYS = 7;
+const TOO_OLD = `Attendance can only be changed for the last ${CORRECTION_DAYS} days.`;
+const tooOld = (date) => date < new Date(Date.now() - CORRECTION_DAYS * 86400000).toISOString().split('T')[0];
 
 /**
  * Adds a day someone forgot to mark. The record has no clock_in, which is what tells it apart from a day
@@ -176,8 +175,7 @@ exports.addMissedDay = async (req, res) => {
     if (date > new Date().toISOString().split('T')[0]) {
       return res.status(400).json({ success: false, message: 'That day has not happened yet.' });
     }
-    const blocked = correctionError(req, userId);
-    if (blocked) return res.status(403).json({ success: false, message: blocked });
+    if (tooOld(date)) return res.status(403).json({ success: false, message: TOO_OLD });
     if (!(await areActiveMembers(req.company.id, [userId]))) {
       return res.status(400).json({ success: false, message: 'That person is not an active member.' });
     }
@@ -224,18 +222,16 @@ exports.removeMissedDay = async (req, res) => {
     const { data: record, error: readError } = isUuid(attendanceId)
       ? await supabaseAdmin
         .from('attendance')
-        .select('id, user_id, clock_in')
+        .select('id, date, clock_in')
         .eq('id', attendanceId)
         .eq('company_id', req.company.id)
         .maybeSingle()
       : { data: null };
     if (readError) throw readError;
-    // Same answer for a record outside the caller's department, so ids cannot be probed.
-    if (!record || (!isManager(req) && record.user_id !== req.user.id && !manages(req, record.user_id))) {
+    if (!record) {
       return res.status(404).json({ success: false, message: 'Attendance record not found.' });
     }
-    const blocked = correctionError(req, record.user_id);
-    if (blocked) return res.status(403).json({ success: false, message: blocked });
+    if (tooOld(record.date)) return res.status(403).json({ success: false, message: TOO_OLD });
     if (record.clock_in) {
       return res.status(409).json({ success: false, message: 'They marked this day themselves, so it cannot be removed.' });
     }

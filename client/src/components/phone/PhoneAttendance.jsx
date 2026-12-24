@@ -4,8 +4,8 @@ import { Spinner } from '../Brand';
 
 /**
  * Attendance on a phone: a month calendar to pick a day, then the people for that day. The desktop
- * month sheet is too wide to read here. `rows` holds only the people this account may see. On an earlier day,
- * someone who may correct a person's attendance can mark a day they forgot, and take that mark back.
+ * month sheet is too wide to read here. `rows` holds only the people this account may see. For the last
+ * 7 days the Owner can mark a person present, and take that mark back.
  */
 export default function PhoneAttendance({ month, days, rows, present, today, selected, isThisMonth, seesOthers, userId, dateKey, longDate, nameOf, onSelect, onShift, search, canAdd, canCorrect, addedLog, correcting, busy, onAdd, onRemove }) {
   const lead = (days[0].getDay() + 6) % 7; // weeks start on Monday
