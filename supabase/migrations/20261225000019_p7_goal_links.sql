@@ -1,6 +1,6 @@
 -- ============================================================
 -- Phase 7 / 19: link projects and tasks to goals
--- STATUS: NOT APPLIED
+-- STATUS: APPLIED to the live database on 2026-12-24
 --
 -- Adds one optional column to two tables. Existing rows keep null, which means no goal.
 --   projects.objective_id   the goal every task in the project helps
