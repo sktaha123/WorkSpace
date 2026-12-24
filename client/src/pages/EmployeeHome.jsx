@@ -74,7 +74,7 @@ export default function EmployeeHome() {
         keepDescription
       />
 
-      <div className="grid grid-cols-3 gap-x-4 border-y border-line py-4 lg:gap-x-8 lg:py-6">
+      <div className="ws-group grid grid-cols-3 gap-x-4 max-lg:px-4 border-y border-line py-4 lg:gap-x-8 lg:py-6">
         <Tile label="Open tasks" value={open?.length} to="/tasks" />
         <Tile label="Overdue" value={overdue} tone={overdue ? 'text-bad' : 'text-fg'} to="/tasks" />
         <Tile label="With your manager" value={inReview} to="/tasks" />

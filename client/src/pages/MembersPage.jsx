@@ -298,7 +298,7 @@ export default function MembersPage() {
 
       <div className="grid items-start gap-y-8 xl:gap-x-14 xl:grid-cols-[minmax(0,1fr)_300px]">
         <section className="ws-section overflow-hidden" aria-label="People">
-          <div className="border-b border-line px-4 pb-4 sm:px-5">
+          <div className="border-b border-line px-4 pb-4 max-lg:pt-4 sm:px-5">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3" />
               <input

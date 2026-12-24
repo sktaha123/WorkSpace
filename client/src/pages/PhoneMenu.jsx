@@ -12,8 +12,10 @@ const roleLabel = (role) => String(role || 'member').toLowerCase().replace(/^./,
 function Row({ to, icon: Icon, label, tone = 'text-fg' }) {
   return (
     <li>
-      <Link to={to} className={`flex min-h-[52px] items-center gap-4 px-4 active:bg-surface-2 sm:px-6 ${tone}`}>
-        <Icon className="h-[22px] w-[22px] shrink-0 text-fg-3" />
+      <Link to={to} className={`flex min-h-[52px] items-center gap-3.5 px-4 active:bg-surface-2 ${tone}`}>
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface-3 text-fg-2">
+          <Icon className="h-[18px] w-[18px]" />
+        </span>
         <span className="flex-1 text-sm">{label}</span>
         <ChevronRight className="h-4 w-4 text-fg-3" aria-hidden="true" />
       </Link>
@@ -23,9 +25,9 @@ function Row({ to, icon: Icon, label, tone = 'text-fg' }) {
 
 function Group({ title, children }) {
   return (
-    <section>
-      <h2 className="px-4 pb-1.5 text-xs text-fg-3 sm:px-6">{title}</h2>
-      <ul className="divide-y divide-line border-y border-line">{children}</ul>
+    <section className="px-4 sm:px-6">
+      <h2 className="px-1 pb-1.5 text-xs font-medium text-fg-3">{title}</h2>
+      <ul className="ws-group divide-y divide-line">{children}</ul>
     </section>
   );
 }
@@ -43,7 +45,7 @@ export default function PhoneMenu() {
     <div className="space-y-7 pb-8 pt-1">
       <h1 className="px-4 font-display font-medium text-4xl leading-[1.1] tracking-[-0.025em] text-fg sm:px-6">Menu</h1>
 
-      <Link to="/profile" className="!mt-4 flex items-center gap-3.5 px-4 py-1 active:opacity-60 sm:px-6">
+      <Link to="/profile" className="ws-group !mx-4 !mt-4 flex items-center gap-3.5 p-4 active:opacity-60 sm:!mx-6">
         <Avatar name={name} src={user?.avatar_url} size="lg" />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-lg font-medium text-fg">{name}</span>
@@ -71,7 +73,7 @@ export default function PhoneMenu() {
       <Group title="Workspace">
         {companies.length > 1 && companies.map(({ companies: company }) => company && (
           <li key={company.id}>
-            <button type="button" onClick={() => switchCompany(company)} className="flex min-h-[52px] w-full items-center gap-4 px-4 text-left active:bg-surface-2 sm:px-6">
+            <button type="button" onClick={() => switchCompany(company)} className="flex min-h-[52px] w-full items-center gap-4 px-4 text-left active:bg-surface-2">
               <Avatar name={company.name} src={company.logo} size="xs" square />
               <span className="flex-1 truncate text-sm text-fg">{company.name}</span>
               {activeCompany?.id === company.id && <Check className="h-5 w-5 text-accent-text" aria-label="Current" />}
@@ -85,11 +87,13 @@ export default function PhoneMenu() {
       </Group>
 
       <Group title="Appearance">
-        <li className="flex min-h-[52px] items-center justify-between gap-4 px-4 text-sm text-fg sm:px-6">Theme <ThemeSwitch /></li>
-        <li className="flex min-h-[52px] items-center justify-between gap-4 px-4 text-sm text-fg sm:px-6">Background effects <EffectsSwitch /></li>
+        <li className="flex min-h-[52px] items-center justify-between gap-4 px-4 text-sm text-fg">Theme <ThemeSwitch /></li>
+        <li className="flex min-h-[52px] items-center justify-between gap-4 px-4 text-sm text-fg">Background effects <EffectsSwitch /></li>
       </Group>
 
-      <button type="button" onClick={logout} className="block w-full border-y border-line px-4 py-3.5 text-left text-sm text-bad active:bg-surface-2 sm:px-6">Sign out</button>
+      <div className="px-4 sm:px-6">
+        <button type="button" onClick={logout} className="ws-group block w-full px-4 py-3.5 text-center text-sm font-medium text-bad active:bg-surface-2">Sign out</button>
+      </div>
     </div>
   );
 }

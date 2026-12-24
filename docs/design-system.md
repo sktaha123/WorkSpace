@@ -45,6 +45,16 @@ Radius: cards 10px (`rounded-2xl`), controls 7 to 8px (`rounded-xl`), badges 5px
 | Dialogs and side panels | `components/Modal.jsx` |
 | A page edited once in a while | `components/settings/SettingsLayout.jsx` (section list, rows of label and control) |
 
+## Phones and tablets (below 1024px)
+
+The app should feel like an installed app, not a narrowed website. Desktop is unaffected.
+
+- A block of a page is an inset card on the canvas: `ws-section` does this by itself. Use `ws-group` for a block that needs a card on phones only.
+- Titles and figures use Lexend inside the app; Newsreader stays on desktop and public pages.
+- Section tabs are one full-width switch. Toolbars wrap; nothing is cut off at the screen edge.
+- Screens opened from another screen (a goal, a project) slide in. Top-level screens fade.
+- Toasts appear at the top centre. Dialogs rise from the bottom.
+
 ## Page shapes
 
 Pick by what the person is doing.

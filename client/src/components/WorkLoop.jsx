@@ -18,7 +18,7 @@ function Step({ title, text, count, unit, to, alert }) {
 /** How work moves through Goalstrand, with what is waiting at each step. It explains and reports at once. */
 export default function WorkLoop({ steps }) {
   return (
-    <section aria-label="How work moves" className="border-y border-line py-4 lg:py-6">
+    <section aria-label="How work moves" className="ws-group border-y border-line py-4 max-lg:px-4 lg:py-6">
       <ol className="ws-stagger grid grid-cols-4 gap-x-3 lg:gap-x-8">
         {steps.map((step) => <Step key={step.title} {...step} />)}
       </ol>

@@ -5,6 +5,7 @@ import { ConfirmProvider } from './context/ConfirmContext';
 import ErrorBoundary from './components/ErrorBoundary';
 import { titleFor } from './utils/pageTitle';
 import { Toaster } from 'react-hot-toast';
+import { useIsPhone } from './hooks/useIsPhone';
 import { PageSkeleton } from './components/SkeletonLoader';
 
 import AuthLayout from './layouts/AuthLayout';
@@ -41,6 +42,18 @@ const TaskVerifications = lazy(() => import('./pages/TaskVerifications'));
 const PhoneMenu = lazy(() => import('./pages/PhoneMenu'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
+// Toasts drop from the top centre on phones, clear of the notch; top right on desktop.
+function AppToaster(props) {
+  const isPhone = useIsPhone();
+  return (
+    <Toaster
+      position={isPhone ? 'top-center' : 'top-right'}
+      containerStyle={isPhone ? { top: 'calc(env(safe-area-inset-top) + 12px)' } : undefined}
+      {...props}
+    />
+  );
+}
+
 // Keeps the browser tab title in step with the current route.
 function TitleSync() {
   const { pathname } = useLocation();
@@ -55,8 +68,7 @@ export default function App() {
       <TitleSync />
       <AuthProvider>
       <ConfirmProvider>
-        <Toaster
-          position="top-right"
+        <AppToaster
           toastOptions={{
             style: {
               background: 'var(--ws-surface-2)',

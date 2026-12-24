@@ -37,7 +37,7 @@ export default function PhoneTopBar({ scrollRef, onSearch }) {
   };
 
   return (
-    <header className={`relative z-20 flex shrink-0 items-center gap-1 border-b px-2 pt-[env(safe-area-inset-top)] transition-colors ${scrolled ? 'border-line' : 'border-transparent'}`}>
+    <header className={`relative z-20 flex shrink-0 items-center gap-1 border-b px-2 pt-[env(safe-area-inset-top)] transition-colors ${scrolled ? 'border-line bg-rail' : 'border-transparent'}`}>
       {isRoot ? (
         <Link to="/menu" className="flex h-12 w-12 items-center justify-center" aria-label={activeCompany ? `${activeCompany.name}, open menu` : 'Open menu'}>
           <Avatar name={activeCompany?.name || 'W'} src={activeCompany?.logo} size="sm" square />

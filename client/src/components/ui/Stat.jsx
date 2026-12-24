@@ -24,5 +24,5 @@ export default function Stat({ label, value, suffix = '', sub, icon: Icon, tone 
 }
 
 export function StatRow({ children }) {
-  return <div className="ws-stagger grid grid-cols-2 gap-x-6 gap-y-6 border-y border-line py-5 xl:grid-cols-4">{children}</div>;
+  return <div className="ws-stagger ws-group max-lg:px-4 grid grid-cols-2 gap-x-6 gap-y-6 border-y border-line py-5 xl:grid-cols-4">{children}</div>;
 }

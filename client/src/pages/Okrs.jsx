@@ -180,7 +180,7 @@ export default function Okrs() {
       />
 
       {cycle && (
-        <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 *:shrink-0 sm:mx-0 sm:flex-wrap sm:gap-3 sm:overflow-visible sm:px-0">
+        <div className="flex flex-wrap items-center gap-2 *:max-w-full *:overflow-x-auto sm:gap-3">
           <Segmented label="Whose goals" value={view} onChange={setView} options={[{ value: 'ALL', label: 'Everyone' }, { value: 'MINE', label: 'Mine' }]} />
           {view === 'ALL' && (
             <Segmented label="Layout" value={layout} onChange={chooseLayout} options={[{ value: 'LIST', label: 'List' }, { value: 'MAP', label: 'Map' }]} />
