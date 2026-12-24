@@ -3,21 +3,26 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { readFileSync } from 'node:fs'
 
-// Writes src/sw.js to /sw.js with the list of built files, so the whole app opens without a connection.
+const version = String(Date.now())
+
+// Writes src/sw.js to /sw.js with the list of built files, so the whole app opens without a connection,
+// and /version.json, by which an open app notices a newer one (src/hooks/useAppUpdate.js).
 const serviceWorker = () => ({
   name: 'service-worker',
   apply: 'build',
   generateBundle(_, bundle) {
     const files = Object.keys(bundle).filter((name) => /\.(js|css)$/.test(name)).map((name) => `/${name}`).sort()
     const source = readFileSync(new URL('./src/sw.js', import.meta.url), 'utf8')
-      .replace("'__VERSION__'", JSON.stringify(String(Date.now())))
+      .replace("'__VERSION__'", JSON.stringify(version))
       .replace('__FILES__', JSON.stringify(files))
     this.emitFile({ type: 'asset', fileName: 'sw.js', source })
+    this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version }) })
   },
 })
 
 // https://vite.dev/config/
 export default defineConfig({
+  define: { 'import.meta.env.BUILD_VERSION': JSON.stringify(version) },
   plugins: [
     react(),
     tailwindcss(),

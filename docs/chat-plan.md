@@ -35,4 +35,13 @@ A real message in the live log took 1352 ms, which matches the "before" figure. 
 - Render service `goalstrand-api-sg` (Singapore, free plan) since 2026-12-24. Database: Supabase, also in Singapore. It deploys `main` by itself.
 - The app finds it through `VITE_BACKEND_URL` on Vercel, which is read when the app is built. The morning timer for reminders opens it too (migration 20).
 - `/api/ready` (one database read) minus `/api/health` (none), median of 8 requests: about 0.8 s from Oregon, about 0.05 s from Singapore.
-- **Going back:** set `VITE_BACKEND_URL` to `https://workspace-4cr6.onrender.com`, rebuild the app, and schedule the timer with that address. The old service `WorkSpace` in Oregon keeps running for this until the owner removes it.
+- **One server for everyone.** Live events only reach people connected to the same server. On 2026-12-24 one phone still ran the old app and used the old server, so typing and messages did not reach the other. Never let the app use two servers side by side.
+- So the old service `WorkSpace` (Oregon) has `FORWARD_TO=https://goalstrand-api-sg.onrender.com`: it passes every request and live connection on (`server/src/forward.js`) and does nothing else.
+- **Going back to Oregon:** remove `FORWARD_TO` there, set `FORWARD_TO=https://workspace-4cr6.onrender.com` on the Singapore service, then set `VITE_BACKEND_URL` to the Oregon address, rebuild the app and schedule the timer with that address.
+
+## What keeps chat live
+
+- An open app loads the newest version when someone comes back to it, unless they have typed something, or have a form or file picker open (`useAppUpdate.js`, `/version.json`).
+- When a network blocks WebSocket, the app uses plain requests for the live connection (`tryAllTransports`).
+- When the live connection is down for 3 seconds, the chat says so and asks for new messages every 4 seconds (`useLostConnection.js`).
+- A dead connection is noticed within 18 seconds. The server log shows `live_connected` and `live_disconnected` for each person.

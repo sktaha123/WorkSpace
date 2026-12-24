@@ -6,6 +6,7 @@ export function openSocket() {
   const socket = io(import.meta.env.VITE_BACKEND_URL || window.location.origin, {
     withCredentials: true,
     transports: ['websocket', 'polling'],
+    tryAllTransports: true, // some networks block the first
     // Called on every (re)connect, so a refreshed token is always used.
     auth: (cb) => {
       supabase.auth.getSession()
