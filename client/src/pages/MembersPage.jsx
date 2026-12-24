@@ -235,6 +235,10 @@ export default function MembersPage() {
             </span>
           ) : att?.clock_out ? (
             <span className="text-fg-3">Left after {att.duration_minutes || 0}m</span>
+          ) : att ? (
+            <span className="inline-flex items-center gap-1.5 text-fg-2">
+              <span className="h-2 w-2 rounded-full bg-ok" aria-hidden="true" /> Present
+            </span>
           ) : (
             <span className="inline-flex items-center gap-1.5 text-fg-3">
               <span className="h-2 w-2 rounded-full border border-line-strong" aria-hidden="true" /> Not marked
@@ -287,7 +291,7 @@ export default function MembersPage() {
   if (loading) return <RouteSkeleton />;
   if (failed) return <LoadFailed onRetry={reload} />;
 
-  const inToday = members.filter((m) => attendanceMap[m.user_id]?.clock_in).length;
+  const inToday = members.filter((m) => attendanceMap[m.user_id]).length;
   const openInvite = () => { setShowInvitePanel(true); setInviteQueue([]); setInviteSearch(''); setInviteSearchResults([]); };
   const roleCounts = Object.fromEntries(ROLES.map((r) => [r.id, members.filter((m) => m.role === r.id).length]));
 

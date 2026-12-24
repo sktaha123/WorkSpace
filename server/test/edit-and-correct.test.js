@@ -53,7 +53,9 @@ const { isDay } = require('../utils/input');
 const id = (n) => `${String(n).repeat(8)}-0000-4000-8000-000000000000`;
 const [COMPANY, OTHER_COMPANY, OWNER, LEAD, MINE, OTHER] = [1, 2, 3, 4, 5, 6].map(id);
 const [DESIGN, SALES, PROJECT, FOREIGN, LEAVE, OWN_DAY] = [7, 8, 9, 'a', 'b', 'c'].map(id);
-const PAST = '2026-01-15';
+const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+const PAST = daysAgo(3);
+const MARKED = daysAgo(4);
 
 const reset = () => {
   Object.keys(db).forEach((k) => delete db[k]);
@@ -70,7 +72,7 @@ const reset = () => {
   db.objectives = [];
   db.notifications = [];
   db.leaves = [{ id: LEAVE, company_id: COMPANY, user_id: MINE, status: 'PENDING' }];
-  db.attendance = [{ id: OWN_DAY, company_id: COMPANY, user_id: MINE, date: '2026-01-14', clock_in: '2026-01-14T09:00:00Z', clock_out: null, status: 'PRESENT' }];
+  db.attendance = [{ id: OWN_DAY, company_id: COMPANY, user_id: MINE, date: MARKED, clock_in: `${MARKED}T09:00:00Z`, clock_out: null, status: 'PRESENT' }];
 };
 test.beforeEach(reset);
 
@@ -80,7 +82,6 @@ const call = async (handler, { role = 'OWNER', user = OWNER, params = {}, body =
   await handler({ company: { id: COMPANY }, membership: { role }, user: { id: user }, params, body, query: {}, team }, res);
   return res;
 };
-const lead = { role: 'EMPLOYEE', user: LEAD };
 const member = (userId) => db.company_members.find((m) => m.user_id === userId);
 
 test('editing a project changes only what was sent', async () => {
@@ -153,36 +154,50 @@ test('only the person who asked can cancel a leave request, and only while it wa
   assert.equal(db.leaves.length, 0);
 });
 
-test('a missed day can be added by an Owner or the department manager, with no made-up hours', async () => {
-  assert.equal((await call(attendance.addMissedDay, { ...lead, body: { userId: MINE, date: PAST } })).code, 201);
+test('an Owner can mark someone present, with no made-up hours, and the person is told', async () => {
   assert.equal((await call(attendance.addMissedDay, { body: { userId: OTHER, date: PAST } })).code, 201);
   assert.equal(db.attendance[1].clock_in, null);
-  assert.deepEqual(db.notifications.map((n) => n.user_id), [MINE, OTHER]);
+  assert.deepEqual(db.notifications.map((n) => n.user_id), [OTHER]);
 });
 
-test('nobody adds their own missed day except an Owner, and a department manager only for their people', async () => {
-  assert.equal((await call(attendance.addMissedDay, { ...lead, body: { userId: LEAD, date: PAST } })).code, 403);
-  assert.equal((await call(attendance.addMissedDay, { ...lead, body: { userId: OTHER, date: PAST } })).code, 403);
-  assert.equal((await call(attendance.addMissedDay, { role: 'MANAGER', user: OTHER, body: { userId: OTHER, date: PAST } })).code, 403);
-  assert.equal((await call(attendance.addMissedDay, { body: { userId: OWNER, date: PAST } })).code, 201);
-  assert.equal(db.notifications.length, 0);
+test('attendance is open for today and the 7 days before it, and closed after that', async () => {
+  assert.equal((await call(attendance.addMissedDay, { body: { userId: MINE, date: daysAgo(0) } })).code, 201);
+  assert.equal((await call(attendance.addMissedDay, { body: { userId: MINE, date: daysAgo(7) } })).code, 201);
+  assert.equal((await call(attendance.addMissedDay, { body: { userId: MINE, date: daysAgo(8) } })).code, 403);
+  db.attendance.push({ id: id('d'), company_id: COMPANY, user_id: MINE, date: daysAgo(8), clock_in: null, status: 'PRESENT' });
+  assert.equal((await call(attendance.removeMissedDay, { params: { attendanceId: id('d') } })).code, 403);
+  assert.equal(db.attendance.length, 4);
+});
+
+test('only an Owner reaches the routes that mark other people', async () => {
+  const router = require('../routes/attendance.routes');
+  const layers = router.stack.filter((l) => l.route?.path.startsWith('/missed-days'));
+  assert.equal(layers.length, 2);
+  for (const { route } of layers) {
+    const guard = route.stack[2].handle; // after authenticateToken and checkCompanyAccess
+    for (const role of ['OWNER', 'ADMIN', 'MANAGER', 'EMPLOYEE']) {
+      let passed = false;
+      const res = { status(c) { this.code = c; return this; }, json() {} };
+      guard({ user: { id: OWNER }, membership: { role }, company: { id: COMPANY } }, res, () => { passed = true; });
+      assert.equal(passed, role === 'OWNER', role);
+      if (!passed) assert.equal(res.code, 403);
+    }
+  }
 });
 
 test('a missed day must be a real day that has happened, for an active member, and never replaces a record', async () => {
   for (const body of [{ userId: MINE, date: '2999-01-01' }, { userId: MINE, date: '2026-02-30' }, { userId: id('f'), date: PAST }, { date: PAST }]) {
     assert.equal((await call(attendance.addMissedDay, { body })).code, 400, JSON.stringify(body));
   }
-  assert.equal((await call(attendance.addMissedDay, { body: { userId: MINE, date: '2026-01-14' } })).code, 409);
-  assert.equal(db.attendance[0].clock_in, '2026-01-14T09:00:00Z');
+  assert.equal((await call(attendance.addMissedDay, { body: { userId: MINE, date: MARKED } })).code, 409);
+  assert.equal(db.attendance[0].clock_in, `${MARKED}T09:00:00Z`);
 });
 
 test('only a day added by hand can be taken back', async () => {
   db.attendance.push({ id: id('d'), company_id: COMPANY, user_id: MINE, date: PAST, clock_in: null, status: 'PRESENT' });
   assert.equal((await call(attendance.removeMissedDay, { params: { attendanceId: OWN_DAY } })).code, 409);
-  db.attendance.push({ id: id('e'), company_id: COMPANY, user_id: OTHER, date: PAST, clock_in: null, status: 'PRESENT' });
-  assert.equal((await call(attendance.removeMissedDay, { ...lead, params: { attendanceId: id('e') } })).code, 404);
-  assert.equal((await call(attendance.removeMissedDay, { ...lead, params: { attendanceId: id('d') } })).code, 200);
-  assert.deepEqual(db.attendance.map((a) => a.id), [OWN_DAY, id('e')]);
+  assert.equal((await call(attendance.removeMissedDay, { params: { attendanceId: id('d') } })).code, 200);
+  assert.deepEqual(db.attendance.map((a) => a.id), [OWN_DAY]);
 });
 
 test('the nightly job closes real sessions and leaves days added by hand without hours', async () => {
