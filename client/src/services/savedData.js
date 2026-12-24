@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { announceChange } from '../hooks/useLive';
+import { forgetAll } from './chatMemory';
 
 /**
  * Phones: keeps the last answer of each screen's requests on the device, and shows it when the connection is gone or
@@ -69,6 +70,7 @@ const forget = async ({ store, key }) => { try { await (await caches.open(store)
 export async function clearSaved() {
   signedOut += 1;
   setSince(null);
+  forgetAll();
   if (!('caches' in window)) return;
   try {
     await Promise.all((await caches.keys()).filter((name) => name.startsWith(PREFIX)).map((name) => caches.delete(name)));
@@ -87,6 +89,13 @@ const answered = () => {
 };
 
 if (phone) window.addEventListener('online', () => { if (since) announceChange(); });
+
+/** What this phone kept of a request, or null. For showing it at once while the same request is on its way. */
+export async function peekSaved(userId, url) {
+  if (!phone?.matches || !('caches' in window)) return null;
+  const saved = await read({ store: PREFIX + userId, key: `/saved${url}` });
+  try { return saved && JSON.parse(saved.body); } catch { return null; }
+}
 
 /** Wraps axios' network adapter. */
 export const withSavedData = (network) => async (config) => {

@@ -139,15 +139,18 @@ exports.getOrCreateDMChat = async (req, res) => {
 exports.getChatMessages = async (req, res) => {
   try {
     const { chatId } = req.params;
-    if (!(await requireChat(req, res, chatId))) return;
 
-    // The newest 100, shown oldest first.
-    const { data: newest, error } = await supabaseAdmin
-      .from('messages')
-      .select('*')
-      .eq('chat_id', chatId)
-      .order('created_at', { ascending: false })
-      .limit(100);
+    // The newest 100, shown oldest first. Read while access is checked, and used only once that passed.
+    const [chat, { data: newest, error }] = await Promise.all([
+      requireChat(req, res, chatId),
+      supabaseAdmin
+        .from('messages')
+        .select('*')
+        .eq('chat_id', chatId)
+        .order('created_at', { ascending: false })
+        .limit(100),
+    ]);
+    if (!chat) return;
 
     if (error) throw error;
     const messages = newest.reverse();
@@ -201,39 +204,40 @@ exports.sendMessage = async (req, res) => {
       fileName = req.file.originalname;
     }
 
-    const { data: message, error } = await supabaseAdmin
-      .from('messages')
-      .insert({
-        chat_id: chatId,
-        sender_id: req.user.id,
-        content,
-        file_url: fileUrl,
-        file_name: fileName,
-        reactions: [],
-      })
-      .select()
-      .single();
+    const [{ data: message, error }, bothActive] = await Promise.all([
+      supabaseAdmin
+        .from('messages')
+        .insert({
+          chat_id: chatId,
+          sender_id: req.user.id,
+          content,
+          file_url: fileUrl,
+          file_name: fileName,
+          reactions: [],
+        })
+        .select()
+        .single(),
+      // Someone removed from the company must not keep receiving its direct messages.
+      chat.type !== 'DIRECT' || areActiveMembers(req.company.id, [chat.initiator_user_id, chat.recipient_user_id])
+        .catch((e) => { console.error('Direct message members:', e.message); return false; }),
+    ]);
 
     if (error) throw error;
-
-    const { data: senderProfile } = await supabaseAdmin
-      .from('profiles')
-      .select('id, name, username, avatar_url')
-      .eq('id', req.user.id)
-      .single();
 
     // Everyone who receives this is authorised to read the chat, so the
     // signed URL can travel with the broadcast.
     const [fullMessage] = await signMessageFiles([{
       ...message,
       reactions: [],
-      sender: senderProfile || { id: req.user.id, name: req.user.email?.split('@')[0], username: 'user' },
+      sender: {
+        id: req.user.id,
+        name: req.user.name || req.user.email?.split('@')[0],
+        username: req.user.username || 'user',
+        avatar_url: req.user.avatar_url || null,
+      },
     }]);
 
-    // Someone removed from the company must not keep receiving its direct messages.
-    const someoneLeft = chat.type === 'DIRECT'
-      && !(await areActiveMembers(req.company.id, [chat.initiator_user_id, chat.recipient_user_id]));
-    req.io?.to(someoneLeft ? [`chat_${chatId}`] : messageRooms(chat)).emit('new_message', fullMessage);
+    req.io?.to(bothActive ? messageRooms(chat) : [`chat_${chatId}`]).emit('new_message', fullMessage);
     res.status(201).json({ success: true, message: fullMessage });
   } catch (error) {
     console.error('Send Message Error:', error.message);

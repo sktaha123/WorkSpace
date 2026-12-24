@@ -13,23 +13,20 @@ const publishPresence = (io, companyId) =>
 
 const canEnterCompany = async (user, companyId) => {
   if (!isUuid(companyId)) return false;
-  const { data: company } = await supabaseAdmin
-    .from('companies').select('status').eq('id', companyId).maybeSingle();
+  const [{ data: company }, { data: member }] = await Promise.all([
+    supabaseAdmin.from('companies').select('status').eq('id', companyId).maybeSingle(),
+    supabaseAdmin.from('company_members').select('status').eq('company_id', companyId).eq('user_id', user.userId).maybeSingle(),
+  ]);
   if (!company) return false;
   if (user.isSuperAdmin) return true;
-  if (company.status === 'SUSPENDED') return false;
-  const { data: member } = await supabaseAdmin
-    .from('company_members').select('status')
-    .eq('company_id', companyId).eq('user_id', user.userId).maybeSingle();
-  return member?.status === 'ACTIVE';
+  return company.status !== 'SUSPENDED' && member?.status === 'ACTIVE';
 };
 
-const canEnterChat = async (user, chatId) => {
-  if (!isUuid(chatId)) return false;
+/** The chat, when this person may enter it. */
+const enterableChat = async (user, chatId) => {
+  if (!isUuid(chatId)) return null;
   const { data: chat } = await supabaseAdmin.from('chats').select('*').eq('id', chatId).maybeSingle();
-  return Boolean(chat)
-    && isChatParticipant(chat, user.userId)
-    && canEnterCompany(user, chat.company_id);
+  return chat && isChatParticipant(chat, user.userId) && (await canEnterCompany(user, chat.company_id)) ? chat : null;
 };
 
 // Wrap handlers so a failed lookup never becomes an unhandled rejection.
@@ -52,6 +49,17 @@ const tokenExpiry = (token) => {
 const messageRooms = (chat) => (chat.type === 'DIRECT'
   ? [`chat_${chat.id}`, `user_${chat.initiator_user_id}`, `user_${chat.recipient_user_id}`]
   : [`chat_${chat.id}`, `company_${chat.company_id}`]);
+
+/**
+ * Who sees that someone is typing: a channel reaches the company, a direct chat the other person's connections in
+ * this company (onlineUsers), so someone who was removed from it hears nothing.
+ */
+const typingRooms = (chat, userId) => {
+  if (chat.type !== 'DIRECT') return [`chat_${chat.id}`, `company_${chat.company_id}`];
+  const other = chat.initiator_user_id === userId ? chat.recipient_user_id : chat.initiator_user_id;
+  const theirs = [...onlineUsers].filter(([, u]) => u.userId === other && u.companyId === chat.company_id);
+  return [`chat_${chat.id}`, ...theirs.map(([socketId]) => socketId)];
+};
 
 const initSocket = (io) => {
   io.use(async (socket, next) => {
@@ -76,6 +84,7 @@ const initSocket = (io) => {
   });
 
   io.on('connection', (socket) => {
+    const chats = new Map(); // the chats this connection entered
     socket.join(`user_${socket.data.userId}`);
     const expiry = setTimeout(
       () => socket.disconnect(true),
@@ -96,13 +105,18 @@ const initSocket = (io) => {
     socket.on('join_company', enterCompany);
 
     socket.on('join_chat', safe(async (chatId) => {
-      if (await canEnterChat(socket.data, chatId)) socket.join(`chat_${chatId}`);
+      const chat = await enterableChat(socket.data, chatId);
+      if (!chat) return;
+      chats.set(chatId, chat);
+      socket.join(`chat_${chatId}`);
     }));
 
     const relay = (event) => (payload) => {
       const chatId = payload?.chatId;
-      if (!socket.rooms.has(`chat_${chatId}`)) return;
-      socket.to(`chat_${chatId}`).emit(event, { chatId, username: socket.data.username });
+      const chat = chats.get(chatId);
+      if (!chat || !socket.rooms.has(`chat_${chatId}`)) return;
+      const { userId, username } = socket.data;
+      socket.to(typingRooms(chat, userId)).emit(event, { chatId, userId, username });
     };
     socket.on('typing', relay('user_typing'));
     socket.on('stop_typing', relay('user_stop_typing'));
@@ -131,4 +145,4 @@ const evictFromCompany = async (io, userId, companyId) => {
   publishPresence(io, companyId);
 };
 
-module.exports = { initSocket, evictFromCompany, messageRooms };
+module.exports = { initSocket, evictFromCompany, messageRooms, typingRooms };
