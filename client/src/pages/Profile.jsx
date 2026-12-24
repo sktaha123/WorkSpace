@@ -11,6 +11,7 @@ import { Link } from 'react-router-dom';
 import SettingsLayout, { SettingsSection, SettingsRow } from '../components/settings/SettingsLayout';
 import { EffectsSwitch, ThemeSwitch } from '../components/ui/AppearancePanel';
 import toast from 'react-hot-toast';
+import useUnsaved from '../hooks/useUnsaved';
 import { Spinner } from '../components/Brand';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -51,6 +52,8 @@ export default function Profile() {
   const [avatarFile, setAvatarFile] = useState(null);
   const [avatarPreview, setAvatarPreview] = useState(user?.avatar_url || null);
   const [loading, setLoading] = useState(false);
+  const [saved, setSaved] = useState({ formData, isPublic, privacySettings }); // as last saved
+  useUnsaved(Boolean(avatarFile) || JSON.stringify(saved) !== JSON.stringify({ formData, isPublic, privacySettings }));
   const [privacyLoading, setPrivacyLoading] = useState(false);
   const fileInputRef = useRef(null);
 
@@ -123,6 +126,7 @@ export default function Profile() {
 
       if (res.data.success) {
         toast.success('Profile saved');
+        setSaved((prev) => ({ ...prev, formData }));
         setAvatarFile(null);
         refreshProfile();
       }
@@ -144,6 +148,7 @@ export default function Profile() {
 
       if (res.data.success) {
         toast.success('Privacy settings saved');
+        setSaved((prev) => ({ ...prev, isPublic, privacySettings }));
         refreshProfile();
       }
     } catch (err) {

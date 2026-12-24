@@ -1,5 +1,7 @@
 import Avatar from '../components/ui/Avatar';
 import { useIsPhone } from '../hooks/useIsPhone';
+import SwipeRow from '../components/phone/SwipeRow';
+import { useConfirm } from '../context/confirmStore';
 import Overview from '../components/phone/Overview';
 import { WAIT, sentAt, waitOf } from '../utils/review';
 import PageHeader from '../components/PageHeader';
@@ -19,6 +21,7 @@ import { Spinner } from '../components/Brand';
 import { usePermissions } from '../hooks/usePermissions';
 
 export default function TaskVerifications() {
+  const confirm = useConfirm();
   const { activeCompany, userRole, isSuperAdmin, user } = useAuth();
   const companyId = activeCompany?.id;
   const [verifications, setVerifications] = useState([]);
@@ -79,6 +82,12 @@ export default function TaskVerifications() {
     } finally {
       setReviewingId(null);
     }
+  };
+
+  // From a swipe, so without having opened the work: say what is about to happen.
+  const approveFromList = async (task) => {
+    const proof = task.verification_image_url ? 'Proof is attached. Open the task to look at it first.' : 'No proof was attached.';
+    if (await confirm({ title: 'Approve this work?', message: `"${task.title}" will be marked done. ${proof}`, confirmLabel: 'Approve' })) handleReview(task.id, 'APPROVE');
   };
 
   if (!canReview) {
@@ -185,7 +194,7 @@ export default function TaskVerifications() {
               const active = task.id === selected?.id;
               const waited = waitOf(task);
               return (
-                <li key={task.id}>
+                <SwipeRow key={task.id} action={isOwnWork(task) ? null : { label: 'Approve', run: () => approveFromList(task) }}>
                   <button
                     type="button"
                     aria-current={active ? 'true' : undefined}
@@ -204,7 +213,7 @@ export default function TaskVerifications() {
                     </span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-fg-3 lg:hidden" aria-hidden="true" />
                   </button>
-                </li>
+                </SwipeRow>
               );
             })}
           </ul>

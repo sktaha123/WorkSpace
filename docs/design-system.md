@@ -54,6 +54,11 @@ Radius: cards 10px (`rounded-2xl`), controls 7 to 8px (`rounded-xl`), badges 5px
 - Toolbars wrap; nothing is cut off at the screen edge.
 - The company you are in is always at the top left of a tab screen, and opens the list of your companies (`components/phone/CompanySwitcher.jsx`). A screen that is not one of this person's tabs has a back button instead (`hooks/usePhoneTabs.js`).
 - Work that waits is counted where people look for it: a dot on Menu, a number on Reviews and Inbox.
+- **Gestures repeat what a button already does.** Swiping a row right runs its one action (`components/phone/SwipeRow.jsx`), dragging a sheet's header down closes it (`Modal.jsx`), pulling a page down loads it again (`PullToRefresh.jsx`). A swipe that approves work asks first. Swipes that start at the screen edge belong to the phone.
+- Marking a task done offers Undo for six seconds. It restores the stage and the steps that were open.
+- Forms ask for the essentials first; the rest sits under "More details". Leaving a page with unsaved typing asks first (`hooks/useUnsaved.js`), and so does closing a sheet.
+- Chat opens on the list of conversations. The open one is in the address (`/chat?chat=<id>`), so the phone's back button returns to the list.
+- New people see three short steps once (`Welcome.jsx`).
 - Chat has its own header, so the app's top bar is hidden there. Goal and project screens slide in. Toasts appear at the top centre.
 
 ## Loading and staying current
@@ -61,6 +66,8 @@ Radius: cards 10px (`rounded-2xl`), controls 7 to 8px (`rounded-xl`), badges 5px
 - One placeholder per screen, shaped like that screen, for both its code and its data (`RouteSkeleton`; add new screens to `ROUTES` in `SkeletonLoader.jsx`).
 - Screens load with `hooks/useLoad.js`. A first load that fails shows `LoadFailed` with Try again, **never an empty list**. Later refreshes keep the current data on screen.
 - Every successful change to a company makes the server send `company_changed` with the area only, no data (`server/utils/live.js`). `LiveProvider` passes it on and screens name the areas they show: `useLoad(load, ['tasks'])` or `useLive`. Screens that are forms (Company profile, Profile) do not refresh by themselves, so typing is never lost.
+- Phones keep a copy of what was last loaded (`services/savedData.js`), one store per person, removed at sign-out. It is shown when there is no connection or the server is slow to answer, always with a notice saying when it was saved, and replaced as soon as the server answers. Requests that fill a form pass `{ noSaved: true }`, so old values are never offered for saving. Changes always need a connection.
+- `src/sw.js` keeps the app's own files on the phone and shows phone alerts. Setting up alerts: `docs/phone-alerts.md`.
 - Switching company remounts the screen, so nothing from the last company stays or arrives late. Switch through `hooks/useSwitchCompany.js`.
 
 ## Page shapes

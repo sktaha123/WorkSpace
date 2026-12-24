@@ -11,3 +11,10 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <App />
   </React.StrictMode>,
 )
+
+// Phones: lets the app open without a connection and receive alerts.
+if (import.meta.env.PROD && 'serviceWorker' in navigator && window.matchMedia('(max-width: 1023.98px)').matches) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((err) => console.warn('Service worker not registered:', err.message));
+  });
+}

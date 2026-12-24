@@ -17,6 +17,7 @@ export function LiveProvider({ children }) {
   const userId = user?.id;
   const [inbox, setInbox] = useState(0);
   const [reviews, setReviews] = useState(0);
+  const [chat, setChat] = useState(0);
 
   useEffect(() => {
     if (!userId) return undefined;
@@ -33,6 +34,7 @@ export function LiveProvider({ children }) {
     socket.on('disconnect', () => { dropped = true; missed = true; });
     socket.on('company_changed', (event) => { if (event?.companyId === companyId) changed(event.area); });
     socket.on('notification', () => changed('notifications'));
+    socket.on('new_message', () => changed('chat'));
 
     let hiddenAt = 0;
     const onVisibility = () => {
@@ -67,6 +69,20 @@ export function LiveProvider({ children }) {
   }, [countReviews]);
   useLive(() => { countReviews().then(setReviews).catch(() => {}); }, ['tasks']);
 
-  const counts = useMemo(() => ({ inbox, reviews }), [inbox, reviews]);
+  // Unread messages. The server answers null while its database cannot store what was read.
+  const countChat = useCallback(async () => {
+    if (!companyId) return 0;
+    const res = await API.get(`/companies/${companyId}/communication/unread`);
+    return res.data.unread || 0;
+  }, [companyId]);
+  useEffect(() => {
+    let cancelled = false;
+    setChat(0);
+    countChat().then((count) => { if (!cancelled) setChat(count); }).catch(() => {});
+    return () => { cancelled = true; };
+  }, [countChat]);
+  useLive(() => { countChat().then(setChat).catch(() => {}); }, ['chat']);
+
+  const counts = useMemo(() => ({ inbox, reviews, chat }), [inbox, reviews, chat]);
   return <LiveContext.Provider value={counts}>{children}</LiveContext.Provider>;
 }

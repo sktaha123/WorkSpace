@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Building2, User, BarChart3 } from 'lucide-react';
 import API from '../services/api';
+import { okrApi } from '../services/okrApi';
 import { usePermissions } from '../hooks/usePermissions';
 import { useAuth } from '../context/AuthContext';
 import {
@@ -25,14 +26,48 @@ const PAGES = [
   { label: 'Go to Company settings', path: '/company-profile', icon: SettingsIcon },
 ];
 
+const WORK_LIMIT = 6; // of each kind
+
+// The company's own work, matched here by name. The lists are the ones this person may see anyway.
+async function loadWork(companyId) {
+  const part = (promise) => promise.catch((err) => { console.error('Search:', err); return []; });
+  const [tasks, projects, goals] = await Promise.all([
+    part(API.get(`/companies/${companyId}/tasks`).then((r) => r.data.tasks || [])),
+    part(API.get(`/companies/${companyId}/projects`).then((r) => r.data.projects || [])),
+    part(okrApi.listObjectives(companyId).then((r) => r.objectives || [])),
+  ]);
+  return [
+    ...tasks.map((t) => ({ kind: 'task', label: t.title, hint: t.projects?.name || 'Task', path: '/tasks', state: { openTask: t.id }, icon: TasksIcon, id: t.id })),
+    ...projects.map((p) => ({ kind: 'project', label: p.name, hint: 'Project', path: `/projects/${p.id}`, icon: ProjectsIcon, id: p.id })),
+    ...goals.map((o) => ({ kind: 'goal', label: o.title, hint: 'Goal', path: `/okrs/${o.id}`, icon: GoalsIcon, id: o.id })),
+  ];
+}
+
+// Names that start with the words come first.
+const matchWork = (work, q) => ['task', 'project', 'goal'].flatMap((kind) => work
+  .filter((item) => item.kind === kind && String(item.label || '').toLowerCase().includes(q))
+  .sort((a, b) => b.label.toLowerCase().startsWith(q) - a.label.toLowerCase().startsWith(q))
+  .slice(0, WORK_LIMIT));
+
 function Palette({ onClose }) {
   const navigate = useNavigate();
   const { role, isSuperAdmin, canCreateTask, canManageProjects, canCreateGoals, canReviewWork } = usePermissions();
   const { activeCompany } = useAuth();
   const [query, setQuery] = useState('');
   const [found, setFound] = useState({ users: [], companies: [] });
+  const [work, setWork] = useState(null); // null until loaded
   const [selected, setSelected] = useState(0);
   const listRef = useRef(null);
+
+  // Loaded once, when the person starts to type.
+  const companyId = activeCompany?.id;
+  const typing = Boolean(query.trim());
+  useEffect(() => {
+    if (!typing || !companyId) return undefined;
+    let cancelled = false;
+    loadWork(companyId).then((next) => { if (!cancelled) setWork(next); });
+    return () => { cancelled = true; };
+  }, [typing, companyId]);
 
   // People and companies are searched on the server, a moment after typing stops.
   useEffect(() => {
@@ -67,10 +102,11 @@ function Palette({ onClose }) {
     if (!q) return commands;
     return [
       ...commands,
+      ...matchWork(work || [], q),
       ...found.users.map((u) => ({ label: u.name || u.username, hint: `@${u.username}`, path: `/users/${u.username}`, icon: User })),
       ...found.companies.map((c) => ({ label: c.name, hint: c.industry || 'Company', path: `/companies/${c.id}`, icon: Building2 })),
     ];
-  }, [query, found, canCreateTask, canManageProjects, canCreateGoals, canReviewWork, activeCompany, role, isSuperAdmin]);
+  }, [query, found, work, canCreateTask, canManageProjects, canCreateGoals, canReviewWork, activeCompany, role, isSuperAdmin]);
 
   const index = Math.min(selected, Math.max(items.length - 1, 0));
   const run = (item) => {
@@ -100,16 +136,16 @@ function Palette({ onClose }) {
             value={query}
             onChange={(e) => { setQuery(e.target.value); setSelected(0); }}
             onKeyDown={onKeyDown}
-            placeholder="Type a command, a person or a company…"
+            placeholder="Find a task, project, goal or person"
             aria-label="Command"
             className="h-12 w-full border-none bg-transparent text-sm !outline-none !shadow-none !ring-0 placeholder:text-fg-3"
           />
         </div>
         <div ref={listRef} className="max-h-80 overflow-y-auto p-1.5 scrollbar-thin" data-lenis-prevent>
-          {items.length === 0 && <p className="px-3 py-4 text-sm text-fg-3">No match.</p>}
+          {items.length === 0 && <p className="px-3 py-4 text-sm text-fg-3">{typing && companyId && !work ? 'Searching…' : 'No match.'}</p>}
           {items.map((item, i) => (
             <button
-              key={`${item.label}-${item.path}`}
+              key={item.id || `${item.label}-${item.path}`}
               type="button"
               onClick={() => run(item)}
               onMouseEnter={() => setSelected(i)}

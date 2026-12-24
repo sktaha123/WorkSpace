@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import useLoad from '../hooks/useLoad';
 import LoadFailed from '../components/LoadFailed';
@@ -94,6 +94,7 @@ export default function Tasks() {
   }, [companyId, selectedProjectId]);
   const { loading, failed, refreshing, reload } = useLoad(load, ['tasks', 'projects', 'company']);
 
+  const lastProject = useRef(null); // the next task usually belongs to the same project
   const handleOpenCreateModal = () => {
     if (projects.length === 0) {
       // Tasks live inside projects, so the first one starts there.
@@ -103,7 +104,7 @@ export default function Tasks() {
     }
     setNewTask({
       ...EMPTY_TASK,
-      projectId: selectedProjectId || projects[0]?.id || '',
+      projectId: selectedProjectId || (projects.some((p) => p.id === lastProject.current) ? lastProject.current : projects[0]?.id) || '',
     });
     setIsCreateOpen(true);
   };
@@ -131,6 +132,7 @@ export default function Tasks() {
       const res = await API.post(`/companies/${activeCompany.id}/tasks`, newTask);
       if (res.data.success) {
         toast.success('Task created');
+        lastProject.current = newTask.projectId;
         setIsCreateOpen(false);
         setNewTask(EMPTY_TASK);
         reload();
@@ -150,6 +152,27 @@ export default function Tasks() {
   // Who may mark this task done outright: company managers, or the assignee's department manager.
   const decides = (task) => isCompanyAdmin || team.has(task?.assigned_to);
 
+  // Puts a task back where it was, with the steps that marking it done had ticked off.
+  const undoDone = async (before) => {
+    const base = `/companies/${activeCompany.id}/tasks`;
+    try {
+      await API.patch(`${base}/${before.id}/status`, { status: before.status });
+      for (const step of (before.subtasks || []).filter((s) => s.status !== 'COMPLETED')) {
+        await API.patch(`${base}/subtasks/${step.id}`, { status: step.status });
+      }
+      toast.success(`Task moved back to ${STAGES.find((col) => col.id === before.status)?.title || before.status}`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not undo that.');
+    }
+    reload({ quiet: true });
+  };
+  const offerUndo = (text, before) => toast.success((t) => (
+    <span className="flex items-center gap-3">
+      {text}
+      <button type="button" onClick={() => { toast.dismiss(t.id); undoDone(before); }} className="-my-2 -mr-2 px-2 py-2 font-semibold text-accent-text">Undo</button>
+    </span>
+  ), { duration: 6000 });
+
   const handleUpdateStatus = async (taskId, newStatus) => {
     const task = tasks.find(t => t.id === taskId);
     // Intercept employee status update if task requires proof of work
@@ -164,16 +187,20 @@ export default function Tasks() {
     try {
       const res = await API.patch(`/companies/${activeCompany.id}/tasks/${taskId}/status`, { status: newStatus });
       if (res.data.success) {
+        // The server may send finished work to review instead of marking it done.
+        const landed = res.data.task?.status || newStatus;
         setTasks(prev => prev.map(t => {
           if (t.id === taskId) {
-            const updatedSubtasks = newStatus === 'COMPLETED'
+            const updatedSubtasks = landed === 'COMPLETED'
               ? (t.subtasks || []).map(s => ({ ...s, status: 'COMPLETED' }))
               : t.subtasks;
-            return { ...t, status: newStatus, subtasks: updatedSubtasks };
+            return { ...t, status: landed, subtasks: updatedSubtasks };
           }
           return t;
         }));
-        toast.success(`Task moved to ${STAGES.find((col) => col.id === newStatus)?.title || newStatus}`);
+        const text = `Task moved to ${STAGES.find((col) => col.id === landed)?.title || landed}`;
+        if (landed === 'COMPLETED' && task && task.status !== 'COMPLETED') offerUndo(text, task);
+        else toast.success(text);
       }
     } catch (err) {
       if (err.response?.data?.requiresProof && task) {
@@ -261,6 +288,16 @@ export default function Tasks() {
     navigate(location.pathname, { replace: true, state: null });
   }, [location.state, loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // A task chosen in search opens here.
+  useEffect(() => {
+    const id = location.state?.openTask;
+    if (!id || loading) return;
+    if (tasks.some((task) => task.id === id)) setOpenId(id);
+    else if (selectedProjectId) { setSelectedProjectId(''); return; } // hidden by the project filter: look again without it
+    else toast.error('That task is no longer here.');
+    navigate(location.pathname, { replace: true, state: null });
+  }, [location.state, loading, tasks]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (loading) return <RouteSkeleton />;
   if (failed) return <LoadFailed onRetry={reload} />;
 
@@ -282,6 +319,124 @@ export default function Tasks() {
     || (openTasks.length ? 'Nothing overdue or due today' : 'No open work');
   const listed = isPhone && stage ? boardTasks.filter(task => task.status === stage) : boardTasks;
   const View = layout === 'BOARD' && !isPhone ? TaskBoard : TaskList;
+
+  // The fields of a new task. Phones ask for the essentials first, desktop shows everything.
+  const projectField = (
+    <div className="space-y-1.5">
+      <label className="text-xs font-medium text-fg-2 flex items-center justify-between">
+        <span>Project</span>
+        <span className="text-2xs text-bad font-normal">Required</span>
+      </label>
+      <select
+        value={newTask.projectId}
+        onChange={e => setNewTask({ ...newTask, projectId: e.target.value })}
+        className="ws-input"
+        required
+      >
+        <option value="" disabled>Select project...</option>
+        {projects.map(p => (
+          <option key={p.id} value={p.id}>{p.name}</option>
+        ))}
+      </select>
+    </div>
+  );
+  const titleField = (
+    <div className="space-y-1.5">
+      <label className="text-xs font-medium text-fg-2 flex items-center justify-between">
+        <span>Task title</span>
+        <span className="text-2xs text-bad font-normal">Required</span>
+      </label>
+      <input
+        type="text"
+        value={newTask.title}
+        onChange={e => setNewTask({ ...newTask, title: e.target.value })}
+        placeholder="e.g. Draft the launch email"
+        className="ws-input"
+        required
+        data-autofocus
+      />
+    </div>
+  );
+  const descriptionField = (
+    <div className="space-y-1.5">
+      <label className="text-xs font-medium text-fg-2">Description</label>
+      <textarea
+        rows={3}
+        value={newTask.description}
+        onChange={e => setNewTask({ ...newTask, description: e.target.value })}
+        placeholder="What a finished job looks like"
+        className="ws-input resize-none"
+      />
+    </div>
+  );
+  const assigneeField = (
+    <div className="space-y-1.5">
+      <label className="text-xs font-medium text-fg-2">Assigned to</label>
+      <select
+        value={newTask.assignedTo}
+        onChange={e => setNewTask({ ...newTask, assignedTo: e.target.value })}
+        className="ws-input"
+        required
+      >
+        <option value="" disabled>Select...</option>
+        {assignable.map(m => {
+          const p = m.profiles || {};
+          return (
+            <option key={m.user_id} value={m.user_id}>
+              {p.name || p.username} ({m.role})
+            </option>
+          );
+        })}
+      </select>
+    </div>
+  );
+  const priorityField = (
+    <div className="space-y-1.5">
+      <label className="text-xs font-medium text-fg-2">Priority</label>
+      <select
+        value={newTask.priority}
+        onChange={e => setNewTask({ ...newTask, priority: e.target.value })}
+        className="ws-input"
+      >
+        <option value="LOW">Low</option>
+        <option value="MEDIUM">Medium</option>
+        <option value="HIGH">High</option>
+        <option value="CRITICAL">Critical</option>
+      </select>
+    </div>
+  );
+  const dueField = (
+    <div className="space-y-1.5">
+      <label className="text-xs font-medium text-fg-2">Due date</label>
+      <input
+        type="date"
+        value={newTask.deadline}
+        onChange={e => setNewTask({ ...newTask, deadline: e.target.value })}
+        className="ws-input"
+      />
+    </div>
+  );
+  const permissionFields = (
+    <div className="grid grid-cols-1 gap-3">
+      {TASK_PERMISSION_OPTIONS.map(opt => (
+        <label 
+          key={opt.key} 
+          className="flex items-center gap-2.5 text-xs text-fg-2 cursor-pointer select-none hover:text-fg transition-colors"
+        >
+          <input
+            type="checkbox"
+            checked={newTask.permissions[opt.key]}
+            onChange={e => setNewTask({
+              ...newTask,
+              permissions: { ...newTask.permissions, [opt.key]: e.target.checked }
+            })}
+            className="h-4 w-4 rounded accent-accent"
+          />
+          <span className="font-medium">{opt.label}</span>
+        </label>
+      ))}
+    </div>
+  );
 
   return (
     <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
@@ -345,132 +500,43 @@ export default function Tasks() {
 
       <Modal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} title="New task" variant="sheet">
             <form onSubmit={handleCreateTask} className="space-y-6">
-              {/* --- Section 1: Task Details --- */}
-              <div className="space-y-4">
-                {/* Project Selection */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-fg-2 flex items-center justify-between">
-                    <span>Project</span>
-                    <span className="text-2xs text-bad font-normal">Required</span>
-                  </label>
-                  <select
-                    value={newTask.projectId}
-                    onChange={e => setNewTask({ ...newTask, projectId: e.target.value })}
-                    className="ws-input"
-                    required
-                  >
-                    <option value="" disabled>Select project...</option>
-                    {projects.map(p => (
-                      <option key={p.id} value={p.id}>{p.name}</option>
-                    ))}
-                  </select>
-                </div>
-
-                {/* Task Title */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-fg-2 flex items-center justify-between">
-                    <span>Task title</span>
-                    <span className="text-2xs text-bad font-normal">Required</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={newTask.title}
-                    onChange={e => setNewTask({ ...newTask, title: e.target.value })}
-                    placeholder="e.g. Draft the launch email"
-                    className="ws-input"
-                    required
-                    data-autofocus
-                  />
-                </div>
-
-                {/* Description */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-fg-2">Description</label>
-                  <textarea
-                    rows={3}
-                    value={newTask.description}
-                    onChange={e => setNewTask({ ...newTask, description: e.target.value })}
-                    placeholder="What a finished job looks like"
-                    className="ws-input resize-none"
-                  />
-                </div>
-              </div>
-
-              <hr className="border-line" />
-
-              {/* --- Section 2: Assignment & Schedule --- */}
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                {/* Assignee */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-fg-2">Assigned to</label>
-                  <select
-                    value={newTask.assignedTo}
-                    onChange={e => setNewTask({ ...newTask, assignedTo: e.target.value })}
-                    className="ws-input"
-                    required
-                  >
-                    <option value="" disabled>Select...</option>
-                    {assignable.map(m => {
-                      const p = m.profiles || {};
-                      return (
-                        <option key={m.user_id} value={m.user_id}>
-                          {p.name || p.username} ({m.role})
-                        </option>
-                      );
-                    })}
-                  </select>
-                </div>
-
-                {/* Priority */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-fg-2">Priority</label>
-                  <select
-                    value={newTask.priority}
-                    onChange={e => setNewTask({ ...newTask, priority: e.target.value })}
-                    className="ws-input"
-                  >
-                    <option value="LOW">Low</option>
-                    <option value="MEDIUM">Medium</option>
-                    <option value="HIGH">High</option>
-                    <option value="CRITICAL">Critical</option>
-                  </select>
-                </div>
-
-                {/* Deadline */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-medium text-fg-2">Due date</label>
-                  <input
-                    type="date"
-                    value={newTask.deadline}
-                    onChange={e => setNewTask({ ...newTask, deadline: e.target.value })}
-                    className="ws-input"
-                  />
-                </div>
-              </div>
-
-              {/* --- Section 3: Task Permission Options --- */}
-              <details>
-                <summary className="cursor-pointer text-sm font-medium text-fg-2 hover:text-fg">What the assignee may do</summary>
-                <div className="mt-3 grid grid-cols-1 gap-3">
-                  {TASK_PERMISSION_OPTIONS.map(opt => (
-                    <label 
-                      key={opt.key} 
-                      className="flex items-center gap-2.5 text-xs text-fg-2 cursor-pointer select-none hover:text-fg transition-colors"
-                    >
-                      <input
-                        type="checkbox"
-                        checked={newTask.permissions[opt.key]}
-                        onChange={e => setNewTask({
-                          ...newTask,
-                          permissions: { ...newTask.permissions, [opt.key]: e.target.checked }
-                        })}
-                        className="h-4 w-4 rounded accent-accent"
-                      />
-                      <span className="font-medium">{opt.label}</span>
-                    </label>
-                  ))}
-                </div>
-              </details>
+              {isPhone ? (
+                <>
+                  <div className="space-y-4">
+                    {titleField}
+                    {assigneeField}
+                    {dueField}
+                    {projectField}
+                  </div>
+                  <details>
+                    <summary className="cursor-pointer text-sm font-medium text-fg-2">More details</summary>
+                    <div className="mt-4 space-y-4">
+                      {descriptionField}
+                      {priorityField}
+                      <p className="text-xs font-medium text-fg-2">What the assignee may do</p>
+                      {permissionFields}
+                    </div>
+                  </details>
+                </>
+              ) : (
+                <>
+                  <div className="space-y-4">
+                    {projectField}
+                    {titleField}
+                    {descriptionField}
+                  </div>
+                  <hr className="border-line" />
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    {assigneeField}
+                    {priorityField}
+                    {dueField}
+                  </div>
+                  <details>
+                    <summary className="cursor-pointer text-sm font-medium text-fg-2 hover:text-fg">What the assignee may do</summary>
+                    <div className="mt-3">{permissionFields}</div>
+                  </details>
+                </>
+              )}
 
               {/* --- Footer Action Buttons --- */}
               <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2 border-t border-line">

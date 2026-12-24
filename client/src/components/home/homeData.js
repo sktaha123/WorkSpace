@@ -2,6 +2,7 @@
 import API from '../../services/api';
 import { okrApi } from '../../services/okrApi';
 import { formatDate, needsUpdate, checkinAgeLabel, pickDefaultCycle } from '../../utils/okr';
+import { projectPace } from '../../utils/project';
 import { GoalsIcon, LeaveIcon, ReviewIcon, TasksIcon } from '../Icons';
 
 const PRIORITY_RANK = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
@@ -14,7 +15,7 @@ export const plural = (count, one, many) => `${count} ${count === 1 ? one : many
 /** Everything Home shows, from the same endpoints the other screens use. A failed part is null, not empty. */
 export async function loadHome(companyId, canReview) {
   const part = (promise) => promise.catch((err) => { console.error('Home:', err); return null; });
-  const [tasks, mine, verifications, leaves, attendance, company, cycles] = await Promise.all([
+  const [tasks, mine, verifications, leaves, attendance, company, cycles, projects] = await Promise.all([
     part(API.get(`/companies/${companyId}/tasks`).then((r) => r.data.tasks || [])),
     part(okrApi.getMine(companyId).then((r) => r.keyResults || [])),
     canReview ? part(API.get(`/companies/${companyId}/tasks/verifications/pending`).then((r) => r.data.verifications || [])) : [],
@@ -22,6 +23,7 @@ export async function loadHome(companyId, canReview) {
     part(API.get(`/companies/${companyId}/attendance`).then((r) => r.data.attendances || [])),
     part(API.get(`/companies/${companyId}`).then((r) => r.data.company?.company_members || [])),
     part(okrApi.listCycles(companyId).then((r) => r.cycles || [])),
+    part(API.get(`/companies/${companyId}/projects`).then((r) => r.data.projects || [])),
   ]);
 
   const cycleId = pickDefaultCycle(cycles);
@@ -30,7 +32,7 @@ export async function loadHome(companyId, canReview) {
       : [];
 
   const cycle = (cycles || []).find((c) => c.id === cycleId) || null;
-  return { tasks, keyResults: mine, verifications, leaves, attendance, members: company, objectives, cycle };
+  return { tasks, keyResults: mine, verifications, leaves, attendance, members: company, objectives, cycle, projects };
 }
 
 /** A refresh in which one part failed keeps that part as it was. */
@@ -86,3 +88,8 @@ export function doNext(data, userId, canReview, today) {
 
   return items.sort((a, b) => a.rank - b.rank || a.sort.localeCompare(b.sort));
 }
+
+/** Of all the company's projects, those this person is on. Finished ones come last. */
+export const myProjects = (projects, userId) => projects && projects
+  .filter((p) => p.created_by === userId || (p.members || []).some((m) => m.user_id === userId))
+  .sort((a, b) => (projectPace(a).pace === 'DONE') - (projectPace(b).pace === 'DONE'));
