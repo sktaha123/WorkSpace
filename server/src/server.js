@@ -25,6 +25,7 @@ try {
 
 const { autoClosePreviousDayAttendance } = require('../controllers/attendance.controller');
 const { sendDeadlineReminders } = require('../jobs/deadline-reminders');
+const { sendWeeklySummaries } = require('../jobs/weekly-summary');
 const { initSocket } = require('./socket');
 const { supabaseAdmin } = require('../config/supabase');
 const { requestId, accessLog } = require('../middleware/request-log.middleware');
@@ -114,8 +115,10 @@ autoClosePreviousDayAttendance();
 
 // Deadline reminders: at startup, because a daily timer in the database wakes this server at 9:00
 // (docs/deadline-reminders.md), and every 5 minutes for a server that is already awake.
-const reminderTimer = setInterval(() => sendDeadlineReminders(io), 5 * 60 * 1000);
-sendDeadlineReminders(io);
+// The Monday summary for managers goes the same way (docs/weekly-summary.md).
+const sendDue = () => { sendDeadlineReminders(io); sendWeeklySummaries(io); };
+const reminderTimer = setInterval(sendDue, 5 * 60 * 1000);
+sendDue();
 
 // Liveness: the process is up. Cheap, no dependencies. Used by the hosting platform and the live test.
 app.get('/api/health', (req, res) => {

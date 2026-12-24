@@ -20,7 +20,7 @@ const GROUPS = [
     title: 'Plan',
     items: [
       { label: 'Goals', path: '/okrs', icon: GoalsIcon, tourClass: 'tour-okrs' },
-      { label: 'Reports', path: '/dashboard/reports', icon: BarChart3, roles: ['OWNER', 'ADMIN', 'MANAGER'] },
+      { label: 'Reports', path: '/dashboard/reports', icon: BarChart3, section: 'reports', roles: ['OWNER', 'ADMIN', 'MANAGER'] },
     ],
   },
   {

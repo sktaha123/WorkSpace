@@ -5,6 +5,10 @@ export const SECTIONS = {
     { label: 'Notifications', path: '/notifications' },
     { label: 'Invitations', path: '/invites' },
   ],
+  reports: [
+    { label: 'Reports', path: '/dashboard/reports', roles: ['OWNER', 'ADMIN', 'MANAGER'] },
+    { label: 'Weekly summary', path: '/dashboard/week', roles: ['OWNER', 'ADMIN', 'MANAGER'] },
+  ],
   people: [
     { label: 'Members', path: '/members' },
     { label: 'Departments', path: '/departments' },

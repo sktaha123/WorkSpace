@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import useLive from '../hooks/useLive';
 import API from '../services/api';
 import {
-  Bell, Check, Clock, Trash2, CheckCircle2,
+  BarChart3, Bell, Check, Clock, Trash2, CheckCircle2,
   AlertCircle, Mail, UserPlus, FileText, ShieldCheck, Search, MessageSquare
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -94,6 +94,8 @@ export default function NotificationsPage() {
       case 'TASK_DUE':
       case 'TASK_LATE':
         return <Clock className="h-4 w-4" />;
+      case 'WEEKLY_SUMMARY':
+        return <BarChart3 className="h-4 w-4" />;
       case 'TASK_REVIEW':
         return <Search className="h-4 w-4" />;
       case 'TASK_COMMENT_ADDED':

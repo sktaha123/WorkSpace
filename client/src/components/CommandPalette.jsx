@@ -12,6 +12,7 @@ import {
 
 const PAGES = [
   { label: 'Go to Home', path: '/dashboard', icon: HomeIcon },
+  { label: 'Go to Weekly summary', path: '/dashboard/week', icon: BarChart3, roles: ['OWNER', 'ADMIN', 'MANAGER'] },
   { label: 'Go to Reports', path: '/dashboard/reports', icon: BarChart3, roles: ['OWNER', 'ADMIN', 'MANAGER'] },
   { label: 'Go to My work', path: '/tasks', icon: TasksIcon },
   { label: 'Go to Goals', path: '/okrs', icon: GoalsIcon },

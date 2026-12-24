@@ -1,4 +1,6 @@
 const { supabaseAdmin } = require('../config/supabase');
+const { isManager } = require('../utils/roles');
+const { weeklySummary } = require('../utils/weekly-summary');
 
 exports.getDashboardStats = async (req, res) => {
   try {
@@ -372,5 +374,16 @@ exports.getDashboardStats = async (req, res) => {
   } catch (error) {
     console.error('Dashboard Error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to fetch dashboard metrics.' });
+  }
+};
+
+/** Last week, and where things stand now. For the people who run the company; it covers everyone's work. */
+exports.getWeeklySummary = async (req, res) => {
+  if (!isManager(req)) return res.status(403).json({ success: false, message: 'Permission denied.' });
+  try {
+    res.status(200).json({ success: true, summary: await weeklySummary(req.company.id) });
+  } catch (error) {
+    console.error('Weekly Summary Error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to load the weekly summary.' });
   }
 };
