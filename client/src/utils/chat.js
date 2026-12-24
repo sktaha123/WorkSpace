@@ -37,6 +37,13 @@ export const withUnsent = (arrived, unsent) => {
   return list;
 };
 
+/** The id of the first message of someone else that `me` had not read, leaving out those in `known`. */
+export const firstNew = (messages, me, seen, known) => {
+  const read = seen?.reads.find((r) => r.user_id === me)?.last_read_at;
+  if (!read) return null;
+  return messages.find((m) => m.sender_id !== me && !known.has(m.id) && new Date(m.created_at) > new Date(read))?.id || null;
+};
+
 export const messageText = (m) => (m.deleted_at ? 'This message was deleted' : m.content || m.file_name || 'Attachment');
 
 export const messageTime = (m) => (m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');

@@ -1,0 +1,198 @@
+import { Fragment, memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowDown } from 'lucide-react';
+import toast from 'react-hot-toast';
+import Message from './Message';
+import LoadFailed from '../LoadFailed';
+import { Spinner } from '../Brand';
+import { seenBy } from '../../utils/chat';
+
+const AT_END = 80; // px from the end that still count as reading the newest message
+const SHOW_JUMP = 300;
+const LOAD_OLDER = 600; // px from the top: fetched before the person gets there
+const QUOTE_PAGES = 10;
+const OPENING_MS = 1500; // what comes in this soon after opening is part of opening: no gliding
+
+const dayOf = (message) => new Date(message.created_at).toDateString();
+const dayLabel = (message) => {
+  const yesterday = new Date();
+  yesterday.setDate(yesterday.getDate() - 1);
+  const day = dayOf(message);
+  if (day === new Date().toDateString()) return 'Today';
+  if (day === yesterday.toDateString()) return 'Yesterday';
+  return new Date(message.created_at).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+};
+
+const Skeleton = () => (
+  <div role="status" aria-label="Loading messages" className="space-y-5 px-4">
+    {['w-2/3', 'w-1/2', 'w-3/4', 'w-2/5'].map((width) => (
+      <div key={width} className="flex gap-3">
+        <span className="skeleton-shimmer h-8 w-8 shrink-0 rounded-full" />
+        <span className="flex-1 space-y-2 pt-1"><span className="skeleton-shimmer block h-3 w-24" /><span className={`skeleton-shimmer block h-3.5 ${width}`} /></span>
+      </div>
+    ))}
+  </div>
+);
+
+/**
+ * The messages of a conversation, and where they are scrolled to.
+ *
+ * `newFrom`: the first message that arrived since the person last looked; a line is drawn above it.
+ * `older`: { more, loading, failed } for the messages before the first one here. `onOlder` fetches them and resolves to
+ * whether there may be even more. `onMenu`, `onReact`, `onOpenPhoto`, `onOlder` and `onRetry` must not change between renders.
+ */
+function Thread({ chatId, messages, me, seen, newFrom, loading, failed, older, onOlder, onRetry, onMenu, onReact, onOpenPhoto }) {
+  const area = useRef(null);
+  const line = useRef(null);
+  const [away, setAway] = useState(false); // far enough from the end to offer a way back
+  const [below, setBelow] = useState(0); // messages of others that arrived below what is on the screen
+  const at = useRef({ end: true, gliding: false, lastTop: 0 }); // `lastTop`: how far down the newest message starts
+  const shown = useRef({}); // what was on the screen after the last render
+
+  const topOf = (id) => document.getElementById(`message-${id}`)?.offsetTop ?? null;
+  const measure = () => {
+    const el = area.current;
+    const left = el.scrollHeight - el.scrollTop - el.clientHeight;
+    at.current.lastTop = topOf(shown.current.last);
+    if (left < AT_END) at.current.gliding = false;
+    at.current.end = left < AT_END || at.current.gliding;
+    setAway(left > SHOW_JUMP && !at.current.gliding);
+    if (at.current.end) setBelow(0);
+  };
+  const toEnd = (smooth) => {
+    const el = area.current;
+    at.current.end = true;
+    at.current.gliding = Boolean(smooth);
+    el.scrollTo({ top: el.scrollHeight, behavior: smooth ? 'smooth' : 'auto' });
+    measure();
+  };
+
+  const last = messages.at(-1);
+  useLayoutEffect(() => {
+    const before = shown.current;
+    const same = before.chatId === chatId && before.last;
+    shown.current = { chatId, last: last?.id, newFrom, since: same ? before.since : Date.now() };
+    if (!last) return;
+    const el = area.current;
+    const lineIsNew = newFrom && line.current && (!same || before.newFrom !== newFrom);
+    if (lineIsNew) {
+      at.current.gliding = false;
+      // Not measured on the screen: a page that is sliding in is drawn smaller.
+      const place = () => { if (line.current) { el.scrollTop = line.current.offsetTop - 12; measure(); } };
+      place();
+      // A glide that was under way still moves the page a little in the next frame.
+      requestAnimationFrame(() => { place(); requestAnimationFrame(place); });
+    } else if (!same) {
+      toEnd(false);
+    } else {
+      // Something came in above, such as older messages: stay with the ones on the screen.
+      const top = topOf(before.last);
+      if (!at.current.end && top !== null && at.current.lastTop !== null && top !== at.current.lastTop) el.scrollTop += top - at.current.lastTop;
+      if (before.last !== last.id) {
+        const from = messages.findIndex((m) => m.id === before.last);
+        const arrived = from === -1 ? [last] : messages.slice(from + 1);
+        if (arrived.some((m) => m.sender_id === me) || at.current.end) toEnd(Date.now() - before.since > OPENING_MS);
+        else setBelow((n) => n + arrived.length);
+      } else if (at.current.end && !at.current.gliding) toEnd(false);
+      measure();
+    }
+  }, [chatId, last, newFrom, messages, me, older.more]);
+
+  // The keyboard, a reply or chosen photos take room below: the newest message stays in sight.
+  useEffect(() => {
+    const observer = new ResizeObserver(() => { if (at.current.end) toEnd(false); else measure(); });
+    observer.observe(area.current);
+    return () => observer.disconnect();
+  }, []);
+
+  const wantOlder = () => { if (messages.length && older.more && !older.loading && !older.failed && area.current.scrollTop < LOAD_OLDER) onOlder(); };
+  const onScroll = () => { measure(); wantOlder(); };
+  // Whoever takes hold of the page decides where it goes.
+  const release = () => { at.current.gliding = false; };
+
+  const openQuote = async (id) => {
+    const find = () => document.getElementById(`message-${id}`);
+    const near = Boolean(find());
+    let more = older.more;
+    for (let page = 0; !find() && more && page < QUOTE_PAGES; page += 1) {
+      more = await onOlder();
+      await new Promise((resolve) => { requestAnimationFrame(() => setTimeout(resolve, 0)); });
+    }
+    const el = find();
+    if (!el) { toast('That message is further back.'); return; }
+    release();
+    // A long glide would be cut short by the next older page.
+    el.scrollIntoView({ behavior: near ? 'smooth' : 'auto', block: 'center' });
+    el.classList.add('bg-surface-2');
+    setTimeout(() => el.classList.remove('bg-surface-2'), 1400);
+  };
+
+  return (
+    <div className="relative min-h-0 flex-1">
+      <div ref={area} onScroll={onScroll} onWheel={release} onTouchStart={release} onPointerDown={release} data-lenis-prevent role="region" aria-label="Messages" className="scrollbar-thin h-full overflow-y-auto overscroll-contain py-3 [overflow-anchor:none]">
+        {loading && (failed ? <LoadFailed onRetry={onRetry} /> : <Skeleton />)}
+        {messages.length === 0 && !loading && (
+          <div className="flex h-full flex-col items-center justify-center px-4 text-center">
+            <p className="text-sm font-semibold text-fg">{chatId ? 'No messages yet' : 'No conversation open'}</p>
+            <p className="mt-1 text-sm text-fg-3">{chatId ? 'Write the first one below.' : 'Choose a channel or a person.'}</p>
+          </div>
+        )}
+
+        {older.more && messages.length > 0 && (
+          <div className="flex h-11 items-center justify-center">
+            {older.failed
+              ? <button type="button" onClick={onOlder} className="px-4 py-2 text-xs font-medium text-accent-text">Older messages did not load. Try again</button>
+              : <span role="status" aria-label="Loading older messages"><Spinner className="w-4" /></span>}
+          </div>
+        )}
+
+        {messages.map((msg, i) => {
+          const before = messages[i - 1];
+          const newDay = !before || dayOf(before) !== dayOf(msg);
+          const isNew = msg.id === newFrom;
+          return (
+            <Fragment key={msg.id}>
+              {newDay && (
+                <div className="my-3 flex items-center gap-3 px-4">
+                  <span className="text-2xs font-medium text-fg-3">{dayLabel(msg)}</span>
+                  <span className="h-px flex-1 bg-line" />
+                </div>
+              )}
+              {isNew && (
+                <div ref={line} role="separator" aria-label="New messages" className="my-3 flex items-center gap-3 px-4">
+                  <span className="h-px flex-1 bg-accent-text/50" />
+                  <span className="text-2xs font-medium text-accent-text">New messages</span>
+                  <span className="h-px flex-1 bg-accent-text/50" />
+                </div>
+              )}
+              <Message
+                msg={msg}
+                me={me}
+                grouped={!newDay && !isNew && before.sender_id === msg.sender_id && !msg.reply}
+                seen={msg.sender_id === me && seenBy(seen, msg).length > 0}
+                onMenu={onMenu}
+                onReact={onReact}
+                onOpenQuote={openQuote}
+                onOpenPhoto={onOpenPhoto}
+              />
+            </Fragment>
+          );
+        })}
+        <div className="h-2" />
+      </div>
+
+      {away && messages.length > 0 && (
+        <button
+          type="button"
+          onClick={() => toEnd(true)}
+          aria-label={below ? `Go to the latest message, ${below} new` : 'Go to the latest message'}
+          className="absolute bottom-3 right-4 flex h-11 min-w-11 animate-fade-in items-center justify-center gap-1.5 rounded-full border border-line-strong bg-surface px-3 text-fg shadow-pop hover:bg-surface-2 active:bg-surface-2"
+        >
+          {below > 0 && <span className="text-xs font-medium">{below > 99 ? '99+' : below} new</span>}
+          <ArrowDown className="h-4 w-4" aria-hidden="true" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+export default memo(Thread);

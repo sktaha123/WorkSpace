@@ -60,6 +60,14 @@ The owner's rules (2026-12-24). The server enforces them (`server/controllers/me
 - Phones do not let a closed app send, so waiting messages leave the next time it is opened.
 - Signing out removes unsent messages from the device. An expired sign-in keeps them for the same person.
 
+## Older messages and where the screen is
+
+`client/src/components/chat/Thread.jsx` draws a conversation and decides where it is scrolled to.
+
+- A conversation opens with its newest 100 messages. The page before that is fetched when the person gets near the top (`?before=<time>`; the answer's `before` says where the next one starts), and what they were reading stays in place. Tapping a quote fetches up to 10 pages to find the original.
+- "New messages" is drawn above the first message that arrived since the person last looked, and the conversation opens there. It goes when they answer or leave.
+- Someone who is reading further up is not moved by a new message. The round button takes them to the end and counts what arrived.
+
 ## Where the API runs
 
 - Render service `goalstrand-api-sg` (Singapore, free plan) since 2026-12-24. Database: Supabase, also in Singapore. It deploys `main` by itself.

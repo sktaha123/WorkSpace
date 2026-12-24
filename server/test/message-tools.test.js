@@ -10,8 +10,9 @@ const query = (table) => {
   let action = 'select';
   let payload;
   let one = false;
+  let max = Infinity;
   const run = () => {
-    const rows = db[table].filter((r) => filters.every((f) => f(r)));
+    const rows = db[table].filter((r) => filters.every((f) => f(r))).slice(0, max);
     if (action === 'insert' && payload.id && db[table].some((r) => r.id === payload.id)) return { data: null, error: { code: '23505', message: 'duplicate key' } };
     if (action === 'insert') { const row = { id: id(80 + db[table].length), created_at: new Date().toISOString(), ...payload }; db[table].push(row); return { data: row, error: null }; }
     if (action === 'upsert') { db[table].push(payload); return { error: null }; }
@@ -20,7 +21,9 @@ const query = (table) => {
     return { data: one ? rows[0] || null : [...rows], count: rows.length, error: null };
   };
   const b = {
-    select: () => b, limit: () => b,
+    select: () => b,
+    limit: (n) => { max = n; return b; },
+    lte: (k, v) => { filters.push((r) => new Date(r[k]) <= new Date(v)); return b; },
     order: (key) => { db[table].sort((x, y) => new Date(y[key]) - new Date(x[key])); return b; },
     eq: (k, v) => { filters.push((r) => r[k] === v); return b; },
     in: (k, v) => { filters.push((r) => v.includes(r[k])); return b; },
@@ -68,9 +71,9 @@ test.beforeEach(() => {
   db.message_hides = [];
 });
 const io = { to: (rooms) => ({ emit: (event, body) => sent.push([event, [].concat(rooms), body]) }) };
-const call = async (handler, userId, params, body = {}, files) => {
+const call = async (handler, userId, params, body = {}, files, query) => {
   const res = { code: 200, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
-  await handler({ io, company: { id: COMPANY }, user: { id: userId, name: 'Someone' }, params, body, files }, res);
+  await handler({ io, company: { id: COMPANY }, user: { id: userId, name: 'Someone' }, params, body, files, query }, res);
   return res;
 };
 const find = (messageId) => db.messages.find((m) => m.id === messageId);
@@ -227,4 +230,23 @@ test('the id of another message cannot be used to read or replace it', async () 
     assert.deepEqual([res.code, res.body.message.includes('To Ben')], [409, false]);
   }
   assert.equal(find(OTHER).content, 'To Ben');
+});
+
+test('older messages come a page at a time, none missing, also with equal times', async () => {
+  db.messages = Array.from({ length: 250 }, (_, i) => ({ id: id(1000 + i), chat_id: DIRECT, sender_id: ANA, content: `m${i}`, reactions: [], created_at: at(Math.floor(i / 3)) }));
+  const page = async (before) => (await call(chats.getChatMessages, BEN, { chatId: DIRECT }, {}, undefined, before && { before })).body;
+  const first = await page();
+  assert.deepEqual([first.messages.length, first.messages.at(-1).content, Boolean(first.before)], [100, 'm249', true]);
+  const all = new Set(first.messages.map((m) => m.id));
+  let { before } = first;
+  for (let i = 0; before && i < 5; i += 1) {
+    const next = await page(before);
+    next.messages.forEach((m) => all.add(m.id));
+    before = next.before;
+  }
+  assert.deepEqual([all.size, before], [250, null]);
+  for (const wrong of ['yesterday', '2026-01-01T00:00:00Z,id.eq.1', ['2026-01-01T00:00:00Z', 'x']]) {
+    assert.equal((await call(chats.getChatMessages, BEN, { chatId: DIRECT }, {}, undefined, { before: wrong })).code, 400);
+  }
+  assert.equal((await call(chats.getChatMessages, CARL, { chatId: DIRECT }, {}, undefined, { before: at(5) })).code, 404);
 });
