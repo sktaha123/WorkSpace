@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import useLive from '../hooks/useLive';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
+import { useIsPhone } from '../hooks/useIsPhone';
 import { cycleTiming } from '../utils/cycle';
 import PageHeader from '../components/PageHeader';
 import WorkLoop from '../components/WorkLoop';
@@ -12,9 +13,10 @@ import SetupSteps from '../components/SetupSteps';
 import CheckinModal from '../components/okr/CheckinModal';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 import { GoalsIcon } from '../components/Icons';
+import MyProjects from '../components/home/MyProjects';
 import DoNext from '../components/home/DoNext';
 import YourDay from '../components/home/YourDay';
-import { dayKey, doNext, loadHome, plural, timeOf, mergeHome, HOME_AREAS } from '../components/home/homeData';
+import { dayKey, doNext, loadHome, myProjects, plural, timeOf, mergeHome, HOME_AREAS } from '../components/home/homeData';
 import EmployeeHome from './EmployeeHome';
 
 const LoadError = ({ what }) => <p className="px-5 py-4 text-sm text-fg-3" role="alert">{what} did not load.</p>;
@@ -29,6 +31,7 @@ function ManagerHome() {
   const { user, activeCompany } = useAuth();
   const { canManage, isOwner, isAdmin } = usePermissions();
   const companyId = activeCompany?.id;
+  const isPhone = useIsPhone();
 
   const [data, setData] = useState(null);
   const [checkinFor, setCheckinFor] = useState(null);
@@ -117,6 +120,7 @@ function ManagerHome() {
       <div className="grid grid-cols-1 items-start gap-y-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-16">
         <div className="max-lg:contents min-w-0 lg:space-y-8">
           <DoNext items={items} failed={data.tasks === null} onCheckin={setCheckinFor} />
+          {isPhone && <MyProjects projects={myProjects(data.projects, user?.id)} />}
 
           <section className="ws-section overflow-hidden" aria-labelledby="goal-pace">
             <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line px-4 py-3.5 sm:px-5">

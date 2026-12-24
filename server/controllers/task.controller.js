@@ -3,6 +3,7 @@ const { actorRole, isManager, canReviewOwn } = require('../utils/roles');
 const { findInCompany, canAccessTask, requireTask, areActiveMembers } = require('../utils/access');
 const { isHttpsUrl } = require('../utils/input');
 const { addProjectMembers, visibleProjectIds } = require('../utils/projects');
+const { pushNotification } = require('../utils/push');
 const { manages, departmentManagerOf } = require('../utils/departments');
 const { PRIVATE_BUCKET, privatePath, uploadPrivate, signPath, signMany, signTaskProofs, stripProof } = require('../utils/storage');
 
@@ -205,6 +206,7 @@ exports.createTask = async (req, res) => {
       .single();
 
     req.io?.to(`user_${assignedTo}`).emit('notification', notification);
+    if (assignedTo !== req.user.id) pushNotification(notification);
     req.io?.to(`company_${req.company.id}`).emit('task_created', stripProof(task));
 
     res.status(201).json({ success: true, message: 'Task created successfully!', task });
@@ -885,7 +887,7 @@ exports.reviewTaskVerification = async (req, res) => {
 
     // Notify assignee
     if (existingTask.assigned_to) {
-      await supabaseAdmin.from('notifications').insert({
+      const { data: notification } = await supabaseAdmin.from('notifications').insert({
         user_id: existingTask.assigned_to,
         company_id: req.company.id,
         title: isApproved ? 'Task verification approved' : 'Task revision requested',
@@ -897,7 +899,8 @@ exports.reviewTaskVerification = async (req, res) => {
         is_read: false,
         related_entity_id: task.id,
         entity_type: 'TASK',
-      });
+      }).select().single();
+      if (!isApproved) pushNotification(notification);
     }
 
     req.io?.to(`company_${req.company.id}`).emit('task_updated', stripProof(task));

@@ -10,6 +10,8 @@ import {
 import { roleLabel } from '../utils/roles';
 import SettingsLayout, { SettingsSection, SettingsRow } from '../components/settings/SettingsLayout';
 import toast from 'react-hot-toast';
+import useUnsaved from '../hooks/useUnsaved';
+import LoadFailed from '../components/LoadFailed';
 import { PageSkeleton } from '../components/SkeletonLoader';
 import { Spinner } from '../components/Brand';
 
@@ -41,6 +43,7 @@ export default function CompanyProfile() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
+  const [saved, setSaved] = useState(null); // the form as the server has it
   const [formData, setFormData] = useState({
     name: '',
     description: '',
@@ -65,11 +68,11 @@ export default function CompanyProfile() {
   const fetchCompany = useCallback(async () => {
     if (!companyId) return;
     try {
-      const res = await API.get(`/companies/${companyId}`);
+      const res = await API.get(`/companies/${companyId}`, { noSaved: true });
       if (res.data.success) {
         const c = res.data.company;
         setCompanyDetails(c);
-        setFormData({
+        const form = {
           name: c.name || '',
           description: c.description || '',
           industry: c.industry || '',
@@ -84,7 +87,9 @@ export default function CompanyProfile() {
           postalCode: c.postal_code || '',
           employeeCount: c.employee_count?.toString() || '0',
           socialLinks: c.social_links || { linkedin: '', twitter: '', facebook: '', instagram: '', youtube: '', website: '' },
-        });
+        };
+        setFormData(form);
+        setSaved(form);
         setLogoPreview(c.logo);
       }
     } catch (err) {
@@ -98,6 +103,16 @@ export default function CompanyProfile() {
   useEffect(() => {
     fetchCompany();
   }, [fetchCompany]);
+
+  const changed = canManage && Boolean(saved) && (Boolean(logoFile) || JSON.stringify(formData) !== JSON.stringify(saved));
+  useUnsaved(changed);
+
+  // The save bar appears over the bottom of the screen: keep the field being typed in above it.
+  useEffect(() => {
+    if (!changed) return;
+    const field = document.activeElement;
+    if (field?.matches('input, textarea') && window.matchMedia('(max-width: 1023px)').matches) field.scrollIntoView({ block: 'center' });
+  }, [changed]);
 
   const handleLogoSelect = (e) => {
     const file = e.target.files?.[0];
@@ -181,6 +196,8 @@ export default function CompanyProfile() {
   if (loading) {
     return <PageSkeleton shape="settings" width="max-w-5xl" />;
   }
+  // Never an empty form: saving it would replace the company's real details.
+  if (!saved) return <LoadFailed onRetry={() => { setLoading(true); fetchCompany(); }} />;
 
   const set = (key) => (e) => setFormData({ ...formData, [key]: e.target.value });
   const field = (key, label, props = {}) => (
@@ -267,7 +284,7 @@ export default function CompanyProfile() {
           </SettingsSection>
 
           {canManage && (
-            <div className="sticky bottom-2 z-10 flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-pop md:bottom-4">
+            <div className={`sticky bottom-2 z-10 flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-pop md:bottom-4 ${changed || saving ? 'max-lg:animate-fade-in' : 'max-lg:hidden'}`}>
               <p className="text-xs text-fg-3">{logoFile ? 'The new logo uploads when you save.' : 'Changes apply when you save.'}</p>
               <button type="submit" disabled={saving} className="ws-btn-primary shrink-0 whitespace-nowrap">{saving ? <><Spinner className="w-4" /> Saving…</> : 'Save changes'}</button>
             </div>

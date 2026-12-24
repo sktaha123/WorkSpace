@@ -3,25 +3,14 @@ import { Link } from 'react-router-dom';
 import useLive from '../hooks/useLive';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
-import API from '../services/api';
 import { checkinAgeLabel } from '../utils/okr';
 import PageHeader from '../components/PageHeader';
 import CheckinModal from '../components/okr/CheckinModal';
-import ProjectRow from '../components/projects/ProjectRow';
 import { RouteSkeleton } from '../components/SkeletonLoader';
+import MyProjects from '../components/home/MyProjects';
 import DoNext from '../components/home/DoNext';
 import YourDay from '../components/home/YourDay';
 import { dayKey, doNext, loadHome, plural, mergeHome, HOME_AREAS } from '../components/home/homeData';
-
-const PROJECT_LIMIT = 4;
-
-async function load(companyId, canReview) {
-  const [home, projects] = await Promise.all([
-    loadHome(companyId, canReview),
-    API.get(`/companies/${companyId}/projects`).then((r) => r.data.projects || []).catch((err) => { console.error('Home:', err); return null; }),
-  ]);
-  return { ...home, projects };
-}
 
 function Tile({ label, value, tone = 'text-fg', to }) {
   return (
@@ -41,11 +30,11 @@ export default function EmployeeHome() {
 
   const [data, setData] = useState(null);
   const [checkinFor, setCheckinFor] = useState(null);
-  const refresh = useCallback(() => load(companyId, leadsDepartment).then((next) => setData(mergeHome(next))), [companyId, leadsDepartment]);
+  const refresh = useCallback(() => loadHome(companyId, leadsDepartment).then((next) => setData(mergeHome(next))), [companyId, leadsDepartment]);
 
   useEffect(() => {
     let cancelled = false;
-    load(companyId, leadsDepartment).then((result) => { if (!cancelled) setData(result); });
+    loadHome(companyId, leadsDepartment).then((result) => { if (!cancelled) setData(result); });
     return () => { cancelled = true; };
   }, [companyId, leadsDepartment]);
   useLive(refresh, HOME_AREAS);
@@ -85,19 +74,7 @@ export default function EmployeeHome() {
         <div className="max-lg:contents min-w-0 lg:space-y-8">
           <DoNext items={items} failed={data.tasks === null} onCheckin={setCheckinFor} />
 
-          <section className="ws-section overflow-hidden" aria-labelledby="my-projects">
-            <div className="flex items-baseline justify-between border-b border-line px-4 py-3.5 sm:px-5">
-              <h2 id="my-projects" className="text-sm font-semibold text-fg">My projects</h2>
-              <Link to="/projects" className="text-xs font-medium text-fg-3 hover:text-fg">See all</Link>
-            </div>
-            {data.projects === null ? <p className="px-5 py-4 text-sm text-fg-3" role="alert">Projects did not load.</p> : data.projects.length === 0 ? (
-              <p className="px-5 py-8 text-center text-sm text-fg-3">Projects appear here once you are added to one.</p>
-            ) : (
-              <ul className="divide-y divide-line">
-                {data.projects.slice(0, PROJECT_LIMIT).map((project) => <ProjectRow key={project.id} project={project} />)}
-              </ul>
-            )}
-          </section>
+          <MyProjects projects={data.projects} />
         </div>
 
         <div className="max-lg:contents lg:space-y-8">

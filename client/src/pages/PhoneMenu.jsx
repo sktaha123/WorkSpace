@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useCounts } from '../context/liveStore';
 import { useIsPhone } from '../hooks/useIsPhone';
 import { usePermissions } from '../hooks/usePermissions';
+import AlertsRow from '../components/phone/AlertsRow';
 import Avatar from '../components/ui/Avatar';
 import { EffectsSwitch, ThemeSwitch } from '../components/ui/AppearancePanel';
 import { AttendanceIcon, BellIcon, ChatIcon, LeaveIcon, PeopleIcon, PlusIcon, ProjectsIcon, ReviewIcon, SettingsIcon } from '../components/Icons';
@@ -37,7 +38,7 @@ export default function PhoneMenu() {
   const isPhone = useIsPhone();
   const { user, logout, activeCompany, userRole } = useAuth();
   const { canManage, canReviewWork, isSuperAdmin } = usePermissions();
-  const { reviews, inbox } = useCounts();
+  const { reviews, inbox, chat } = useCounts();
   if (!isPhone) return <Navigate to="/dashboard" replace />;
 
   const name = user?.name || user?.username || user?.email || 'Account';
@@ -63,7 +64,7 @@ export default function PhoneMenu() {
             {canManage && <Row to="/dashboard/reports" icon={BarChart3} label="Reports" />}
           </Group>
           <Group title="Team">
-            <Row to="/chat" icon={ChatIcon} label="Chat" />
+            <Row to="/chat" icon={ChatIcon} label="Chat" count={chat} />
             <Row to="/members" icon={PeopleIcon} label="People" />
             <Row to="/attendance" icon={AttendanceIcon} label="Attendance" />
             <Row to="/leaves" icon={LeaveIcon} label="Leave" />
@@ -78,7 +79,8 @@ export default function PhoneMenu() {
         {isSuperAdmin && <Row to="/superadmin" icon={ShieldAlert} label="Admin console" tone="text-warn" />}
       </Group>
 
-      <Group title="Appearance">
+      <Group title="This phone">
+        <AlertsRow />
         <li className="flex min-h-[52px] items-center justify-between gap-4 px-4 text-sm text-fg sm:px-6">Theme <ThemeSwitch /></li>
         <li className="flex min-h-[52px] items-center justify-between gap-4 px-4 text-sm text-fg sm:px-6">Background effects <EffectsSwitch /></li>
       </Group>

@@ -5,6 +5,9 @@ import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
 import PhoneTabBar from '../components/phone/PhoneTabBar';
 import PhoneTopBar from '../components/phone/PhoneTopBar';
+import PullToRefresh from '../components/phone/PullToRefresh';
+import SavedNotice from '../components/phone/SavedNotice';
+import Welcome from '../components/phone/Welcome';
 import SectionTabs from '../components/SectionTabs';
 import CommandPalette from '../components/CommandPalette';
 import CompanyGate from '../components/CompanyGate';
@@ -14,6 +17,7 @@ import { TourProvider } from '../context/TourContext';
 import TourGuide from '../components/TourGuide';
 import { useIsPhone } from '../hooks/useIsPhone';
 import { useLenisSmoothScroll } from '../hooks/useLenisSmoothScroll';
+import useAlertLinks from '../hooks/useAlertLinks';
 import StartingUp from '../components/StartingUp';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 import { LiveProvider } from '../context/LiveContext';
@@ -44,6 +48,7 @@ export default function MainLayout() {
   const mainContentRef = useRef(null);
 
   useLenisSmoothScroll(mainContentRef);
+  useAlertLinks();
 
   // Each screen starts at its top.
   useEffect(() => { mainContentRef.current?.scrollTo?.(0, 0); }, [location.pathname, activeCompany?.id]);
@@ -66,6 +71,8 @@ export default function MainLayout() {
         <div className="flex min-w-0 flex-1 flex-col">
           {/* A conversation brings its own header, so chat does not get a second one. */}
           {isPhone ? !isChat && <PhoneTopBar scrollRef={mainContentRef} onSearch={openCommand} /> : <Navbar />}
+          {isPhone && <SavedNotice atTop={isChat} />}
+          {isPhone && <PullToRefresh scrollRef={mainContentRef} />}
 
           <main
             ref={mainContentRef}
@@ -94,8 +101,8 @@ export default function MainLayout() {
 
         <CommandPalette isOpen={isCommandOpen} onClose={closeCommand} />
 
-        {/* The tour points at the sidebar, so it is desktop only. */}
-        {!isPhone && <TourGuide />}
+        {/* The tour points at the sidebar, so it is desktop only. Phones get a few steps of their own. */}
+        {isPhone ? activeCompany && <Welcome /> : <TourGuide />}
       </div>
     </TourProvider>
     </LiveProvider>

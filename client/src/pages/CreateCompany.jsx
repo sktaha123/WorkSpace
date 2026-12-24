@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import API from '../services/api';
 import PageHeader from '../components/PageHeader';
 import toast from 'react-hot-toast';
+import useUnsaved from '../hooks/useUnsaved';
 import { Spinner } from '../components/Brand';
 
 export default function CreateCompany() {
@@ -11,6 +12,7 @@ export default function CreateCompany() {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({ name: '', description: '', website: '', industry: '' });
   const [loading, setLoading] = useState(false);
+  useUnsaved(!loading && Object.values(formData).some((value) => value.trim()));
 
   const handleSubmit = async (e) => {
     e.preventDefault();

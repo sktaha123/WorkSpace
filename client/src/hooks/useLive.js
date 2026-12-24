@@ -9,7 +9,8 @@ export const announceChange = (area = EVERYTHING) =>
 
 /**
  * Runs `refetch` shortly after one of `areas` changed, whoever changed it (LiveProvider listens to the server).
- * Areas are the server's: tasks, projects, okrs, departments, attendance, company, notifications.
+ * Areas are the server's: tasks, projects, okrs, departments, attendance, company, notifications. This app adds 'chat': messages
+ * arrived or were read.
  * Changes that arrive together cause one refetch.
  */
 export default function useLive(refetch, areas) {

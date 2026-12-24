@@ -1,10 +1,12 @@
 import axios from 'axios';
-import { supabase } from '../lib/supabase';
+import { currentSession, supabase } from '../lib/supabase';
+import { withSavedData } from './savedData';
 
 const backendUrl = import.meta.env.VITE_BACKEND_URL;
 const API = axios.create({
   baseURL: backendUrl ? `${backendUrl}/api` : '/api',
   withCredentials: true,
+  adapter: withSavedData(axios.getAdapter(axios.defaults.adapter)),
 });
 
 // Cache access token in memory to prevent blocking storage reads on every request
@@ -18,7 +20,7 @@ supabase.auth.onAuthStateChange((event, session) => {
 // Fast request interceptor using cached token
 API.interceptors.request.use(async (config) => {
   if (!cachedAccessToken) {
-    const { data: { session } } = await supabase.auth.getSession();
+    const session = await currentSession();
     cachedAccessToken = session?.access_token || null;
   }
 

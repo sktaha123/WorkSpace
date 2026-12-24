@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { SettingsSection, SettingsRow } from '../components/settings/SettingsLayout';
 import toast from 'react-hot-toast';
+import useUnsaved from '../hooks/useUnsaved';
 import { PageSkeleton } from '../components/SkeletonLoader';
 import AccessRestricted from '../components/AccessRestricted';
 import { usePermissions } from '../hooks/usePermissions';
@@ -66,6 +67,9 @@ export default function CompanyVerification() {
     companyDocumentLink: '',
     additionalNotes: '',
   });
+
+  const canApply = statusData && !statusData.isVerified && statusData.companyStatus !== 'PENDING';
+  useUnsaved(Boolean(canApply) && !submitting && Object.values(formData).some((value) => value.trim()));
 
   useEffect(() => {
     if (!selectedCompanyId && ownCompanies.length > 0) {

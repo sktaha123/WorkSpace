@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect } from 'react';
-import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ConfirmProvider } from './context/ConfirmContext';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -61,10 +61,9 @@ function TitleSync() {
   return null;
 }
 
-export default function App() {
+function Screens() {
   return (
-    <ErrorBoundary fullScreen>
-    <BrowserRouter>
+    <>
       <TitleSync />
       <AuthProvider>
       <ConfirmProvider>
@@ -138,7 +137,13 @@ export default function App() {
         </Suspense>
       </ConfirmProvider>
       </AuthProvider>
-    </BrowserRouter>
-    </ErrorBoundary>
+    </>
   );
+}
+
+// One catch-all route: the screens stay declared above, and hooks/useUnsaved.js can hold back a navigation.
+const router = createBrowserRouter([{ path: '*', element: <ErrorBoundary fullScreen><Screens /></ErrorBoundary> }]);
+
+export default function App() {
+  return <RouterProvider router={router} />;
 }

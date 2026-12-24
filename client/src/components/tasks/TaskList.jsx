@@ -1,4 +1,5 @@
 import Avatar from '../ui/Avatar';
+import SwipeRow from '../phone/SwipeRow';
 import { STAGES, dueOf, nextStep, priorityOf, subtaskCount } from './taskMeta';
 
 function TaskRow({ task, showPerson, step, onOpen, onMove }) {
@@ -8,7 +9,7 @@ function TaskRow({ task, showPerson, step, onOpen, onMove }) {
   const person = task.assignee?.name || 'Unassigned';
 
   return (
-    <li className="group relative flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface active:bg-surface-2 sm:px-5">
+    <SwipeRow action={step && { label: step.label, run: () => onMove(task.id, step.status) }} className="group relative flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface active:bg-surface-2 sm:px-5">
       <span className={`h-2 w-2 shrink-0 self-start rounded-[2px] mt-[7px] ${priority.dot}`} title={`${priority.label} priority`} aria-hidden="true" />
       <span className="min-w-0 flex-1">
         {/* The whole row opens the task; the button on the right sits above it. */}
@@ -36,7 +37,7 @@ function TaskRow({ task, showPerson, step, onOpen, onMove }) {
           </button>
         )}
       </span>
-    </li>
+    </SwipeRow>
   );
 }
 

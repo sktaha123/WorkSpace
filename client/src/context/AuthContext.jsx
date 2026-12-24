@@ -1,6 +1,8 @@
 import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
-import { supabase } from '../lib/supabase';
+import { currentSession as readSession, signOut, supabase } from '../lib/supabase';
 import API from '../services/api';
+import { turnOffAlerts } from '../services/push';
+import { clearSaved } from '../services/savedData';
 import { withRetry } from '../utils/retry';
 import toast from 'react-hot-toast';
 
@@ -86,7 +88,7 @@ export const AuthProvider = ({ children }) => {
 
     const initSession = async () => {
       try {
-        const { data: { session: currentSession } } = await supabase.auth.getSession();
+        const currentSession = await readSession();
         if (mounted) {
           setSession(currentSession);
           if (currentSession?.access_token) {
@@ -106,15 +108,16 @@ export const AuthProvider = ({ children }) => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, newSession) => {
         if (!mounted) return;
-        setSession(newSession);
         // initSession covers the first load. Supabase also repeats SIGNED_IN whenever the app comes back to the
         // foreground, and refreshes tokens hourly; neither changes who is signed in.
         if (event === 'INITIAL_SESSION') return;
+        setSession(newSession);
         if (newSession && loadedFor.current === newSession.user?.id && ['SIGNED_IN', 'TOKEN_REFRESHED'].includes(event)) return;
         if (newSession?.access_token) {
           await fetchProfile(newSession.access_token, newSession.user);
         } else {
           loadedFor.current = null;
+          clearSaved();
           setUser(null);
           setCompanies([]);
           setActiveCompany(null);
@@ -241,7 +244,9 @@ export const AuthProvider = ({ children }) => {
 
   // Logout
   const logout = async () => {
-    await supabase.auth.signOut();
+    await turnOffAlerts();
+    await signOut();
+    await clearSaved();
     localStorage.removeItem('worksphere_active_company_id');
     loadedFor.current = null;
     setUser(null);

@@ -5,7 +5,7 @@ import usePhoneTabs from '../../hooks/usePhoneTabs';
 import Modal from '../Modal';
 import { PlusIcon } from '../Icons';
 
-function Tab({ item, pathname, ownPaths, waiting }) {
+function Tab({ item, pathname, ownPaths, waiting = '' }) {
   // Screens without a tab of their own live in the menu, so the menu lights up for them.
   const owns = (path) => pathname === path || pathname.startsWith(`${path}/`);
   const active = item.path === '/menu' ? !ownPaths.some(owns) : item.exact ? pathname === item.path : owns(item.path);
@@ -17,10 +17,10 @@ function Tab({ item, pathname, ownPaths, waiting }) {
     >
       <span className="relative">
         <item.icon className={`h-[22px] w-[22px] ${active ? 'text-accent-text' : ''}`} />
-        {waiting > 0 && <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-accent-text ring-2 ring-rail" aria-hidden="true" />}
+        {waiting && <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-accent-text ring-2 ring-rail" aria-hidden="true" />}
       </span>
       {item.label}
-      {waiting > 0 && <span className="sr-only">, {waiting} to review</span>}
+      {waiting && <span className="sr-only">, {waiting}</span>}
     </Link>
   );
 }
@@ -29,12 +29,19 @@ function Tab({ item, pathname, ownPaths, waiting }) {
 export default function PhoneTabBar() {
   const { pathname } = useLocation();
   const { tabs, create } = usePhoneTabs();
-  const { reviews } = useCounts();
+  const { reviews, chat } = useCounts();
   const [creating, setCreating] = useState(false);
 
   const canCreate = create.length > 0;
   const ownPaths = tabs.filter((t) => t.path !== '/menu').map((t) => t.path).filter((p) => p !== '/dashboard').concat(pathname === '/dashboard' ? '/dashboard' : []);
-  const tab = (item) => <Tab key={item.path} item={item} pathname={pathname} ownPaths={ownPaths} waiting={item.path === '/menu' ? reviews : 0} />;
+  // What waits behind a tab. Without a Chat tab of their own, people find their messages in the menu.
+  const messages = chat > 0 ? `${chat} unread ${chat === 1 ? 'message' : 'messages'}` : '';
+  const hasChatTab = tabs.some((t) => t.path === '/chat');
+  const waiting = {
+    '/chat': messages,
+    '/menu': [reviews > 0 && `${reviews} to review`, !hasChatTab && messages].filter(Boolean).join(', '),
+  };
+  const tab = (item) => <Tab key={item.path} item={item} pathname={pathname} ownPaths={ownPaths} waiting={waiting[item.path]} />;
 
   return (
     <>
