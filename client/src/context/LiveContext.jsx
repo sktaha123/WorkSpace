@@ -6,6 +6,7 @@ import { usePermissions } from '../hooks/usePermissions';
 import { alertsAreOn } from '../services/push';
 import { playSound, readySound } from '../services/sound';
 import { readingChat } from '../services/chatMemory';
+import { flush, startOutbox } from '../services/outbox';
 import useLive, { announceChange } from '../hooks/useLive';
 import { LiveContext } from './liveStore';
 
@@ -31,7 +32,7 @@ export function LiveProvider({ children }) {
 
     socket.on('connect', () => {
       if (companyId) socket.emit('join_company', companyId);
-      if (dropped) changed();
+      if (dropped) { changed(); flush(); }
       dropped = false;
     });
     socket.on('disconnect', () => { dropped = true; missed = true; });
@@ -56,6 +57,8 @@ export function LiveProvider({ children }) {
   }, [userId, companyId]);
 
   useEffect(() => readySound(), []);
+  // Messages written without a connection leave from any screen.
+  useEffect(() => (userId ? startOutbox(userId) : undefined), [userId]);
 
   // Roles, department leadership and company details come with the profile.
   useLive(() => refreshProfile(), ['company', 'departments']);

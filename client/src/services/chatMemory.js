@@ -18,31 +18,19 @@ export const forgetAll = () => { owner = null; threads.clear(); previews.clear()
 // Photos sent from here keep showing the picture on this device instead of downloading it back.
 const previews = new Map();
 export const sentPreview = (messageId) => previews.get(messageId);
-
-const isLocal = (m) => m._optimistic || m._failed;
-const arrived = (m, sent) => { if (sent?._preview) previews.set(m.id, sent._preview); return { ...m, _at: Date.now() }; };
+export const setSentPreview = (messageId, url) => { previews.set(messageId, url); };
 
 /**
- * The server's messages, plus those only this screen knows: unsent ones, and any that arrived since `askedAt`, when the
- * server was asked. Anything else it left out was deleted.
+ * The server's messages, plus any that arrived since `askedAt`, when the server was asked. Anything else it left out was
+ * deleted. Messages that were not sent yet are not here but in services/outbox.js.
  */
 export const merge = (shown, fetched, askedAt) => {
   const ids = new Set(fetched.map((m) => m.id));
-  return [...fetched, ...shown.filter((m) => !ids.has(m.id) && (isLocal(m) || m._at >= askedAt))];
+  return [...fetched, ...shown.filter((m) => !ids.has(m.id) && m._at >= askedAt)];
 };
 
-/** Adds a message that arrived live. Your own takes the place of the copy shown while it was being sent. */
-export const receive = (shown, message, mine) => {
-  if (shown.some((m) => m.id === message.id)) return shown;
-  const at = mine ? shown.findIndex((m) => m._optimistic && m.content === message.content) : -1;
-  return at === -1 ? [...shown, arrived(message)] : shown.map((m, i) => (i === at ? arrived(message, m) : m));
-};
-
-/** The server confirmed a message this screen was sending. The live copy may have arrived first. */
-export const confirm = (shown, localId, message) => {
-  if (shown.some((m) => m.id === message.id)) return shown.filter((m) => m.id !== localId);
-  return shown.some((m) => m.id === localId) ? shown.map((m) => (m.id === localId ? arrived(message, m) : m)) : [...shown, arrived(message)];
-};
+/** Adds a message that arrived live, or that the server confirmed. */
+export const receive = (shown, message) => (shown.some((m) => m.id === message.id) ? shown : [...shown, { ...message, _at: Date.now() }]);
 
 /** A message was edited, or deleted with a line left in its place. Replies that quote it follow. */
 export const amend = (shown, { id, content, edited_at, deleted_at }) => shown.map((m) => {

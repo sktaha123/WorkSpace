@@ -3,6 +3,7 @@ import { currentSession as readSession, signOut, supabase } from '../lib/supabas
 import API from '../services/api';
 import { turnOffAlerts } from '../services/push';
 import { clearSaved } from '../services/savedData';
+import { clearOutbox } from '../services/outbox';
 import { withRetry } from '../utils/retry';
 import toast from 'react-hot-toast';
 
@@ -246,7 +247,7 @@ export const AuthProvider = ({ children }) => {
   const logout = async () => {
     await turnOffAlerts();
     await signOut();
-    await clearSaved();
+    await Promise.all([clearSaved(), clearOutbox()]);
     localStorage.removeItem('worksphere_active_company_id');
     loadedFor.current = null;
     setUser(null);

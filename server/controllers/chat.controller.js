@@ -231,12 +231,55 @@ const attachment = (req, chatId) => {
   };
 };
 
+const withSender = (req, message, reply) => signMessageFiles([{
+  ...message,
+  reactions: message.reactions || [],
+  reply,
+  sender: {
+    id: req.user.id,
+    name: req.user.name || req.user.email?.split('@')[0],
+    username: req.user.username || 'user',
+    avatar_url: req.user.avatar_url || null,
+  },
+}]).then(([full]) => full);
+
+/** The message being answered, in short. Null when it is gone. */
+const findReply = async (id, chatId) => {
+  const { data: target } = isUuid(id)
+    ? await supabaseAdmin.from('messages').select(QUOTED).eq('id', id).eq('chat_id', chatId).maybeSingle()
+    : { data: null };
+  if (!target || target.deleted_at) return null;
+  const { data: writer } = await supabaseAdmin.from('profiles').select('id, name, username').eq('id', target.sender_id).maybeSingle();
+  return quote(target, { [target.sender_id]: writer });
+};
+
+/**
+ * The app gives each message its id and sends it again when no answer came. Answers with the message that is already
+ * stored under that id, without telling everyone again. False when there is none.
+ */
+const answerRepeat = async (req, res, id, chatId) => {
+  const { data: message, error } = await supabaseAdmin.from('messages').select('*').eq('id', id).maybeSingle();
+  if (error) throw error;
+  if (!message) return false;
+  if (message.sender_id !== req.user.id || message.chat_id !== chatId) {
+    res.status(409).json({ success: false, message: 'This message could not be sent. Write it again.' });
+  } else {
+    const reply = message.reply_to ? await findReply(message.reply_to, chatId) || { id: message.reply_to, gone: true } : null;
+    res.status(200).json({ success: true, message: await withSender(req, message, reply) });
+  }
+  return true;
+};
+
+const DUPLICATE = '23505';
+
 exports.sendMessage = async (req, res) => {
   let stored = [];
   try {
     const { chatId } = req.params;
     const chat = await requireChat(req, res, chatId);
     if (!chat) return;
+    const id = isUuid(req.body.id) ? req.body.id.toLowerCase() : null;
+    if (id && await answerRepeat(req, res, id, chatId)) return;
 
     const content = typeof req.body.content === 'string' ? req.body.content.slice(0, 4000) : '';
     if (!content.trim() && !req.files?.file) {
@@ -245,12 +288,8 @@ exports.sendMessage = async (req, res) => {
 
     let reply = null;
     if (req.body.reply_to) {
-      const { data: target } = isUuid(req.body.reply_to)
-        ? await supabaseAdmin.from('messages').select(QUOTED).eq('id', req.body.reply_to).eq('chat_id', chatId).maybeSingle()
-        : { data: null };
-      if (!target || target.deleted_at) return res.status(409).json({ success: false, message: 'The message you are answering was deleted.' });
-      const { data: writer } = await supabaseAdmin.from('profiles').select('id, name, username').eq('id', target.sender_id).maybeSingle();
-      reply = quote(target, { [target.sender_id]: writer });
+      reply = await findReply(req.body.reply_to, chatId);
+      if (!reply) return res.status(409).json({ success: false, message: 'The message you are answering was deleted.' });
     }
 
     // The attachment goes to the PRIVATE bucket; the message stores only the path.
@@ -265,6 +304,7 @@ exports.sendMessage = async (req, res) => {
       supabaseAdmin
         .from('messages')
         .insert({
+          ...(id && { id }),
           chat_id: chatId,
           sender_id: req.user.id,
           content,
@@ -277,22 +317,17 @@ exports.sendMessage = async (req, res) => {
       messageAudience(chat),
     ]);
 
+    if (error?.code === DUPLICATE && id) { // the same message arrived twice at the same moment
+      await dropFiles(stored);
+      stored = [];
+      if (await answerRepeat(req, res, id, chatId)) return;
+    }
     if (error) throw error;
     stored = []; // the message has them now
 
     // Everyone who receives this is authorised to read the chat, so the
     // signed URL can travel with the broadcast.
-    const [fullMessage] = await signMessageFiles([{
-      ...message,
-      reactions: [],
-      reply,
-      sender: {
-        id: req.user.id,
-        name: req.user.name || req.user.email?.split('@')[0],
-        username: req.user.username || 'user',
-        avatar_url: req.user.avatar_url || null,
-      },
-    }]);
+    const fullMessage = await withSender(req, message, reply);
 
     req.io?.to(audience).emit('new_message', fullMessage);
     alertChat(chat, message, fullMessage.sender);

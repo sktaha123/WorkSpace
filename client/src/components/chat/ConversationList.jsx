@@ -51,6 +51,7 @@ export default function ConversationList({ state, chats, members, me, online, ty
     const writing = typing[chat.id];
     if (writing?.length) return { text: chat.type === 'DIRECT' ? 'Typing…' : `${writing.map((name) => name.split(' ')[0]).join(', ')} ${writing.length === 1 ? 'is' : 'are'} typing…`, at: m?.created_at };
     if (!m) return { text: m === null ? 'No messages yet' : '' };
+    if (m._unsent && m._unsent !== 'sending') return { text: `${m._unsent === 'failed' ? 'Not sent' : 'Waiting to send'}: ${messageText(m)}`, at: m.created_at };
     const sender = m.sender_id === me ? 'You' : chat.type === 'DIRECT' ? null : personOf(m.sender_id)?.name?.split(' ')[0];
     return { text: `${sender ? `${sender}: ` : ''}${messageText(m)}`, at: m.created_at };
   };

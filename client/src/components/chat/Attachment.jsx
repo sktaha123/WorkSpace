@@ -20,11 +20,11 @@ export default function Attachment({ msg, onOpen }) {
   if (meta?.removed) return <p className="text-sm italic leading-relaxed text-fg-3">{name}, removed to free space</p>;
   if (!url) return <p className="text-sm italic leading-relaxed text-fg-3">{name || 'File'} is not available</p>;
 
-  const source = msg._preview || sentPreview(msg.id) || meta?.preview || url;
+  const source = sentPreview(msg.id) || meta?.preview || url;
   if (meta?.type?.startsWith('image/') && broken !== source) {
     return (
       <button type="button" onClick={() => onOpen(msg)} aria-label="Open photo" style={box(meta)} className="my-1 block max-w-full overflow-hidden rounded-xl bg-surface-2">
-        <img src={source} alt="" draggable="false" loading="lazy" decoding="async" onError={() => setBroken(source)} className={`h-full w-full object-cover ${msg._optimistic ? 'opacity-70' : ''}`} />
+        <img src={source} alt="" draggable="false" loading="lazy" decoding="async" onError={() => setBroken(source)} className={`h-full w-full object-cover ${msg._unsent ? 'opacity-70' : ''}`} />
       </button>
     );
   }
