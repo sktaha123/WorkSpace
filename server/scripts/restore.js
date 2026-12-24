@@ -33,7 +33,7 @@ function orderByParent(rows, key) {
 const orderTasks = (rows) => orderByParent(rows, 'parent_task_id');
 
 // Tables whose rows reference their own table (parent first).
-const SELF_REFERENCE = { tasks: 'parent_task_id', objectives: 'parent_id' };
+const SELF_REFERENCE = { tasks: 'parent_task_id', objectives: 'parent_id', messages: 'reply_to' };
 
 /**
  * client: a Supabase service-role client (or a fake with the same methods, for tests).

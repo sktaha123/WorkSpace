@@ -25,6 +25,13 @@ const uploadPrivate = async (path, buffer, contentType) => {
   return path;
 };
 
+/** Deletes a stored file. A public URL from before the private bucket is left alone. */
+const removePrivate = async (path) => {
+  if (!path || isLegacyUrl(path)) return;
+  const { error } = await supabaseAdmin.storage.from(PRIVATE_BUCKET).remove([path]);
+  if (error) throw error;
+};
+
 /** Signed URL for a stored path (or a legacy URL passed through). Null if it cannot be signed. */
 const signPath = async (value) => {
   if (!value) return null;
@@ -86,6 +93,7 @@ module.exports = {
   isLegacyUrl,
   privatePath,
   uploadPrivate,
+  removePrivate,
   signPath,
   signMany,
   signTaskProofs,

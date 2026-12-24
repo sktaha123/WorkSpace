@@ -47,7 +47,7 @@ test('own messages are left out and the search starts at the oldest read time', 
 });
 
 test('a database without the table answers null instead of failing', async (t) => {
-  answer(t, { chat_reads: { data: null, error: { code: 'PGRST205' } } });
+  answer(t, { chat_reads: { data: null, error: { code: 'PGRST205' } }, messages: { data: null, error: null } });
   assert.equal(await unreadCounts('me', ['a'], null), null);
-  assert.equal(await markRead('me', 'a'), false);
+  assert.equal(await markRead('me', 'a'), null);
 });

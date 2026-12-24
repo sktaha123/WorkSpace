@@ -6,7 +6,8 @@ Agreed order (2026-12-24). Each step is built, tested and released on its own.
 |---|---|---|
 | 1. Speed | Fewer steps per message, instant opening, better typing display | Live 2026-12-24 |
 | 1. Speed | Move the API server from Oregon to Singapore, where the database is | Live 2026-12-24 |
-| 2. Basics | Phone alerts for messages, photos and files, delivered and seen, replies, edit and delete, retry, older messages, press and hold for reactions, "new messages" line | Next |
+| 2a. Control | Seen ticks, edit, delete for me or everyone, reply, copy, press and hold | Live 2026-12-24 |
+| 2b. Basics | Phone alerts for messages, photos and files, retry, older messages, "new messages" line, jump to latest | Next |
 | 3. Team | @mentions, a chat per project, message to task, share a task or goal | After 2 |
 | Later | Own groups, search, pins, mute, announcements channel, voice messages, last seen, link previews, polls, calls | When asked for |
 
@@ -29,6 +30,22 @@ Two browsers and the real chat server code, with an artificial delay on each dat
 | After | 781 ms | 71 ms |
 
 A real message in the live log took 1352 ms, which matches the "before" figure. These leave out the time between the phone and the server.
+
+## Step 2a: control over messages
+
+The owner's rules (2026-12-24). The server enforces them (`server/controllers/message.controller.js`, `server/utils/chats.js`); the app shows the same ones (`client/src/utils/chat.js`).
+
+| | Who | Until when | What is left |
+|---|---|---|---|
+| Edit | The sender | Until anyone else has seen it | "edited" next to it |
+| Delete for everyone | The sender | Until half of the chat's people have seen it. In a direct chat that is the other person; in a channel of 10, five. No time limit | Nothing if nobody saw it, otherwise "This message was deleted" |
+| Delete for me | Anyone in the chat | Always | Nothing, for that person only |
+
+- **Seen** means the person had the chat open and visible at or after the moment the message was sent (`chat_reads`). The sender counts among the people of a channel, but not among those who saw it. People who left the company do not count.
+- One tick: sent. Two: at least one other person has seen it, so it can no longer be edited. The message's menu names them.
+- Messages from before 2026-12-24 count as seen by everyone, because that is when read times were first saved.
+- Owners and Admins have no extra rights here: they cannot edit or delete someone else's message.
+- Deleting for everyone removes the text and file from the database for good. Backups made before still hold them.
 
 ## Where the API runs
 

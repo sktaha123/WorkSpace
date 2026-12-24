@@ -1,0 +1,162 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+
+// In-memory stand-in for the parts of the Supabase client these handlers use.
+const db = {};
+const removedFiles = [];
+const query = (table) => {
+  const filters = [];
+  let action = 'select';
+  let payload;
+  let one = false;
+  const run = () => {
+    const rows = db[table].filter((r) => filters.every((f) => f(r)));
+    if (action === 'insert') { const row = { id: id(80 + db[table].length), created_at: new Date().toISOString(), ...payload }; db[table].push(row); return { data: row, error: null }; }
+    if (action === 'upsert') { db[table].push(payload); return { error: null }; }
+    if (action === 'update') rows.forEach((r) => Object.assign(r, payload));
+    if (action === 'delete') db[table] = db[table].filter((r) => !rows.includes(r));
+    return { data: one ? rows[0] || null : [...rows], count: rows.length, error: null };
+  };
+  const b = {
+    select: () => b, limit: () => b,
+    order: (key) => { db[table].sort((x, y) => new Date(y[key]) - new Date(x[key])); return b; },
+    eq: (k, v) => { filters.push((r) => r[k] === v); return b; },
+    in: (k, v) => { filters.push((r) => v.includes(r[k])); return b; },
+    insert: (p) => { action = 'insert'; payload = p; return b; },
+    upsert: (p) => { action = 'upsert'; payload = p; return b; },
+    update: (p) => { action = 'update'; payload = p; return b; },
+    delete: () => { action = 'delete'; return b; },
+    single: () => { one = true; return b; },
+    maybeSingle: () => { one = true; return b; },
+    then: (ok, fail) => Promise.resolve().then(run).then(ok, fail),
+  };
+  return b;
+};
+const storage = { from: () => ({ remove: async (paths) => { removedFiles.push(...paths); return { error: null }; }, createSignedUrls: async (p) => ({ data: p.map((path) => ({ path, signedUrl: `signed:${path}` })) }) }) };
+const supabasePath = require.resolve('../config/supabase');
+require.cache[supabasePath] = { id: supabasePath, filename: supabasePath, loaded: true, exports: { supabaseAdmin: { from: query, storage } } };
+
+const chats = require('../controllers/chat.controller');
+const messages = require('../controllers/message.controller');
+const { canEdit, canDeleteForAll } = require('../utils/chats');
+
+const id = (n) => `${String(n).padStart(8, '0')}-0000-4000-8000-000000000000`;
+const [COMPANY, CHANNEL, DIRECT, FIRST, OTHER] = [1, 2, 3, 4, 5].map(id);
+const PEOPLE = Array.from({ length: 10 }, (_, i) => id(11 + i));
+const [ANA, BEN, CARL] = PEOPLE;
+const at = (minute) => new Date(Date.UTC(2026, 0, 1, 9, minute)).toISOString();
+const read = (user, chat, minute) => db.chat_reads.push({ user_id: user, chat_id: chat, last_read_at: at(minute) });
+
+let sent;
+test.beforeEach(() => {
+  sent = [];
+  removedFiles.length = 0;
+  db.company_members = PEOPLE.map((user_id, i) => ({ company_id: COMPANY, user_id, status: 'ACTIVE', id: i }));
+  db.profiles = PEOPLE.map((user_id, i) => ({ id: user_id, name: `Person ${i + 1}` }));
+  db.chats = [
+    { id: CHANNEL, company_id: COMPANY, type: 'COMPANY' },
+    { id: DIRECT, company_id: COMPANY, type: 'DIRECT', initiator_user_id: ANA, recipient_user_id: BEN },
+  ];
+  db.messages = [
+    { id: FIRST, chat_id: CHANNEL, sender_id: ANA, content: 'To all', created_at: at(10), reactions: [], file_url: 'chat/a.png' },
+    { id: OTHER, chat_id: DIRECT, sender_id: ANA, content: 'To Ben', created_at: at(10), reactions: [] },
+  ];
+  db.chat_reads = [{ user_id: ANA, chat_id: CHANNEL, last_read_at: at(30) }, { user_id: ANA, chat_id: DIRECT, last_read_at: at(30) }];
+  db.message_hides = [];
+});
+const io = { to: (rooms) => ({ emit: (event, body) => sent.push([event, [].concat(rooms), body]) }) };
+const call = async (handler, userId, params, body = {}) => {
+  const res = { code: 200, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
+  await handler({ io, company: { id: COMPANY }, user: { id: userId, name: 'Someone' }, params, body }, res);
+  return res;
+};
+const find = (messageId) => db.messages.find((m) => m.id === messageId);
+
+test('the rules: edit until anyone has seen it, delete for everyone until half have', () => {
+  assert.deepEqual([canEdit(0), canEdit(1)], [true, false]);
+  assert.deepEqual([[0, 10], [4, 10], [5, 10], [0, 2], [1, 2], [1, 3], [2, 3], [0, 1]].map(([s, m]) => canDeleteForAll(s, m)), [true, true, false, true, false, true, false, true]);
+});
+
+test('an unseen message can be edited, and everyone in the chat hears it', async () => {
+  read(BEN, DIRECT, 9); // before it was sent
+  const res = await call(messages.editMessage, ANA, { messageId: OTHER }, { content: 'To Ben, fixed' });
+  assert.equal(res.code, 200);
+  assert.equal(find(OTHER).content, 'To Ben, fixed');
+  assert.ok(find(OTHER).edited_at);
+  assert.equal(sent[0][0], 'message_changed');
+  assert.deepEqual(sent[0][1], [`chat_${DIRECT}`, `user_${ANA}`, `user_${BEN}`]);
+});
+
+test('a seen message cannot be edited or, in a direct chat, deleted for everyone', async () => {
+  read(BEN, DIRECT, 10); // the same moment counts
+  assert.equal((await call(messages.editMessage, ANA, { messageId: OTHER }, { content: 'I never said that' })).code, 409);
+  assert.equal((await call(messages.deleteMessage, ANA, { messageId: OTHER })).code, 409);
+  assert.equal(find(OTHER).content, 'To Ben');
+  assert.equal(sent.length, 0);
+});
+
+test('nobody changes the message of someone else, or one in a chat they are not in', async () => {
+  assert.equal((await call(messages.editMessage, BEN, { messageId: OTHER }, { content: 'x' })).code, 403);
+  assert.equal((await call(messages.deleteMessage, BEN, { messageId: FIRST })).code, 403);
+  for (const handler of [messages.editMessage, messages.deleteMessage, messages.hideMessage]) {
+    assert.equal((await call(handler, CARL, { messageId: OTHER }, { content: 'x' })).code, 404);
+  }
+  assert.equal((await call(messages.editMessage, ANA, { messageId: 'nope' }, { content: 'x' })).code, 404);
+  assert.equal((await call(messages.editMessage, ANA, { messageId: OTHER }, { content: '  ' })).code, 400);
+  assert.equal(db.messages.length, 2);
+});
+
+test('unseen: deleting for everyone leaves nothing behind, the file included', async () => {
+  assert.equal((await call(messages.deleteMessage, ANA, { messageId: FIRST })).code, 200);
+  assert.equal(find(FIRST), undefined);
+  assert.deepEqual(removedFiles, ['chat/a.png']);
+  assert.deepEqual([sent[0][0], sent[0][2]], ['message_removed', { id: FIRST, chat_id: CHANNEL }]);
+});
+
+test('seen by 4 of 10: a line stays, without the words. By 5: it stays whole', async () => {
+  PEOPLE.slice(1, 5).forEach((p) => read(p, CHANNEL, 20));
+  read(id(99), CHANNEL, 20); // left the company, does not count
+  const res = await call(messages.deleteMessage, ANA, { messageId: FIRST });
+  assert.equal(res.code, 200);
+  assert.deepEqual([find(FIRST).content, find(FIRST).file_url, Boolean(find(FIRST).deleted_at)], [null, null, true]);
+  assert.equal(sent[0][0], 'message_changed');
+  assert.equal((await call(messages.deleteMessage, ANA, { messageId: FIRST })).code, 403);
+
+  Object.assign(find(FIRST), { content: 'To all', deleted_at: null });
+  read(PEOPLE[5], CHANNEL, 20);
+  assert.equal((await call(messages.deleteMessage, ANA, { messageId: FIRST })).code, 409);
+  assert.equal(find(FIRST).content, 'To all');
+});
+
+test('deleting for yourself hides it from you alone', async () => {
+  assert.equal((await call(messages.hideMessage, BEN, { messageId: OTHER })).code, 200);
+  assert.deepEqual(sent[0], ['message_removed', [`user_${BEN}`], { id: OTHER, chat_id: DIRECT }]);
+  const shown = async (user) => (await call(chats.getChatMessages, user, { chatId: DIRECT })).body.messages.length;
+  assert.deepEqual([await shown(BEN), await shown(ANA)], [0, 1]);
+});
+
+test('a reply carries what it answers, and stops showing it once that was deleted or hidden', async () => {
+  const res = await call(chats.sendMessage, BEN, { chatId: DIRECT }, { content: 'Yes', reply_to: OTHER });
+  assert.equal(res.code, 201);
+  assert.deepEqual(res.body.message.reply, { id: OTHER, sender_id: ANA, name: 'Person 1', text: 'To Ben' });
+  const reply = async (user) => (await call(chats.getChatMessages, user, { chatId: DIRECT })).body.messages.find((m) => m.content === 'Yes').reply;
+  assert.equal((await reply(ANA)).text, 'To Ben');
+  await call(messages.hideMessage, BEN, { messageId: OTHER });
+  assert.deepEqual([(await reply(BEN)).gone, (await reply(ANA)).gone], [true, undefined]);
+  find(OTHER).deleted_at = at(40);
+  assert.equal((await reply(ANA)).gone, true);
+  assert.equal((await call(chats.sendMessage, BEN, { chatId: DIRECT }, { content: 'Again', reply_to: OTHER })).code, 409);
+});
+
+test('a reply cannot quote a message of another chat', async () => {
+  assert.equal((await call(chats.sendMessage, CARL, { chatId: CHANNEL }, { content: 'Look', reply_to: OTHER })).code, 409);
+});
+
+test('reading a chat tells the people in it, and never dates before its newest message', async () => {
+  const future = new Date(Date.now() + 5000).toISOString();
+  find(OTHER).created_at = future;
+  await call(chats.markChatRead, BEN, { chatId: DIRECT });
+  assert.deepEqual(sent[0], ['chat_read', [`chat_${DIRECT}`], { chatId: DIRECT, userId: BEN, at: future }]);
+  const { seen } = (await call(chats.getChatMessages, ANA, { chatId: DIRECT })).body;
+  assert.deepEqual([seen.members, seen.reads.some((r) => r.user_id === BEN)], [2, true]);
+});

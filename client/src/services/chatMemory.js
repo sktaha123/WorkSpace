@@ -16,24 +16,38 @@ export const remember = (userId, chatId, messages) => {
 export const forgetAll = () => { owner = null; threads.clear(); };
 
 const isLocal = (m) => m._optimistic || m._failed;
-const timeOf = (m) => new Date(m.created_at || 0).getTime();
+const arrived = (m) => ({ ...m, _at: Date.now() });
 
-/** The server's messages, plus those only this screen knows: unsent ones, and any that arrived after the server answered. */
-export const merge = (shown, fetched) => {
+/**
+ * The server's messages, plus those only this screen knows: unsent ones, and any that arrived since `askedAt`, when the
+ * server was asked. Anything else it left out was deleted.
+ */
+export const merge = (shown, fetched, askedAt) => {
   const ids = new Set(fetched.map((m) => m.id));
-  const newest = fetched.length ? timeOf(fetched[fetched.length - 1]) : 0;
-  return [...fetched, ...shown.filter((m) => !ids.has(m.id) && (isLocal(m) || timeOf(m) > newest))];
+  return [...fetched, ...shown.filter((m) => !ids.has(m.id) && (isLocal(m) || m._at >= askedAt))];
 };
 
 /** Adds a message that arrived live. Your own takes the place of the copy shown while it was being sent. */
 export const receive = (shown, message, mine) => {
   if (shown.some((m) => m.id === message.id)) return shown;
   const at = mine ? shown.findIndex((m) => m._optimistic && m.content === message.content) : -1;
-  return at === -1 ? [...shown, message] : shown.map((m, i) => (i === at ? message : m));
+  return at === -1 ? [...shown, arrived(message)] : shown.map((m, i) => (i === at ? arrived(message) : m));
 };
 
 /** The server confirmed a message this screen was sending. The live copy may have arrived first. */
 export const confirm = (shown, localId, message) => {
   if (shown.some((m) => m.id === message.id)) return shown.filter((m) => m.id !== localId);
-  return shown.some((m) => m.id === localId) ? shown.map((m) => (m.id === localId ? message : m)) : [...shown, message];
+  return shown.some((m) => m.id === localId) ? shown.map((m) => (m.id === localId ? arrived(message) : m)) : [...shown, arrived(message)];
 };
+
+/** A message was edited, or deleted with a line left in its place. Replies that quote it follow. */
+export const amend = (shown, { id, content, edited_at, deleted_at }) => shown.map((m) => {
+  if (m.id === id) return { ...m, content, edited_at, deleted_at, ...(deleted_at && { file_url: null, file_name: null, reactions: [] }) };
+  if (m.reply?.id !== id) return m;
+  return { ...m, reply: deleted_at ? { id, gone: true } : { ...m.reply, text: content } };
+});
+
+/** A message is gone, for everyone or for this person. */
+export const remove = (shown, id) => shown
+  .filter((m) => m.id !== id)
+  .map((m) => (m.reply?.id === id ? { ...m, reply: { id, gone: true } } : m));

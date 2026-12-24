@@ -42,6 +42,8 @@ test.beforeEach(() => {
   db.chats = [{ id: CHANNEL, company_id: COMPANY, type: 'COMPANY' }, { id: DIRECT, company_id: COMPANY, type: 'DIRECT', initiator_user_id: ANA, recipient_user_id: BEN }];
   db.messages = [];
   db.profiles = [];
+  db.chat_reads = [];
+  db.message_hides = [];
   sockets = [];
   let connect;
   const send = (rooms, except) => ({

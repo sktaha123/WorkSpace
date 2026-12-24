@@ -1,4 +1,6 @@
 const { supabaseAdmin } = require('../config/supabase');
+const { areActiveMembers } = require('./access');
+const { messageRooms } = require('../src/socket');
 
 // More unread messages than this are counted as this many. The app shows "99+" long before.
 const COUNT_LIMIT = 1000;
@@ -33,27 +35,82 @@ const unreadCounts = async (userId, chatIds, since) => {
   return tally(messages, readAt, since);
 };
 
-/** { chatId: newest message }. */
-const lastMessages = async (chatIds) => {
+// Looked through for one this person did not delete for themselves.
+const LAST_LOOKED = 10;
+
+/** { chatId: newest message this person still sees }. */
+const lastMessages = async (userId, chatIds) => {
   if (chatIds.length === 0) return {};
-  const { data, error } = await supabaseAdmin
-    .from('chats')
-    .select('id, messages(content, file_name, sender_id, created_at)')
-    .in('id', chatIds)
-    .order('created_at', { referencedTable: 'messages', ascending: false })
-    .limit(1, { referencedTable: 'messages' });
+  const [{ data, error }, hidden] = await Promise.all([
+    supabaseAdmin
+      .from('chats')
+      .select('id, messages!messages_chat_id_fkey(id, content, file_name, sender_id, created_at, deleted_at)')
+      .in('id', chatIds)
+      .order('created_at', { referencedTable: 'messages', ascending: false })
+      .limit(LAST_LOOKED, { referencedTable: 'messages' }),
+    hiddenMessages(userId, chatIds),
+  ]);
   if (error) throw error;
-  return Object.fromEntries(data.map((c) => [c.id, c.messages?.[0] || null]));
+  return Object.fromEntries(data.map((c) => [c.id, c.messages?.find((m) => !hidden.has(m.id)) || null]));
 };
 
-/** Remembers that this person has read the chat up to now. False when this database cannot store it yet. */
+/** The ids of the messages this person deleted for themselves. */
+const hiddenMessages = async (userId, chatIds) => {
+  const { data, error } = await supabaseAdmin
+    .from('message_hides').select('message_id').eq('user_id', userId).in('chat_id', chatIds);
+  if (error) throw error;
+  return new Set(data.map((h) => h.message_id));
+};
+
+/**
+ * Who has read the chat, and when: { members, reads: [{ user_id, last_read_at }] }. `members` counts everyone in it,
+ * the sender of a message included: the two people of a direct chat, or the company's active members.
+ */
+const chatReads = async (chat) => {
+  const direct = chat.type === 'DIRECT';
+  const [reads, people] = await Promise.all([
+    supabaseAdmin.from('chat_reads').select('user_id, last_read_at').eq('chat_id', chat.id),
+    direct
+      ? { data: [chat.initiator_user_id, chat.recipient_user_id].map((id) => ({ user_id: id })) }
+      : supabaseAdmin.from('company_members').select('user_id').eq('company_id', chat.company_id).eq('status', 'ACTIVE'),
+  ]);
+  if (reads.error || people.error) throw reads.error || people.error;
+  const ids = new Set(people.data.map((p) => p.user_id));
+  return { members: ids.size, reads: reads.data.filter((r) => ids.has(r.user_id)) };
+};
+
+/** How many others have seen a message: they read the chat at or after the moment it was sent. */
+const seenBy = ({ reads }, message) => reads
+  .filter((r) => r.user_id !== message.sender_id && new Date(r.last_read_at) >= new Date(message.created_at)).length;
+
+// The owner's rules (2026-12-24): nobody changes words someone has read, and a message stays once half have seen it.
+// In a direct chat of two, one reader is half. The app shows the same rules (client/src/utils/chat.js).
+const canEdit = (seen) => seen === 0;
+const canDeleteForAll = (seen, members) => seen === 0 || seen * 2 < members;
+
+/** Remembers that this person has read the chat up to now, and returns that time. Null when this database cannot store it yet. */
 const markRead = async (userId, chatId) => {
+  // Messages are dated by the database. Its clock may run ahead of this one, and the newest message counts as read.
+  const { data: newest } = await supabaseAdmin
+    .from('messages').select('created_at').eq('chat_id', chatId).order('created_at', { ascending: false }).limit(1).maybeSingle();
+  const now = new Date();
+  const at = newest && new Date(newest.created_at) > now ? newest.created_at : now.toISOString();
   const { error } = await supabaseAdmin
     .from('chat_reads')
-    .upsert({ user_id: userId, chat_id: chatId, last_read_at: new Date().toISOString() }, { onConflict: 'user_id,chat_id' });
-  if (isMissingTable(error)) return false;
+    .upsert({ user_id: userId, chat_id: chatId, last_read_at: at }, { onConflict: 'user_id,chat_id' });
+  if (isMissingTable(error)) return null;
   if (error) throw error;
-  return true;
+  return at;
 };
 
-module.exports = { tally, unreadCounts, lastMessages, markRead, isMissingTable };
+/** The rooms that hear about a message. Someone removed from the company must not keep receiving its direct messages. */
+const messageAudience = async (chat) => {
+  const bothActive = chat.type !== 'DIRECT'
+    || await areActiveMembers(chat.company_id, [chat.initiator_user_id, chat.recipient_user_id])
+      .catch((e) => { console.error('Direct message members:', e.message); return false; });
+  return bothActive ? messageRooms(chat) : [`chat_${chat.id}`];
+};
+
+module.exports = {
+  tally, unreadCounts, lastMessages, hiddenMessages, markRead, isMissingTable, messageAudience, chatReads, seenBy, canEdit, canDeleteForAll,
+};

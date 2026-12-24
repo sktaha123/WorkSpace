@@ -2,7 +2,7 @@ import Avatar from '../components/ui/Avatar';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
-import { Send, Hash, Smile, ChevronLeft, CheckCheck, Check } from 'lucide-react';
+import { Send, Hash, ChevronLeft, X, Check } from 'lucide-react';
 import { openSocket } from '../services/socket';
 import toast from 'react-hot-toast';
 import { useSearchParams } from 'react-router-dom';
@@ -11,12 +11,15 @@ import useLostConnection from '../hooks/useLostConnection';
 import useLive, { announceChange } from '../hooks/useLive';
 import useTyping from '../hooks/useTyping';
 import { peekSaved } from '../services/savedData';
-import { confirm, merge, recall, receive, remember } from '../services/chatMemory';
+import { amend, confirm, merge, recall, receive, remember, remove } from '../services/chatMemory';
+import { useConfirm } from '../context/confirmStore';
+import { mergeReads, messageText, seenBy, withRead } from '../utils/chat';
 import LoadFailed from '../components/LoadFailed';
 import ConversationList from '../components/chat/ConversationList';
+import Message from '../components/chat/Message';
+import MessageMenu from '../components/chat/MessageMenu';
 
 const ASK_MS = 4000; // while the live connection is down
-const EMOJI_OPTIONS = ['👍', '❤️', '🎉', '🔥', '🚀', '😂'];
 
 /* ─── Helpers ──────────────────────────────────────────────────── */
 function formatDateSeparator(dateString) {
@@ -28,16 +31,6 @@ function formatDateSeparator(dateString) {
   yesterday.setDate(now.getDate() - 1);
   if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
   return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-}
-
-function getMsgTime(msg) {
-  const ts = msg.created_at || msg.createdAt;
-  if (!ts) return '';
-  return new Date(ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-}
-
-function getSenderId(msg) {
-  return msg.senderId || msg.sender_id;
 }
 
 function groupMessagesByDate(messages) {
@@ -70,70 +63,6 @@ function TypingBubble({ names }) {
 
 const TypingDots = () => <span className="flex shrink-0 items-center gap-0.5" role="img" aria-label="Typing"><span className="typing-dot" /><span className="typing-dot" /><span className="typing-dot" /></span>;
 
-/* ─── One message ─────────────────────────────────────────────── */
-function MessageBubble({ msg, isMe, prevMsg, onReact, activeReactionId, setActiveReactionId }) {
-  const sender = msg.sender || msg.profiles || {};
-  const reactions = msg.reactions || [];
-  const isSending = msg._optimistic === true;
-  const grouped = Boolean(prevMsg) && getSenderId(prevMsg) === getSenderId(msg);
-  const name = sender.name || 'Team member';
-
-  return (
-    <div className={`group msg-pop-in relative flex gap-3 px-4 hover:bg-surface-2/60 ${grouped ? 'py-0.5' : 'mt-3 py-1'}`}>
-      <div className="w-8 shrink-0">
-        {grouped
-          ? <span className="block pt-0.5 text-right text-2xs font-mono text-fg-3 opacity-0 group-hover:opacity-100">{getMsgTime(msg)}</span>
-          : <Avatar name={name} src={sender.avatar_url} size="sm" />}
-      </div>
-
-      <div className="min-w-0 flex-1">
-        {!grouped && (
-          <p className="flex items-baseline gap-2">
-            <span className="text-sm font-semibold text-fg">{isMe ? 'You' : name}</span>
-            <span className="text-2xs font-mono text-fg-3">{getMsgTime(msg)}</span>
-          </p>
-        )}
-        <p className={`whitespace-pre-wrap break-words text-sm leading-relaxed text-fg-2 ${isSending ? 'msg-sending' : ''}`}>
-          {msg.content}
-          {msg._failed && <span className="ml-2 text-xs text-bad">Not sent</span>}
-          {isMe && !msg._failed && (isSending
-            ? <Check className="ml-1.5 inline h-3 w-3 text-fg-3" aria-label="Sending" />
-            : <CheckCheck className="ml-1.5 inline h-3 w-3 text-fg-3" aria-label="Sent" />)}
-        </p>
-
-        {reactions.length > 0 && (
-          <div className="mt-1 flex flex-wrap gap-1">
-            {reactions.map((r, i) => (
-              <button key={i} type="button" onClick={() => onReact(msg.id, r.emoji)} className="flex items-center gap-1 rounded-md border border-line bg-surface px-1.5 py-0.5 text-2xs text-fg-2 hover:border-line-strong">
-                {r.emoji} {r.count > 1 && <span>{r.count}</span>}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <button
-        type="button"
-        onClick={(e) => { e.stopPropagation(); setActiveReactionId(activeReactionId === msg.id ? null : msg.id); }}
-        className="absolute right-3 top-0 rounded-md border border-line bg-surface p-1 text-fg-3 opacity-0 shadow-pop transition-opacity hover:text-fg focus-visible:opacity-100 group-hover:opacity-100"
-        aria-label="Add a reaction"
-      >
-        <Smile className="h-3.5 w-3.5" />
-      </button>
-
-      {activeReactionId === msg.id && (
-        <div onClick={(e) => e.stopPropagation()} className="animate-pop-in absolute right-3 top-7 z-30 flex items-center gap-1 rounded-lg border border-line bg-surface px-2 py-1.5 shadow-pop">
-          {EMOJI_OPTIONS.map((emoji) => (
-            <button key={emoji} type="button" onClick={() => onReact(msg.id, emoji)} className="rounded-md p-1.5 text-base hover:bg-surface-2">
-              {emoji}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 /* ─── Main Component ──────────────────────────────────────────── */
 export default function RealtimeChat() {
   const { activeCompany, user } = useAuth();
@@ -151,7 +80,10 @@ export default function RealtimeChat() {
   const [inputText, setInputText] = useState('');
   const [socket, setSocket] = useState(null);
   const [onlineUserIds, setOnlineUserIds] = useState(new Set());
-  const [activeReactionId, setActiveReactionId] = useState(null);
+  const [reads, setReads] = useState({}); // { chatId: who has read it, and when }
+  const [menuId, setMenuId] = useState(null); // the message whose options are open
+  const [draftFor, setDraftFor] = useState(null); // { chatId, kind: 'reply' | 'edit', message, kept }: what the message field is for
+  const ask = useConfirm();
 
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
@@ -216,6 +148,7 @@ export default function RealtimeChat() {
     scrolledChat.current = activeId;
   }, [activeId, newestId, scrollToBottom]);
 
+
   const openChat = useCallback((chat) => {
     if (isPhone) setParams({ chat: chat.id });
     else setChosenChat(chat);
@@ -266,8 +199,9 @@ export default function RealtimeChat() {
   const fetchMessages = useCallback(async (chatId) => {
     if (!companyId || !chatId) return;
     const url = `/companies/${companyId}/communication/chats/${chatId}/messages`;
+    const askedAt = Date.now();
     const show = (list) => {
-      const next = merge(recall(userId, chatId) || [], list);
+      const next = merge(recall(userId, chatId) || [], list, askedAt);
       remember(userId, chatId, next);
       // A slow answer for a conversation that is no longer open waits in memory.
       if (chatId === shownId.current) setThread({ chatId, messages: next });
@@ -277,7 +211,9 @@ export default function RealtimeChat() {
     }
     try {
       const res = await API.get(url);
-      if (res.data.success) show(res.data.messages || []);
+      if (!res.data.success) return;
+      if (res.data.seen) setReads((prev) => ({ ...prev, [chatId]: mergeReads(prev[chatId], res.data.seen) }));
+      show(res.data.messages || []);
     } catch (err) {
       console.error(err);
       if (chatId === shownId.current && !recall(userId, chatId)) setThreadFailed(true);
@@ -293,6 +229,12 @@ export default function RealtimeChat() {
     fetchMessages(activeId);
     markRead(activeId);
   }, [activeId, userId, fetchMessages, markRead, scrollToBottom]);
+
+  // While the live connection is down, messages come by asking, and are read then.
+  const newestTheirs = messages.at(-1)?.sender_id !== userId;
+  useEffect(() => {
+    if (lost && activeId && newestId && newestTheirs && !document.hidden) markRead(activeId);
+  }, [lost, activeId, newestId, newestTheirs, markRead]);
 
   // Messages that arrived while the app was in the background are read on return.
   const waiting = activeChat?.unread > 0;
@@ -328,8 +270,8 @@ export default function RealtimeChat() {
     if (!socket) return;
 
     const handleNewMsg = (msg) => {
-      const chatId = msg.chat_id || msg.chatId;
-      const mine = getSenderId(msg) === user?.id;
+      const chatId = msg.chat_id;
+      const mine = msg.sender_id === user?.id;
       const open = chatId === activeChat?.id;
       const seen = open && !document.hidden;
       setChats(prev => prev.map(c => (c.id === chatId
@@ -348,24 +290,102 @@ export default function RealtimeChat() {
     const handlePresence = ({ onlineUserIds: ids }) => setOnlineUserIds(new Set(ids || []));
     const handleReaction = ({ messageId, reactions }) => { if (activeId) change(activeId, (shown) => shown.map(m => (m.id === messageId ? { ...m, reactions } : m))); };
 
+    const handleChanged = (msg) => {
+      change(msg.chat_id, (shown) => amend(shown, msg));
+      setChats((prev) => prev.map((c) => (c.last_message?.id === msg.id ? { ...c, last_message: { ...c.last_message, ...msg } } : c)));
+    };
+    // Unread counts and the line in the list may both depend on it.
+    const handleRemoved = ({ id, chat_id: chatId }) => { change(chatId, (shown) => remove(shown, id)); fetchChatsAndMembers(); announceChange('chat'); };
+    const handleRead = ({ chatId, userId: reader, at }) => setReads((prev) => ({ ...prev, [chatId]: withRead(prev[chatId], reader, at) }));
+
     socket.on('new_message', handleNewMsg);
+    socket.on('message_changed', handleChanged);
+    socket.on('message_removed', handleRemoved);
+    socket.on('chat_read', handleRead);
     socket.on('presence_update', handlePresence);
     socket.on('message_reaction_updated', handleReaction);
 
     return () => {
       socket.off('new_message', handleNewMsg);
+      socket.off('message_changed', handleChanged);
+      socket.off('message_removed', handleRemoved);
+      socket.off('chat_read', handleRead);
       socket.off('presence_update', handlePresence);
       socket.off('message_reaction_updated', handleReaction);
     };
   }, [socket, activeId, activeChat, chats, user, userId, change, scrollToBottom, fetchChatsAndMembers, markRead]);
+
+  /* ── Reply, edit, delete ── */
+  const draft = draftFor?.chatId === activeId ? draftFor : null;
+  const startDraft = (kind, message) => {
+    // An unfinished message comes back after an edit.
+    const kept = draft?.kind === 'edit' ? draft.kept : inputText;
+    // The bar above the field takes room: keep the newest message in view for someone who is at the end.
+    const area = messagesEndRef.current?.parentElement;
+    const atEnd = area && area.scrollHeight - area.scrollTop - area.clientHeight < 80;
+    setDraftFor({ chatId: activeId, kind, message, kept });
+    setInputText(kind === 'edit' ? message.content : kept);
+    stopTyping();
+    setTimeout(() => { const field = inputRef.current; field?.focus(); field?.setSelectionRange(field.value.length, field.value.length); if (atEnd) scrollToBottom(false); }, 0);
+  };
+  const endDraft = () => { if (draft?.kind === 'edit') setInputText(draft.kept); setDraftFor(null); };
+  // An edit belongs to its conversation: leaving it gives the field back.
+  const leftEdit = draftFor?.kind === 'edit' && draftFor.chatId !== activeId;
+  useEffect(() => { if (leftEdit) { setInputText(draftFor.kept); setDraftFor(null); } }, [leftEdit, draftFor]);
+
+  // The server has the last word: someone may have seen the message a moment ago.
+  const refused = (err, chatId) => {
+    toast.error(err.response?.data?.message || 'Something went wrong. Try again.');
+    fetchMessages(chatId);
+  };
+  const saveEdit = async (message, text) => {
+    const chatId = activeId;
+    endDraft();
+    if (text === message.content) return;
+    change(chatId, (shown) => amend(shown, { ...message, content: text, edited_at: new Date().toISOString() }));
+    try { await API.patch(`/companies/${companyId}/communication/messages/${message.id}`, { content: text }); } catch (err) { refused(err, chatId); }
+  };
+  const act = async (action, message) => {
+    const chatId = activeId;
+    const url = `/companies/${companyId}/communication/messages/${message.id}`;
+    setMenuId(null);
+    if (action === 'reply' || action === 'edit') { startDraft(action, message); return; }
+    if (action === 'copy') {
+      try { await navigator.clipboard.writeText(message.content); toast.success('Copied'); } catch { toast.error('Could not copy the text'); }
+      return;
+    }
+    const everyone = action === 'delete';
+    if (!(await ask({
+      title: everyone ? 'Delete for everyone?' : 'Delete for you?',
+      message: everyone ? 'Nobody in this chat will be able to read it. This cannot be undone.' : 'It disappears from your chat only. Others can still read it. This cannot be undone.',
+      confirmLabel: 'Delete',
+      tone: 'danger',
+    }))) return;
+    try {
+      const { data } = await (everyone ? API.delete(url) : API.post(`${url}/hide`));
+      change(chatId, (shown) => (data.message ? amend(shown, data.message) : remove(shown, message.id)));
+      if (draft?.message.id === message.id) endDraft();
+      fetchChatsAndMembers();
+    } catch (err) { refused(err, chatId); }
+  };
+  const showQuoted = (id) => {
+    const el = document.getElementById(`message-${id}`);
+    if (!el) { toast('That message is further back.'); return; }
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('bg-surface-2');
+    setTimeout(() => el.classList.remove('bg-surface-2'), 1400);
+  };
 
   /* ── OPTIMISTIC SEND ── */
   const handleSendMessage = (e) => {
     e?.preventDefault();
     const text = inputText.trim();
     if (!text || !activeChat) return;
+    if (draft?.kind === 'edit') { saveEdit(draft.message, text); return; }
+    const answered = draft?.message;
 
     setInputText('');
+    setDraftFor(null);
     inputRef.current?.focus();
     stopTyping();
 
@@ -380,6 +400,7 @@ export default function RealtimeChat() {
       sender: { name: user?.name, avatar_url: user?.avatar_url },
       created_at: new Date().toISOString(),
       reactions: [],
+      reply: answered ? { id: answered.id, sender_id: answered.sender_id, name: answered.sender?.name || 'Team member', text: messageText(answered) } : null,
     };
     if (!recall(userId, chatId)) remember(userId, chatId, []); // written before the conversation loaded
     change(chatId, (shown) => [...shown, mine]);
@@ -387,18 +408,19 @@ export default function RealtimeChat() {
 
     sending.current = sending.current.then(async () => {
       try {
-        const res = await API.post(`/companies/${companyId}/communication/chats/${chatId}/messages`, { content: text });
+        const res = await API.post(`/companies/${companyId}/communication/chats/${chatId}/messages`, { content: text, reply_to: answered?.id });
         const sent = res.data.message;
         change(chatId, (shown) => confirm(shown, localId, sent));
         setChats(prev => prev.map(c => (c.id === chatId ? { ...c, last_message: sent } : c)));
-      } catch {
+      } catch (err) {
         change(chatId, (shown) => shown.map(m => (m.id === localId ? { ...m, _failed: true, _optimistic: false } : m)));
-        toast.error('Failed to send message');
+        toast.error(err.response?.status === 409 ? err.response.data.message : 'Failed to send message');
       }
     });
   };
 
   const handleKeyDown = (e) => {
+    if (e.key === 'Escape' && draft) { e.preventDefault(); endDraft(); return; }
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSendMessage(); }
   };
 
@@ -421,7 +443,7 @@ export default function RealtimeChat() {
   const handleToggleReaction = async (messageId, emoji) => {
     try {
       const res = await API.post(`/companies/${activeCompany.id}/communication/messages/${messageId}/reactions`, { emoji });
-      if (res.data.success) { change(activeId, (shown) => shown.map(m => (m.id === messageId ? { ...m, reactions: res.data.reactions } : m))); setActiveReactionId(null); }
+      if (res.data.success) { change(activeId, (shown) => shown.map(m => (m.id === messageId ? { ...m, reactions: res.data.reactions } : m))); }
     } catch { console.error('Reaction error'); }
   };
 
@@ -433,10 +455,13 @@ export default function RealtimeChat() {
   const conversation = (active) => `relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors ${active ? 'bg-surface-2 font-medium text-fg' : 'text-fg-2 hover:bg-surface-2/60 hover:text-fg'}`;
   const mark = <span aria-hidden="true" className="absolute bottom-1.5 left-0 top-1.5 w-0.5 bg-accent-text" />;
   const isDirect = activeChat?.type === 'DIRECT';
+  const seen = reads[activeId];
+  const menuMessage = messages.find((m) => m.id === menuId);
+  const nameOf = (id) => teamMembers.find((m) => m.user_id === id)?.profiles?.name || 'Team member';
 
   /* ─── RENDER ─────────────────────────────────────────────────── */
   return (
-    <div className="relative flex h-full overflow-hidden" onClick={() => setActiveReactionId(null)}>
+    <div className="relative flex h-full overflow-hidden">
       {isPhone && !activeChat && (
         <ConversationList
           state={listState}
@@ -543,14 +568,15 @@ export default function RealtimeChat() {
             const msg = item.data;
             const prevItem = groupedItems[idx - 1];
             return (
-              <MessageBubble
+              <Message
                 key={item.id}
                 msg={msg}
-                isMe={getSenderId(msg) === user?.id}
-                prevMsg={prevItem?.type === 'message' ? prevItem.data : null}
+                me={userId}
+                grouped={prevItem?.type === 'message' && prevItem.data.sender_id === msg.sender_id && !msg.reply}
+                seen={msg.sender_id === userId && seenBy(seen, msg).length > 0}
+                onMenu={(m) => setMenuId(m.id)}
                 onReact={handleToggleReaction}
-                activeReactionId={activeReactionId}
-                setActiveReactionId={setActiveReactionId}
+                onOpenQuote={showQuoted}
               />
             );
           })}
@@ -563,6 +589,15 @@ export default function RealtimeChat() {
         </div>
 
         <form onSubmit={handleSendMessage} className="shrink-0 px-3 pb-3 sm:px-4 sm:pb-4">
+          {draft && (
+            <div className="mb-2 flex items-center gap-2 border-l-2 border-accent-text pl-3">
+              <p className="min-w-0 flex-1">
+                <span className="block text-xs font-medium text-fg-2">{draft.kind === 'edit' ? 'Editing your message' : `Replying to ${draft.message.sender_id === userId ? 'yourself' : draft.message.sender?.name || 'Team member'}`}</span>
+                <span className="block truncate text-xs text-fg-3">{messageText(draft.message)}</span>
+              </p>
+              <button type="button" onClick={endDraft} aria-label={draft.kind === 'edit' ? 'Stop editing' : 'Remove the reply'} className="flex h-10 w-10 shrink-0 items-center justify-center text-fg-3 hover:text-fg"><X className="h-4 w-4" aria-hidden="true" /></button>
+            </div>
+          )}
           <div className="flex items-end gap-2 rounded-2xl border border-line bg-surface p-1.5 transition-colors focus-within:border-line-strong">
             <textarea
               ref={inputRef}
@@ -570,18 +605,29 @@ export default function RealtimeChat() {
               aria-label="Message"
               value={inputText}
               disabled={!activeChat}
-              onChange={(e) => { setInputText(e.target.value); type(e.target.value); }}
+              onChange={(e) => { setInputText(e.target.value); if (draft?.kind !== 'edit') type(e.target.value); }}
               onKeyDown={handleKeyDown}
               placeholder={activeChat ? `Message ${isDirect ? activeChat.name || 'member' : `#${activeChat.name || 'chat'}`}` : 'Choose a conversation first'}
-              className="scrollbar-thin max-h-32 min-h-[36px] flex-1 resize-none bg-transparent px-2.5 py-2 text-sm leading-relaxed text-fg placeholder:text-fg-3 focus:outline-none focus-visible:outline-none"
+              className="scrollbar-thin max-h-32 min-h-[36px] flex-1 resize-none bg-transparent px-2.5 py-2 text-sm leading-relaxed text-fg placeholder:text-fg-3 focus:outline-none focus-visible:!outline-none"
             />
-            <button type="submit" aria-label="Send message" disabled={!inputText.trim() || !activeChat} className="ws-btn-primary !h-9 !w-9 shrink-0 !p-0">
-              <Send className="h-4 w-4" aria-hidden="true" />
+            <button type="submit" aria-label={draft?.kind === 'edit' ? 'Save changes' : 'Send message'} disabled={!inputText.trim() || !activeChat} className="ws-btn-primary !h-9 !w-9 shrink-0 !p-0">
+              {draft?.kind === 'edit' ? <Check className="h-4 w-4" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
             </button>
           </div>
           <p className="mt-1.5 hidden px-1 text-2xs text-fg-3 sm:block">Enter sends. Shift and Enter starts a new line.</p>
         </form>
       </section>}
+
+      <MessageMenu
+        msg={menuMessage}
+        me={userId}
+        direct={isDirect}
+        viewers={menuMessage ? seenBy(seen, menuMessage).map(nameOf) : []}
+        members={seen?.members || 0}
+        onReact={(emoji) => { setMenuId(null); handleToggleReaction(menuId, emoji); }}
+        onAction={(action) => act(action, menuMessage)}
+        onClose={() => setMenuId(null)}
+      />
     </div>
   );
 }
