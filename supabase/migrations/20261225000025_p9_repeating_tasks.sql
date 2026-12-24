@@ -1,6 +1,6 @@
 -- ============================================================
 -- Phase 9 / 25: repeating tasks
--- STATUS: NOT APPLIED
+-- STATUS: APPLIED to the live database on 2026-12-24
 --
 --   public.task_repeats   what repeats, for whom and when the next one is due (docs/repeating-tasks.md)
 --   tasks.repeat_id       the repeat a task came from. Null for every other task
