@@ -61,8 +61,9 @@ export const alertsAreOn = (userId) => supported() && Notification.permission ==
 export async function clearChatAlert(chatId) {
   if (!supported()) return;
   const registration = await navigator.serviceWorker.getRegistration();
-  const shown = await registration?.getNotifications({ tag: `chat-${chatId}` });
-  shown?.forEach((notification) => notification.close());
+  if (!registration) return;
+  const shown = await Promise.all(['chat', 'mention'].map((kind) => registration.getNotifications({ tag: `${kind}-${chatId}` })));
+  shown.flat().forEach((notification) => notification.close());
 }
 
 /** After signing in: alerts someone else switched on here must not keep arriving, and your own are re-registered. */

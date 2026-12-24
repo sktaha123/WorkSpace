@@ -2,6 +2,7 @@ const { supabaseAdmin } = require('../config/supabase');
 const { requireChat } = require('../utils/access');
 const { isUuid } = require('../utils/input');
 const { dropFiles } = require('../utils/company-files');
+const { readMentions } = require('../utils/mentions');
 const { messageAudience, chatReads, seenBy, canEdit, canDeleteForAll } = require('../utils/chats');
 
 const failed = (res, what, error) => {
@@ -39,7 +40,7 @@ const refuse = (res, message) => res.status(409).json({ success: false, message 
 const change = async (id, fields) => {
   const { data, error } = await supabaseAdmin.from('messages').update(fields).eq('id', id).select().single();
   if (error) throw error;
-  return { id: data.id, chat_id: data.chat_id, content: data.content, edited_at: data.edited_at, deleted_at: data.deleted_at };
+  return { id: data.id, chat_id: data.chat_id, content: data.content, mentions: data.mentions, edited_at: data.edited_at, deleted_at: data.deleted_at };
 };
 
 exports.editMessage = async (req, res) => {
@@ -51,8 +52,8 @@ exports.editMessage = async (req, res) => {
     if (!canEdit(own.seen)) return refuse(res, 'Someone has seen this message, so it can no longer be edited.');
 
     const message = content === own.message.content
-      ? { id: own.message.id, chat_id: own.chat.id, content, edited_at: own.message.edited_at, deleted_at: null }
-      : await change(own.message.id, { content, edited_at: new Date().toISOString() });
+      ? { id: own.message.id, chat_id: own.chat.id, content, mentions: own.message.mentions, edited_at: own.message.edited_at, deleted_at: null }
+      : await change(own.message.id, { content, mentions: await readMentions(own.chat, req.user.id, content, req.body.mentions), edited_at: new Date().toISOString() });
     req.io?.to(await messageAudience(own.chat)).emit('message_changed', message);
     res.status(200).json({ success: true, message });
   } catch (error) { failed(res, 'Edit Message Error', error); }
@@ -73,7 +74,7 @@ exports.deleteMessage = async (req, res) => {
     const audience = await messageAudience(own.chat);
     let message = null;
     if (own.seen) {
-      message = await change(id, { content: null, file_url: null, file_name: null, file_meta: null, reactions: [], deleted_at: new Date().toISOString() });
+      message = await change(id, { content: null, mentions: null, file_url: null, file_name: null, file_meta: null, reactions: [], deleted_at: new Date().toISOString() });
       req.io?.to(audience).emit('message_changed', message);
     } else {
       const { error } = await supabaseAdmin.from('messages').delete().eq('id', id);

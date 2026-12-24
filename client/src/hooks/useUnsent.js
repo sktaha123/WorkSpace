@@ -27,6 +27,7 @@ export default function useUnsent(user) {
         _unsent: item.failed ? 'failed' : item.tried ? 'waiting' : 'sending',
         _reason: item.reason,
         content: item.content,
+        mentions: item.mentions,
         sender_id: item.userId,
         sender: { name: user.name, avatar_url: user.avatar_url },
         created_at: item.createdAt,

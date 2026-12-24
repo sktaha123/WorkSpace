@@ -3,6 +3,7 @@ import Avatar from '../ui/Avatar';
 import Attachment from './Attachment';
 import useLongPress from '../../hooks/useLongPress';
 import { useIsPhone } from '../../hooks/useIsPhone';
+import { splitMentions } from '../../utils/mentions';
 import { messageText, messageTime } from '../../utils/chat';
 
 const Tick = ({ msg, seen }) => {
@@ -21,6 +22,15 @@ export function Quote({ reply, me, onClick }) {
   return reply.gone || !onClick
     ? <span className={look}>{inside}</span>
     : <button type="button" onClick={onClick} className={`${look} hover:text-fg-2`}>{inside}</button>;
+}
+
+/** The words of a message, with the people it mentions standing out, most of all the reader. */
+function Words({ msg, me }) {
+  const mentions = msg.mentions || [];
+  const mine = mentions.find((m) => m.id === me)?.name;
+  return splitMentions(msg.content || '', mentions.map((m) => m.name)).map((piece, i) => (typeof piece === 'string'
+    ? piece
+    : <span key={i} className={`font-medium text-accent-text ${piece.name === mine ? 'rounded bg-accent-text/15 px-0.5' : ''}`}>@{piece.name}</span>));
 }
 
 /** One message. Press and hold (phones) or the button that shows on hover opens what can be done with it. */
@@ -56,7 +66,7 @@ export default function Message({ msg, me, grouped, seen, onMenu, onReact, onOpe
         {(msg.file_url || msg.file_meta) && !msg.deleted_at && <Attachment msg={msg} onOpen={onOpenPhoto} />}
         {msg.deleted_at ? <p className="text-sm italic leading-relaxed text-fg-3">{messageText(msg)}</p> : (
           <p className={`whitespace-pre-wrap break-words text-sm leading-relaxed text-fg-2 ${msg._unsent === 'sending' ? 'msg-sending' : ''}`}>
-            {msg.content}
+            <Words msg={msg} me={me} />
             {msg.edited_at && <span className="ml-1.5 text-2xs text-fg-3">edited</span>}
             {isMe && <Tick msg={msg} seen={seen} />}
           </p>

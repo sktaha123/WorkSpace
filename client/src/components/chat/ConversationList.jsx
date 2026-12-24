@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Hash } from 'lucide-react';
+import { AtSign, Hash } from 'lucide-react';
 import Avatar from '../ui/Avatar';
 import LoadFailed from '../LoadFailed';
 import AlertsPrompt from './AlertsPrompt';
@@ -16,7 +16,7 @@ const timeOf = (value) => {
 
 const sentAt = (chat) => chat.last_message?.created_at || '';
 
-function Row({ icon, name, message, unread = 0, onClick }) {
+function Row({ icon, name, message, unread = 0, mentioned = false, onClick }) {
   return (
     <li>
       <button type="button" onClick={onClick} className="flex min-h-[68px] w-full items-center gap-3.5 px-4 py-2.5 text-left active:bg-surface-2 sm:px-6">
@@ -28,6 +28,7 @@ function Row({ icon, name, message, unread = 0, onClick }) {
           </span>
           <span className="mt-0.5 flex items-center gap-3">
             <span className={`min-w-0 flex-1 truncate text-sm ${unread ? 'text-fg-2' : 'text-fg-3'}`}>{message?.text}</span>
+            {mentioned && <AtSign className="-mr-1.5 h-4 w-4 shrink-0 text-accent-text" role="img" aria-label="You were mentioned" />}
             {unread > 0 && (
               <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-accent px-1.5 font-mono text-2xs text-accent-fg">
                 {unread > 99 ? '99+' : unread}<span className="sr-only"> unread</span>
@@ -96,6 +97,7 @@ export default function ConversationList({ state, chats, members, me, online, ty
                   name={chat.name || 'general'}
                   message={last(chat)}
                   unread={chat.unread}
+                  mentioned={chat.unread > 0 && chat.mentioned}
                   onClick={() => onOpen(chat)}
                 />
               ))}

@@ -77,8 +77,8 @@ export const drop = (id) => {
 };
 
 /* ── Sending ── */
-const send = async ({ id, companyId, chatId, content, reply, file }) => {
-  const fields = { id, content, reply_to: reply?.id };
+const send = async ({ id, companyId, chatId, content, reply, mentions, file }) => {
+  const fields = { id, content, reply_to: reply?.id, mentions: mentions?.map((m) => m.id).join(',') || undefined };
   let body = fields;
   if (file) {
     body = new FormData();
