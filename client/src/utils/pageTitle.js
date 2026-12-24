@@ -7,6 +7,7 @@ const TITLES = {
   '/reset-password': 'Choose a new password',
   '/dashboard': 'Home',
   '/dashboard/reports': 'Reports',
+  '/dashboard/week': 'Weekly summary',
   '/okrs': 'Goals',
   '/projects': 'Projects',
   '/tasks': 'My work',

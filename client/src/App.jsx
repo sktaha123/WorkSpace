@@ -17,6 +17,7 @@ const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const Home = lazy(() => import('./pages/Home'));
 const Dashboard = lazy(() => import('./pages/Dashboard'));
+const WeeklySummary = lazy(() => import('./pages/WeeklySummary'));
 const Projects = lazy(() => import('./pages/Projects'));
 const ProjectDetail = lazy(() => import('./pages/ProjectDetail'));
 const Okrs = lazy(() => import('./pages/Okrs'));
@@ -110,6 +111,7 @@ function Screens() {
             <Route element={<MainLayout />}>
               <Route path="/dashboard" element={<Home />} />
               <Route path="/dashboard/reports" element={<Dashboard />} />
+              <Route path="/dashboard/week" element={<WeeklySummary />} />
               <Route path="/projects" element={<Projects />} />
               <Route path="/projects/:projectId" element={<ProjectDetail />} />
               <Route path="/okrs" element={<Okrs />} />

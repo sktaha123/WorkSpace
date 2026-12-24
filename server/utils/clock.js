@@ -10,4 +10,12 @@ const clock = (now = new Date()) => ({
 /** The calendar day a stored deadline stands for. */
 const dayOf = (deadline) => new Date(deadline).toISOString().slice(0, 10);
 
-module.exports = { clock, dayOf };
+const addDays = (day, count) => new Date(Date.parse(`${day}T00:00:00Z`) + count * 86400000).toISOString().slice(0, 10);
+
+/** The Monday of the week a day is in. */
+const mondayOf = (day) => addDays(day, -((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7));
+
+/** The moment a calendar day begins in that time zone, which has no summer time. */
+const startOf = (day) => new Date(`${day}T00:00:00+05:30`);
+
+module.exports = { clock, dayOf, addDays, mondayOf, startOf };

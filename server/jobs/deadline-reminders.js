@@ -1,14 +1,12 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { pushNotification } = require('../utils/push');
 const logger = require('../utils/logger');
-const { clock, dayOf } = require('../utils/clock');
+const { clock, dayOf, addDays } = require('../utils/clock');
 
 const FROM_HOUR = 9;
 const UNTIL_HOUR = 20; // a server that wakes at night does not alert anyone
 // Days a task can be late and still get its reminder, for when the server was down. Older tasks stay quiet.
 const LATE_DAYS = 3;
-
-const addDays = (day, count) => new Date(Date.parse(`${day}T00:00:00Z`) + count * 86400000).toISOString().slice(0, 10);
 
 /** Which reminder a due day gets today, or null. */
 const kindOf = (dueOn, today) => {
