@@ -2,8 +2,7 @@ const { supabaseAdmin } = require('../config/supabase');
 const { requireChat, isChatParticipant, areActiveMembers } = require('../utils/access');
 const { isUuid } = require('../utils/input');
 const { privatePath, uploadPrivate, signMessageFiles } = require('../utils/storage');
-const { messageRooms } = require('../src/socket');
-const { lastMessages, unreadCounts, markRead } = require('../utils/chats');
+const { lastMessages, unreadCounts, markRead, messageAudience, hiddenMessages, chatReads } = require('../utils/chats');
 
 // A direct chat is shown to each side under the OTHER person's name. Setting
 // recipient_user_id to the other person keeps the current client matching.
@@ -41,7 +40,7 @@ exports.getCompanyChats = async (req, res) => {
     const extra = (promise) => promise.catch((e) => { console.error('Chat list:', e.message); return null; });
     const [chats, last, unread] = await Promise.all([
       presentChats(mine, req.user.id),
-      extra(lastMessages(ids)),
+      extra(lastMessages(req.user.id, ids)),
       extra(unreadCounts(req.user.id, ids, req.membership.joined_at)),
     ]);
     res.status(200).json({
@@ -75,7 +74,9 @@ exports.markChatRead = async (req, res) => {
   try {
     const { chatId } = req.params;
     if (!(await requireChat(req, res, chatId))) return;
-    res.status(200).json({ success: true, saved: await markRead(req.user.id, chatId) });
+    const at = await markRead(req.user.id, chatId);
+    if (at) req.io?.to(`chat_${chatId}`).emit('chat_read', { chatId, userId: req.user.id, at });
+    res.status(200).json({ success: true, saved: Boolean(at) });
   } catch (error) {
     console.error('Mark Chat Read Error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to mark the chat as read.' });
@@ -136,13 +137,26 @@ exports.getOrCreateDMChat = async (req, res) => {
   }
 };
 
+// What a reply shows of the message it answers.
+const QUOTE_LENGTH = 200;
+const quote = (target, names) => (!target || target.deleted_at
+  ? { id: target?.id || null, gone: true }
+  : {
+    id: target.id,
+    sender_id: target.sender_id,
+    name: names[target.sender_id]?.name || names[target.sender_id]?.username || 'Team member',
+    text: (target.content || target.file_name || 'Attachment').slice(0, QUOTE_LENGTH),
+  });
+const QUOTED = 'id, chat_id, sender_id, content, file_name, deleted_at';
+
 exports.getChatMessages = async (req, res) => {
   try {
     const { chatId } = req.params;
 
     // The newest 100, shown oldest first. Read while access is checked, and used only once that passed.
-    const [chat, { data: newest, error }] = await Promise.all([
+    const [chat, hidden, { data: newest, error }] = await Promise.all([
       requireChat(req, res, chatId),
+      isUuid(chatId) ? hiddenMessages(req.user.id, [chatId]) : null,
       supabaseAdmin
         .from('messages')
         .select('*')
@@ -153,10 +167,20 @@ exports.getChatMessages = async (req, res) => {
     if (!chat) return;
 
     if (error) throw error;
-    const messages = newest.reverse();
+    const messages = newest.filter((m) => !hidden.has(m.id)).reverse();
+
+    // The messages that were answered, some of them older than the ones above.
+    const targets = Object.fromEntries(newest.map((m) => [m.id, m]));
+    const older = [...new Set(messages.map((m) => m.reply_to).filter((id) => id && !targets[id]))];
+    const [seen, { data: found }] = await Promise.all([
+      chatReads(chat),
+      older.length ? supabaseAdmin.from('messages').select(QUOTED).eq('chat_id', chatId).in('id', older) : { data: [] },
+    ]);
+    (found || []).forEach((m) => { targets[m.id] = m; });
+    const answered = (m) => (hidden.has(m.reply_to) ? null : targets[m.reply_to]);
 
     // Fetch sender profiles
-    const senderIds = [...new Set(messages?.map(m => m.sender_id).filter(Boolean) || [])];
+    const senderIds = [...new Set([...messages, ...Object.values(targets)].map((m) => m.sender_id).filter(Boolean))];
     let profilesMap = {};
     if (senderIds.length > 0) {
       const { data: profiles } = await supabaseAdmin
@@ -170,9 +194,10 @@ exports.getChatMessages = async (req, res) => {
       ...m,
       reactions: m.reactions || [],
       sender: profilesMap[m.sender_id] || { id: m.sender_id, name: 'User', username: 'user' },
+      reply: m.reply_to ? quote(answered(m), profilesMap) : null,
     })));
 
-    res.status(200).json({ success: true, messages: result });
+    res.status(200).json({ success: true, messages: result, seen });
   } catch (error) {
     console.error('Get Messages Error:', error.message);
     res.status(500).json({ success: false, message: 'Error fetching messages.' });
@@ -190,6 +215,16 @@ exports.sendMessage = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Message cannot be empty.' });
     }
 
+    let reply = null;
+    if (req.body.reply_to) {
+      const { data: target } = isUuid(req.body.reply_to)
+        ? await supabaseAdmin.from('messages').select(QUOTED).eq('id', req.body.reply_to).eq('chat_id', chatId).maybeSingle()
+        : { data: null };
+      if (!target || target.deleted_at) return res.status(409).json({ success: false, message: 'The message you are answering was deleted.' });
+      const { data: writer } = await supabaseAdmin.from('profiles').select('id, name, username').eq('id', target.sender_id).maybeSingle();
+      reply = quote(target, { [target.sender_id]: writer });
+    }
+
     // The attachment goes to the PRIVATE bucket; the message stores only the path.
     // A failed upload fails the request instead of silently dropping the file.
     let fileUrl = null;
@@ -204,7 +239,7 @@ exports.sendMessage = async (req, res) => {
       fileName = req.file.originalname;
     }
 
-    const [{ data: message, error }, bothActive] = await Promise.all([
+    const [{ data: message, error }, audience] = await Promise.all([
       supabaseAdmin
         .from('messages')
         .insert({
@@ -214,12 +249,11 @@ exports.sendMessage = async (req, res) => {
           file_url: fileUrl,
           file_name: fileName,
           reactions: [],
+          ...(reply && { reply_to: reply.id }),
         })
         .select()
         .single(),
-      // Someone removed from the company must not keep receiving its direct messages.
-      chat.type !== 'DIRECT' || areActiveMembers(req.company.id, [chat.initiator_user_id, chat.recipient_user_id])
-        .catch((e) => { console.error('Direct message members:', e.message); return false; }),
+      messageAudience(chat),
     ]);
 
     if (error) throw error;
@@ -229,6 +263,7 @@ exports.sendMessage = async (req, res) => {
     const [fullMessage] = await signMessageFiles([{
       ...message,
       reactions: [],
+      reply,
       sender: {
         id: req.user.id,
         name: req.user.name || req.user.email?.split('@')[0],
@@ -237,7 +272,7 @@ exports.sendMessage = async (req, res) => {
       },
     }]);
 
-    req.io?.to(bothActive ? messageRooms(chat) : [`chat_${chatId}`]).emit('new_message', fullMessage);
+    req.io?.to(audience).emit('new_message', fullMessage);
     res.status(201).json({ success: true, message: fullMessage });
   } catch (error) {
     console.error('Send Message Error:', error.message);
@@ -259,11 +294,11 @@ exports.toggleMessageReaction = async (req, res) => {
 
     const { data: existingMsg, error: fetchErr } = await supabaseAdmin
       .from('messages')
-      .select('id, chat_id, reactions')
+      .select('id, chat_id, reactions, deleted_at')
       .eq('id', messageId)
       .single();
 
-    if (fetchErr || !existingMsg) {
+    if (fetchErr || !existingMsg || existingMsg.deleted_at) {
       return res.status(404).json({ success: false, message: 'Message not found.' });
     }
 
