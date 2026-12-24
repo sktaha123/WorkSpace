@@ -10,6 +10,7 @@ import { Plus, Check, X } from 'lucide-react';
 import Overview from '../components/phone/Overview';
 import Segmented from '../components/ui/Segmented';
 import toast from 'react-hot-toast';
+import { useConfirm } from '../context/confirmStore';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 import Modal from '../components/Modal';
 import { Spinner } from '../components/Brand';
@@ -37,6 +38,7 @@ const shortDate = (value) => {
 const EMPTY_LEAVE = { leaveType: 'CASUAL', startDate: '', endDate: '', reason: '' };
 
 export default function LeavesPage() {
+  const confirm = useConfirm();
   const { user } = useAuth();
   const { isOwner, canApproveLeave } = usePermissions();
   const { activeCompany } = useAuth();
@@ -95,6 +97,22 @@ export default function LeavesPage() {
     } catch (err) {
       console.error('Error reviewing leave:', err);
       toast.error('Review failed. Please try again.');
+    } finally {
+      setReviewingId(null);
+    }
+  };
+
+  const handleCancelLeave = async (leaveId) => {
+    if (!(await confirm({ title: 'Cancel this request?', message: 'It is removed, and no one needs to answer it.', confirmLabel: 'Cancel request', cancelLabel: 'Keep it', tone: 'danger' }))) return;
+    setReviewingId(leaveId);
+    try {
+      await API.delete(`/companies/${companyId}/attendance/leaves/${leaveId}`);
+      toast.success('Leave request cancelled');
+      setLeaves((prev) => prev.filter((l) => l.id !== leaveId));
+    } catch (err) {
+      console.error('Error cancelling leave:', err);
+      toast.error(err.response?.data?.message || 'Could not cancel the request.');
+      reload();
     } finally {
       setReviewingId(null);
     }
@@ -159,7 +177,14 @@ export default function LeavesPage() {
             </button>
           </div>
         ) : (
-          <span className={config.cls}>{config.label}</span>
+          <div className="flex flex-col items-end gap-2">
+            <span className={config.cls}>{config.label}</span>
+            {l.status === 'PENDING' && l.user_id === user?.id && (
+              <button type="button" onClick={() => handleCancelLeave(l.id)} disabled={reviewingId === l.id} className="ws-btn-secondary">
+                {reviewingId === l.id && <Spinner className="w-4" />} Cancel request
+              </button>
+            )}
+          </div>
         )}
       </li>
     );

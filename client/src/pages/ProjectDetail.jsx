@@ -16,18 +16,20 @@ import useLoad from '../hooks/useLoad';
 import LoadFailed from '../components/LoadFailed';
 import { usePermissions } from '../hooks/usePermissions';
 import ProjectMembers from '../components/projects/ProjectMembers';
+import EditProject from '../components/projects/EditProject';
 import API from '../services/api';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Pencil } from 'lucide-react';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 
 export default function ProjectDetail() {
   const { projectId } = useParams();
   const { activeCompany } = useAuth();
   const companyId = activeCompany?.id;
-  const { canManageProjects } = usePermissions();
+  const { canManageProjects, canDeleteProjects } = usePermissions();
   const navigate = useNavigate();
 
   const [project, setProject] = useState(null);
+  const [editing, setEditing] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -89,6 +91,9 @@ export default function ProjectDetail() {
         actions={(
           <>
             {urgent && <span className={`ws-badge ${project.priority === 'CRITICAL' ? 'ws-badge-red' : 'ws-badge-amber'}`}>{project.priority === 'CRITICAL' ? 'Critical' : 'High'} priority</span>}
+            {canManageProjects && (
+              <button type="button" onClick={() => setEditing(true)} className="ws-btn-secondary"><Pencil className="h-4 w-4" /> Edit</button>
+            )}
             <Link to="/tasks" state={{ projectId: project.id }} className="ws-btn-primary"><TasksIcon className="h-4 w-4" /> Manage tasks</Link>
           </>
         )}
@@ -146,6 +151,17 @@ export default function ProjectDetail() {
           </ul>
         )}
       </section>
+
+      {editing && (
+        <EditProject
+          companyId={companyId}
+          project={project}
+          canDelete={canDeleteProjects}
+          onClose={() => setEditing(false)}
+          onSaved={reload}
+          onDeleted={() => navigate('/projects', { replace: true })}
+        />
+      )}
     </div>
   );
 }

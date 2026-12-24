@@ -1,7 +1,8 @@
 # Phone alerts and unread chat counts
 
 Both need the tables in `supabase/migrations/20261224000017_p6_chat_reads_push.sql`. Alerts also need a key pair on the server.
-Until this is done nothing breaks: unread counts and the "Alerts on this phone" row in Menu stay hidden.
+Both were set up for the live app on 2026-12-24. The steps below are for a new environment.
+Without them nothing breaks: unread counts and the "Alerts on this phone" row in Menu stay hidden.
 
 ## Set up
 

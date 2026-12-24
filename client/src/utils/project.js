@@ -20,3 +20,6 @@ export function projectPace(project, now = Date.now()) {
   const pace = progress >= 100 ? 'DONE' : late ? 'OVERDUE' : elapsed === null ? 'NO_DATE' : progress >= Math.round(elapsed) ? 'ON_PACE' : 'BEHIND';
   return { progress, deadline, start, elapsed, late, pace };
 }
+
+/** Projects store priority in upper case. */
+export const PRIORITY_LABELS = { CRITICAL: 'Critical', HIGH: 'High', MEDIUM: 'Medium', LOW: 'Low' };

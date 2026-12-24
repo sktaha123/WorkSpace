@@ -29,4 +29,11 @@ const isHttpsUrl = (v) => {
 const safeFileName = (name) =>
   String(name || 'file').replace(/[^a-zA-Z0-9._-]/g, '_').slice(-100);
 
-module.exports = { isUuid, escapeLike, hasStar, toSearchTerm, isHttpsUrl, safeFileName };
+/** True for a real calendar day written as YYYY-MM-DD. */
+const isDay = (v) => {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const date = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(v);
+};
+
+module.exports = { isUuid, isDay, escapeLike, hasStar, toSearchTerm, isHttpsUrl, safeFileName };

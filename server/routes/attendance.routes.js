@@ -11,10 +11,13 @@ router.post('/mark-present', authenticateToken, checkCompanyAccess, attendanceCo
 router.post('/clock-out', authenticateToken, checkCompanyAccess, attendanceController.clockOut);
 router.get('/', authenticateToken, checkCompanyAccess, withTeam, attendanceController.getCompanyAttendance);
 router.get('/company-logs', authenticateToken, checkCompanyAccess, withTeam, attendanceController.getCompanyAttendance);
+router.post('/missed-days', authenticateToken, checkCompanyAccess, withTeam, requireLead, attendanceController.addMissedDay);
+router.delete('/missed-days/:attendanceId', authenticateToken, checkCompanyAccess, withTeam, requireLead, attendanceController.removeMissedDay);
 
 // Leave routes
 router.post('/leaves', authenticateToken, checkCompanyAccess, attendanceController.applyLeave);
 router.get('/leaves', authenticateToken, checkCompanyAccess, withTeam, attendanceController.getLeaves);
+router.delete('/leaves/:leaveId', authenticateToken, checkCompanyAccess, attendanceController.cancelLeave);
 router.patch(
   '/leaves/:leaveId/review',
   authenticateToken,

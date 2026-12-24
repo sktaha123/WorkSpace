@@ -1,6 +1,6 @@
 -- ============================================================
 -- Phase 6 / 17: unread chat counts and phone alerts
--- STATUS: NOT APPLIED. Review before running; take a backup first.
+-- STATUS: APPLIED to the live database on 2026-12-24 (recorded there as p6_chat_reads_push).
 --
 -- Adds two tables. It changes no existing table, function, policy or row.
 --   public.chat_reads          when each person last read each conversation

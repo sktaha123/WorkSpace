@@ -1,6 +1,6 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { isOwnerOrAdmin, roleChangeError } = require('../utils/roles');
-const { areActiveMembers, departmentInCompany } = require('../utils/access');
+const { areActiveMembers, departmentInCompany, findInCompany } = require('../utils/access');
 const { isUuid } = require('../utils/input');
 
 // Profile fields safe to show to other members. Never phone, resume or settings.
@@ -94,6 +94,18 @@ exports.getDepartments = async (req, res) => {
   }
 };
 
+/**
+ * The manager joins the department. Their company role does not change: running a department
+ * is a position, with powers over that department only (utils/departments.js).
+ */
+const joinAsManager = async (companyId, departmentId, userId) => {
+  const { error } = await supabaseAdmin.from('company_members')
+    .update({ department_id: departmentId })
+    .eq('company_id', companyId)
+    .eq('user_id', userId);
+  if (error) throw error;
+};
+
 exports.createDepartment = async (req, res) => {
   try {
     const { name, description, managerId } = req.body;
@@ -114,19 +126,97 @@ exports.createDepartment = async (req, res) => {
 
     if (error) throw error;
 
-    // The manager joins the department. Their company role does not change: running a department
-    // is a position, with powers over that department only (utils/departments.js).
-    if (managerId) {
-      await supabaseAdmin.from('company_members')
-        .update({ department_id: department.id })
-        .eq('company_id', req.company.id)
-        .eq('user_id', managerId);
-    }
+    if (managerId) await joinAsManager(req.company.id, department.id, managerId);
 
     res.status(201).json({ success: true, message: 'Department created!', department });
   } catch (error) {
     console.error('Create Department Error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to create department.' });
+  }
+};
+
+/** Changes only the fields that were sent. An empty managerId leaves the department without a manager. */
+exports.updateDepartment = async (req, res) => {
+  try {
+    const department = await findInCompany('departments', req.params.departmentId, req.company.id, 'id, manager_id');
+    if (!department) return res.status(404).json({ success: false, message: 'Department not found.' });
+
+    const { name, description, managerId } = req.body;
+    const updates = {};
+    if (name !== undefined) {
+      if (typeof name !== 'string' || !name.trim()) return res.status(400).json({ success: false, message: 'Department name is required.' });
+      updates.name = name.trim();
+    }
+    if (description !== undefined) updates.description = String(description || '').trim() || null;
+    // Sending the manager it already has changes nothing, so an edit of the name never moves anyone.
+    const newManager = managerId !== undefined && (managerId || null) !== department.manager_id;
+    if (newManager) {
+      if (managerId && !(await areActiveMembers(req.company.id, [managerId]))) {
+        return res.status(400).json({ success: false, message: 'Manager must be an active member.' });
+      }
+      updates.manager_id = managerId || null;
+    }
+
+    if (Object.keys(updates).length > 0) {
+      const { error } = await supabaseAdmin
+        .from('departments')
+        .update(updates)
+        .eq('id', department.id)
+        .eq('company_id', req.company.id);
+      if (error) throw error;
+    }
+    // The earlier manager stays in the department as a member.
+    if (newManager && managerId) await joinAsManager(req.company.id, department.id, managerId);
+
+    res.status(200).json({ success: true, message: 'Department saved.' });
+  } catch (error) {
+    console.error('Update Department Error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to save the department.' });
+  }
+};
+
+/** Its people stay in the company, without a department. A department with goals is kept: goals cannot change department. */
+exports.deleteDepartment = async (req, res) => {
+  try {
+    const department = await findInCompany('departments', req.params.departmentId, req.company.id, 'id');
+    if (!department) return res.status(404).json({ success: false, message: 'Department not found.' });
+
+    const { count, error: goalError } = await supabaseAdmin
+      .from('objectives')
+      .select('id', { count: 'exact', head: true })
+      .eq('company_id', req.company.id)
+      .eq('department_id', department.id);
+    if (goalError) throw goalError;
+    if (count > 0) {
+      return res.status(409).json({
+        success: false,
+        message: `This department has ${count} ${count === 1 ? 'goal' : 'goals'}, so it cannot be deleted. You can rename it instead.`,
+      });
+    }
+
+    // Delete first: if the database refuses, nobody has lost their department.
+    const { error } = await supabaseAdmin
+      .from('departments')
+      .delete()
+      .eq('id', department.id)
+      .eq('company_id', req.company.id);
+    if (error?.code === '23503') {
+      return res.status(409).json({ success: false, message: 'Something still belongs to this department, so it cannot be deleted. You can rename it instead.' });
+    }
+    if (error) throw error;
+
+    // company_members.department_id has no foreign key, so it is cleared here.
+    const { error: memberError } = await supabaseAdmin
+      .from('company_members')
+      .update({ department_id: null })
+      .eq('company_id', req.company.id)
+      .eq('department_id', department.id);
+    if (memberError) console.error('Delete Department members error:', memberError.message);
+
+    res.status(200).json({ success: true, message: 'Department deleted.' });
+  } catch (error) {
+    console.error('Delete Department Error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to delete the department.' });
   }
 };
 

@@ -12,6 +12,20 @@ router.post(
   authorizeRoles('OWNER', 'ADMIN'),
   departmentController.createDepartment
 );
+router.patch(
+  '/:departmentId',
+  authenticateToken,
+  checkCompanyAccess,
+  authorizeRoles('OWNER', 'ADMIN'),
+  departmentController.updateDepartment
+);
+router.delete(
+  '/:departmentId',
+  authenticateToken,
+  checkCompanyAccess,
+  authorizeRoles('OWNER', 'ADMIN'),
+  departmentController.deleteDepartment
+);
 
 router.post(
   '/:departmentId/members',
