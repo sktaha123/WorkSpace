@@ -8,13 +8,15 @@ import useLoad from '../hooks/useLoad';
 import LoadFailed from '../components/LoadFailed';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
-import { ChevronRight, Plus, UserPlus, UserMinus } from 'lucide-react';
+import { ChevronRight, Pencil, Plus, Trash2, UserPlus, UserMinus } from 'lucide-react';
 import Modal from '../components/Modal';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../context/confirmStore';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 import { assignableRoles, roleLabel } from '../utils/roles';
 import { Spinner } from '../components/Brand';
+
+const EMPTY_DEP = { name: '', description: '', managerId: '' };
 
 export default function Departments() {
   const confirm = useConfirm();
@@ -28,13 +30,14 @@ export default function Departments() {
   const [departments, setDepartments] = useState([]);
   const [companyMembers, setCompanyMembers] = useState([]);
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [editing, setEditing] = useState(null); // the department open in the edit form
   const [selectedId, setSelectedId] = useState(null);
 
   const [selectedUserId, setSelectedUserId] = useState('');
   // '' keeps the member's current role.
   const [selectedUserRole, setSelectedUserRole] = useState('');
 
-  const [newDep, setNewDep] = useState({ name: '', description: '', managerId: '' });
+  const [newDep, setNewDep] = useState(EMPTY_DEP);
   const [actionLoading, setActionLoading] = useState(false);
 
   const load = useCallback(async () => {
@@ -57,13 +60,53 @@ export default function Departments() {
       const res = await API.post(`/companies/${activeCompany.id}/departments`, newDep);
       if (res.data.success) {
         toast.success('Department created');
-        setShowCreateModal(false);
-        setNewDep({ name: '', description: '', managerId: '' });
+        closeForm();
         reload();
       }
     } catch (err) {
       console.error('Error creating department:', err);
       toast.error(err.response?.data?.message || 'Failed to create department.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const closeForm = () => { setShowCreateModal(false); setEditing(null); setNewDep(EMPTY_DEP); };
+  const openEdit = (dep) => {
+    setNewDep({ name: dep.name, description: dep.description || '', managerId: dep.manager_id || '' });
+    setEditing(dep);
+  };
+
+  const handleSaveDepartment = async (e) => {
+    e.preventDefault();
+    setActionLoading(true);
+    try {
+      await API.patch(`/companies/${companyId}/departments/${editing.id}`, newDep);
+      toast.success('Department saved');
+      closeForm();
+      reload();
+    } catch (err) {
+      console.error('Error saving department:', err);
+      toast.error(err.response?.data?.message || 'Could not save the department.');
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  const handleDeleteDepartment = async () => {
+    const count = editing.members?.length || 0;
+    const people = count === 0 ? 'No one is in it.' : `${count === 1 ? 'The 1 person in it stays' : `The ${count} people in it stay`} in the company, without a department.`;
+    if (!(await confirm({ title: `Delete ${editing.name}?`, message: `${people} This cannot be undone.`, confirmLabel: 'Delete department', tone: 'danger' }))) return;
+    setActionLoading(true);
+    try {
+      await API.delete(`/companies/${companyId}/departments/${editing.id}`);
+      toast.success('Department deleted');
+      closeForm();
+      setSelectedId(null);
+      reload();
+    } catch (err) {
+      console.error('Error deleting department:', err);
+      toast.error(err.response?.data?.message || 'Could not delete the department.');
     } finally {
       setActionLoading(false);
     }
@@ -134,15 +177,19 @@ export default function Departments() {
   const people = companyMembers.filter((m) => !m.status || m.status === 'ACTIVE');
   const unplaced = people.filter((m) => !placed.has(m.user_id)).length;
   const unmanaged = departments.filter((dep) => !dep.manager?.name).length;
-  const closeCreate = () => { setShowCreateModal(false); setNewDep({ name: '', description: '', managerId: '' }); };
   const personName = (p) => p?.name || p?.username || 'User';
   const field = 'mb-1.5 block text-xs font-medium text-fg-2';
 
   const detail = selected && (
     <>
-            <div className="border-b border-line p-4 sm:p-5">
+            <div className="flex items-start justify-between gap-3 border-b border-line p-4 sm:p-5">
+              <div className="min-w-0">
               <h2 id="department-name" tabIndex={-1} data-autofocus className="outline-none font-display text-2xl font-medium leading-tight tracking-[-0.02em] text-fg">{selected.name}</h2>
               <p className="mt-1 text-sm text-fg-3">{selected.description || 'No description.'}</p>
+              </div>
+              {canManageDepartments && (
+                <button type="button" onClick={() => openEdit(selected)} className="ws-btn-secondary shrink-0"><Pencil className="h-4 w-4" /> Edit</button>
+              )}
             </div>
 
             {canManageDepartments && (
@@ -282,8 +329,8 @@ export default function Departments() {
         <div className="-mx-5 -my-4 flex flex-col">{detail}</div>
       </Modal>
 
-      <Modal isOpen={showCreateModal} onClose={closeCreate} title="New department" variant="sheet">
-        <form onSubmit={handleCreateDepartment} className="space-y-4">
+      <Modal isOpen={showCreateModal || Boolean(editing)} onClose={closeForm} title={editing ? 'Edit department' : 'New department'} variant="sheet">
+        <form onSubmit={editing ? handleSaveDepartment : handleCreateDepartment} className="space-y-4">
           <label className="block">
             <span className={field}>Name</span>
             <input data-autofocus type="text" required value={newDep.name} onChange={(e) => setNewDep({ ...newDep, name: e.target.value })} className="ws-input w-full" placeholder="Engineering" />
@@ -294,14 +341,20 @@ export default function Departments() {
               <option value="">No manager</option>
               {companyMembers.map((m) => <option key={m.user_id} value={m.user_id}>{personName(m.profiles)}</option>)}
             </select>
+            {editing && newDep.managerId && newDep.managerId !== editing.manager_id && !editing.members?.some((m) => m.user_id === newDep.managerId) && (
+              <span className="mt-1.5 block text-xs text-fg-3">They move into this department.</span>
+            )}
           </label>
           <label className="block">
             <span className={field}>Description (optional)</span>
             <textarea rows={3} value={newDep.description} onChange={(e) => setNewDep({ ...newDep, description: e.target.value })} className="ws-input w-full resize-none" placeholder="What this team looks after" />
           </label>
-          <div className="flex justify-end gap-2 pt-2">
-            <button type="button" onClick={closeCreate} className="ws-btn-secondary">Cancel</button>
-            <button type="submit" disabled={actionLoading || !newDep.name.trim()} className="ws-btn-primary">{actionLoading ? <><Spinner className="w-4" /> Creating…</> : 'Create department'}</button>
+          <div className="flex flex-wrap justify-end gap-2 pt-2">
+            {editing && (
+              <button type="button" onClick={handleDeleteDepartment} disabled={actionLoading} className="ws-btn-danger mr-auto"><Trash2 className="h-4 w-4" /> Delete</button>
+            )}
+            <button type="button" onClick={closeForm} className="ws-btn-secondary">Cancel</button>
+            <button type="submit" disabled={actionLoading || !newDep.name.trim()} className="ws-btn-primary">{actionLoading ? <><Spinner className="w-4" /> {editing ? 'Saving…' : 'Creating…'}</> : editing ? 'Save' : 'Create department'}</button>
           </div>
         </form>
       </Modal>

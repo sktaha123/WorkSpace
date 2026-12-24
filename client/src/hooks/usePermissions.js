@@ -10,7 +10,8 @@ import { useAuth } from '../context/AuthContext';
  *   ─────────────────────────────────────────────────
  *   Manage Members       ✓     ✓       ✗       ✗
  *   Manage Departments   ✓     ✓       ✗       ✗
- *   Create/Delete Proj   ✓     ✓       ✓       ✗
+ *   Create/Edit Project  ✓     ✓       ✓       ✗
+ *   Delete Project       ✓     ✓       ✗       ✗
  *   Create Task          ✓     ✓       ✓       ✗
  *   Approve Leave        ✓     ✓       ✓       ✗
  *   View Attendance All  ✓     ✓       ✓       ✗  (own only for EMPLOYEE)
@@ -46,6 +47,7 @@ export function usePermissions() {
         canManageDepartments: false,
         canInviteMembers: false,
         canManageProjects: false,
+        canDeleteProjects: false,
         canCreateGoals: false,
         canReviewWork: false,
         leadsDepartment: false,
@@ -79,6 +81,7 @@ export function usePermissions() {
     // Task & Project Management
     const canCreateTask          = isOwner || isAdmin || isManager || isSuperAdmin || leadsDepartment;
     const canManageProjects      = isOwner || isAdmin || isManager || isSuperAdmin;
+    const canDeleteProjects      = isOwner || isAdmin || isSuperAdmin;
     const canCreateGoals         = isOwner || isAdmin || isManager || isSuperAdmin;
 
     // People & Team Management
@@ -117,6 +120,7 @@ export function usePermissions() {
       canManage,
       canCreateTask,
       canManageProjects,
+      canDeleteProjects,
       canCreateGoals,
       canReviewWork,
       leadsDepartment,

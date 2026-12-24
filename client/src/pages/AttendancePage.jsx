@@ -8,7 +8,7 @@ import { useAuth } from '../context/AuthContext';
 import useLoad from '../hooks/useLoad';
 import LoadFailed from '../components/LoadFailed';
 import API from '../services/api';
-import { CheckCircle2, Download, Search, ChevronLeft, ChevronRight } from 'lucide-react';
+import { CheckCircle2, Download, Search, ChevronLeft, ChevronRight, Plus, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 import { usePermissions } from '../hooks/usePermissions';
@@ -20,12 +20,14 @@ const dateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).p
 export default function AttendancePage() {
   const { activeCompany, user } = useAuth();
   const companyId = activeCompany?.id;
-  const { canViewAllAttendance, leadsDepartment } = usePermissions();
+  const { canViewAllAttendance, leadsDepartment, isOwner, isSuperAdmin } = usePermissions();
   const team = useMyTeam();
   // A department manager sees the sheet too, for their own people only.
   const seesOthers = canViewAllAttendance || leadsDepartment;
   const [logs, setLogs] = useState([]);
   const [marking, setMarking] = useState(false);
+  const [correcting, setCorrecting] = useState(null); // the person whose missed day is being saved
+  const [missedId, setMissedId] = useState('');
 
   const [members, setMembers] = useState([]);
   const sheetRef = useRef(null);
@@ -42,10 +44,16 @@ export default function AttendancePage() {
   const [selectedDate, setSelectedDate] = useState(localToday);
 
   const load = useCallback(async () => {
-    const res = await API.get(`/companies/${companyId}/attendance`);
-    return () => setLogs(res.data.attendances || []);
-  }, [companyId]);
-  const { loading, failed, reload } = useLoad(load, ['attendance']);
+    // Without dates the server returns only the newest records, so the month on screen is asked for as well.
+    const last = new Date(month.y, month.m + 1, 0);
+    const [recent, shown] = await Promise.all([
+      API.get(`/companies/${companyId}/attendance`),
+      API.get(`/companies/${companyId}/attendance`, { params: { dateFrom: dateKey(new Date(month.y, month.m, 1)), dateTo: dateKey(last) } }),
+    ]);
+    const all = new Map([...(recent.data.attendances || []), ...(shown.data.attendances || [])].map((log) => [log.id, log]));
+    return () => setLogs([...all.values()]);
+  }, [companyId, month]);
+  const { loading, failed, refreshing, reload } = useLoad(load, ['attendance']);
 
   // Everyone gets a row, including people with nothing recorded yet.
   useEffect(() => {
@@ -85,6 +93,31 @@ export default function AttendancePage() {
     } finally {
       setMarking(false);
     }
+  };
+
+  const addMissedDay = async (userId, date) => {
+    setCorrecting(userId);
+    try {
+      await API.post(`/companies/${companyId}/attendance/missed-days`, { userId, date });
+      toast.success('Marked present');
+      setMissedId('');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not mark that day.');
+    }
+    await reload();
+    setCorrecting(null);
+  };
+
+  const removeMissedDay = async (log) => {
+    setCorrecting(log.user_id);
+    try {
+      await API.delete(`/companies/${companyId}/attendance/missed-days/${log.id}`);
+      toast.success('Mark removed');
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not remove that day.');
+    }
+    await reload();
+    setCorrecting(null);
   };
 
   const handleExportCSV = () => {
@@ -131,8 +164,17 @@ export default function AttendancePage() {
   const shiftMonth = (step) => {
     const next = new Date(month.y, month.m + step, 1);
     setMonth({ y: next.getFullYear(), m: next.getMonth() });
+    setMissedId('');
     setSelectedDate(next.getFullYear() === d.getFullYear() && next.getMonth() === d.getMonth() ? localToday : dateKey(next));
   };
+
+  // Correcting a day someone forgot. Today is left to the person. A day added by hand has no clock-in time.
+  const active = new Set(members.filter((m) => !m.status || m.status === 'ACTIVE').map((m) => m.user_id));
+  const canCorrect = (id) => selectedDate < localToday && (id === user?.id ? isOwner || isSuperAdmin : canViewAllAttendance || team.has(id));
+  const addedLog = (id) => logs.find((log) => log.user_id === id && log.date === selectedDate && !log.clock_in);
+  const canAdd = (id) => canCorrect(id) && active.has(id) && !present.has(`${id}|${selectedDate}`);
+  const missed = [...people.entries()].filter(([id]) => canAdd(id)).sort(([, a], [, b]) => nameOf(a).localeCompare(nameOf(b)));
+  const busy = Boolean(correcting) || refreshing;
 
   const search = (
     <div className="relative">
@@ -173,6 +215,8 @@ export default function AttendancePage() {
           month={month} days={days} rows={rows} present={phonePresent} today={localToday} selected={selectedDate} isThisMonth={isThisMonth}
           seesOthers={seesOthers} userId={user?.id} dateKey={dateKey} longDate={longDate} nameOf={nameOf}
           onSelect={setSelectedDate} onShift={shiftMonth} search={search}
+          canAdd={canAdd} canCorrect={canCorrect} addedLog={addedLog} correcting={correcting} busy={busy}
+          onAdd={(id) => addMissedDay(id, selectedDate)} onRemove={removeMissedDay}
         />
       ) : (
       <>
@@ -199,10 +243,30 @@ export default function AttendancePage() {
                 <li key={log.id || log.user_id} className={`flex items-center gap-2 rounded-lg border py-1.5 pl-1.5 pr-3 ${log.user_id === user?.id ? 'border-accent' : 'border-line'}`}>
                   <Avatar name={nameOf(emp)} src={emp.avatar_url} size="sm" />
                   <span className="text-sm text-fg">{nameOf(emp)}</span>
+                  {!log.clock_in && <span className="text-xs text-fg-3">Added by hand</span>}
+                  {!log.clock_in && canCorrect(log.user_id) && (
+                    <button type="button" onClick={() => removeMissedDay(log)} disabled={busy} className="-mr-1.5 rounded-md p-1 text-fg-3 hover:bg-surface-2 hover:text-bad disabled:opacity-45" aria-label={`Remove the mark for ${nameOf(emp)}`}>
+                      <X className="h-3.5 w-3.5" aria-hidden="true" />
+                    </button>
+                  )}
                 </li>
               );
             })}
           </ul>
+        )}
+        {missed.length > 0 && (
+          <form onSubmit={(e) => { e.preventDefault(); addMissedDay(missedId, selectedDate); }} className="mt-4 flex flex-wrap items-end gap-2">
+            <label className="w-64">
+              <span className="mb-1.5 block text-xs font-medium text-fg-2">Forgot to mark present</span>
+              <select value={missedId} onChange={(e) => setMissedId(e.target.value)} className="ws-input w-full" required>
+                <option value="">Choose someone</option>
+                {missed.map(([id, person]) => <option key={id} value={id}>{nameOf(person)}</option>)}
+              </select>
+            </label>
+            <button type="submit" disabled={busy || !missedId} className="ws-btn-secondary">
+              {correcting ? <Spinner className="w-4" /> : <Plus className="h-4 w-4" />} Mark present
+            </button>
+          </form>
         )}
       </section>
       )}
@@ -236,7 +300,7 @@ export default function AttendancePage() {
                     <th key={key} scope="col" data-today={key === localToday ? '' : undefined} className="px-0.5 py-1 text-center font-normal">
                       <button
                         type="button"
-                        onClick={() => setSelectedDate(key)}
+                        onClick={() => { setSelectedDate(key); setMissedId(''); }}
                         disabled={key > localToday}
                         aria-pressed={key === selectedDate}
                         aria-label={longDate(key)}

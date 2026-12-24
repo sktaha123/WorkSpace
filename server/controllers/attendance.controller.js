@@ -3,6 +3,8 @@ const { actorRole, isManager, canReviewOwn } = require('../utils/roles');
 const { manages, departmentManagerOf } = require('../utils/departments');
 const { LEAVE_TYPES, normalizeEnum, upper } = require('../utils/enums');
 const { pushNotification } = require('../utils/push');
+const { areActiveMembers } = require('../utils/access');
+const { isUuid, isDay } = require('../utils/input');
 
 // --- ATTENDANCE ---
 
@@ -156,16 +158,114 @@ exports.getCompanyAttendance = async (req, res) => {
   }
 };
 
+/** Whose attendance the caller may correct: their people's, and their own only as an Owner (as for leave, B5). */
+const correctionError = (req, userId) => {
+  if (userId === req.user.id) return canReviewOwn(req) ? null : 'Ask your manager to correct your own attendance.';
+  return isManager(req) || manages(req, userId) ? null : 'You can only correct attendance for people in your department.';
+};
+
+/**
+ * Adds a day someone forgot to mark. The record has no clock_in, which is what tells it apart from a day
+ * the person marked themself. An existing record is never changed.
+ */
+exports.addMissedDay = async (req, res) => {
+  try {
+    const { userId, date } = req.body;
+    if (!isUuid(userId)) return res.status(400).json({ success: false, message: 'Choose a person.' });
+    if (!isDay(date)) return res.status(400).json({ success: false, message: 'Choose a day.' });
+    if (date > new Date().toISOString().split('T')[0]) {
+      return res.status(400).json({ success: false, message: 'That day has not happened yet.' });
+    }
+    const blocked = correctionError(req, userId);
+    if (blocked) return res.status(403).json({ success: false, message: blocked });
+    if (!(await areActiveMembers(req.company.id, [userId]))) {
+      return res.status(400).json({ success: false, message: 'That person is not an active member.' });
+    }
+
+    const { data: attendance, error } = await supabaseAdmin
+      .from('attendance')
+      .insert({ company_id: req.company.id, user_id: userId, date, clock_in: null, clock_out: null, status: 'PRESENT', auto_closed: false })
+      .select()
+      .single();
+    // One record per person and day (unique in the database).
+    if (error?.code === '23505') {
+      return res.status(409).json({ success: false, message: 'Already marked present that day.' });
+    }
+    if (error) throw error;
+
+    if (userId !== req.user.id) {
+      const { data: notification } = await supabaseAdmin
+        .from('notifications')
+        .insert({
+          user_id: userId,
+          company_id: req.company.id,
+          title: 'Attendance corrected',
+          message: `You were marked present on ${date}.`,
+          type: 'ATTENDANCE_CORRECTED',
+          link: '/attendance',
+          is_read: false,
+        })
+        .select()
+        .single();
+      if (notification) req.io?.to(`user_${userId}`).emit('notification', notification);
+    }
+
+    res.status(201).json({ success: true, message: 'Marked present.', attendance });
+  } catch (error) {
+    console.error('Add Missed Day Error:', error.message);
+    res.status(500).json({ success: false, message: 'Could not mark that day.' });
+  }
+};
+
+/** Takes back a day added by hand. A day the person marked themself cannot be removed. */
+exports.removeMissedDay = async (req, res) => {
+  try {
+    const { attendanceId } = req.params;
+    const { data: record, error: readError } = isUuid(attendanceId)
+      ? await supabaseAdmin
+        .from('attendance')
+        .select('id, user_id, clock_in')
+        .eq('id', attendanceId)
+        .eq('company_id', req.company.id)
+        .maybeSingle()
+      : { data: null };
+    if (readError) throw readError;
+    // Same answer for a record outside the caller's department, so ids cannot be probed.
+    if (!record || (!isManager(req) && record.user_id !== req.user.id && !manages(req, record.user_id))) {
+      return res.status(404).json({ success: false, message: 'Attendance record not found.' });
+    }
+    const blocked = correctionError(req, record.user_id);
+    if (blocked) return res.status(403).json({ success: false, message: blocked });
+    if (record.clock_in) {
+      return res.status(409).json({ success: false, message: 'They marked this day themselves, so it cannot be removed.' });
+    }
+
+    const { error } = await supabaseAdmin
+      .from('attendance')
+      .delete()
+      .eq('id', record.id)
+      .eq('company_id', req.company.id);
+    if (error) throw error;
+
+    res.status(200).json({ success: true, message: 'Removed.' });
+  } catch (error) {
+    console.error('Remove Missed Day Error:', error.message);
+    res.status(500).json({ success: false, message: 'Could not remove that day.' });
+  }
+};
+
 // Scheduled job function to auto-close open attendance logs for previous days
 exports.autoClosePreviousDayAttendance = async () => {
   try {
     const today = new Date().toISOString().split('T')[0];
 
-    // Find all attendance records where clock_out is NULL and date < today
+    // Find all attendance records where clock_out is NULL and date < today.
+    // A day added by hand has no clock_in: its hours are unknown, so none are made up for it.
     const { data: openLogs, error } = await supabaseAdmin
       .from('attendance')
       .select('*')
       .is('clock_out', null)
+      .not('clock_in', 'is', null)
       .lt('date', today);
 
     if (error) throw error;
@@ -301,6 +401,43 @@ exports.getLeaves = async (req, res) => {
   }
 };
 
+/** The person who asked can take the request back while nobody has decided on it. */
+exports.cancelLeave = async (req, res) => {
+  try {
+    const { leaveId } = req.params;
+    if (!isUuid(leaveId)) return res.status(404).json({ success: false, message: 'Leave not found.' });
+
+    // The status is part of the delete, so a request approved a moment ago is not removed.
+    const { data: cancelled, error } = await supabaseAdmin
+      .from('leaves')
+      .delete()
+      .eq('id', leaveId)
+      .eq('company_id', req.company.id)
+      .eq('user_id', req.user.id)
+      .eq('status', 'PENDING')
+      .select('id');
+    if (error) throw error;
+
+    if (cancelled.length === 0) {
+      const { data: existing } = await supabaseAdmin
+        .from('leaves')
+        .select('id')
+        .eq('id', leaveId)
+        .eq('company_id', req.company.id)
+        .eq('user_id', req.user.id)
+        .maybeSingle();
+      return existing
+        ? res.status(409).json({ success: false, message: 'This leave has already been reviewed.' })
+        : res.status(404).json({ success: false, message: 'Leave not found.' });
+    }
+
+    res.status(200).json({ success: true, message: 'Leave request cancelled.' });
+  } catch (error) {
+    console.error('Cancel Leave Error:', error.message);
+    res.status(500).json({ success: false, message: 'Could not cancel the request.' });
+  }
+};
+
 exports.reviewLeave = async (req, res) => {
   try {
     const { leaveId } = req.params;
@@ -336,10 +473,13 @@ exports.reviewLeave = async (req, res) => {
       })
       .eq('id', leaveId)
       .eq('company_id', req.company.id)
+      .eq('status', 'PENDING')
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
+    // Cancelled or decided by someone else since it was read above.
+    if (!leave) return res.status(409).json({ success: false, message: 'This request was just cancelled or reviewed.' });
 
     // Send notification to leave applicant
     const { data: notification } = await supabaseAdmin

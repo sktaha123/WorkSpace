@@ -13,6 +13,21 @@ router.post(
   projectController.createProject
 );
 router.get('/:projectId', authenticateToken, checkCompanyAccess, projectController.getProjectById);
+router.patch(
+  '/:projectId',
+  authenticateToken,
+  checkCompanyAccess,
+  authorizeRoles('OWNER', 'ADMIN', 'MANAGER'),
+  projectController.updateProject
+);
+// Deleting takes every task in the project with it, so it needs a higher role than editing.
+router.delete(
+  '/:projectId',
+  authenticateToken,
+  checkCompanyAccess,
+  authorizeRoles('OWNER', 'ADMIN'),
+  projectController.deleteProject
+);
 router.post(
   '/:projectId/members',
   authenticateToken,

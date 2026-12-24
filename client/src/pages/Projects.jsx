@@ -17,6 +17,7 @@ import EmptyState from '../components/EmptyState';
 import Modal from '../components/Modal';
 import { Spinner } from '../components/Brand';
 import MemberPicker from '../components/projects/MemberPicker';
+import ProjectFields from '../components/projects/ProjectFields';
 import useWorkspacePeople from '../components/projects/useWorkspacePeople';
 
 import ProjectRow from '../components/projects/ProjectRow';
@@ -135,52 +136,7 @@ export default function Projects() {
 
       <Modal isOpen={showModal} onClose={() => { setShowModal(false); setNewProject(EMPTY_PROJECT); }} title="New project" variant="sheet">
             <form onSubmit={handleCreateProject} className="space-y-4 text-xs">
-              <div className="space-y-1">
-                <label htmlFor="project-name" className="block font-medium text-fg-2">Project name *</label>
-                <input id="project-name"
-                  type="text"
-                  required
-                  value={newProject.name}
-                  onChange={(e) => setNewProject({ ...newProject, name: e.target.value })}
-                  className="ws-input w-full"
-                  placeholder="e.g. Mobile app redesign"
-                  data-autofocus
-                />
-              </div>
-
-              <div className="space-y-1">
-                <label htmlFor="project-description" className="block font-medium text-fg-2">Description</label>
-                <textarea id="project-description"
-                  rows={3}
-                  value={newProject.description}
-                  onChange={(e) => setNewProject({ ...newProject, description: e.target.value })}
-                  className="ws-input w-full resize-none"
-                  placeholder="Project scope and deliverables..."
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1">
-                  <label htmlFor="project-budget" className="block font-medium text-fg-2">Budget ($)</label>
-                  <input id="project-budget"
-                    type="number"
-                    value={newProject.budget}
-                    onChange={(e) => setNewProject({ ...newProject, budget: e.target.value })}
-                    className="ws-input w-full"
-                    placeholder="15000"
-                  />
-                </div>
-
-                <div className="space-y-1">
-                  <label htmlFor="project-deadline" className="block font-medium text-fg-2">Deadline</label>
-                  <input id="project-deadline"
-                    type="date"
-                    value={newProject.deadline}
-                    onChange={(e) => setNewProject({ ...newProject, deadline: e.target.value })}
-                    className="ws-input w-full"
-                  />
-                </div>
-              </div>
+              <ProjectFields value={newProject} onChange={setNewProject} />
 
               <div className="space-y-1">
                 <p className="font-medium text-fg-2">People</p>

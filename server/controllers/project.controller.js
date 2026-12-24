@@ -1,7 +1,7 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { actorRole, isManager } = require('../utils/roles');
 const { areActiveMembers, findInCompany } = require('../utils/access');
-const { isUuid } = require('../utils/input');
+const { isUuid, isDay } = require('../utils/input');
 const { addProjectMembers, visibleProjectIds, membersByProject } = require('../utils/projects');
 const { signTaskProofs } = require('../utils/storage');
 const { PROJECT_PRIORITIES, normalizeEnum, upper } = require('../utils/enums');
@@ -166,6 +166,76 @@ exports.getProjectById = async (req, res) => {
   } catch (error) {
     console.error('Get Project By Id Error:', error.message);
     res.status(500).json({ success: false, message: 'Error fetching project.' });
+  }
+};
+
+/** Changes only the fields that were sent. */
+exports.updateProject = async (req, res) => {
+  try {
+    const project = await findInCompany('projects', req.params.projectId, req.company.id, 'id');
+    if (!project) return res.status(404).json({ success: false, message: 'Project not found.' });
+
+    const { name, description, priority, budget } = req.body;
+    const due = req.body.due_date !== undefined ? req.body.due_date : req.body.deadline;
+    const updates = {};
+
+    if (name !== undefined) {
+      if (typeof name !== 'string' || !name.trim()) return res.status(400).json({ success: false, message: 'Project name is required.' });
+      updates.name = name.trim();
+    }
+    if (description !== undefined) updates.description = String(description || '').trim();
+    if (priority !== undefined) {
+      updates.priority = normalizeEnum(priority, PROJECT_PRIORITIES, upper);
+      if (!updates.priority) {
+        return res.status(400).json({ success: false, message: `Priority must be one of: ${PROJECT_PRIORITIES.join(', ')}.` });
+      }
+    }
+    if (due !== undefined) {
+      if (due && !isDay(due)) return res.status(400).json({ success: false, message: 'The deadline is not a valid date.' });
+      // Screens read due_date and fall back to the older deadline column, so both change together.
+      updates.due_date = due || null;
+      updates.deadline = due || null;
+    }
+    if (budget !== undefined) {
+      const amount = Number(budget || 0);
+      if (!Number.isFinite(amount) || amount < 0) return res.status(400).json({ success: false, message: 'The budget must be a number, 0 or more.' });
+      updates.budget = amount;
+    }
+    if (Object.keys(updates).length === 0) return res.status(400).json({ success: false, message: 'Nothing to change.' });
+
+    const { data: updated, error } = await supabaseAdmin
+      .from('projects')
+      .update(updates)
+      .eq('id', project.id)
+      .eq('company_id', req.company.id)
+      .select()
+      .single();
+    if (error) throw error;
+
+    res.status(200).json({ success: true, message: 'Project saved.', project: updated });
+  } catch (error) {
+    console.error('Update Project Error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to save the project.' });
+  }
+};
+
+/** The database deletes the project's tasks, their comments and files, and its member list with it. */
+exports.deleteProject = async (req, res) => {
+  try {
+    if (!isUuid(req.params.projectId)) return res.status(404).json({ success: false, message: 'Project not found.' });
+    const { data: deleted, error } = await supabaseAdmin
+      .from('projects')
+      .delete()
+      .eq('id', req.params.projectId)
+      .eq('company_id', req.company.id)
+      .select('id');
+    if (error) throw error;
+    if (deleted.length === 0) return res.status(404).json({ success: false, message: 'Project not found.' });
+
+    res.status(200).json({ success: true, message: 'Project deleted.' });
+  } catch (error) {
+    console.error('Delete Project Error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to delete the project.' });
   }
 };
 
