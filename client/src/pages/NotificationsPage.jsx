@@ -2,6 +2,8 @@ import Segmented from '../components/ui/Segmented';
 import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
+import useLive from '../hooks/useLive';
 import API from '../services/api';
 import {
   Bell, Check, Trash2, CheckCircle2,
@@ -23,6 +25,7 @@ export default function NotificationsPage() {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('ALL');
   const navigate = useNavigate();
+  const { activeCompany, companies, switchCompany } = useAuth();
 
   const fetchNotifications = useCallback(async () => {
     try {
@@ -41,12 +44,16 @@ export default function NotificationsPage() {
   useEffect(() => {
     fetchNotifications();
   }, [fetchNotifications]);
+  useLive(fetchNotifications, ['notifications']);
 
-  const handleMarkAsRead = async (id, link) => {
+  const handleMarkAsRead = async (id, link, companyId) => {
     try {
       await API.patch(`/notifications/${id}/read`);
       setNotifications(prev => prev.map(n => n.id === id ? { ...n, is_read: true } : n));
       if (link) {
+        // The link is about one company, so open it there.
+        const target = companyId !== activeCompany?.id && companies.find((c) => c.companies?.id === companyId)?.companies;
+        if (target) switchCompany(target);
         const resolvedLink = link.startsWith('/') ? link : `/${link}`;
         navigate(resolvedLink);
       }
@@ -164,7 +171,7 @@ export default function NotificationsPage() {
           <ul className="ws-section ws-stagger divide-y divide-line overflow-hidden">
             {group.items.map((n) => (
               <li key={n.id} className="group flex items-start gap-1 pr-2 transition-colors hover:bg-surface-2/60">
-                <button type="button" onClick={() => handleMarkAsRead(n.id, n.link)} className="flex min-w-0 flex-1 items-start gap-3 py-3 pl-3 text-left sm:pl-4">
+                <button type="button" onClick={() => handleMarkAsRead(n.id, n.link, n.company_id)} className="flex min-w-0 flex-1 items-start gap-3 py-3 pl-3 text-left sm:pl-4">
                   <span aria-hidden="true" className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${n.is_read ? '' : 'bg-accent-text'}`} />
                   <span className="mt-0.5 shrink-0 text-fg-3">{getNotificationIcon(n.type)}</span>
                   <span className="min-w-0 flex-1">

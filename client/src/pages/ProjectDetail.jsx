@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import PageHeader from '../components/PageHeader';
 import ProgressBar from '../components/okr/ProgressBar';
@@ -12,51 +12,43 @@ const STAGES = {
   COMPLETED: { label: 'Done', dot: 'bg-ok' },
 };
 import { useAuth } from '../context/AuthContext';
+import useLoad from '../hooks/useLoad';
+import LoadFailed from '../components/LoadFailed';
 import { usePermissions } from '../hooks/usePermissions';
 import ProjectMembers from '../components/projects/ProjectMembers';
 import API from '../services/api';
 import { ArrowLeft } from 'lucide-react';
-import toast from 'react-hot-toast';
-import { PageSkeleton } from '../components/SkeletonLoader';
+import { RouteSkeleton } from '../components/SkeletonLoader';
 
 export default function ProjectDetail() {
   const { projectId } = useParams();
   const { activeCompany } = useAuth();
+  const companyId = activeCompany?.id;
   const { canManageProjects } = usePermissions();
   const navigate = useNavigate();
 
   const [project, setProject] = useState(null);
-  const [loading, setLoading] = useState(true);
 
-  const fetchProjectDetails = useCallback(async () => {
-    if (!activeCompany || !projectId) return;
+  const load = useCallback(async () => {
     try {
-      const res = await API.get(`/companies/${activeCompany.id}/projects/${projectId}`);
-      if (res.data.success) {
-        setProject(res.data.project);
-      }
+      const res = await API.get(`/companies/${companyId}/projects/${projectId}`);
+      return () => setProject(res.data.project);
     } catch (err) {
-      console.error('Fetch project error:', err);
-      toast.error('Project not found.');
-    } finally {
-      setLoading(false);
+      if (err.response?.status === 404) return () => setProject(null);
+      throw err;
     }
-  }, [activeCompany, projectId]);
+  }, [companyId, projectId]);
+  const { loading, failed, reload } = useLoad(load, ['projects', 'tasks']);
 
-  useEffect(() => {
-    setLoading(true);
-    fetchProjectDetails();
-  }, [fetchProjectDetails]);
-
-  if (loading) {
-    return <PageSkeleton shape="columns" />;
-  }
+  if (loading) return <RouteSkeleton />;
+  if (failed) return <LoadFailed onRetry={reload} />;
 
   if (!project) {
     return (
       <div className="ws-section p-12 text-center space-y-3 max-w-lg mx-auto mt-8">
         <ProjectsIcon className="w-10 h-10 text-fg-3 mx-auto" />
-        <h2 className="text-base font-semibold text-fg">Project not found</h2>
+        <h2 className="text-base font-semibold text-fg">This project is not in {activeCompany?.name}</h2>
+        <p className="text-sm text-fg-3">It may belong to another of your companies, or it was deleted.</p>
         <button onClick={() => navigate('/projects')} className="ws-btn-primary mt-2">
           Back to projects
         </button>
@@ -97,7 +89,7 @@ export default function ProjectDetail() {
         actions={(
           <>
             {urgent && <span className={`ws-badge ${project.priority === 'CRITICAL' ? 'ws-badge-red' : 'ws-badge-amber'}`}>{project.priority === 'CRITICAL' ? 'Critical' : 'High'} priority</span>}
-            <Link to="/tasks" className="ws-btn-primary"><TasksIcon className="h-4 w-4" /> Manage tasks</Link>
+            <Link to="/tasks" state={{ projectId: project.id }} className="ws-btn-primary"><TasksIcon className="h-4 w-4" /> Manage tasks</Link>
           </>
         )}
       />
@@ -124,7 +116,7 @@ export default function ProjectDetail() {
         projectId={project.id}
         members={project.members || []}
         canManage={canManageProjects}
-        onChanged={fetchProjectDetails}
+        onChanged={reload}
       />
 
       <section className="ws-section overflow-hidden" aria-labelledby="project-tasks">

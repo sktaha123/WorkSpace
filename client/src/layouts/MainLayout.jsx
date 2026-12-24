@@ -14,11 +14,13 @@ import { TourProvider } from '../context/TourContext';
 import TourGuide from '../components/TourGuide';
 import { useIsPhone } from '../hooks/useIsPhone';
 import { useLenisSmoothScroll } from '../hooks/useLenisSmoothScroll';
-import { Loader } from '../components/Brand';
+import StartingUp from '../components/StartingUp';
+import { RouteSkeleton } from '../components/SkeletonLoader';
+import { LiveProvider } from '../context/LiveContext';
 import Aurora from '../components/Aurora';
 
 export default function MainLayout() {
-  const { user, loading } = useAuth();
+  const { user, loading, activeCompany } = useAuth();
   const location = useLocation();
   const isChat = location.pathname.includes('/chat');
   const isPhone = useIsPhone();
@@ -44,10 +46,10 @@ export default function MainLayout() {
   useLenisSmoothScroll(mainContentRef);
 
   // Each screen starts at its top.
-  useEffect(() => { mainContentRef.current?.scrollTo?.(0, 0); }, [location.pathname]);
+  useEffect(() => { mainContentRef.current?.scrollTo?.(0, 0); }, [location.pathname, activeCompany?.id]);
 
   if (loading) {
-    return <Loader fullScreen label="Loading Goalstrand" />;
+    return <StartingUp />;
   }
 
   if (!user) {
@@ -55,6 +57,7 @@ export default function MainLayout() {
   }
 
   return (
+    <LiveProvider>
     <TourProvider>
       <div className="fixed inset-0 flex h-dvh w-screen overflow-hidden ws-ambient ws-app text-fg antialiased">
         {!isPhone && <Aurora />}
@@ -73,9 +76,10 @@ export default function MainLayout() {
             {/* The outer element stays put (the smooth-scroll library measures it); only the inner one re-animates per page. */}
             <div className={`w-full ${isChat ? 'h-full' : 'mx-auto min-h-full max-w-[1280px]'}`}>
               {tabs && <SectionTabs tabs={tabs} />}
-              <div key={location.pathname} className={`w-full ${isPhone && isDetail ? 'ws-screen-push' : 'animate-fade-in'} ${isChat ? 'h-full' : ''}`}>
+              {/* A new company is a new screen: nothing from the last one may stay, or arrive late. */}
+              <div key={`${activeCompany?.id}${location.pathname}`} className={`w-full ${isPhone && isDetail ? 'ws-screen-push' : 'animate-fade-in'} ${isChat ? 'h-full' : ''}`}>
                 <ErrorBoundary resetKey={location.pathname}>
-                  <Suspense fallback={<Loader />}>
+                  <Suspense fallback={<RouteSkeleton />}>
                     <CompanyGate>
                       <Outlet />
                     </CompanyGate>
@@ -94,5 +98,6 @@ export default function MainLayout() {
         {!isPhone && <TourGuide />}
       </div>
     </TourProvider>
+    </LiveProvider>
   );
 }

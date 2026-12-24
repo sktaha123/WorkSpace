@@ -33,6 +33,7 @@ const getHandle = (person, fallback = 'user') => {
 
 export default function CompanyProfile() {
   const { activeCompany, user, updateActiveCompany, refreshProfile } = useAuth();
+  const companyId = activeCompany?.id;
   // Owners and Admins edit the profile; the server enforces the same rule. Everyone else sees it read-only.
   const { canEditCompanyProfile: canManage } = usePermissions();
 
@@ -62,9 +63,9 @@ export default function CompanyProfile() {
   const logoInputRef = useRef(null);
 
   const fetchCompany = useCallback(async () => {
-    if (!activeCompany) return;
+    if (!companyId) return;
     try {
-      const res = await API.get(`/companies/${activeCompany.id}`);
+      const res = await API.get(`/companies/${companyId}`);
       if (res.data.success) {
         const c = res.data.company;
         setCompanyDetails(c);
@@ -92,10 +93,9 @@ export default function CompanyProfile() {
     } finally {
       setLoading(false);
     }
-  }, [activeCompany]);
+  }, [companyId]);
 
   useEffect(() => {
-    setLoading(true);
     fetchCompany();
   }, [fetchCompany]);
 
@@ -267,7 +267,7 @@ export default function CompanyProfile() {
           </SettingsSection>
 
           {canManage && (
-            <div className="sticky bottom-20 z-10 flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-pop md:bottom-4">
+            <div className="sticky bottom-2 z-10 flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-pop md:bottom-4">
               <p className="text-xs text-fg-3">{logoFile ? 'The new logo uploads when you save.' : 'Changes apply when you save.'}</p>
               <button type="submit" disabled={saving} className="ws-btn-primary shrink-0 whitespace-nowrap">{saving ? <><Spinner className="w-4" /> Saving…</> : 'Save changes'}</button>
             </div>

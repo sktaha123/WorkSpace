@@ -2,15 +2,17 @@ import Avatar from '../components/ui/Avatar';
 import Overview from '../components/phone/Overview';
 import { useIsPhone } from '../hooks/useIsPhone';
 import PageHeader from '../components/PageHeader';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
+import useLoad from '../hooks/useLoad';
+import LoadFailed from '../components/LoadFailed';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import { ChevronRight, Plus, UserPlus, UserMinus } from 'lucide-react';
 import Modal from '../components/Modal';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../context/confirmStore';
-import { PageSkeleton } from '../components/SkeletonLoader';
+import { RouteSkeleton } from '../components/SkeletonLoader';
 import { assignableRoles, roleLabel } from '../utils/roles';
 import { Spinner } from '../components/Brand';
 
@@ -18,13 +20,13 @@ export default function Departments() {
   const confirm = useConfirm();
   const isPhone = useIsPhone();
   const { activeCompany, userRole, isSuperAdmin } = useAuth();
+  const companyId = activeCompany?.id;
   const { canManageDepartments } = usePermissions();
   // Owners are assigned from the Members page, not here.
   const roles = assignableRoles(userRole, isSuperAdmin).filter((r) => r !== 'OWNER');
 
   const [departments, setDepartments] = useState([]);
   const [companyMembers, setCompanyMembers] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
 
@@ -35,30 +37,17 @@ export default function Departments() {
   const [newDep, setNewDep] = useState({ name: '', description: '', managerId: '' });
   const [actionLoading, setActionLoading] = useState(false);
 
-  const fetchData = useCallback(async () => {
-    if (!activeCompany) return;
-    try {
-      const [deptRes, compRes] = await Promise.all([
-        API.get(`/companies/${activeCompany.id}/departments`),
-        API.get(`/companies/${activeCompany.id}`),
-      ]);
-      if (deptRes.data.success) {
-        setDepartments(deptRes.data.departments || []);
-      }
-      if (compRes.data.success) {
-        setCompanyMembers(compRes.data.company?.company_members || []);
-      }
-    } catch (err) {
-      console.error('Error fetching department data:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [activeCompany]);
-
-  useEffect(() => {
-    setLoading(true);
-    fetchData();
-  }, [fetchData]);
+  const load = useCallback(async () => {
+    const [deptRes, compRes] = await Promise.all([
+      API.get(`/companies/${companyId}/departments`),
+      API.get(`/companies/${companyId}`),
+    ]);
+    return () => {
+      setDepartments(deptRes.data.departments || []);
+      setCompanyMembers(compRes.data.company?.company_members || []);
+    };
+  }, [companyId]);
+  const { loading, failed, reload } = useLoad(load, ['departments', 'company']);
 
   const handleCreateDepartment = async (e) => {
     e.preventDefault();
@@ -70,7 +59,7 @@ export default function Departments() {
         toast.success('Department created');
         setShowCreateModal(false);
         setNewDep({ name: '', description: '', managerId: '' });
-        fetchData();
+        reload();
       }
     } catch (err) {
       console.error('Error creating department:', err);
@@ -93,7 +82,7 @@ export default function Departments() {
         toast.success('Member added to department');
         setSelectedUserId('');
         setSelectedUserRole('');
-        fetchData();
+        reload();
       }
     } catch (err) {
       console.error('Error assigning member:', err);
@@ -109,7 +98,7 @@ export default function Departments() {
       const res = await API.delete(`/companies/${activeCompany.id}/departments/${deptId}/members/${userId}`);
       if (res.data.success) {
         toast.success('Member removed from department.');
-        fetchData();
+        reload();
       }
     } catch (err) {
       console.error('Error removing member:', err);
@@ -125,7 +114,7 @@ export default function Departments() {
       );
       if (res.data.success) {
         toast.success('Role updated');
-        fetchData();
+        reload();
       }
     } catch (err) {
       console.error('Error updating role:', err);
@@ -133,11 +122,8 @@ export default function Departments() {
     }
   };
 
-  if (loading) {
-    return (
-      <PageSkeleton shape="split" />
-    );
-  }
+  if (loading) return <RouteSkeleton />;
+  if (failed) return <LoadFailed onRetry={reload} />;
 
   // Derived, so the panel always shows what the last fetch returned. Desktop always shows one department
   // beside the list; a phone shows the list until one is chosen.

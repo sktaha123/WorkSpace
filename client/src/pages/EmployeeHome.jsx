@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import useLive from '../hooks/useLive';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
@@ -7,10 +8,10 @@ import { checkinAgeLabel } from '../utils/okr';
 import PageHeader from '../components/PageHeader';
 import CheckinModal from '../components/okr/CheckinModal';
 import ProjectRow from '../components/projects/ProjectRow';
-import { PageSkeleton } from '../components/SkeletonLoader';
+import { RouteSkeleton } from '../components/SkeletonLoader';
 import DoNext from '../components/home/DoNext';
 import YourDay from '../components/home/YourDay';
-import { dayKey, doNext, loadHome, plural } from '../components/home/homeData';
+import { dayKey, doNext, loadHome, plural, mergeHome, HOME_AREAS } from '../components/home/homeData';
 
 const PROJECT_LIMIT = 4;
 
@@ -40,16 +41,16 @@ export default function EmployeeHome() {
 
   const [data, setData] = useState(null);
   const [checkinFor, setCheckinFor] = useState(null);
-  const refresh = useCallback(() => load(companyId, leadsDepartment).then(setData), [companyId, leadsDepartment]);
+  const refresh = useCallback(() => load(companyId, leadsDepartment).then((next) => setData(mergeHome(next))), [companyId, leadsDepartment]);
 
   useEffect(() => {
     let cancelled = false;
-    setData(null);
     load(companyId, leadsDepartment).then((result) => { if (!cancelled) setData(result); });
     return () => { cancelled = true; };
   }, [companyId, leadsDepartment]);
+  useLive(refresh, HOME_AREAS);
 
-  if (!data) return <PageSkeleton shape="columns" />;
+  if (!data) return <RouteSkeleton />;
 
   const now = new Date();
   const today = dayKey(now);

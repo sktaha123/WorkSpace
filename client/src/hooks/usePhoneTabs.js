@@ -1,0 +1,19 @@
+import { Menu } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import useCreateItems from './useCreateItems';
+import { ChatIcon, GoalsIcon, HomeIcon, ProjectsIcon, TasksIcon } from '../components/Icons';
+
+const HOME = { path: '/dashboard', label: 'Home', icon: HomeIcon, exact: true };
+const WORK = { path: '/tasks', label: 'My work', icon: TasksIcon };
+const GOALS = { path: '/okrs', label: 'Goals', icon: GoalsIcon };
+const PROJECTS = { path: '/projects', label: 'Projects', icon: ProjectsIcon };
+const CHAT = { path: '/chat', label: 'Chat', icon: ChatIcon };
+const MENU = { path: '/menu', label: 'Menu', icon: Menu };
+
+/** The phone's tabs for this person. A screen that is not one of them is a level down and gets a back button. */
+export default function usePhoneTabs() {
+  const { activeCompany } = useAuth();
+  const create = useCreateItems();
+  if (!activeCompany) return { tabs: [HOME, MENU], create };
+  return { tabs: create.length ? [HOME, WORK, GOALS, MENU] : [HOME, WORK, PROJECTS, CHAT, MENU], create };
+}

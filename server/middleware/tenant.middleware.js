@@ -1,4 +1,5 @@
 const { supabaseAdmin } = require('../config/supabase');
+const { announceWhenDone } = require('../utils/live');
 
 /**
  * Multi-tenant scoping middleware.
@@ -41,6 +42,7 @@ const checkCompanyAccess = async (req, res, next) => {
     if (isSuperAdmin) {
       req.company = company;
       req.membership = { role: 'OWNER', status: 'ACTIVE' };
+      announceWhenDone(req, res);
       return next();
     }
 
@@ -54,6 +56,7 @@ const checkCompanyAccess = async (req, res, next) => {
 
     req.company = company;
     req.membership = membership;
+    announceWhenDone(req, res);
     next();
   } catch (error) {
     console.error('Tenant middleware error:', error.message);

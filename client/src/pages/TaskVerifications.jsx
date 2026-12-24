@@ -3,8 +3,10 @@ import { useIsPhone } from '../hooks/useIsPhone';
 import Overview from '../components/phone/Overview';
 import { WAIT, sentAt, waitOf } from '../utils/review';
 import PageHeader from '../components/PageHeader';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
+import useLoad from '../hooks/useLoad';
+import LoadFailed from '../components/LoadFailed';
 import API from '../services/api';
 import {
   Check, ChevronRight, X, RefreshCw, Download
@@ -18,8 +20,8 @@ import { usePermissions } from '../hooks/usePermissions';
 
 export default function TaskVerifications() {
   const { activeCompany, userRole, isSuperAdmin, user } = useAuth();
+  const companyId = activeCompany?.id;
   const [verifications, setVerifications] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [reviewingId, setReviewingId] = useState(null);
   const [selectedImage, setSelectedImage] = useState(null);
   const [rejectTarget, setRejectTarget] = useState(null);
@@ -30,26 +32,13 @@ export default function TaskVerifications() {
 
   const { canReviewWork: canReview } = usePermissions();
 
-  const fetchVerifications = useCallback(async () => {
+  const load = useCallback(async () => {
     // Employees get the Access restricted screen and never call the endpoint (it would answer 403).
-    if (!activeCompany || !canReview) { setLoading(false); return; }
-    try {
-      setLoading(true);
-      const res = await API.get(`/companies/${activeCompany.id}/tasks/verifications/pending`);
-      if (res.data.success) {
-        setVerifications(res.data.verifications || []);
-      }
-    } catch (err) {
-      console.error('Error fetching task verifications:', err);
-      toast.error('Failed to load pending verifications.');
-    } finally {
-      setLoading(false);
-    }
-  }, [activeCompany, canReview]);
-
-  useEffect(() => {
-    fetchVerifications();
-  }, [fetchVerifications]);
+    if (!canReview) return null;
+    const res = await API.get(`/companies/${companyId}/tasks/verifications/pending`);
+    return () => setVerifications(res.data.verifications || []);
+  }, [companyId, canReview]);
+  const { loading, failed, refreshing, reload } = useLoad(load, ['tasks']);
 
   // Image Downloader Helper
   const handleDownloadImage = async (imageUrl, fileName = 'task-verification-proof.jpg') => {
@@ -166,14 +155,16 @@ export default function TaskVerifications() {
         title="Reviews"
         description="Finished work waiting for your decision. Approve it, or send it back with a reason."
         actions={(
-          <button type="button" onClick={fetchVerifications} className="ws-btn-secondary max-lg:hidden">
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+          <button type="button" onClick={() => reload()} className="ws-btn-secondary max-lg:hidden">
+            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} /> Refresh
           </button>
         )}
       />
 
       {loading ? (
-        <SkeletonBody shape="split" />
+        <SkeletonBody shape="split" overview />
+      ) : failed ? (
+        <LoadFailed onRetry={reload} />
       ) : verifications.length === 0 ? (
         <div className="ws-section px-6 py-12 text-center">
           <p className="text-sm font-semibold text-fg">Nothing to review</p>

@@ -4,6 +4,7 @@ import { Plus, CalendarRange, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import PageHeader from '../components/PageHeader';
 import GoalMap from '../components/okr/GoalMap';
+import useLive from '../hooks/useLive';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import { okrApi, errorMessage } from '../services/okrApi';
@@ -135,6 +136,9 @@ export default function Okrs() {
     }
   };
 
+  // A failed background refresh leaves the current goals on screen.
+  useLive(() => { if (cyclesLoaded) loadCycles().then(loadContent).catch(() => {}); }, ['okrs', 'departments']);
+
   const openCreate = () => { lookups.load(); setShowForm(true); };
 
   const visibleGoals = useMemo(() => {
@@ -238,7 +242,7 @@ export default function Okrs() {
           </button>
         </div>
       ) : state.loading ? (
-        <SkeletonBody />
+        <SkeletonBody overview />
       ) : cycles.length === 0 ? (
         <EmptyState
           title="No OKR cycle yet"

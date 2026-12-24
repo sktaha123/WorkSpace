@@ -5,10 +5,12 @@ import Avatar from '../components/ui/Avatar';
 import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
+import useLoad from '../hooks/useLoad';
+import LoadFailed from '../components/LoadFailed';
 import API from '../services/api';
 import { CheckCircle2, Download, Search, ChevronLeft, ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { PageSkeleton } from '../components/SkeletonLoader';
+import { RouteSkeleton } from '../components/SkeletonLoader';
 import { usePermissions } from '../hooks/usePermissions';
 import { Spinner } from '../components/Brand';
 import useMyTeam from '../hooks/useMyTeam';
@@ -17,12 +19,12 @@ const dateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).p
 
 export default function AttendancePage() {
   const { activeCompany, user } = useAuth();
+  const companyId = activeCompany?.id;
   const { canViewAllAttendance, leadsDepartment } = usePermissions();
   const team = useMyTeam();
   // A department manager sees the sheet too, for their own people only.
   const seesOthers = canViewAllAttendance || leadsDepartment;
   const [logs, setLogs] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [marking, setMarking] = useState(false);
 
   const [members, setMembers] = useState([]);
@@ -39,24 +41,11 @@ export default function AttendancePage() {
   const [month, setMonth] = useState(() => ({ y: d.getFullYear(), m: d.getMonth() }));
   const [selectedDate, setSelectedDate] = useState(localToday);
 
-  const fetchAttendance = useCallback(async () => {
-    if (!activeCompany) return;
-    try {
-      const res = await API.get(`/companies/${activeCompany.id}/attendance`);
-      if (res.data.success) {
-        setLogs(res.data.attendances || []);
-      }
-    } catch (err) {
-      console.error('Error loading attendance logs:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [activeCompany]);
-
-  useEffect(() => {
-    setLoading(true);
-    fetchAttendance();
-  }, [fetchAttendance]);
+  const load = useCallback(async () => {
+    const res = await API.get(`/companies/${companyId}/attendance`);
+    return () => setLogs(res.data.attendances || []);
+  }, [companyId]);
+  const { loading, failed, reload } = useLoad(load, ['attendance']);
 
   // Everyone gets a row, including people with nothing recorded yet.
   useEffect(() => {
@@ -89,7 +78,7 @@ export default function AttendancePage() {
       const res = await API.post(`/companies/${activeCompany.id}/attendance/mark-present`);
       if (res.data.success) {
         toast.success('Marked as present');
-        fetchAttendance();
+        reload();
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Failed to mark presence.');
@@ -116,7 +105,8 @@ export default function AttendancePage() {
     toast.success('Exported');
   };
 
-  if (loading) return <PageSkeleton shape="sheet" />;
+  if (loading) return <RouteSkeleton />;
+  if (failed) return <LoadFailed onRetry={reload} />;
 
   const days = Array.from({ length: new Date(month.y, month.m + 1, 0).getDate() }, (_, i) => new Date(month.y, month.m, i + 1));
   const present = new Set(logs.map((log) => `${log.user_id}|${log.date}`));

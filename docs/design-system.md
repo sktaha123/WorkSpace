@@ -52,7 +52,16 @@ Radius: cards 10px (`rounded-2xl`), controls 7 to 8px (`rounded-xl`), badges 5px
 - Wide tables get a phone shape. Attendance is a month calendar with the chosen day's people under it (`components/phone/PhoneAttendance.jsx`).
 - A row shows information and one action. Rarer actions, such as a member's role, open in a sheet.
 - Toolbars wrap; nothing is cut off at the screen edge.
+- The company you are in is always at the top left of a tab screen, and opens the list of your companies (`components/phone/CompanySwitcher.jsx`). A screen that is not one of this person's tabs has a back button instead (`hooks/usePhoneTabs.js`).
+- Work that waits is counted where people look for it: a dot on Menu, a number on Reviews and Inbox.
 - Chat has its own header, so the app's top bar is hidden there. Goal and project screens slide in. Toasts appear at the top centre.
+
+## Loading and staying current
+
+- One placeholder per screen, shaped like that screen, for both its code and its data (`RouteSkeleton`; add new screens to `ROUTES` in `SkeletonLoader.jsx`).
+- Screens load with `hooks/useLoad.js`. A first load that fails shows `LoadFailed` with Try again, **never an empty list**. Later refreshes keep the current data on screen.
+- Every successful change to a company makes the server send `company_changed` with the area only, no data (`server/utils/live.js`). `LiveProvider` passes it on and screens name the areas they show: `useLoad(load, ['tasks'])` or `useLive`. Screens that are forms (Company profile, Profile) do not refresh by themselves, so typing is never lost.
+- Switching company remounts the screen, so nothing from the last company stays or arrives late. Switch through `hooks/useSwitchCompany.js`.
 
 ## Page shapes
 

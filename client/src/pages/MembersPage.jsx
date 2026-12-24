@@ -1,6 +1,9 @@
 import Avatar from '../components/ui/Avatar';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
+import useLive from '../hooks/useLive';
+import useLoad from '../hooks/useLoad';
+import LoadFailed from '../components/LoadFailed';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import {
@@ -10,7 +13,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import Modal from '../components/Modal';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../context/confirmStore';
-import { PageSkeleton } from '../components/SkeletonLoader';
+import { RouteSkeleton } from '../components/SkeletonLoader';
 import PageHeader from '../components/PageHeader';
 import Overview from '../components/phone/Overview';
 import Segmented from '../components/ui/Segmented';
@@ -39,6 +42,7 @@ const getHandle = (person, fallback = 'user') => {
 export default function MembersPage() {
   const confirm = useConfirm();
   const { activeCompany, user, userRole, isSuperAdmin } = useAuth();
+  const companyId = activeCompany?.id;
   const { canManageMembers, canInviteMembers, canViewAllAttendance } = usePermissions();
   const navigate = useNavigate();
   const roles = assignableRoles(userRole, isSuperAdmin);
@@ -46,7 +50,6 @@ export default function MembersPage() {
   const [members, setMembers] = useState([]);
   const [pendingInvites, setPendingInvites] = useState([]);
   const [todayAttendance, setTodayAttendance] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [managing, setManaging] = useState(null); // phones: the member whose sheet is open
 
   // Member list filter
@@ -64,26 +67,17 @@ export default function MembersPage() {
   const [removingId, setRemovingId] = useState(null);
   const debounceTimerRef = useRef(null);
 
-  const fetchData = useCallback(async () => {
-    if (!activeCompany) return;
-    try {
-      const [compRes, attRes] = await Promise.all([
-        API.get(`/companies/${activeCompany.id}`),
-        API.get(`/companies/${activeCompany.id}/attendance?date=${new Date().toISOString().split('T')[0]}`),
-      ]);
-
-      if (compRes.data.success) {
-        setMembers(compRes.data.company?.company_members || []);
-      }
-      if (attRes.data.success) {
-        setTodayAttendance(attRes.data.attendances || []);
-      }
-    } catch (err) {
-      console.error('Error loading members:', err);
-    } finally {
-      setLoading(false);
-    }
-  }, [activeCompany]);
+  const load = useCallback(async () => {
+    const [compRes, attRes] = await Promise.all([
+      API.get(`/companies/${companyId}`),
+      API.get(`/companies/${companyId}/attendance?date=${new Date().toISOString().split('T')[0]}`),
+    ]);
+    return () => {
+      setMembers(compRes.data.company?.company_members || []);
+      setTodayAttendance(attRes.data.attendances || []);
+    };
+  }, [companyId]);
+  const { loading, failed, reload } = useLoad(load, ['company', 'departments', 'attendance']);
 
   const fetchPendingInvites = useCallback(async () => {
     if (!activeCompany || !canManageMembers) return;
@@ -98,13 +92,9 @@ export default function MembersPage() {
   }, [activeCompany, canManageMembers]);
 
   useEffect(() => {
-    setLoading(true);
-    fetchData();
-  }, [fetchData]);
-
-  useEffect(() => {
     fetchPendingInvites();
   }, [fetchPendingInvites]);
+  useLive(fetchPendingInvites, ['company']);
 
   // Debounced user search for invite panel
   const handleInviteSearch = (query) => {
@@ -294,7 +284,8 @@ export default function MembersPage() {
   const managed = members.find((m) => m.id === managing);
   const managedEditable = managed && canManageMembers && (roles.includes('ADMIN') || managed.role !== 'ADMIN');
 
-  if (loading) return <PageSkeleton />;
+  if (loading) return <RouteSkeleton />;
+  if (failed) return <LoadFailed onRetry={reload} />;
 
   const inToday = members.filter((m) => attendanceMap[m.user_id]?.clock_in).length;
   const openInvite = () => { setShowInvitePanel(true); setInviteQueue([]); setInviteSearch(''); setInviteSearchResults([]); };

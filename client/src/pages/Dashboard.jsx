@@ -1,8 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { AlertTriangle, Download } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
 import Overview from '../components/phone/Overview';
+import useLoad from '../hooks/useLoad';
+import LoadFailed from '../components/LoadFailed';
 import { useIsPhone } from '../hooks/useIsPhone';
 import { STAGES } from '../components/tasks/taskMeta';
 import ProgressBar from '../components/okr/ProgressBar';
@@ -10,7 +12,6 @@ import PageHeader from '../components/PageHeader';
 import Stat, { StatRow } from '../components/ui/Stat';
 import AreaChart from '../components/ui/AreaChart';
 import Avatar from '../components/ui/Avatar';
-import EmptyState from '../components/EmptyState';
 import StageBar from '../components/StageBar';
 import OkrSummaryCard from '../components/okr/OkrSummaryCard';
 import { SkeletonBody } from '../components/SkeletonLoader';
@@ -173,7 +174,7 @@ function HealthList({ title, rows, empty }) {
 export default function Dashboard() {
   const { activeCompany } = useAuth();
   const isPhone = useIsPhone();
-  const [result, setResult] = useState(null); // { companyId, data } or { companyId, failed }
+  const [data, setData] = useState(null);
   const [range, setRange] = useState('this_month');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -182,23 +183,16 @@ export default function Dashboard() {
   const companyId = activeCompany?.id;
   const waitingForDates = range === 'custom' && (!from || !to);
 
-  useEffect(() => {
-    if (!companyId || waitingForDates) return undefined;
-    let cancelled = false;
+  const load = useCallback(async () => {
+    if (waitingForDates) return null;
     const params = new URLSearchParams({ range });
     if (range === 'custom') { params.set('fromDate', from); params.set('toDate', to); }
     if (project !== 'all') params.set('projectId', project);
-    API.get(`/companies/${companyId}/dashboard/stats?${params}`)
-      .then((res) => { if (!cancelled) setResult(res.data.success ? { companyId, data: res.data } : { companyId, failed: true }); })
-      .catch((err) => { console.error('Reports:', err); if (!cancelled) setResult({ companyId, failed: true }); });
-    return () => { cancelled = true; };
+    const res = await API.get(`/companies/${companyId}/dashboard/stats?${params}`);
+    return () => setData(res.data);
   }, [companyId, range, from, to, project, waitingForDates]);
+  const { failed, refreshing, reload } = useLoad(load, ['tasks', 'projects', 'departments', 'company', 'attendance']);
 
-  // A project filter belongs to one company.
-  useEffect(() => { setProject('all'); }, [companyId]);
-
-  const current = result?.companyId === companyId ? result : null;
-  const data = current?.data;
   const stats = data?.stats || {};
   const chart = data?.chartData || {};
   const isManager = ['OWNER', 'ADMIN', 'MANAGER'].includes(data?.role);
@@ -245,12 +239,12 @@ export default function Dashboard() {
         </div>
       )}
 
-      {current?.failed ? (
-        <div className="ws-section"><EmptyState title="Reports did not load" description="Change a filter or refresh the page to try again." /></div>
+      {failed ? (
+        <LoadFailed onRetry={reload} />
       ) : !data ? (
-        <SkeletonBody shape="cards" />
+        <SkeletonBody shape="cards" overview />
       ) : (
-        <>
+        <div aria-busy={refreshing} className={`space-y-6 transition-opacity sm:space-y-8 ${refreshing ? 'opacity-50' : ''}`}>
           <Overview
             headline={stuck || (stats.totalTasks ? 'Nothing is overdue or stuck in review' : 'No tasks yet')}
             note={`${period}: ${sum('completed')} completed, ${sum('rejected')} sent back`}
@@ -291,7 +285,7 @@ export default function Dashboard() {
               <HealthList title="Project health" rows={chart.projectHealth || []} empty="No project has tasks yet." />
             </div>
           )}
-        </>
+        </div>
       )}
     </div>
   );

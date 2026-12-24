@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../context/confirmStore';
 import { ArrowLeft, Plus, ChevronDown, ChevronRight, Pencil, Archive, Trash2 } from 'lucide-react';
+import useLive from '../hooks/useLive';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import { okrApi, errorMessage } from '../services/okrApi';
@@ -14,7 +15,7 @@ import CheckinHistory from '../components/okr/CheckinHistory';
 import KeyResultFormModal from '../components/okr/KeyResultFormModal';
 import ObjectiveFormModal from '../components/okr/ObjectiveFormModal';
 import useLookups from '../components/okr/useLookups';
-import { PageSkeleton } from '../components/SkeletonLoader';
+import { RouteSkeleton } from '../components/SkeletonLoader';
 
 const MAX_KEY_RESULTS = 10;
 
@@ -37,7 +38,7 @@ export default function ObjectiveDetail() {
   const [showEdit, setShowEdit] = useState(false);
   const lookups = useLookups(companyId);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async ({ quiet = false } = {}) => {
     if (!companyId) return;
     try {
       const [res, cycles] = await Promise.all([okrApi.getObjective(companyId, objectiveId), okrApi.listCycles(companyId)]);
@@ -46,7 +47,7 @@ export default function ObjectiveDetail() {
       setState({ loading: false, error: null, notFound: false });
     } catch (err) {
       if (err.response?.status === 404) setState({ loading: false, error: null, notFound: true });
-      else setState({ loading: false, error: errorMessage(err, 'Could not load this goal.'), notFound: false });
+      else if (!quiet) setState({ loading: false, error: errorMessage(err, 'Could not load this goal.'), notFound: false });
     }
   }, [companyId, objectiveId]);
 
@@ -54,6 +55,7 @@ export default function ObjectiveDetail() {
     setState({ loading: true, error: null, notFound: false });
     load();
   }, [load]);
+  useLive(() => { setHistoryKey((n) => n + 1); load({ quiet: true }); }, ['okrs']);
 
   const isArchived = objective?.status === 'ARCHIVED';
   const isClosed = cycle?.status === 'CLOSED';
@@ -94,7 +96,7 @@ export default function ObjectiveDetail() {
     catch (err) { toast.error(errorMessage(err, 'Could not delete.')); }
   };
 
-  if (state.loading) return <PageSkeleton shape="columns" />;
+  if (state.loading) return <RouteSkeleton />;
   if (state.notFound) {
     return (
       <div className="px-4 sm:px-6 lg:px-8 py-10 text-center">

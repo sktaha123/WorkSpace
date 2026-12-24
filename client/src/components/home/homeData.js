@@ -33,6 +33,11 @@ export async function loadHome(companyId, canReview) {
   return { tasks, keyResults: mine, verifications, leaves, attendance, members: company, objectives, cycle };
 }
 
+/** A refresh in which one part failed keeps that part as it was. */
+export const mergeHome = (next) => (prev) => (prev ? Object.fromEntries(Object.entries(next).map(([key, value]) => [key, value ?? prev[key]])) : next);
+
+export const HOME_AREAS = ['tasks', 'projects', 'okrs', 'attendance', 'company', 'departments'];
+
 /** What this person should do, most urgent first. */
 export function doNext(data, userId, canReview, today) {
   const items = [];

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useIsPhone } from '../hooks/useIsPhone';
+import useLive from '../hooks/useLive';
 import API from '../services/api';
 import {
   Bell, CheckCircle2, AlertCircle, UserPlus, Mail,
@@ -95,6 +96,8 @@ export default function NotificationCenter() {
     const interval = setInterval(fetchNotifications, 20000);
     return () => clearInterval(interval);
   }, [fetchNotifications]);
+
+  useLive(fetchNotifications, ['notifications']);
 
   // Close on outside click
   useEffect(() => {
