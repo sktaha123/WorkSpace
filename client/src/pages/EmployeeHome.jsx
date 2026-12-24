@@ -80,8 +80,8 @@ export default function EmployeeHome() {
         <Tile label="With your manager" value={inReview} to="/tasks" />
       </div>
 
-      <div className="grid items-start gap-y-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-16">
-        <div className="min-w-0 space-y-8">
+      <div className="grid grid-cols-1 items-start gap-y-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-16">
+        <div className="max-lg:contents min-w-0 lg:space-y-8">
           <DoNext items={items} failed={data.tasks === null} onCheckin={setCheckinFor} />
 
           <section className="ws-section overflow-hidden" aria-labelledby="my-projects">
@@ -99,7 +99,7 @@ export default function EmployeeHome() {
           </section>
         </div>
 
-        <div className="space-y-8">
+        <div className="max-lg:contents lg:space-y-8">
           <YourDay companyId={companyId} failed={data.attendance === null} log={myLog} onMarked={refresh} />
 
           {keyResults.length > 0 && (

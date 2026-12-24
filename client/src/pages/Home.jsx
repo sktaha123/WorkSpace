@@ -79,12 +79,12 @@ function ManagerHome() {
   const timing = cycleTiming(data.cycle);
 
   const loop = [
-    { title: 'Set goals', text: 'Agree what the company wants this cycle.', count: data.objectives === null ? null : companyGoals.length, unit: companyGoals.length === 1 ? 'company goal' : 'company goals', to: '/okrs' },
-    { title: 'Check in', text: 'Record how far each key result has moved.', count: data.keyResults === null ? null : checkinsDue, unit: 'due from you', to: '/okrs', alert: true },
-    { title: 'Do the work', text: 'Finish tasks and send proof.', count: data.tasks === null ? null : myOpen.length, unit: myOpen.length === 1 ? 'open task' : 'open tasks', to: '/tasks' },
+    { title: 'Set goals', short: 'Company goals', text: 'Agree what the company wants this cycle.', count: data.objectives === null ? null : companyGoals.length, unit: companyGoals.length === 1 ? 'company goal' : 'company goals', to: '/okrs' },
+    { title: 'Check in', short: 'Check-ins due', text: 'Record how far each key result has moved.', count: data.keyResults === null ? null : checkinsDue, unit: 'due from you', to: '/okrs', alert: true },
+    { title: 'Do the work', short: 'My open tasks', text: 'Finish tasks and send proof.', count: data.tasks === null ? null : myOpen.length, unit: myOpen.length === 1 ? 'open task' : 'open tasks', to: '/tasks' },
     canManage
-      ? { title: 'Review', text: 'Approve finished work or send it back.', count: data.verifications === null ? null : data.verifications.length, unit: 'waiting for you', to: '/verifications', alert: true }
-      : { title: 'Review', text: 'A manager approves finished work.', count: data.tasks === null ? null : myInReview.length, unit: 'with your manager', to: '/tasks' },
+      ? { title: 'Review', short: 'To review', text: 'Approve finished work or send it back.', count: data.verifications === null ? null : data.verifications.length, unit: 'waiting for you', to: '/verifications', alert: true }
+      : { title: 'Review', short: 'In review', text: 'A manager approves finished work.', count: data.tasks === null ? null : myInReview.length, unit: 'with your manager', to: '/tasks' },
   ];
 
   return (
@@ -113,8 +113,8 @@ function ManagerHome() {
 
       <WorkLoop steps={loop} />
 
-      <div className="grid items-start gap-y-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-16">
-        <div className="min-w-0 space-y-8">
+      <div className="grid grid-cols-1 items-start gap-y-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-16">
+        <div className="max-lg:contents min-w-0 lg:space-y-8">
           <DoNext items={items} failed={data.tasks === null} onCheckin={setCheckinFor} />
 
           <section className="ws-section overflow-hidden" aria-labelledby="goal-pace">
@@ -133,7 +133,7 @@ function ManagerHome() {
           </section>
         </div>
 
-        <div className="space-y-8">
+        <div className="max-lg:contents lg:space-y-8">
           <YourDay companyId={companyId} failed={data.attendance === null} log={myLog} onMarked={refresh} />
 
           {canManage && data.members !== null && data.attendance !== null && (

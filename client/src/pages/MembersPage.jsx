@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import {
-  Trash2, Send, Users, Search, UserPlus, X
+  Check, MoreHorizontal, Trash2, Send, Users, Search, UserPlus, X
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import Modal from '../components/Modal';
@@ -12,6 +12,8 @@ import toast from 'react-hot-toast';
 import { useConfirm } from '../context/confirmStore';
 import { PageSkeleton } from '../components/SkeletonLoader';
 import PageHeader from '../components/PageHeader';
+import Overview from '../components/phone/Overview';
+import Segmented from '../components/ui/Segmented';
 import EmptyState from '../components/EmptyState';
 import { assignableRoles, roleLabel, OWNER_WARNING } from '../utils/roles';
 import { Spinner } from '../components/Brand';
@@ -45,6 +47,7 @@ export default function MembersPage() {
   const [pendingInvites, setPendingInvites] = useState([]);
   const [todayAttendance, setTodayAttendance] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [managing, setManaging] = useState(null); // phones: the member whose sheet is open
 
   // Member list filter
   const [memberSearchQuery, setMemberSearchQuery] = useState('');
@@ -228,7 +231,7 @@ export default function MembersPage() {
             </Link>
             <p className="truncate text-xs text-fg-3">
               @{getHandle(profile, 'user')}
-              {showsDay && att?.clock_in && !att?.clock_out && <span className="text-ok sm:hidden"> · In today</span>}
+              {showsDay && att?.clock_in && !att?.clock_out && <span className="text-ok sm:hidden"> · In since {new Date(att.clock_in).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>}
               {m.joined_at && <span className="hidden sm:inline">{` · joined ${new Date(m.joined_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}`}</span>}
             </p>
           </div>
@@ -249,7 +252,16 @@ export default function MembersPage() {
           )}
         </div>
 
-        <div className="ml-auto flex shrink-0 items-center justify-end gap-1 sm:w-40">
+        <div className="ml-auto flex shrink-0 items-center gap-1 lg:hidden">
+          <span className="text-xs text-fg-3">{roleLabel(m.role)}</span>
+          {!locked && (editable || canManageMembers) ? (
+            <button type="button" onClick={() => setManaging(m.id)} className="-mr-3 flex h-11 w-11 items-center justify-center text-fg-3 active:opacity-50" aria-label={`Manage ${name}`}>
+              <MoreHorizontal className="h-5 w-5" />
+            </button>
+          ) : <span className="w-8" />}
+        </div>
+
+        <div className="ml-auto hidden w-40 shrink-0 items-center justify-end gap-1 lg:flex">
           {editable ? (
             <select aria-label={`Role of ${name}`} value={m.role} onChange={(e) => handleRoleChange(m.id, e.target.value)} className="w-[124px] cursor-pointer rounded-lg bg-surface-2 px-2.5 py-1.5 !text-sm text-fg-2">
               {roles.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
@@ -278,6 +290,10 @@ export default function MembersPage() {
     );
   };
 
+  // Phones: role and removal live in a sheet, so a row stays readable.
+  const managed = members.find((m) => m.id === managing);
+  const managedEditable = managed && canManageMembers && (roles.includes('ADMIN') || managed.role !== 'ADMIN');
+
   if (loading) return <PageSkeleton />;
 
   const inToday = members.filter((m) => attendanceMap[m.user_id]?.clock_in).length;
@@ -296,7 +312,15 @@ export default function MembersPage() {
         )}
       />
 
-      <div className="grid items-start gap-y-8 xl:gap-x-14 xl:grid-cols-[minmax(0,1fr)_300px]">
+      <Overview
+        headline={canViewAllAttendance ? `${inToday} of ${members.length} in today` : `${members.length} ${members.length === 1 ? 'person' : 'people'} in ${activeCompany?.name}`}
+        segments={canViewAllAttendance ? [
+          { key: 'IN', label: 'Marked present', bar: 'bg-ok', value: inToday },
+          { key: 'OUT', label: 'Not marked', bar: 'bg-fg-3', value: members.length - inToday },
+        ] : []}
+      />
+
+      <div className="grid grid-cols-1 items-start gap-y-8 xl:gap-x-14 xl:grid-cols-[minmax(0,1fr)_300px]">
         <section className="ws-section overflow-hidden" aria-label="People">
           <div className="border-b border-line px-4 pb-4 sm:px-5">
             <div className="relative">
@@ -310,6 +334,14 @@ export default function MembersPage() {
                 className="ws-input w-full !pl-9"
               />
             </div>
+            <div className="-mx-4 mt-3 overflow-x-auto px-4 lg:hidden">
+              <Segmented
+                label="Role"
+                value={roleFilter}
+                onChange={setRoleFilter}
+                options={[{ value: 'ALL', label: 'Everyone' }, ...ROLES.filter((r) => roleCounts[r.id]).map((r) => ({ value: r.id, label: `${roleLabel(r.id)} ${roleCounts[r.id]}` }))]}
+              />
+            </div>
           </div>
           {filteredMembers.length === 0 ? (
             <EmptyState icon={Users} title="No one matches" description="Try another name, or choose All roles." />
@@ -319,7 +351,7 @@ export default function MembersPage() {
         </section>
 
         <aside className="space-y-4">
-          <section className="ws-section p-2" aria-label="Filter by role">
+          <section className="ws-section p-2 max-lg:hidden" aria-label="Filter by role">
             <h2 className="px-2 pb-1 pt-2 text-sm font-semibold text-fg">Roles</h2>
             {[{ id: 'ALL', can: null }, ...ROLES].map((r) => (
               <button
@@ -353,6 +385,42 @@ export default function MembersPage() {
           )}
         </aside>
       </div>
+
+      <Modal isOpen={Boolean(managed)} onClose={() => setManaging(null)} title={managed ? getDisplayName(managed.profiles || managed.profile, 'Member') : ''}>
+        {managed && (
+          <>
+            {managedEditable && (
+              <ul className="-mx-5 -mt-3 divide-y divide-line" aria-label="Role">
+                {ROLES.filter((r) => roles.includes(r.id)).map((r) => (
+                  <li key={r.id}>
+                    <button
+                      type="button"
+                      aria-pressed={managed.role === r.id}
+                      onClick={() => { setManaging(null); if (managed.role !== r.id) handleRoleChange(managed.id, r.id); }}
+                      className="flex w-full items-center gap-3 px-5 py-3 text-left"
+                    >
+                      <span className="flex-1">
+                        <span className="block text-sm font-medium text-fg">{roleLabel(r.id)}</span>
+                        <span className="block text-xs text-fg-3">{r.can}</span>
+                      </span>
+                      {managed.role === r.id && <Check className="h-5 w-5 shrink-0 text-accent-text" aria-hidden="true" />}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {canManageMembers && (
+              <button
+                type="button"
+                onClick={() => { setManaging(null); handleRemoveMember(managed.id, getDisplayName(managed.profiles || managed.profile, 'Member')); }}
+                className="ws-btn-secondary mt-4 w-full !text-bad"
+              >
+                <Trash2 className="h-4 w-4" /> Remove from company
+              </button>
+            )}
+          </>
+        )}
+      </Modal>
 
       <Modal isOpen={showInvitePanel} onClose={() => setShowInvitePanel(false)} title="Invite people" variant="sheet">
         <div className="space-y-4">

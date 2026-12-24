@@ -7,16 +7,21 @@ import GoalMap from '../components/okr/GoalMap';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import { okrApi, errorMessage } from '../services/okrApi';
-import { LEVELS, LEVEL_LABELS, formatRange, formatValue, pickDefaultCycle, checkinAgeLabel, needsUpdate } from '../utils/okr';
+import { LEVELS, LEVEL_LABELS, formatRange, formatValue, healthMeta, pickDefaultCycle, checkinAgeLabel, needsUpdate } from '../utils/okr';
+import { cycleTiming } from '../utils/cycle';
+import { useIsPhone } from '../hooks/useIsPhone';
 import { SkeletonBody } from '../components/SkeletonLoader';
 import { EmptyState } from '../components/okr/ObjectiveCard';
 import PaceBoard from '../components/okr/PaceBoard';
+import Overview from '../components/phone/Overview';
 import Segmented from '../components/ui/Segmented';
 import CycleModal from '../components/okr/CycleModal';
 import ObjectiveFormModal from '../components/okr/ObjectiveFormModal';
 import CheckinModal from '../components/okr/CheckinModal';
 import ProgressBar from '../components/okr/ProgressBar';
 import useLookups from '../components/okr/useLookups';
+
+const HEALTH_KEYS = ['ON_TRACK', 'AT_RISK', 'OFF_TRACK'];
 
 /** Each goal followed by the goals that support it, with how deep each one sits. */
 function alignmentOrder(goals) {
@@ -48,6 +53,8 @@ export default function Okrs() {
   const [cycleId, setCycleId] = useState(null);
   const [view, setView] = useState('ALL'); // ALL | MINE
   const [level, setLevel] = useState('ALL');
+  const isPhone = useIsPhone();
+  const [health, setHealth] = useState(null); // phones: the overview filters the list by health
   const [objectives, setObjectives] = useState([]);
   const [mine, setMine] = useState({ objectives: [], keyResults: [] });
   const [truncated, setTruncated] = useState(false);
@@ -134,6 +141,12 @@ export default function Okrs() {
     if (level === 'ALL') return alignmentOrder(objectives);
     return { ordered: objectives.filter((o) => o.level === level), depths: undefined };
   }, [objectives, level]);
+  const healthOf = (goal) => (HEALTH_KEYS.includes(goal.progress?.health) ? goal.progress.health : 'NONE');
+  const healthCount = (key) => visibleGoals.ordered.filter((g) => healthOf(g) === key).length;
+  const listed = isPhone && health
+    ? { ordered: visibleGoals.ordered.filter((g) => healthOf(g) === health), depths: undefined }
+    : visibleGoals;
+  const timing = cycleTiming(cycle);
 
   const closed = cycle?.status === 'CLOSED';
   const ownerOverride = isOwner || isSuperAdmin;
@@ -165,9 +178,15 @@ export default function Okrs() {
                 </select>
               </div>
             )}
+            {isPhone && view === 'ALL' && layout === 'LIST' && cycle && (
+              <select aria-label="Level" className="ws-input !w-auto" value={level} onChange={(e) => setLevel(e.target.value)}>
+                <option value="ALL">All levels</option>
+                {LEVELS.map((l) => <option key={l} value={l}>{LEVEL_LABELS[l]}</option>)}
+              </select>
+            )}
             {canManageCycles && (
               <button type="button" className="ws-btn-secondary" onClick={() => setShowCycles(true)}>
-                <CalendarRange className="w-4 h-4" aria-hidden="true" /><span>Manage cycles</span>
+                <CalendarRange className="w-4 h-4" aria-hidden="true" /><span className="max-lg:sr-only">Manage cycles</span>
               </button>
             )}
             {canCreateGoals && cycle && (!closed || ownerOverride) && (
@@ -179,13 +198,25 @@ export default function Okrs() {
         )}
       />
 
+      {cycle && view === 'ALL' && !state.loading && !state.error && visibleGoals.ordered.length > 0 && (
+        <Overview
+          headline={`${healthCount('ON_TRACK')} of ${visibleGoals.ordered.length} ${visibleGoals.ordered.length === 1 ? 'goal' : 'goals'} on track`}
+          note={timing ? `${timing.text} in ${cycle.name}` : null}
+          segments={[...HEALTH_KEYS, 'NONE'].map((key) => ({
+            key, label: healthMeta(key).label, bar: key === 'NONE' ? 'bg-fg-3' : healthMeta(key).bar, value: healthCount(key),
+          }))}
+          selected={layout === 'LIST' ? health : null}
+          onSelect={layout === 'LIST' ? setHealth : undefined}
+        />
+      )}
+
       {cycle && (
-        <div className="-mx-4 flex items-center gap-2 overflow-x-auto px-4 *:shrink-0 sm:mx-0 sm:flex-wrap sm:gap-3 sm:overflow-visible sm:px-0">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 lg:justify-start">
           <Segmented label="Whose goals" value={view} onChange={setView} options={[{ value: 'ALL', label: 'Everyone' }, { value: 'MINE', label: 'Mine' }]} />
           {view === 'ALL' && (
             <Segmented label="Layout" value={layout} onChange={chooseLayout} options={[{ value: 'LIST', label: 'List' }, { value: 'MAP', label: 'Map' }]} />
           )}
-          {view === 'ALL' && layout === 'LIST' && (
+          {!isPhone && view === 'ALL' && layout === 'LIST' && (
             <Segmented label="Level" value={level} onChange={setLevel} options={['ALL', ...LEVELS].map((l) => ({ value: l, label: l === 'ALL' ? 'All levels' : LEVEL_LABELS[l] }))} />
           )}
           <p className="ml-auto hidden text-xs text-fg-3 lg:block">{formatRange(cycle)}</p>
@@ -240,7 +271,7 @@ export default function Okrs() {
       ) : (
         <>
           <section className="ws-section overflow-hidden" aria-label="Goals">
-            <PaceBoard cycle={cycle} goals={visibleGoals.ordered} depths={visibleGoals.depths} detail />
+            <PaceBoard cycle={cycle} goals={listed.ordered} depths={listed.depths} detail />
           </section>
           {truncated && <p className="text-xs text-fg-3">Showing the first 500 goals. Narrow the list with a level.</p>}
         </>

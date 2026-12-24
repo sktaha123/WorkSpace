@@ -320,6 +320,21 @@ html, body {
 }
 
 /* ==========================================================================
+   PHONE APP FEEL (below the desktop layout; unlayered so it wins over utilities)
+   ========================================================================== */
+@media (max-width: 1023.98px) {
+  /* The frame behaves like an app, not a page: no text selection or long-press menu on controls. */
+  .ws-app :is(header, nav, button, summary) { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .ws-app button, .ws-app a { touch-action: manipulation; }
+
+  /* A pressed row answers at once. */
+  .ws-app li > :is(a, button):active { background: var(--ws-surface-2); }
+
+  .ws-screen-push { animation: screenPush var(--duration-slow) var(--ease-ws) both; }
+}
+@keyframes screenPush { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+
+/* ==========================================================================
    LOADING
    ========================================================================== */
 

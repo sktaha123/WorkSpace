@@ -2,7 +2,7 @@ import Avatar from '../components/ui/Avatar';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
-import { MessageSquare, Send, Hash, Smile, ArrowLeft, CheckCheck, Check } from 'lucide-react';
+import { Send, Hash, Smile, ArrowLeft, ChevronLeft, CheckCheck, Check } from 'lucide-react';
 import { io } from 'socket.io-client';
 import toast from 'react-hot-toast';
 import { supabase } from '../lib/supabase';
@@ -438,8 +438,8 @@ export default function RealtimeChat() {
       {/* Thread */}
       <section className={`${showSidebar ? 'hidden md:flex' : 'flex'} min-w-0 flex-1 flex-col overflow-hidden`}>
         <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-line bg-surface px-4">
-          <button type="button" onClick={() => setShowSidebar(true)} className="-ml-1 rounded-lg p-2 text-fg-3 hover:bg-surface-2 md:hidden" aria-label="Show conversations">
-            <MessageSquare className="h-4 w-4" />
+          <button type="button" onClick={() => setShowSidebar(true)} className="-ml-3 flex h-12 w-10 items-center justify-center text-fg active:opacity-50 md:hidden" aria-label="Show conversations">
+            <ChevronLeft className="h-6 w-6" />
           </button>
           {activeChat && !isDirect && <Hash className="h-4 w-4 text-fg-3" />}
           {activeChat && isDirect && <Avatar name={activeChat.name} size="xs" />}

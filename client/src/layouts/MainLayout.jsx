@@ -22,6 +22,8 @@ export default function MainLayout() {
   const location = useLocation();
   const isChat = location.pathname.includes('/chat');
   const isPhone = useIsPhone();
+  // A screen opened from another one (a project, a goal) slides in; top-level screens fade.
+  const isDetail = location.pathname.split('/').filter(Boolean).length > 1;
   const tabs = sectionFor(location.pathname);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const openCommand = useCallback(() => setIsCommandOpen(true), []);
@@ -59,18 +61,19 @@ export default function MainLayout() {
         {!isPhone && <Sidebar onSearch={openCommand} />}
 
         <div className="flex min-w-0 flex-1 flex-col">
-          {isPhone ? <PhoneTopBar scrollRef={mainContentRef} onSearch={openCommand} /> : <Navbar />}
+          {/* A conversation brings its own header, so chat does not get a second one. */}
+          {isPhone ? !isChat && <PhoneTopBar scrollRef={mainContentRef} onSearch={openCommand} /> : <Navbar />}
 
           <main
             ref={mainContentRef}
-            className={`min-h-0 flex-1 ${isChat ? 'overflow-hidden' : 'overflow-y-auto overscroll-contain'}`}
+            className={`min-h-0 flex-1 ${isChat ? 'overflow-hidden max-lg:pt-[env(safe-area-inset-top)]' : 'overflow-y-auto overscroll-contain'}`}
             id="main-content"
             style={{ WebkitOverflowScrolling: 'touch' }}
           >
             {/* The outer element stays put (the smooth-scroll library measures it); only the inner one re-animates per page. */}
             <div className={`w-full ${isChat ? 'h-full' : 'mx-auto min-h-full max-w-[1280px]'}`}>
               {tabs && <SectionTabs tabs={tabs} />}
-              <div key={location.pathname} className={`animate-fade-in w-full ${isChat ? 'h-full' : ''}`}>
+              <div key={location.pathname} className={`w-full ${isPhone && isDetail ? 'ws-screen-push' : 'animate-fade-in'} ${isChat ? 'h-full' : ''}`}>
                 <ErrorBoundary resetKey={location.pathname}>
                   <Suspense fallback={<Loader />}>
                     <CompanyGate>
