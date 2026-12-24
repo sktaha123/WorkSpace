@@ -11,7 +11,8 @@ import useLostConnection from '../hooks/useLostConnection';
 import useLive, { announceChange } from '../hooks/useLive';
 import useTyping from '../hooks/useTyping';
 import { peekSaved } from '../services/savedData';
-import { amend, confirm, merge, recall, receive, remember, remove } from '../services/chatMemory';
+import { amend, confirm, merge, recall, receive, remember, remove, setReadingChat } from '../services/chatMemory';
+import { clearChatAlert } from '../services/push';
 import { useConfirm } from '../context/confirmStore';
 import { mergeReads, messageText, seenBy, withRead } from '../utils/chat';
 import LoadFailed from '../components/LoadFailed';
@@ -98,7 +99,11 @@ export default function RealtimeChat() {
   const messages = (thread.chatId === activeId && thread.messages) || [];
   const loadingThread = Boolean(activeId) && !(thread.chatId === activeId && thread.messages);
   const shownId = useRef(null);
-  useEffect(() => { shownId.current = activeId; }, [activeId]);
+  useEffect(() => {
+    shownId.current = activeId;
+    setReadingChat(activeId);
+    return () => setReadingChat(null);
+  }, [activeId]);
 
   // Changes the messages of a conversation, open or not. One that was never opened is left to load when it is.
   const change = useCallback((chatId, update) => {
@@ -148,6 +153,9 @@ export default function RealtimeChat() {
     scrolledChat.current = activeId;
   }, [activeId, newestId, scrollToBottom]);
 
+  // Desktop: a link to a conversation (a tapped alert) opens it once the list is here.
+  const linked = !isPhone && openId ? chats.find((c) => c.id === openId) : null;
+  useEffect(() => { if (linked) { setChosenChat(linked); setParams({}, { replace: true }); } }, [linked, setParams]);
 
   const openChat = useCallback((chat) => {
     if (isPhone) setParams({ chat: chat.id });
@@ -189,6 +197,7 @@ export default function RealtimeChat() {
   // Opening a conversation reads it, and so does a message that arrives while it is open and visible.
   const markRead = useCallback(async (chatId) => {
     setChats((prev) => prev.map((c) => (c.id === chatId && c.unread ? { ...c, unread: 0 } : c)));
+    clearChatAlert(chatId).catch(() => {});
     try {
       await API.post(`/companies/${activeCompany.id}/communication/chats/${chatId}/read`);
       announceChange('chat');

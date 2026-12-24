@@ -3,6 +3,7 @@ const { requireChat, isChatParticipant, areActiveMembers } = require('../utils/a
 const { isUuid } = require('../utils/input');
 const { privatePath, uploadPrivate, signMessageFiles } = require('../utils/storage');
 const { lastMessages, unreadCounts, markRead, messageAudience, hiddenMessages, chatReads } = require('../utils/chats');
+const { alertChat } = require('../utils/chat-alerts');
 
 // A direct chat is shown to each side under the OTHER person's name. Setting
 // recipient_user_id to the other person keeps the current client matching.
@@ -273,6 +274,7 @@ exports.sendMessage = async (req, res) => {
     }]);
 
     req.io?.to(audience).emit('new_message', fullMessage);
+    alertChat(chat, message, fullMessage.sender);
     res.status(201).json({ success: true, message: fullMessage });
   } catch (error) {
     console.error('Send Message Error:', error.message);

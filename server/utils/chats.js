@@ -62,20 +62,26 @@ const hiddenMessages = async (userId, chatIds) => {
   return new Set(data.map((h) => h.message_id));
 };
 
+/** The ids of everyone in the chat: the two people of a direct chat, or the company's active members. */
+const chatPeople = async (chat) => {
+  if (chat.type === 'DIRECT') return [chat.initiator_user_id, chat.recipient_user_id];
+  const { data, error } = await supabaseAdmin
+    .from('company_members').select('user_id').eq('company_id', chat.company_id).eq('status', 'ACTIVE');
+  if (error) throw error;
+  return data.map((m) => m.user_id);
+};
+
 /**
  * Who has read the chat, and when: { members, reads: [{ user_id, last_read_at }] }. `members` counts everyone in it,
- * the sender of a message included: the two people of a direct chat, or the company's active members.
+ * the sender of a message included.
  */
 const chatReads = async (chat) => {
-  const direct = chat.type === 'DIRECT';
   const [reads, people] = await Promise.all([
     supabaseAdmin.from('chat_reads').select('user_id, last_read_at').eq('chat_id', chat.id),
-    direct
-      ? { data: [chat.initiator_user_id, chat.recipient_user_id].map((id) => ({ user_id: id })) }
-      : supabaseAdmin.from('company_members').select('user_id').eq('company_id', chat.company_id).eq('status', 'ACTIVE'),
+    chatPeople(chat),
   ]);
-  if (reads.error || people.error) throw reads.error || people.error;
-  const ids = new Set(people.data.map((p) => p.user_id));
+  if (reads.error) throw reads.error;
+  const ids = new Set(people);
   return { members: ids.size, reads: reads.data.filter((r) => ids.has(r.user_id)) };
 };
 
@@ -112,5 +118,5 @@ const messageAudience = async (chat) => {
 };
 
 module.exports = {
-  tally, unreadCounts, lastMessages, hiddenMessages, markRead, isMissingTable, messageAudience, chatReads, seenBy, canEdit, canDeleteForAll,
+  tally, unreadCounts, lastMessages, hiddenMessages, markRead, isMissingTable, messageAudience, chatPeople, chatReads, seenBy, canEdit, canDeleteForAll,
 };

@@ -51,3 +51,8 @@ export const amend = (shown, { id, content, edited_at, deleted_at }) => shown.ma
 export const remove = (shown, id) => shown
   .filter((m) => m.id !== id)
   .map((m) => (m.reply?.id === id ? { ...m, reply: { id, gone: true } } : m));
+
+let reading = null;
+/** The conversation on the screen, or null. */
+export const readingChat = () => reading;
+export const setReadingChat = (chatId) => { reading = chatId || null; };

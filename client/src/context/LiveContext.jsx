@@ -3,6 +3,9 @@ import API from '../services/api';
 import { openSocket } from '../services/socket';
 import { useAuth } from './AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
+import { alertsAreOn } from '../services/push';
+import { playSound, readySound } from '../services/sound';
+import { readingChat } from '../services/chatMemory';
 import useLive, { announceChange } from '../hooks/useLive';
 import { LiveContext } from './liveStore';
 
@@ -33,8 +36,14 @@ export function LiveProvider({ children }) {
     });
     socket.on('disconnect', () => { dropped = true; missed = true; });
     socket.on('company_changed', (event) => { if (event?.companyId === companyId) changed(event.area); });
-    socket.on('notification', () => changed('notifications'));
-    socket.on('new_message', () => changed('chat'));
+    // While the app is hidden, a phone with alerts on sounds by itself.
+    const sound = () => { if (!document.hidden || !alertsAreOn(userId)) playSound(); };
+    socket.on('notification', () => { changed('notifications'); sound(); });
+    socket.on('new_message', (message) => {
+      changed('chat');
+      const reading = !document.hidden && readingChat() === message?.chat_id;
+      if (message?.sender_id !== userId && !reading) sound();
+    });
 
     let hiddenAt = 0;
     const onVisibility = () => {
@@ -45,6 +54,8 @@ export function LiveProvider({ children }) {
     document.addEventListener('visibilitychange', onVisibility);
     return () => { document.removeEventListener('visibilitychange', onVisibility); close(); };
   }, [userId, companyId]);
+
+  useEffect(() => readySound(), []);
 
   // Roles, department leadership and company details come with the profile.
   useLive(() => refreshProfile(), ['company', 'departments']);

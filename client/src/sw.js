@@ -6,6 +6,7 @@ const FILES = __FILES__;
 const APP = `gs-app-${VERSION}`;
 const FONTS = 'gs-fonts';
 const SLOW_MS = 3000;
+const MAX_LINES = 5;
 
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
@@ -56,11 +57,25 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('push', (event) => {
   let alert = {};
   try { alert = event.data.json(); } catch { /* shown with the defaults below */ }
-  event.waitUntil(self.registration.showNotification(alert.title || 'Goalstrand', {
-    body: alert.body || '',
-    icon: '/icon-192.png',
-    data: { link: alert.link || '/notifications', companyId: alert.companyId || null },
-  }));
+  event.waitUntil((async () => {
+    const { tag } = alert;
+    // Messages of one chat are one alert, with the latest lines in it.
+    const [shown] = tag ? await self.registration.getNotifications({ tag }) : [];
+    const lines = [...(shown?.data?.lines || []), alert.body || ''].slice(-MAX_LINES);
+    const count = (shown?.data?.count || 0) + 1;
+    // Someone looking at the app hears its own sound instead (services/sound.js).
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const looking = windows.some((client) => client.visibilityState === 'visible');
+    await self.registration.showNotification(`${alert.title || 'Goalstrand'}${count > 1 ? ` (${count})` : ''}`, {
+      body: lines.join('\n'),
+      icon: alert.icon || '/icon-192.png',
+      badge: '/badge-96.png',
+      timestamp: Date.now(),
+      ...(tag && { tag, renotify: true }),
+      ...(looking ? { silent: true } : { vibrate: [60, 40, 120] }),
+      data: { link: alert.link || '/notifications', companyId: alert.companyId || null, lines, count },
+    });
+  })());
 });
 
 self.addEventListener('notificationclick', (event) => {
@@ -73,6 +88,6 @@ self.addEventListener('notificationclick', (event) => {
       await open.focus();
       return;
     }
-    await self.clients.openWindow(companyId ? `${link}?company=${encodeURIComponent(companyId)}` : link);
+    await self.clients.openWindow(companyId ? `${link}${link.includes('?') ? '&' : '?'}company=${encodeURIComponent(companyId)}` : link);
   })());
 });
