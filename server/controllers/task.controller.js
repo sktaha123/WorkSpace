@@ -4,6 +4,7 @@ const { findInCompany, canAccessTask, requireTask, areActiveMembers } = require(
 const { isHttpsUrl } = require('../utils/input');
 const { addProjectMembers, visibleProjectIds } = require('../utils/projects');
 const { pushNotification } = require('../utils/push');
+const { readGoalLink, withGoals } = require('../utils/goals');
 const { manages, departmentManagerOf } = require('../utils/departments');
 const { PRIVATE_BUCKET, privatePath, uploadPrivate, signPath, signMany, signTaskProofs, stripProof } = require('../utils/storage');
 
@@ -37,7 +38,7 @@ exports.getTasks = async (req, res) => {
 
     let query = supabaseAdmin
       .from('tasks')
-      .select('*, projects(id, name, status, priority), subtasks(*)')
+      .select('*, projects(id, name, status, priority, objective_id), subtasks(*)')
       .eq('company_id', req.company.id)
       .order('updated_at', { ascending: false });
 
@@ -69,7 +70,7 @@ exports.getTasks = async (req, res) => {
       profiles?.forEach(p => { profilesMap[p.id] = p; });
     }
 
-    const result = tasks.map(t => ({
+    const result = (await withGoals(req.company.id, tasks)).map(t => ({
       ...t,
       assignee: profilesMap[t.assigned_to] || null,
       creator: profilesMap[t.created_by] || null,
@@ -154,6 +155,9 @@ exports.createTask = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Selected project does not exist in this workspace.' });
     }
 
+    const goal = await readGoalLink(req.company.id, req.body.objectiveId);
+    if (goal.error) return res.status(400).json({ success: false, message: goal.error });
+
     const taskPermissions = permissions || {
       can_create_subtasks: true,
       can_edit_task: true,
@@ -168,6 +172,7 @@ exports.createTask = async (req, res) => {
       .insert({
         company_id: req.company.id,
         project_id: projectId,
+        objective_id: goal.value || null,
         title,
         description,
         status: status || 'TODO',
@@ -219,7 +224,7 @@ exports.createTask = async (req, res) => {
 exports.updateTaskStatus = async (req, res) => {
   try {
     const { taskId } = req.params;
-    const { status, priority, assignedTo, checklists, title, description, deadline, permissions, effortPoints, dueDate } = req.body;
+    const { status, priority, assignedTo, checklists, title, description, deadline, permissions, effortPoints, dueDate, objectiveId } = req.body;
 
     // Only managers, the assignee and the creator can reach a task at all.
     const existingTask = await requireTask(req, res, taskId);
@@ -263,7 +268,8 @@ exports.updateTaskStatus = async (req, res) => {
       }
       if ((changes(title, existingTask.title)
           || changes(description, existingTask.description)
-          || changes(checklists, existingTask.checklists)) && !taskPerms.can_edit_task) {
+          || changes(checklists, existingTask.checklists)
+          || changes(objectiveId === undefined ? undefined : objectiveId || null, existingTask.objective_id ?? null)) && !taskPerms.can_edit_task) {
         return deny('You do not have permission to edit this task.');
       }
       if (changes(assignedTo, existingTask.assigned_to) && !taskPerms.can_reassign_task) {
@@ -289,8 +295,12 @@ exports.updateTaskStatus = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Assignee must be an active member.' });
     }
 
+    const goal = await readGoalLink(req.company.id, objectiveId, existingTask.objective_id);
+    if (goal.error) return res.status(400).json({ success: false, message: goal.error });
+
     const now = new Date().toISOString();
     const updates = { updated_at: now };
+    if (goal.value !== undefined) updates.objective_id = goal.value;
     if (finalStatus) updates.status = finalStatus;
     if (newPriority) updates.priority = newPriority;
     if (title) updates.title = title;

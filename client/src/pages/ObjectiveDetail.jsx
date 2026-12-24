@@ -14,6 +14,7 @@ import CheckinModal from '../components/okr/CheckinModal';
 import CheckinHistory from '../components/okr/CheckinHistory';
 import KeyResultFormModal from '../components/okr/KeyResultFormModal';
 import ObjectiveFormModal from '../components/okr/ObjectiveFormModal';
+import GoalWork from '../components/okr/GoalWork';
 import useLookups from '../components/okr/useLookups';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 
@@ -55,7 +56,7 @@ export default function ObjectiveDetail() {
     setState({ loading: true, error: null, notFound: false });
     load();
   }, [load]);
-  useLive(() => { setHistoryKey((n) => n + 1); load({ quiet: true }); }, ['okrs']);
+  useLive(() => { setHistoryKey((n) => n + 1); load({ quiet: true }); }, ['okrs', 'tasks', 'projects']);
 
   const isArchived = objective?.status === 'ARCHIVED';
   const isClosed = cycle?.status === 'CLOSED';
@@ -275,6 +276,8 @@ export default function ObjectiveDetail() {
           </div>
         )}
       </section>
+
+      {objective.work && <GoalWork work={objective.work} />}
 
       {objective.children.length > 0 && (
         <section aria-labelledby="child-heading" className="space-y-3">

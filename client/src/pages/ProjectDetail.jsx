@@ -40,7 +40,7 @@ export default function ProjectDetail() {
       throw err;
     }
   }, [companyId, projectId]);
-  const { loading, failed, reload } = useLoad(load, ['projects', 'tasks']);
+  const { loading, failed, reload } = useLoad(load, ['projects', 'tasks', 'okrs']);
 
   if (loading) return <RouteSkeleton />;
   if (failed) return <LoadFailed onRetry={reload} />;
@@ -98,6 +98,10 @@ export default function ProjectDetail() {
           </>
         )}
       />
+
+      {project.goal && (
+        <Link to={`/okrs/${project.goal.id}`} className="block text-sm text-fg-3 hover:text-fg">Helps the goal <span className="font-medium text-fg-2">{project.goal.title}</span></Link>
+      )}
 
       <section className="ws-section p-4 sm:p-5" aria-label="Progress">
         <div className="flex items-baseline justify-between gap-3">

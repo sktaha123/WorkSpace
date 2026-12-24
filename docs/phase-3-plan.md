@@ -33,7 +33,7 @@ All tables follow the Phase 0 and Phase 1 pattern: RLS on, no privileges for `an
 - `objectives`: id, company_id, cycle_id, level (`COMPANY`, `DEPARTMENT`, `INDIVIDUAL`), department_id (required for DEPARTMENT, optional context for INDIVIDUAL), owner_id (profiles), parent_id (self reference), title (1 to 200), description, status (`DRAFT`, `ACTIVE`, `ARCHIVED`), health_override, timestamps. Checks tie level to department_id and owner. A trigger rejects a parent at the same or a lower level, a parent in another company or cycle, and any loop.
 - `key_results`: id, company_id, objective_id, owner_id, title, type, start_value, target_value, current_value, unit, weight (greater than 0, default 1), due_date, timestamps. Checks: PERCENT bounds 0 to 100, `target_value <> start_value` for NUMERIC. A trigger caps 10 per objective.
 - `okr_checkins`: id, company_id, key_result_id, user_id, value, note (up to 2000), confidence (`ON_TRACK`, `AT_RISK`, `OFF_TRACK`, nullable), created_at. Append only (no update or delete from the API).
-- `okr_links` (display only, stage 3d): key_result_id, project_id or task_id (exactly one), company_id.
+- `okr_links` (display only, stage 3d): key_result_id, project_id or task_id (exactly one), company_id. Built differently: projects and tasks point at the goal (`docs/goal-links.md`).
 
 Progress and health are derived. Stored progress columns are avoided, except `key_results.current_value`, updated by the same transaction that inserts the check-in (a trigger on `okr_checkins`) so the two cannot drift. Objective progress is computed in a database view or function (`private`) and called by the server, which keeps one formula in one place, the lesson from Phase 1 D1.
 

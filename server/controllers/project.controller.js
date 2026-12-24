@@ -3,6 +3,7 @@ const { actorRole, isManager } = require('../utils/roles');
 const { areActiveMembers, findInCompany } = require('../utils/access');
 const { isUuid, isDay } = require('../utils/input');
 const { addProjectMembers, visibleProjectIds, membersByProject } = require('../utils/projects');
+const { readGoalLink, goalsById } = require('../utils/goals');
 const { signTaskProofs } = require('../utils/storage');
 const { PROJECT_PRIORITIES, normalizeEnum, upper } = require('../utils/enums');
 
@@ -65,10 +66,14 @@ exports.createProject = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Project members must belong to this workspace.' });
     }
 
+    const goal = await readGoalLink(req.company.id, req.body.objectiveId);
+    if (goal.error) return res.status(400).json({ success: false, message: goal.error });
+
     const { data: project, error } = await supabaseAdmin
       .from('projects')
       .insert({
         company_id: req.company.id,
+        objective_id: goal.value || null,
         name: name.trim(),
         description: description || '',
         priority: projectPriority,
@@ -152,6 +157,7 @@ exports.getProjectById = async (req, res) => {
     })));
 
     const calculatedProgress = project.progress || 0;
+    const goals = await goalsById(req.company.id, [project.objective_id]);
 
     res.status(200).json({
       success: true,
@@ -159,6 +165,7 @@ exports.getProjectById = async (req, res) => {
         ...project,
         calculatedProgress,
         creator: profilesMap[project.created_by] || null,
+        goal: goals[project.objective_id] || null,
         members,
         tasks,
       },
@@ -172,7 +179,7 @@ exports.getProjectById = async (req, res) => {
 /** Changes only the fields that were sent. */
 exports.updateProject = async (req, res) => {
   try {
-    const project = await findInCompany('projects', req.params.projectId, req.company.id, 'id');
+    const project = await findInCompany('projects', req.params.projectId, req.company.id, 'id, objective_id');
     if (!project) return res.status(404).json({ success: false, message: 'Project not found.' });
 
     const { name, description, priority, budget } = req.body;
@@ -201,6 +208,9 @@ exports.updateProject = async (req, res) => {
       if (!Number.isFinite(amount) || amount < 0) return res.status(400).json({ success: false, message: 'The budget must be a number, 0 or more.' });
       updates.budget = amount;
     }
+    const goal = await readGoalLink(req.company.id, req.body.objectiveId, project.objective_id);
+    if (goal.error) return res.status(400).json({ success: false, message: goal.error });
+    if (goal.value !== undefined) updates.objective_id = goal.value;
     if (Object.keys(updates).length === 0) return res.status(400).json({ success: false, message: 'Nothing to change.' });
 
     const { data: updated, error } = await supabaseAdmin

@@ -4,6 +4,7 @@ const { supabaseAdmin } = require('../config/supabase');
 const { actorRole } = require('../utils/roles');
 const { isUuid } = require('../utils/input');
 const { findInCompany, areActiveMembers, departmentInCompany } = require('../utils/access');
+const { workBehind } = require('../utils/goals');
 const {
   LEVELS, OBJECTIVE_STATUSES, KR_TYPES,
   canManageObjective, canCheckin, mutationBlock,
@@ -201,7 +202,8 @@ exports.getObjective = handler('Failed to load the objective.', async (req, res)
   if (objective.parent_id) parent = await findInCompany('objectives', objective.parent_id, req.company.id, 'id, title, level, status');
 
   const byKr = Object.fromEntries((kprog || []).map((p) => [p.key_result_id, p]));
-  const [profiles, lastByKr] = await Promise.all([
+  const [work, profiles, lastByKr] = await Promise.all([
+    workBehind(req, objective.id),
     profilesById([objective.owner_id, ...(krs || []).map((k) => k.owner_id), ...(children || []).map((c) => c.owner_id)]),
     lastCheckins((krs || []).map((k) => k.id)),
   ]);
@@ -214,6 +216,7 @@ exports.getObjective = handler('Failed to load the objective.', async (req, res)
       parent,
       children: (children || []).map((c) => ({ ...c, progress: progress[c.id] || null, owner: profiles[c.owner_id] || null })),
       keyResults: (krs || []).map((k) => ({ ...k, progress: byKr[k.id] || null, owner: profiles[k.owner_id] || null, last_checkin_at: lastByKr[k.id] ?? null, canCheckin: canCheckin(ctx, k, objective, ownerDept) })),
+      work,
       permissions: { canManage: canManageObjective(ctx, objective, ownerDept) },
     },
   });

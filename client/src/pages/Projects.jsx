@@ -21,7 +21,7 @@ import ProjectFields from '../components/projects/ProjectFields';
 import useWorkspacePeople from '../components/projects/useWorkspacePeople';
 
 import ProjectRow from '../components/projects/ProjectRow';
-const EMPTY_PROJECT = { name: '', description: '', priority: 'MEDIUM', budget: '', deadline: '', memberIds: [] };
+const EMPTY_PROJECT = { name: '', description: '', priority: 'MEDIUM', budget: '', deadline: '', objectiveId: '', memberIds: [] };
 
 
 
@@ -136,7 +136,7 @@ export default function Projects() {
 
       <Modal isOpen={showModal} onClose={() => { setShowModal(false); setNewProject(EMPTY_PROJECT); }} title="New project" variant="sheet">
             <form onSubmit={handleCreateProject} className="space-y-4 text-xs">
-              <ProjectFields value={newProject} onChange={setNewProject} />
+              <ProjectFields value={newProject} onChange={setNewProject} companyId={companyId} />
 
               <div className="space-y-1">
                 <p className="font-medium text-fg-2">People</p>

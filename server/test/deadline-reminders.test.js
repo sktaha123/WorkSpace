@@ -45,7 +45,8 @@ const query = (table) => {
 const supabasePath = require.resolve('../config/supabase');
 require.cache[supabasePath] = { id: supabasePath, filename: supabasePath, loaded: true, exports: { supabaseAdmin: { from: query } } };
 
-const { sendDeadlineReminders, clock, kindOf, wording } = require('../jobs/deadline-reminders');
+const { sendDeadlineReminders, kindOf, wording } = require('../jobs/deadline-reminders');
+const { clock } = require('../utils/clock');
 
 const NINE = new Date('2026-12-24T03:30:00Z'); // 9:00 in India
 const task = (id, day, more = {}) => ({ id, title: id, company_id: 'c', assigned_to: 'u', status: 'TODO', deadline: `${day}T00:00:00+00:00`, ...more });

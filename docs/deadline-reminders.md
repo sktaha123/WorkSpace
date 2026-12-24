@@ -23,7 +23,7 @@ If the server address changes, change it in the timer too:
     select cron.schedule('wake-api-for-reminders', '30,40 3 * * *',
       $$ select net.http_get(url := 'https://NEW-ADDRESS/api/health', timeout_milliseconds := 90000) $$);
 
-The time zone and hours are constants at the top of the job. A time zone per company would need a new column.
+The hours are constants at the top of the job, the time zone is in `server/utils/clock.js`. A time zone per company would need a new column.
 
 Needs `supabase/migrations/20261225000018_p7_deadline_reminders.sql`. It was applied to the live
 database on 2026-12-24. In a new environment, apply it before deploying the server.
