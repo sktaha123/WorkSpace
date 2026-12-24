@@ -21,12 +21,21 @@ export const sentPreview = (messageId) => previews.get(messageId);
 export const setSentPreview = (messageId, url) => { previews.set(messageId, url); };
 
 /**
- * The server's messages, plus any that arrived since `askedAt`, when the server was asked. Anything else it left out was
- * deleted. Messages that were not sent yet are not here but in services/outbox.js.
+ * The server's newest messages, plus any that arrived since `askedAt`, when the server was asked. Anything else it left
+ * out was deleted. With `keepOlder`, older messages already on the screen stay, as long as nothing is missing in between.
+ * Messages that were not sent yet are not here but in services/outbox.js.
  */
-export const merge = (shown, fetched, askedAt) => {
+export const merge = (shown, fetched, askedAt, keepOlder) => {
   const ids = new Set(fetched.map((m) => m.id));
-  return [...fetched, ...shown.filter((m) => !ids.has(m.id) && m._at >= askedAt)];
+  const start = keepOlder ? shown.findIndex((m) => ids.has(m.id)) : -1;
+  const older = start > 0 && shown[start].id === fetched[0].id ? shown.slice(0, start) : [];
+  return [...older, ...fetched, ...shown.filter((m) => !ids.has(m.id) && m._at >= askedAt)];
+};
+
+/** Puts a page of older messages before those shown. */
+export const prepend = (shown, page) => {
+  const ids = new Set(shown.map((m) => m.id));
+  return [...page.filter((m) => !ids.has(m.id)), ...shown];
 };
 
 /** Adds a message that arrived live, or that the server confirmed. */

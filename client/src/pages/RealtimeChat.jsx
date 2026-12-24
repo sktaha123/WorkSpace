@@ -14,13 +14,12 @@ import useAttachments from '../hooks/useAttachments';
 import useUnsent from '../hooks/useUnsent';
 import { drop, listenSent, post, retry } from '../services/outbox';
 import { peekSaved } from '../services/savedData';
-import { amend, merge, recall, receive, remember, remove, setReadingChat } from '../services/chatMemory';
+import { amend, merge, prepend, recall, receive, remember, remove, setReadingChat } from '../services/chatMemory';
 import { clearChatAlert } from '../services/push';
 import { useConfirm } from '../context/confirmStore';
-import { mergeReads, messageText, seenBy, withRead, withUnsent } from '../utils/chat';
-import LoadFailed from '../components/LoadFailed';
+import { firstNew, mergeReads, messageText, seenBy, withRead, withUnsent } from '../utils/chat';
 import ConversationList from '../components/chat/ConversationList';
-import Message from '../components/chat/Message';
+import Thread from '../components/chat/Thread';
 import MessageMenu from '../components/chat/MessageMenu';
 import ChosenFiles from '../components/chat/ChosenFiles';
 import PhotoView from '../components/chat/PhotoView';
@@ -28,33 +27,6 @@ import { chooseFiles } from '../utils/files';
 
 const ASK_MS = 4000; // while the live connection is down
 const LINKS_MS = 25 * 60 * 1000; // the server's links to photos and files work for at least 30 minutes
-
-/* ─── Helpers ──────────────────────────────────────────────────── */
-function formatDateSeparator(dateString) {
-  if (!dateString) return '';
-  const date = new Date(dateString);
-  const now = new Date();
-  if (date.toDateString() === now.toDateString()) return 'Today';
-  const yesterday = new Date(now);
-  yesterday.setDate(now.getDate() - 1);
-  if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
-  return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
-}
-
-function groupMessagesByDate(messages) {
-  const groups = [];
-  let currentDate = null;
-  messages.forEach((msg) => {
-    const raw = msg.createdAt || msg.created_at;
-    const msgDate = raw ? new Date(raw).toDateString() : 'Unknown';
-    if (msgDate !== currentDate) {
-      currentDate = msgDate;
-      groups.push({ type: 'date', dateLabel: formatDateSeparator(raw), id: `date-${msgDate}-${msg.id}` });
-    }
-    groups.push({ type: 'message', data: msg, id: msg.id });
-  });
-  return groups;
-}
 
 /* ─── Who is typing ───────────────────────────────────────────── */
 function TypingBubble({ names }) {
@@ -82,7 +54,7 @@ export default function RealtimeChat() {
   const [teamMembers, setTeamMembers] = useState([]);
   const [listState, setListState] = useState('loading'); // 'loading' | 'ready' | 'failed'
   const [chosenChat, setChosenChat] = useState(null); // desktop
-  const activeChat = isPhone ? chats.find((c) => c.id === openId) || null : chosenChat;
+  const activeChat = isPhone ? chats.find((c) => c.id === openId) || null : chats.find((c) => c.id === chosenChat?.id) || chosenChat;
   const [thread, setThread] = useState({ chatId: null, messages: null }); // messages: null while loading
   const [threadFailed, setThreadFailed] = useState(false);
   const [inputText, setInputText] = useState('');
@@ -91,9 +63,10 @@ export default function RealtimeChat() {
   const [reads, setReads] = useState({}); // { chatId: who has read it, and when }
   const [menuId, setMenuId] = useState(null); // the message whose options are open
   const [draftFor, setDraftFor] = useState(null); // { chatId, kind: 'reply' | 'edit', message, kept }: what the message field is for
+  const [older, setOlder] = useState({}); // { chatId: { before, loading, failed } }: the messages before those shown
+  const [line, setLine] = useState(null); // { chatId, id }: the first message since this person last looked
   const ask = useConfirm();
 
-  const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
   const [photo, setPhoto] = useState(null); // the message whose photo fills the screen
   const closePhoto = useCallback(() => setPhoto(null), []);
@@ -111,6 +84,8 @@ export default function RealtimeChat() {
   }, [thread, activeId, queued]);
   const loadingThread = Boolean(activeId) && !(thread.chatId === activeId && thread.messages);
   const shownId = useRef(null);
+  const olderNow = useRef(older);
+  useEffect(() => { olderNow.current = older; });
   useEffect(() => {
     shownId.current = activeId;
     setReadingChat(activeId);
@@ -149,25 +124,7 @@ export default function RealtimeChat() {
     return () => socket.off('connect', enter);
   }, [socket, activeId]);
 
-  /* ── Scroll to bottom ── */
-  const scrollToBottom = useCallback((smooth = true) => {
-    requestAnimationFrame(() => {
-      messagesEndRef.current?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto' });
-    });
-  }, []);
-
-  // Once the newest message is on the page, however it came. Without a new one, stay where they are reading.
   const newestId = messages.at(-1)?.id;
-  const scrolledChat = useRef(null);
-  useEffect(() => {
-    if (!newestId) return;
-    scrollToBottom(scrolledChat.current === activeId);
-    scrolledChat.current = activeId;
-  }, [activeId, newestId, scrollToBottom]);
-
-  // Chosen files take room above the field: the newest message stays in sight.
-  const choosing = files.items.length > 0;
-  useEffect(() => { if (choosing) scrollToBottom(false); }, [choosing, scrollToBottom]);
 
   // Desktop: a link to a conversation (a tapped alert) opens it once the list is here.
   const linked = !isPhone && openId ? chats.find((c) => c.id === openId) : null;
@@ -221,13 +178,16 @@ export default function RealtimeChat() {
   }, [activeCompany]);
 
   /* ── Fetch messages ── */
-  const fetchMessages = useCallback(async (chatId) => {
+  // `opening`: the newest page only, and the line above everything unread. `returning`: the line above what this screen
+  // did not show yet.
+  const fetchMessages = useCallback(async (chatId, { opening = false, returning = false } = {}) => {
     if (!companyId || !chatId) return;
     const url = `/companies/${companyId}/communication/chats/${chatId}/messages`;
     const askedAt = Date.now();
-    const show = (list) => {
+    const show = (list, before = null) => {
       list.forEach((m) => drop(m.id)); // sent after all, though the answer never came
-      const next = merge(recall(userId, chatId) || [], list, askedAt);
+      const next = merge(recall(userId, chatId) || [], list, askedAt, !opening);
+      if (next[0]?.id === list[0]?.id) setOlder((prev) => ({ ...prev, [chatId]: { before } }));
       remember(userId, chatId, next);
       // A slow answer for a conversation that is no longer open waits in memory.
       if (chatId === shownId.current) setThread({ chatId, messages: next });
@@ -239,22 +199,54 @@ export default function RealtimeChat() {
       const res = await API.get(url);
       if (!res.data.success) return;
       if (res.data.seen) setReads((prev) => ({ ...prev, [chatId]: mergeReads(prev[chatId], res.data.seen) }));
-      show(res.data.messages || []);
+      const list = res.data.messages || [];
+      if (opening || returning) {
+        const known = returning ? new Set((recall(userId, chatId) || []).map((m) => m.id)) : new Set();
+        const id = firstNew(list, userId, res.data.seen, known);
+        if (id && chatId === shownId.current) setLine({ chatId, id });
+      }
+      show(list, res.data.before);
     } catch (err) {
       console.error(err);
       if (chatId === shownId.current && !recall(userId, chatId)) setThreadFailed(true);
     }
   }, [companyId, userId]);
 
-  // A conversation opened before shows at once, then catches up.
+  const loadingOlder = useRef(null);
+  /** Fetches the page before what is shown. Resolves to whether there may be more. */
+  const loadOlder = useCallback(() => {
+    const chatId = shownId.current;
+    const { before } = olderNow.current[chatId] || {};
+    if (!before) return Promise.resolve(false);
+    if (loadingOlder.current?.chatId === chatId) return loadingOlder.current.request;
+    const top = recall(userId, chatId)?.[0]?.id;
+    // The conversation may have been read anew meanwhile: this page would not fit on top of it, and a gap would stay.
+    const fits = () => recall(userId, chatId)?.[0]?.id === top;
+    const mark = (state) => setOlder((prev) => ({ ...prev, [chatId]: state }));
+    mark({ before, loading: true });
+    const request = API.get(`/companies/${companyId}/communication/chats/${chatId}/messages`, { params: { before }, noSaved: true }).then(({ data }) => {
+      if (!fits()) return true;
+      change(chatId, (shown) => prepend(shown, data.messages));
+      mark({ before: data.before });
+      return Boolean(data.before);
+    }, (err) => {
+      console.error(err);
+      if (fits()) mark({ before, failed: true });
+      return false;
+    }).finally(() => { if (loadingOlder.current?.request === request) loadingOlder.current = null; });
+    loadingOlder.current = { chatId, request };
+    return request;
+  }, [companyId, userId, change]);
+
+  // A conversation opened before shows at once, then catches up. It is marked as read after that: the answer says from
+  // where it was unread.
   useEffect(() => {
     setThreadFailed(false);
     if (!activeId) return;
     setThread({ chatId: activeId, messages: recall(userId, activeId) });
-    scrollToBottom(false);
-    fetchMessages(activeId);
-    markRead(activeId);
-  }, [activeId, userId, fetchMessages, markRead, scrollToBottom]);
+    setLine(null);
+    fetchMessages(activeId, { opening: true }).then(() => { if (shownId.current === activeId) markRead(activeId); });
+  }, [activeId, userId, fetchMessages, markRead]);
 
   // While the live connection is down, messages come by asking, and are read then.
   const newestTheirs = messages.at(-1)?.sender_id !== userId;
@@ -274,7 +266,7 @@ export default function RealtimeChat() {
   // Messages sent while the connection was down are fetched when it returns.
   useEffect(() => {
     if (!socket) return undefined;
-    const catchUp = () => { if (activeChat) fetchMessages(activeChat.id); fetchChatsAndMembers(); };
+    const catchUp = () => { if (activeChat) fetchMessages(activeChat.id, { returning: true }); fetchChatsAndMembers(); };
     socket.io.on('reconnect', catchUp);
     return () => socket.io.off('reconnect', catchUp);
   }, [socket, activeChat, fetchMessages, fetchChatsAndMembers]);
@@ -296,7 +288,7 @@ export default function RealtimeChat() {
   }, [activeId, fetchMessages]);
 
   // The same after coming back to the app, or when data kept on the phone was shown first.
-  useLive(() => { fetchChatsAndMembers(); if (activeId) fetchMessages(activeId); }, ['messages']);
+  useLive(() => { fetchChatsAndMembers(); if (activeId) fetchMessages(activeId, { returning: true }); }, ['messages']);
 
   // Messages from here that reached the server, also when the live connection is down.
   useEffect(() => listenSent((item, message) => {
@@ -324,8 +316,9 @@ export default function RealtimeChat() {
         if (!chats.some(c => c.id === chatId)) fetchChatsAndMembers();
         return;
       }
-      if (seen && !mine) markRead(chatId);
-      scrollToBottom(true);
+      if (mine) return;
+      if (seen) markRead(chatId);
+      else if (!activeChat.unread) setLine({ chatId, id: msg.id }); // arrived while the app was in the background
     };
     const handlePresence = ({ onlineUserIds: ids }) => setOnlineUserIds(new Set(ids || []));
     const handleReaction = ({ messageId, reactions }) => { if (activeId) change(activeId, (shown) => shown.map(m => (m.id === messageId ? { ...m, reactions } : m))); };
@@ -353,20 +346,17 @@ export default function RealtimeChat() {
       socket.off('presence_update', handlePresence);
       socket.off('message_reaction_updated', handleReaction);
     };
-  }, [socket, activeId, activeChat, chats, user, userId, change, scrollToBottom, fetchChatsAndMembers, markRead]);
+  }, [socket, activeId, activeChat, chats, user, userId, change, fetchChatsAndMembers, markRead]);
 
   /* ── Reply, edit, delete ── */
   const draft = draftFor?.chatId === activeId ? draftFor : null;
   const startDraft = (kind, message) => {
     // An unfinished message comes back after an edit.
     const kept = draft?.kind === 'edit' ? draft.kept : inputText;
-    // The bar above the field takes room: keep the newest message in view for someone who is at the end.
-    const area = messagesEndRef.current?.parentElement;
-    const atEnd = area && area.scrollHeight - area.scrollTop - area.clientHeight < 80;
     setDraftFor({ chatId: activeId, kind, message, kept });
     setInputText(kind === 'edit' ? message.content : kept);
     stopTyping();
-    setTimeout(() => { const field = inputRef.current; field?.focus(); field?.setSelectionRange(field.value.length, field.value.length); if (atEnd) scrollToBottom(false); }, 0);
+    setTimeout(() => { const field = inputRef.current; field?.focus(); field?.setSelectionRange(field.value.length, field.value.length); }, 0);
   };
   const endDraft = () => { if (draft?.kind === 'edit') setInputText(draft.kept); setDraftFor(null); };
   // An edit belongs to its conversation: leaving it gives the field back.
@@ -410,14 +400,6 @@ export default function RealtimeChat() {
       fetchChatsAndMembers();
     } catch (err) { refused(err, chatId); }
   };
-  const showQuoted = (id) => {
-    const el = document.getElementById(`message-${id}`);
-    if (!el) { toast('That message is further back.'); return; }
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    el.classList.add('bg-surface-2');
-    setTimeout(() => el.classList.remove('bg-surface-2'), 1400);
-  };
-
   /* ── Send ── */
   // Shown at once and sent after those before it (services/outbox.js).
   const send = (content, answered, file) => post({
@@ -446,7 +428,7 @@ export default function RealtimeChat() {
     const [first, ...others] = files.items;
     send(text, answered, first?.ready);
     others.forEach((item) => send('', null, item.ready));
-    scrollToBottom(true);
+    setLine(null); // answering means it was read
   };
   const handlePaste = (e) => {
     const pasted = [...(e.clipboardData?.files || [])];
@@ -490,9 +472,19 @@ export default function RealtimeChat() {
     const mine = queued[c.id]?.at(-1);
     return mine && withUnsent(c.last_message ? [c.last_message] : [], [mine]).at(-1) === mine ? { ...c, last_message: mine } : c;
   });
+  // The conversation is only drawn again when something in it changed, not on every key pressed.
+  const { before: olderBefore, loading: olderLoading, failed: olderFailed } = older[activeId] || {};
+  const olderHere = useMemo(() => ({ more: Boolean(olderBefore), loading: Boolean(olderLoading), failed: Boolean(olderFailed) }), [olderBefore, olderLoading, olderFailed]);
+  const latest = useRef({});
+  useEffect(() => { latest.current = { react: handleToggleReaction, retry: () => { setThreadFailed(false); fetchMessages(activeId, { opening: true }); } }; });
+  const actions = useMemo(() => ({
+    menu: (message) => setMenuId(message.id),
+    react: (...args) => latest.current.react(...args),
+    retry: () => latest.current.retry(),
+  }), []);
+
   const channelChats = chats.filter(c => c.type !== 'DIRECT');
   const dmChats = chats.filter(c => c.type === 'DIRECT');
-  const groupedItems = groupMessagesByDate(messages);
   const onlineCount = teamMembers.filter(m => onlineUserIds.has(m.user_id)).length;
 
   const conversation = (active) => `relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors ${active ? 'bg-surface-2 font-medium text-fg' : 'text-fg-2 hover:bg-surface-2/60 hover:text-fg'}`;
@@ -579,54 +571,21 @@ export default function RealtimeChat() {
           </div>
         </header>
 
-        <div data-lenis-prevent className="scrollbar-thin flex-1 overflow-y-auto py-3">
-          {loadingThread && (threadFailed
-            ? <LoadFailed onRetry={() => { setThreadFailed(false); fetchMessages(activeId); }} />
-            : (
-              <div role="status" aria-label="Loading messages" className="space-y-5 px-4">
-                {['w-2/3', 'w-1/2', 'w-3/4', 'w-2/5'].map((width) => (
-                  <div key={width} className="flex gap-3">
-                    <span className="skeleton-shimmer h-8 w-8 shrink-0 rounded-full" />
-                    <span className="flex-1 space-y-2 pt-1"><span className="skeleton-shimmer block h-3 w-24" /><span className={`skeleton-shimmer block h-3.5 ${width}`} /></span>
-                  </div>
-                ))}
-              </div>
-            ))}
-          {groupedItems.length === 0 && !loadingThread && (
-            <div className="flex h-full flex-col items-center justify-center px-4 text-center">
-              <p className="text-sm font-semibold text-fg">{activeChat ? 'No messages yet' : 'No conversation open'}</p>
-              <p className="mt-1 text-sm text-fg-3">{activeChat ? 'Write the first one below.' : 'Choose a channel or a person.'}</p>
-            </div>
-          )}
-
-          {groupedItems.map((item, idx) => {
-            if (item.type === 'date') {
-              return (
-                <div key={item.id} className="my-3 flex items-center gap-3 px-4">
-                  <span className="text-2xs font-medium text-fg-3">{item.dateLabel}</span>
-                  <span className="h-px flex-1 bg-line" />
-                </div>
-              );
-            }
-            const msg = item.data;
-            const prevItem = groupedItems[idx - 1];
-            return (
-              <Message
-                key={item.id}
-                msg={msg}
-                me={userId}
-                grouped={prevItem?.type === 'message' && prevItem.data.sender_id === msg.sender_id && !msg.reply}
-                seen={msg.sender_id === userId && seenBy(seen, msg).length > 0}
-                onMenu={(m) => setMenuId(m.id)}
-                onReact={handleToggleReaction}
-                onOpenQuote={showQuoted}
-                onOpenPhoto={setPhoto}
-              />
-            );
-          })}
-
-          <div ref={messagesEndRef} className="h-2" />
-        </div>
+        <Thread
+          chatId={activeId}
+          messages={messages}
+          me={userId}
+          seen={seen}
+          newFrom={line && line.chatId === activeId ? line.id : null}
+          loading={loadingThread}
+          failed={threadFailed}
+          older={olderHere}
+          onOlder={loadOlder}
+          onRetry={actions.retry}
+          onMenu={actions.menu}
+          onReact={actions.react}
+          onOpenPhoto={setPhoto}
+        />
 
         <div className="h-5 shrink-0 px-5" aria-live="polite">
           <TypingBubble names={typing[activeId] || []} />

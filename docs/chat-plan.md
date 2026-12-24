@@ -10,7 +10,7 @@ Agreed order (2026-12-24). Each step is built, tested and released on its own.
 | 2b. Alerts | Phone alerts for messages, the app's own sound (`docs/phone-alerts.md`) | Live 2026-12-24 |
 | 2c. Files | Photos and files, and file space per company (`docs/file-space.md`) | Live 2026-12-24 |
 | 2d. Unsent messages | Kept on the device and sent by themselves when the connection returns | Live 2026-12-24 |
-| 2e. Basics | older messages, "new messages" line, jump to latest | Next |
+| 2e. Basics | older messages, "new messages" line, jump to latest | Live 2026-12-24 |
 | 3. Team | @mentions, a chat per project, message to task, share a task or goal | After 2 |
 | Later | Own groups, search, pins, mute, announcements channel, voice messages, last seen, link previews, polls, calls | When asked for |
 
@@ -59,6 +59,14 @@ The owner's rules (2026-12-24). The server enforces them (`server/controllers/me
 - The app gives each message its final id. The server answers a repeat with the message it already has, so a lost answer never makes a second copy.
 - Phones do not let a closed app send, so waiting messages leave the next time it is opened.
 - Signing out removes unsent messages from the device. An expired sign-in keeps them for the same person.
+
+## Older messages and where the screen is
+
+`client/src/components/chat/Thread.jsx` draws a conversation and decides where it is scrolled to.
+
+- A conversation opens with its newest 100 messages. The page before that is fetched when the person gets near the top (`?before=<time>`; the answer's `before` says where the next one starts), and what they were reading stays in place. Tapping a quote fetches up to 10 pages to find the original.
+- "New messages" is drawn above the first message that arrived since the person last looked, and the conversation opens there. It goes when they answer or leave.
+- Someone who is reading further up is not moved by a new message. The round button takes them to the end and counts what arrived.
 
 ## Where the API runs
 

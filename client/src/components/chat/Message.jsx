@@ -37,7 +37,7 @@ export default function Message({ msg, me, grouped, seen, onMenu, onReact, onOpe
       id={`message-${msg.id}`}
       {...hold}
       onContextMenu={isPhone && canOpen ? (e) => e.preventDefault() : undefined}
-      className={`group msg-pop-in relative flex gap-3 px-4 transition-colors hover:bg-surface-2/60 focus-within:bg-surface-2/60 max-lg:select-none max-lg:[-webkit-touch-callout:none] ${grouped ? 'py-0.5' : 'mt-3 py-1'}`}
+      className={`group ${msg._at || msg._unsent ? 'msg-pop-in' : ''} relative flex gap-3 px-4 transition-colors hover:bg-surface-2/60 focus-within:bg-surface-2/60 max-lg:select-none max-lg:[-webkit-touch-callout:none] ${grouped ? 'py-0.5' : 'mt-3 py-1'}`}
     >
       <div className="w-8 shrink-0">
         {grouped
