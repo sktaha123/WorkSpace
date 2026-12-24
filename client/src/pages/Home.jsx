@@ -13,7 +13,7 @@ import SetupSteps from '../components/SetupSteps';
 import CheckinModal from '../components/okr/CheckinModal';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 import { GoalsIcon } from '../components/Icons';
-import MyProjects from '../components/home/MyProjects';
+import PhoneHome from '../components/phone/PhoneHome';
 import DoNext from '../components/home/DoNext';
 import YourDay from '../components/home/YourDay';
 import { dayKey, doNext, loadHome, myProjects, plural, timeOf, mergeHome, HOME_AREAS } from '../components/home/homeData';
@@ -83,44 +83,72 @@ function ManagerHome() {
   const timing = cycleTiming(data.cycle);
 
   const loop = [
-    { title: 'Set goals', short: 'Company goals', text: 'Agree what the company wants this cycle.', count: data.objectives === null ? null : companyGoals.length, unit: companyGoals.length === 1 ? 'company goal' : 'company goals', to: '/okrs' },
-    { title: 'Check in', short: 'Check-ins due', text: 'Record how far each key result has moved.', count: data.keyResults === null ? null : checkinsDue, unit: 'due from you', to: '/okrs', alert: true },
-    { title: 'Do the work', short: 'My open tasks', text: 'Finish tasks and send proof.', count: data.tasks === null ? null : myOpen.length, unit: myOpen.length === 1 ? 'open task' : 'open tasks', to: '/tasks' },
+    { title: 'Set goals', short: 'Goals', text: 'Agree what the company wants this cycle.', count: data.objectives === null ? null : companyGoals.length, unit: companyGoals.length === 1 ? 'company goal' : 'company goals', to: '/okrs' },
+    { title: 'Check in', short: 'Check-ins', text: 'Record how far each key result has moved.', count: data.keyResults === null ? null : checkinsDue, unit: 'due from you', to: '/okrs', alert: true },
+    { title: 'Do the work', short: 'My tasks', text: 'Finish tasks and send proof.', count: data.tasks === null ? null : myOpen.length, unit: myOpen.length === 1 ? 'open task' : 'open tasks', to: '/tasks' },
     canManage
-      ? { title: 'Review', short: 'To review', text: 'Approve finished work or send it back.', count: data.verifications === null ? null : data.verifications.length, unit: 'waiting for you', to: '/verifications', alert: true }
+      ? { title: 'Review', short: 'Reviews', text: 'Approve finished work or send it back.', count: data.verifications === null ? null : data.verifications.length, unit: 'waiting for you', to: '/verifications', alert: true }
       : { title: 'Review', short: 'In review', text: 'A manager approves finished work.', count: data.tasks === null ? null : myInReview.length, unit: 'with your manager', to: '/tasks' },
   ];
+
+  const title = `${greeting}${firstName ? `, ${firstName}` : ''}`;
+  const note = urgent ? `${plural(urgent, 'thing needs', 'things need')} you today.` : 'Nothing is urgent today.';
+  const setup = showSetup && (
+    <section aria-labelledby="setup" className="space-y-3">
+      <h2 id="setup" className="text-sm font-semibold text-fg">Finish setting up</h2>
+      <SetupSteps
+        done={done}
+        values={{
+          workspace: activeCompany.name,
+          people: plural(members.length, 'member', 'members'),
+          goal: companyGoals[0]?.title,
+          task: data.tasks?.[0]?.title,
+        }}
+      />
+    </section>
+  );
+  const checkin = <CheckinModal isOpen={Boolean(checkinFor)} onClose={() => setCheckinFor(null)} companyId={companyId} keyResult={checkinFor} onSaved={refresh} />;
+
+  if (isPhone) {
+    return (
+      <>
+        <PhoneHome
+          title={title}
+          note={note}
+          setup={setup}
+          counts={loop.map(({ short, count, to, alert }) => ({ label: short, value: count, to, tone: alert ? 'text-warn' : undefined }))}
+          day={{ companyId, failed: data.attendance === null, log: myLog, onMarked: refresh }}
+          items={items}
+          tasksFailed={data.tasks === null}
+          onCheckin={setCheckinFor}
+          projects={myProjects(data.projects, user?.id)}
+          goals={data.objectives && companyGoals}
+          cycle={data.cycle}
+          team={data.members !== null && data.attendance !== null && members.map((m) => {
+            const log = todayLogs.find((l) => l.user_id === m.user_id);
+            return { id: m.user_id, name: m.profiles?.name || m.profiles?.username || 'Member', avatar: m.profiles?.avatar_url, at: log?.clock_in, state: log ? 'IN' : onLeave.has(m.user_id) ? 'LEAVE' : 'OUT' };
+          })}
+        />
+        {checkin}
+      </>
+    );
+  }
 
   return (
     <div className="space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
-        title={`${greeting}${firstName ? `, ${firstName}` : ''}`}
-        description={urgent ? `${plural(urgent, 'thing needs', 'things need')} you today.` : 'Nothing is urgent today.'}
-        keepDescription
-        actions={<Link to="/okrs" state={{ create: true }} className="ws-btn-secondary max-lg:hidden"><GoalsIcon className="h-4 w-4" /><span>New goal</span></Link>}
+        title={title}
+        description={note}
+        actions={<Link to="/okrs" state={{ create: true }} className="ws-btn-secondary"><GoalsIcon className="h-4 w-4" /><span>New goal</span></Link>}
       />
 
-      {showSetup && (
-        <section aria-labelledby="setup" className="space-y-3">
-          <h2 id="setup" className="text-sm font-semibold text-fg">Finish setting up</h2>
-          <SetupSteps
-            done={done}
-            values={{
-              workspace: activeCompany.name,
-              people: plural(members.length, 'member', 'members'),
-              goal: companyGoals[0]?.title,
-              task: data.tasks?.[0]?.title,
-            }}
-          />
-        </section>
-      )}
+      {setup}
 
       <WorkLoop steps={loop} />
 
       <div className="grid grid-cols-1 items-start gap-y-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-16">
-        <div className="max-lg:contents min-w-0 lg:space-y-8">
+        <div className="min-w-0 space-y-8">
           <DoNext items={items} failed={data.tasks === null} onCheckin={setCheckinFor} />
-          {isPhone && <MyProjects projects={myProjects(data.projects, user?.id)} />}
 
           <section className="ws-section overflow-hidden" aria-labelledby="goal-pace">
             <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line px-4 py-3.5 sm:px-5">
@@ -138,7 +166,7 @@ function ManagerHome() {
           </section>
         </div>
 
-        <div className="max-lg:contents lg:space-y-8">
+        <div className="space-y-8">
           <YourDay companyId={companyId} failed={data.attendance === null} log={myLog} onMarked={refresh} />
 
           {canManage && data.members !== null && data.attendance !== null && (
@@ -168,7 +196,7 @@ function ManagerHome() {
         </div>
       </div>
 
-      <CheckinModal isOpen={Boolean(checkinFor)} onClose={() => setCheckinFor(null)} companyId={companyId} keyResult={checkinFor} onSaved={refresh} />
+      {checkin}
     </div>
   );
 }
