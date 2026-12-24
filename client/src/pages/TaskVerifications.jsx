@@ -1,11 +1,13 @@
 import Avatar from '../components/ui/Avatar';
 import { useIsPhone } from '../hooks/useIsPhone';
+import Overview from '../components/phone/Overview';
+import { WAIT, sentAt, waitOf } from '../utils/review';
 import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
 import {
-  Check, X, RefreshCw, Download
+  Check, ChevronRight, X, RefreshCw, Download
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { SkeletonBody } from '../components/SkeletonLoader';
@@ -24,6 +26,7 @@ export default function TaskVerifications() {
   const [rejectReason, setRejectReason] = useState('');
   const isPhone = useIsPhone();
   const [selectedId, setSelectedId] = useState(null);
+  const [wait, setWait] = useState(null); // phones: the overview filters the list by how long work has waited
 
   const { canReviewWork: canReview } = usePermissions();
 
@@ -96,7 +99,14 @@ export default function TaskVerifications() {
   // Desktop always shows one task beside the list. A phone shows the list until one is chosen.
   const selected = verifications.find((task) => task.id === selectedId) || (isPhone ? null : verifications[0]) || null;
   const who = (task) => task?.assignee?.name || task?.assignee?.username || 'Someone';
-  const ownWork = selected && selected.assigned_to === user?.id && userRole !== 'OWNER' && !isSuperAdmin;
+  const isOwnWork = (task) => task.assigned_to === user?.id && userRole !== 'OWNER' && !isSuperAdmin;
+  const ownWork = selected && isOwnWork(selected);
+  const forMe = verifications.filter((task) => !isOwnWork(task)).length;
+  const waitCount = (key) => verifications.filter((task) => waitOf(task).key === key).length;
+  // Phones: the longest wait first, so the top row is the one to open.
+  const listed = isPhone
+    ? verifications.filter((task) => !wait || !waitCount(wait) || waitOf(task).key === wait).sort((a, b) => sentAt(a) - sentAt(b))
+    : verifications;
   const busy = selected && reviewingId === selected.id;
 
   const detail = selected && (
@@ -170,24 +180,38 @@ export default function TaskVerifications() {
           <p className="mx-auto mt-1 max-w-sm text-sm text-fg-3">When someone sends finished work for approval, it waits here.</p>
         </div>
       ) : (
-        <div className="grid items-start gap-y-8 lg:gap-x-14 lg:grid-cols-[320px_minmax(0,1fr)]">
-          <ul className="ws-section ws-stagger space-y-px p-2" aria-label="Waiting for review">
-            {verifications.map((task) => {
+        <>
+        <Overview
+          headline={forMe ? `${forMe} ${forMe === 1 ? 'task needs' : 'tasks need'} your decision` : 'Nothing here needs you'}
+          note={forMe < verifications.length ? `${verifications.length - forMe} of your own ${verifications.length - forMe === 1 ? 'is' : 'are'} with another manager.` : null}
+          segments={Object.entries(WAIT).map(([key, meta]) => ({ key, ...meta, value: waitCount(key) }))}
+          selected={waitCount(wait) ? wait : null}
+          onSelect={setWait}
+        />
+        <div className="grid grid-cols-1 items-start gap-y-8 lg:gap-x-14 lg:grid-cols-[320px_minmax(0,1fr)]">
+          <ul className="ws-section ws-stagger max-lg:divide-y max-lg:divide-line max-lg:border-y max-lg:border-line lg:space-y-px lg:p-2" aria-label="Waiting for review">
+            {listed.map((task) => {
               const active = task.id === selected?.id;
+              const waited = waitOf(task);
               return (
                 <li key={task.id}>
                   <button
                     type="button"
                     aria-current={active ? 'true' : undefined}
                     onClick={() => setSelectedId(task.id)}
-                    className={`relative flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${active ? 'bg-surface-2' : 'hover:bg-surface-2/60'}`}
+                    className={`relative flex w-full items-center gap-3 px-4 py-3 text-left transition-colors sm:px-5 lg:rounded-lg lg:px-3 lg:py-2.5 ${active ? 'bg-surface-2' : 'hover:bg-surface-2/60'}`}
                   >
                     {active && <span aria-hidden="true" className="absolute bottom-2 left-0 top-2 w-0.5 bg-accent-text" />}
                     <Avatar name={who(task)} src={task.assignee?.avatar_url} size="sm" />
-                    <span className="min-w-0">
+                    <span className="min-w-0 max-lg:flex-1">
                       <span className="block truncate text-sm text-fg">{task.title}</span>
                       <span className="block truncate text-xs text-fg-3">{who(task)}{task.projects?.name ? ` · ${task.projects.name}` : ''}</span>
+                      <span className="mt-0.5 block text-xs text-fg-3 lg:hidden">
+                        <span className={waited.key === 'LATE' ? 'text-bad' : waited.key === 'DAY' ? 'text-warn' : ''}>{waited.text}</span>
+                        {` · ${task.verification_image_url ? 'Proof attached' : 'No proof'}`}
+                      </span>
                     </span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-fg-3 lg:hidden" aria-hidden="true" />
                   </button>
                 </li>
               );
@@ -196,6 +220,7 @@ export default function TaskVerifications() {
 
           {selected && !isPhone && <article key={selected.id} className="ws-section animate-fade-in overflow-hidden" aria-label={selected.title}>{detail}</article>}
         </div>
+        </>
       )}
 
       <Modal isOpen={isPhone && Boolean(selected)} onClose={() => setSelectedId(null)} title="Review" variant="sheet">

@@ -2,6 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, Download } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
+import Overview from '../components/phone/Overview';
+import { useIsPhone } from '../hooks/useIsPhone';
+import { STAGES } from '../components/tasks/taskMeta';
+import ProgressBar from '../components/okr/ProgressBar';
 import PageHeader from '../components/PageHeader';
 import Stat, { StatRow } from '../components/ui/Stat';
 import AreaChart from '../components/ui/AreaChart';
@@ -102,6 +106,42 @@ function TeamTable({ rows }) {
   );
 }
 
+// The dashboard endpoint names stages its own way.
+const STAGE_NAMES = { TODO: 'Todo', IN_PROGRESS: 'In Progress', REVIEW: 'Under Review', COMPLETED: 'Completed' };
+
+/** The team table on a phone: one person per row, with the figure being compared on the right. */
+function TeamList({ rows }) {
+  const [key, setKey] = useState('completed');
+  const column = COLUMNS.find((c) => c.key === key);
+  const sorted = [...rows].sort((a, b) => b[key] - a[key]);
+  return (
+    <>
+      <label className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5 text-xs text-fg-3 sm:px-5">
+        Compare by
+        <select className="ws-input !w-auto" value={key} onChange={(e) => setKey(e.target.value)}>
+          {COLUMNS.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
+        </select>
+      </label>
+      <ul className="divide-y divide-line">
+        {sorted.map((member) => (
+          <li key={member.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+            <Avatar name={member.name} src={member.avatar_url} size="md" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm text-fg">{member.name}</span>
+              <span className="mb-2 block text-xs text-fg-3">{member.completed} of {member.assignedTasks} tasks done</span>
+              <ProgressBar thin value={member.assignedTasks ? (member.completed / member.assignedTasks) * 100 : 0} label={`Tasks done by ${member.name}`} />
+            </span>
+            <span className="w-20 shrink-0 text-right">
+              <span className="block font-mono text-sm text-fg">{member[key]}{column.suffix}</span>
+              <span className="block text-xs text-fg-3">{column.label}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 function HealthList({ title, rows, empty }) {
   return (
     <section className="ws-section p-4 sm:p-5">
@@ -132,6 +172,7 @@ function HealthList({ title, rows, empty }) {
 
 export default function Dashboard() {
   const { activeCompany } = useAuth();
+  const isPhone = useIsPhone();
   const [result, setResult] = useState(null); // { companyId, data } or { companyId, failed }
   const [range, setRange] = useState('this_month');
   const [from, setFrom] = useState('');
@@ -163,6 +204,15 @@ export default function Dashboard() {
   const isManager = ['OWNER', 'ADMIN', 'MANAGER'].includes(data?.role);
   const points = upToToday(chart.performance || [], range).map((p) => ({ label: p.label, completed: Number(p.completed || 0), created: Number(p.created || 0), rejected: Number(p.rejected || 0) }));
 
+  // Stage, overdue and review counts describe now; only the trend follows the chosen period.
+  const stuck = [
+    stats.overdueTasksCount && `${stats.overdueTasksCount} overdue`,
+    stats.reviewSlaBreaches && `${stats.reviewSlaBreaches} waiting over 48 hours for review`,
+  ].filter(Boolean).join(', ');
+  const sum = (key) => points.reduce((total, p) => total + p[key], 0);
+  const stageCount = (id) => (chart.taskDistribution || []).find((item) => item.name === STAGE_NAMES[id])?.value || 0;
+  const period = range === 'custom' ? 'In these dates' : RANGES.find(([value]) => value === range)[1];
+
   return (
     <div className="space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
@@ -170,18 +220,18 @@ export default function Dashboard() {
         description={`What got done at ${activeCompany?.name}, and where work is stuck.`}
         actions={(
           <>
-            <select aria-label="Time range" className="ws-input !w-auto" value={range} onChange={(e) => setRange(e.target.value)}>
+            <select aria-label="Time range" className="ws-input max-lg:min-w-0 max-lg:flex-1 lg:!w-auto" value={range} onChange={(e) => setRange(e.target.value)}>
               {RANGES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
             {isManager && data?.projects?.length > 0 && (
-              <select aria-label="Project" className="ws-input !w-auto max-w-[200px]" value={project} onChange={(e) => setProject(e.target.value)}>
+              <select aria-label="Project" className="ws-input max-lg:min-w-0 max-lg:flex-1 lg:!w-auto lg:max-w-[200px]" value={project} onChange={(e) => setProject(e.target.value)}>
                 <option value="all">All projects</option>
                 {data.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
               </select>
             )}
             {isManager && chart.teamMatrix?.length > 0 && (
               <button type="button" className="ws-btn-secondary" onClick={() => exportCSV(chart.teamMatrix)}>
-                <Download className="h-4 w-4" /> Export CSV
+                <Download className="h-4 w-4" /> <span className="max-lg:sr-only">Export CSV</span>
               </button>
             )}
           </>
@@ -201,6 +251,12 @@ export default function Dashboard() {
         <SkeletonBody shape="cards" />
       ) : (
         <>
+          <Overview
+            headline={stuck || (stats.totalTasks ? 'Nothing is overdue or stuck in review' : 'No tasks yet')}
+            note={`${period}: ${sum('completed')} completed, ${sum('rejected')} sent back`}
+            segments={STAGES.map((s) => ({ key: s.id, label: s.title, bar: s.bar, value: stageCount(s.id) }))}
+          />
+
           <StatRow>
             <Stat label="Completion rate" value={stats.taskCompletionRate ?? 0} suffix="%" sub={`${stats.completedTasksCount ?? 0} of ${stats.totalTasks ?? 0} tasks`} icon={TasksIcon} />
             <Stat label="Average time to finish" value={stats.avgResolutionHours || null} suffix="h" sub="Created to done" icon={AttendanceIcon} />
@@ -215,16 +271,17 @@ export default function Dashboard() {
                 {SERIES.map((s) => <span key={s.key} className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-[2px]" style={{ background: s.color }} />{s.label}</span>)}
               </div>
             </div>
-            <AreaChart key={`${range}-${project}`} data={points} series={SERIES} height={260} />
+            <AreaChart key={`${range}-${project}`} data={points} series={SERIES} height={isPhone ? 200 : 260} />
           </section>
 
-          <StageBar distribution={chart.taskDistribution || []} />
+          {/* On phones the overview already shows the stages. */}
+          {!isPhone && <StageBar distribution={chart.taskDistribution || []} />}
           <OkrSummaryCard />
 
           {isManager && (
             <section className="ws-section overflow-hidden">
-              <h2 className="border-b border-line px-5 py-3.5 text-sm font-semibold text-fg">Team quality</h2>
-              {chart.teamMatrix?.length ? <TeamTable rows={chart.teamMatrix} /> : <p className="px-5 py-6 text-sm text-fg-3">No assigned tasks yet.</p>}
+              <h2 className="border-b border-line px-4 py-3.5 text-sm font-semibold text-fg sm:px-5">Team quality</h2>
+              {chart.teamMatrix?.length ? (isPhone ? <TeamList rows={chart.teamMatrix} /> : <TeamTable rows={chart.teamMatrix} />) : <p className="px-5 py-6 text-sm text-fg-3">No assigned tasks yet.</p>}
             </section>
           )}
 

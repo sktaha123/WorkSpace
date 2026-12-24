@@ -10,7 +10,7 @@ export default function Stat({ label, value, suffix = '', sub, icon: Icon, tone 
     <>
       <span className="flex items-center justify-between gap-2">
         <span className="truncate text-xs font-medium text-fg-3">{label}</span>
-        {Icon && <Icon className="h-4 w-4 shrink-0 text-fg-3" />}
+        {Icon && <Icon className="h-4 w-4 shrink-0 text-fg-3 max-lg:hidden" />}
       </span>
       <span className={`mt-2 block font-display font-medium text-3xl !leading-none tracking-tight tabular-nums ${TONES[tone]}`}>
         {value === null || value === undefined ? '–' : <>{shown.toLocaleString()}{suffix}</>}

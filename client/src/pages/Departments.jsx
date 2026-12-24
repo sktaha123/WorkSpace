@@ -1,10 +1,12 @@
 import Avatar from '../components/ui/Avatar';
+import Overview from '../components/phone/Overview';
+import { useIsPhone } from '../hooks/useIsPhone';
 import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
-import { Plus, UserPlus, UserMinus } from 'lucide-react';
+import { ChevronRight, Plus, UserPlus, UserMinus } from 'lucide-react';
 import Modal from '../components/Modal';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../context/confirmStore';
@@ -14,6 +16,7 @@ import { Spinner } from '../components/Brand';
 
 export default function Departments() {
   const confirm = useConfirm();
+  const isPhone = useIsPhone();
   const { activeCompany, userRole, isSuperAdmin } = useAuth();
   const { canManageDepartments } = usePermissions();
   // Owners are assigned from the Members page, not here.
@@ -136,71 +139,29 @@ export default function Departments() {
     );
   }
 
-  // Derived, so the panel always shows what the last fetch returned.
-  const selected = departments.find((dep) => dep.id === selectedId) || departments[0] || null;
+  // Derived, so the panel always shows what the last fetch returned. Desktop always shows one department
+  // beside the list; a phone shows the list until one is chosen.
+  const selected = departments.find((dep) => dep.id === selectedId) || (isPhone ? null : departments[0]) || null;
   const members = selected?.members || [];
   const addable = companyMembers.filter((m) => !members.some((x) => x.user_id === m.user_id));
+  const placed = new Set(departments.flatMap((dep) => (dep.members || []).map((m) => m.user_id)));
+  const people = companyMembers.filter((m) => !m.status || m.status === 'ACTIVE');
+  const unplaced = people.filter((m) => !placed.has(m.user_id)).length;
+  const unmanaged = departments.filter((dep) => !dep.manager?.name).length;
   const closeCreate = () => { setShowCreateModal(false); setNewDep({ name: '', description: '', managerId: '' }); };
   const personName = (p) => p?.name || p?.username || 'User';
   const field = 'mb-1.5 block text-xs font-medium text-fg-2';
 
-  return (
-    <div className="w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
-      <PageHeader
-        title="Departments"
-        description="Group people into teams. Each department can have its own goals."
-        actions={canManageDepartments && (
-          <button type="button" onClick={() => setShowCreateModal(true)} className="ws-btn-primary">
-            <Plus className="h-4 w-4" /> Add department
-          </button>
-        )}
-      />
-
-      {!selected ? (
-        <div className="ws-section px-6 py-12 text-center">
-          <p className="text-sm font-semibold text-fg">No departments yet</p>
-          <p className="mx-auto mt-1 max-w-sm text-sm text-fg-3">A department is a team, such as Sales or Engineering. Create one, then add its people.</p>
-          {canManageDepartments && (
-            <button type="button" onClick={() => setShowCreateModal(true)} className="ws-btn-primary mt-4">
-              <Plus className="h-4 w-4" /> Add department
-            </button>
-          )}
-        </div>
-      ) : (
-        <div className="grid items-start gap-y-8 lg:gap-x-14 lg:grid-cols-[300px_minmax(0,1fr)]">
-          <ul className="ws-section ws-stagger space-y-px p-2" aria-label="Departments">
-            {departments.map((dep) => {
-              const active = dep.id === selected.id;
-              const count = dep.members?.length || 0;
-              return (
-                <li key={dep.id}>
-                  <button
-                    type="button"
-                    aria-current={active ? 'true' : undefined}
-                    onClick={() => { setSelectedId(dep.id); setSelectedUserId(''); setSelectedUserRole(''); }}
-                    className={`relative flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2.5 text-left transition-colors ${active ? 'bg-surface-2' : 'hover:bg-surface-2/60'}`}
-                  >
-                    {active && <span aria-hidden="true" className="absolute bottom-2 left-0 top-2 w-0.5 bg-accent-text" />}
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-medium text-fg">{dep.name}</span>
-                      <span className="block truncate text-xs text-fg-3">{dep.manager?.name ? `Managed by ${dep.manager.name}` : 'No manager'}</span>
-                    </span>
-                    <span className="shrink-0 text-xs font-mono text-fg-3">{count} {count === 1 ? 'person' : 'people'}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-
-          <section className="ws-section overflow-hidden" aria-labelledby="department-name">
+  const detail = selected && (
+    <>
             <div className="border-b border-line p-4 sm:p-5">
-              <h2 id="department-name" className="font-display text-2xl font-medium leading-tight tracking-[-0.02em] text-fg">{selected.name}</h2>
+              <h2 id="department-name" tabIndex={-1} data-autofocus className="outline-none font-display text-2xl font-medium leading-tight tracking-[-0.02em] text-fg">{selected.name}</h2>
               <p className="mt-1 text-sm text-fg-3">{selected.description || 'No description.'}</p>
             </div>
 
             {canManageDepartments && (
-              <form onSubmit={(e) => handleAddMemberToDept(e, selected.id)} className="flex flex-wrap items-end gap-2 border-b border-line p-4 sm:px-5">
-                <label className="min-w-[180px] flex-1">
+              <form onSubmit={(e) => handleAddMemberToDept(e, selected.id)} className="flex flex-wrap items-end gap-2 border-b border-line p-4 max-lg:order-last max-lg:border-b-0 max-lg:border-t sm:px-5">
+                <label className="min-w-[180px] flex-1 max-lg:basis-full">
                   <span className={field}>Add a person</span>
                   <select value={selectedUserId} onChange={(e) => setSelectedUserId(e.target.value)} className="ws-input w-full" required>
                     <option value="">{addable.length ? 'Choose someone' : 'Everyone is already here'}</option>
@@ -209,7 +170,7 @@ export default function Departments() {
                     ))}
                   </select>
                 </label>
-                <label className="w-44">
+                <label className="w-44 max-lg:flex-1">
                   <span className={field}>Role</span>
                   <select value={selectedUserRole} onChange={(e) => setSelectedUserRole(e.target.value)} className="ws-input w-full">
                     <option value="">Keep current role</option>
@@ -230,18 +191,18 @@ export default function Departments() {
                   const prof = m.profile || {};
                   const editable = canManageDepartments && m.role !== 'OWNER' && (roles.includes('ADMIN') || m.role !== 'ADMIN');
                   return (
-                    <li key={m.id || m.user_id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:flex-nowrap sm:px-5">
+                    <li key={m.id || m.user_id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
                       <Avatar name={prof.name || prof.username} src={prof.avatar_url} size="md" />
                       <div className="min-w-0 flex-1">
                         <p className="flex flex-wrap items-center gap-x-2 text-sm font-medium text-fg">
                           <span className="truncate">{personName(prof)}</span>
-                          {selected.manager_id === m.user_id && <span className="ws-badge ws-badge-blue shrink-0">Department manager</span>}
+                          {selected.manager_id === m.user_id && <span className="ws-badge ws-badge-blue shrink-0"><span className="lg:hidden">Dept. manager</span><span className="max-lg:hidden">Department manager</span></span>}
                         </p>
                         <p className="truncate text-xs text-fg-3">@{prof.username || 'user'}</p>
                       </div>
-                      <div className="flex w-full items-center justify-end gap-2 sm:w-auto">
+                      <div className="flex shrink-0 items-center justify-end gap-2">
                       {editable ? (
-                        <select aria-label={`Role of ${personName(prof)}`} value={m.role} onChange={(e) => handleChangeRole(selected.id, m.user_id, e.target.value)} className="ws-input !w-28 py-1.5 text-xs">
+                        <select aria-label={`Role of ${personName(prof)}`} value={m.role} onChange={(e) => handleChangeRole(selected.id, m.user_id, e.target.value)} className="ws-input !w-28 py-1.5 text-xs max-lg:!w-32">
                           {roles.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
                         </select>
                       ) : (
@@ -264,9 +225,76 @@ export default function Departments() {
                 })}
               </ul>
             )}
-          </section>
+    </>
+  );
+
+  return (
+    <div className="w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+      <PageHeader
+        title="Departments"
+        description="Group people into teams. Each department can have its own goals."
+        actions={canManageDepartments && (
+          <button type="button" onClick={() => setShowCreateModal(true)} className="ws-btn-primary">
+            <Plus className="h-4 w-4" /> Add department
+          </button>
+        )}
+      />
+
+      {departments.length === 0 ? (
+        <div className="ws-section px-6 py-12 text-center">
+          <p className="text-sm font-semibold text-fg">No departments yet</p>
+          <p className="mx-auto mt-1 max-w-sm text-sm text-fg-3">A department is a team, such as Sales or Engineering. Create one, then add its people.</p>
+          {canManageDepartments && (
+            <button type="button" onClick={() => setShowCreateModal(true)} className="ws-btn-primary mt-4">
+              <Plus className="h-4 w-4" /> Add department
+            </button>
+          )}
         </div>
+      ) : (
+        <>
+        <Overview
+          headline={`${departments.length} ${departments.length === 1 ? 'department' : 'departments'}, ${unmanaged ? `${unmanaged} without a manager` : 'each with a manager'}`}
+          segments={[
+            { key: 'IN', label: 'In a department', bar: 'bg-fg-2', value: people.length - unplaced },
+            { key: 'OUT', label: 'Not in one yet', bar: 'bg-warn', value: unplaced },
+          ]}
+        />
+        <div className="grid grid-cols-1 items-start gap-y-8 lg:gap-x-14 lg:grid-cols-[300px_minmax(0,1fr)]">
+          <ul className="ws-section ws-stagger max-lg:divide-y max-lg:divide-line max-lg:border-y max-lg:border-line lg:space-y-px lg:p-2" aria-label="Departments">
+            {departments.map((dep) => {
+              const active = dep.id === selected?.id;
+              const count = dep.members?.length || 0;
+              return (
+                <li key={dep.id}>
+                  <button
+                    type="button"
+                    aria-current={active ? 'true' : undefined}
+                    onClick={() => { setSelectedId(dep.id); setSelectedUserId(''); setSelectedUserRole(''); }}
+                    className={`relative flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left sm:px-5 lg:rounded-lg lg:px-3 lg:py-2.5 transition-colors ${active ? 'bg-surface-2' : 'hover:bg-surface-2/60'}`}
+                  >
+                    {active && <span aria-hidden="true" className="absolute bottom-2 left-0 top-2 w-0.5 bg-accent-text" />}
+                    <span className="min-w-0 max-lg:flex-1">
+                      <span className="block truncate text-sm font-medium text-fg">{dep.name}</span>
+                      <span className={`block truncate text-xs ${dep.manager?.name ? 'text-fg-3' : 'text-fg-3 max-lg:text-warn'}`}>{dep.manager?.name ? `Managed by ${dep.manager.name}` : 'No manager'}</span>
+                    </span>
+                    <span className="shrink-0 text-xs font-mono text-fg-3">{count} {count === 1 ? 'person' : 'people'}</span>
+                    <ChevronRight className="h-4 w-4 shrink-0 text-fg-3 lg:hidden" aria-hidden="true" />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          {selected && !isPhone && (
+            <section className="ws-section overflow-hidden" aria-labelledby="department-name">{detail}</section>
+          )}
+        </div>
+        </>
       )}
+
+      <Modal isOpen={isPhone && Boolean(selected)} onClose={() => setSelectedId(null)} title="Department" variant="sheet">
+        <div className="-mx-5 -my-4 flex flex-col">{detail}</div>
+      </Modal>
 
       <Modal isOpen={showCreateModal} onClose={closeCreate} title="New department" variant="sheet">
         <form onSubmit={handleCreateDepartment} className="space-y-4">
