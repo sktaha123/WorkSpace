@@ -6,7 +6,7 @@ Agreed order (2026-12-24). Each step is built, tested and released on its own.
 |---|---|---|
 | 1. Speed | Fewer steps per message, instant opening, better typing display | Live 2026-12-24 |
 | 1. Speed | Move the API server from Oregon to Singapore, where the database is | Live 2026-12-24 |
-| 2a. Control | Seen ticks, edit, delete for me or everyone, reply, copy, press and hold | Built, needs migration 21 |
+| 2a. Control | Seen ticks, edit, delete for me or everyone, reply, copy, press and hold | Live 2026-12-24 |
 | 2b. Basics | Phone alerts for messages, photos and files, retry, older messages, "new messages" line, jump to latest | Next |
 | 3. Team | @mentions, a chat per project, message to task, share a task or goal | After 2 |
 | Later | Own groups, search, pins, mute, announcements channel, voice messages, last seen, link previews, polls, calls | When asked for |

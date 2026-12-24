@@ -1,6 +1,6 @@
 -- ============================================================
 -- Phase 8 / 21: edit, delete, hide and answer chat messages
--- STATUS: NOT YET APPLIED
+-- STATUS: APPLIED 2026-12-24
 --
 -- Adds three optional columns to public.messages and one table. Existing rows keep null in all three.
 --   messages.edited_at    when the sender last changed it
