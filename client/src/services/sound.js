@@ -1,6 +1,6 @@
 import file from '../assets/notification.mp3';
 
-/** The app's own sound: two short notes. For news that arrives while the app is open. */
+/** The app's own sound: one short, low note. For news that arrives while the app is open. */
 export const soundFile = file;
 
 const KEY = 'ws_sound';
