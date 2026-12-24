@@ -18,6 +18,7 @@ try {
 }
 
 const { autoClosePreviousDayAttendance } = require('../controllers/attendance.controller');
+const { sendDeadlineReminders } = require('../jobs/deadline-reminders');
 const { initSocket } = require('./socket');
 const { supabaseAdmin } = require('../config/supabase');
 const { requestId, accessLog } = require('../middleware/request-log.middleware');
@@ -102,6 +103,11 @@ const autoCloseTimer = setInterval(() => {
 // Run initial auto-close check at server startup
 autoClosePreviousDayAttendance();
 
+// Deadline reminders: at startup, because a daily timer in the database wakes this server at 9:00
+// (docs/deadline-reminders.md), and every 5 minutes for a server that is already awake.
+const reminderTimer = setInterval(() => sendDeadlineReminders(io), 5 * 60 * 1000);
+sendDeadlineReminders(io);
+
 // Liveness: the process is up. Cheap, no dependencies. Used by the hosting platform and the live test.
 app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'ok', message: 'Goalstrand API is operational (Supabase backend).' });
@@ -162,6 +168,7 @@ const shutdown = (signal) => {
   shuttingDown = true;
   logger.info('shutdown_started', { signal });
   clearInterval(autoCloseTimer);
+  clearInterval(reminderTimer);
   const force = setTimeout(() => {
     logger.warn('shutdown_forced', { afterMs: 10000 });
     process.exit(1);

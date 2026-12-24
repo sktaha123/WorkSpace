@@ -5,7 +5,7 @@ import { useIsPhone } from '../hooks/useIsPhone';
 import useLive from '../hooks/useLive';
 import API from '../services/api';
 import {
-  Bell, CheckCircle2, AlertCircle, UserPlus, Mail,
+  Bell, Clock, CheckCircle2, AlertCircle, UserPlus, Mail,
   ShieldCheck, FileText, Check, ArrowRight, Search, MessageSquare
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -45,6 +45,9 @@ const getNotificationIcon = (type) => {
     case 'TASK_COMPLETED':
     case 'PROJECT_COMPLETED':
       return <CheckCircle2 className="h-4 w-4 shrink-0 text-fg-3" />;
+    case 'TASK_DUE':
+    case 'TASK_LATE':
+      return <Clock className="h-4 w-4 shrink-0 text-fg-3" />;
     case 'TASK_REVIEW':
       return <Search className="h-4 w-4 shrink-0 text-fg-3" />;
     case 'TASK_COMMENT_ADDED':

@@ -17,6 +17,7 @@ Never commit the private key. Changing the pair ends every existing subscription
 - Someone gives you a task.
 - Your work is sent back.
 - Your leave request is decided.
+- A task of yours is due tomorrow, or became late (`docs/deadline-reminders.md`).
 
 Nobody is alerted about their own action. Each person turns alerts on for each phone, in Menu, under "This phone". Signing out turns them off for that phone.
 On iPhone, alerts work only after the app is added to the Home Screen.
