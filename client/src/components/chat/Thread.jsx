@@ -38,12 +38,13 @@ const Skeleton = () => (
  * The messages of a conversation, and where they are scrolled to.
  *
  * `newFrom`: the first message that arrived since the person last looked; a line is drawn above it.
+ * `pinned`: the ids of the pinned messages, a Set.
  * `older`: { more, loading, failed } for the messages before the first one here. `onOlder` fetches them and resolves to
  * whether there may be even more. `target`: { id, at }, a message to go to, however far back; `onArrived` is called once
  * it was tried. `onOpenTask`: only for who may see every task.
  * `onMenu`, `onReact`, `onOpenPhoto`, `onOpenTask`, `onOlder`, `onArrived` and `onRetry` must not change between renders.
  */
-function Thread({ chatId, messages, me, seen, newFrom, loading, failed, older, target, onArrived, onOlder, onRetry, onMenu, onReact, onOpenPhoto, onOpenTask }) {
+function Thread({ chatId, messages, me, seen, pinned, newFrom, loading, failed, older, target, onArrived, onOlder, onRetry, onMenu, onReact, onOpenPhoto, onOpenTask }) {
   const area = useRef(null);
   const line = useRef(null);
   const [away, setAway] = useState(false); // far enough from the end to offer a way back
@@ -183,6 +184,7 @@ function Thread({ chatId, messages, me, seen, newFrom, loading, failed, older, t
                 me={me}
                 grouped={!newDay && !isNew && before.sender_id === msg.sender_id && !msg.reply}
                 seen={msg.sender_id === me && seenBy(seen, msg).length > 0}
+                pinned={pinned.has(msg.id)}
                 onMenu={onMenu}
                 onReact={onReact}
                 onOpenQuote={goTo}

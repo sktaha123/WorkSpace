@@ -28,6 +28,8 @@ const query = (table) => {
     order: (key) => { db[table].sort((x, y) => new Date(y[key]) - new Date(x[key])); return b; },
     eq: (k, v) => { filters.push((r) => r[k] === v); return b; },
     in: (k, v) => { filters.push((r) => v.includes(r[k])); return b; },
+    is: (k, v) => { filters.push((r) => (r[k] ?? null) === v); return b; },
+    not: (k) => { filters.push((r) => r[k] != null); return b; },
     insert: (p) => { action = 'insert'; payload = p; return b; },
     upsert: (p) => { action = 'upsert'; payload = p; return b; },
     update: (p) => { action = 'update'; payload = p; return b; },
@@ -74,7 +76,7 @@ test.beforeEach(() => {
 const io = { to: (rooms) => ({ emit: (event, body) => sent.push([event, [].concat(rooms), body]) }) };
 const call = async (handler, userId, params, body = {}, files, query) => {
   const res = { code: 200, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
-  await handler({ io, company: { id: COMPANY }, user: { id: userId, name: 'Someone' }, params, body, files, query }, res);
+  await handler({ io, company: { id: COMPANY }, membership: { role: userId === ANA ? 'MANAGER' : 'EMPLOYEE' }, user: { id: userId, name: 'Someone' }, params, body, files, query }, res);
   return res;
 };
 const find = (messageId) => db.messages.find((m) => m.id === messageId);
@@ -284,4 +286,34 @@ test('a message far back comes with everything after it in one go', async () => 
   const { body } = await page({ before, from: at(20) });
   assert.deepEqual([body.messages[0].content, body.messages.at(-1).content, body.before], ['m20', 'm150', at(20)]);
   assert.equal((await page({ before, from: 'soon' })).code, 400);
+});
+
+const pins = async (user, chatId) => (await call(messages.getPins, user, { chatId })).body.pins?.map((m) => m.content);
+
+test('in a channel managers pin, in a direct chat both do, and nobody else sees or pins there', async () => {
+  assert.equal((await call(messages.pinMessage, BEN, { messageId: FIRST })).code, 403);
+  assert.equal((await call(messages.pinMessage, ANA, { messageId: FIRST })).code, 200);
+  assert.deepEqual(sent.at(-1), ['chat_pins', [`chat_${CHANNEL}`], { chatId: CHANNEL }]);
+  assert.deepEqual(await pins(BEN, CHANNEL), ['To all']);
+  assert.equal((await call(messages.unpinMessage, BEN, { messageId: FIRST })).code, 403);
+  assert.equal((await call(messages.pinMessage, BEN, { messageId: OTHER })).code, 200);
+  assert.deepEqual(await pins(ANA, DIRECT), ['To Ben']);
+  assert.deepEqual([(await call(messages.pinMessage, CARL, { messageId: OTHER })).code, (await call(messages.getPins, CARL, { chatId: DIRECT })).code], [404, 404]);
+  await call(messages.unpinMessage, ANA, { messageId: OTHER });
+  assert.deepEqual(await pins(BEN, DIRECT), []);
+});
+
+test('a pin goes with its message, and a chat holds ten', async () => {
+  await call(messages.pinMessage, ANA, { messageId: FIRST });
+  await call(messages.hideMessage, BEN, { messageId: FIRST });
+  assert.deepEqual([await pins(BEN, CHANNEL), await pins(CARL, CHANNEL)], [[], ['To all']]);
+  read(BEN, CHANNEL, 40); // seen by one: a line stays
+  await call(messages.deleteMessage, ANA, { messageId: FIRST });
+  assert.deepEqual(await pins(CARL, CHANNEL), []);
+  assert.equal((await call(messages.pinMessage, ANA, { messageId: FIRST })).code, 409);
+  db.messages = Array.from({ length: 11 }, (_, i) => ({ id: id(100 + i), chat_id: CHANNEL, sender_id: BEN, content: `m${i}`, created_at: at(i) }));
+  const codes = [];
+  for (const m of [...db.messages]) codes.push((await call(messages.pinMessage, ANA, { messageId: m.id })).code);
+  assert.deepEqual(codes, [...Array(10).fill(200), 409]);
+  assert.equal((await call(messages.pinMessage, ANA, { messageId: id(100) })).code, 200); // it is already
 });

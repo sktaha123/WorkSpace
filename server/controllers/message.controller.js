@@ -3,7 +3,9 @@ const { requireChat } = require('../utils/access');
 const { isUuid } = require('../utils/input');
 const { dropFiles } = require('../utils/company-files');
 const { readMentions } = require('../utils/mentions');
-const { messageAudience, chatReads, seenBy, canEdit, canDeleteForAll } = require('../utils/chats');
+const { isManager } = require('../utils/roles');
+const { signMessageFiles } = require('../utils/storage');
+const { hiddenMessages, messageAudience, chatReads, seenBy, canEdit, canDeleteForAll } = require('../utils/chats');
 
 const failed = (res, what, error) => {
   console.error(`${what}:`, error.message);
@@ -100,4 +102,78 @@ exports.hideMessage = async (req, res) => {
     req.io?.to(`user_${req.user.id}`).emit('message_removed', { id, chat_id: chatId });
     res.status(200).json({ success: true });
   } catch (error) { failed(res, 'Hide Message Error', error); }
+};
+
+// Pinned messages (docs/chat-plan.md): what everyone should find at once, at the top of the chat.
+const MAX_PINS = 10;
+const PINNED = 'id, chat_id, sender_id, content, file_url, file_name, file_meta, created_at, pinned_at, pinned_by';
+
+/** In a channel the Owner, admins and managers. In a direct chat both people. */
+const mayPin = (req, chat) => chat.type === 'DIRECT' || isManager(req);
+
+const pinnedIn = async (chatId, columns) => {
+  const { data, error } = await supabaseAdmin.from('messages').select(columns)
+    .eq('chat_id', chatId).is('deleted_at', null).not('pinned_at', 'is', null).order('pinned_at', { ascending: false });
+  if (error) throw error;
+  return data;
+};
+
+/** Newest pin first, without the messages this person deleted for themselves. */
+exports.getPins = async (req, res) => {
+  try {
+    const chat = await requireChat(req, res, req.params.chatId);
+    if (!chat) return;
+    const [rows, hidden] = await Promise.all([pinnedIn(chat.id, PINNED), hiddenMessages(req.user.id, [chat.id])]);
+    const pins = rows.filter((m) => !hidden.has(m.id));
+    const ids = [...new Set(pins.flatMap((m) => [m.sender_id, m.pinned_by]).filter(Boolean))];
+    const { data: people, error } = ids.length ? await supabaseAdmin.from('profiles').select('id, name, avatar_url').in('id', ids) : { data: [] };
+    if (error) throw error;
+    const byId = new Map(people.map((p) => [p.id, p]));
+    const person = (id) => byId.get(id) || { id, name: 'Team member', avatar_url: null };
+    res.status(200).json({
+      success: true,
+      pins: await signMessageFiles(pins.map((m) => ({ ...m, sender: person(m.sender_id), pinned_by: person(m.pinned_by) }))),
+    });
+  } catch (error) { failed(res, 'Get Pins Error', error); }
+};
+
+/** The chat and message to pin or unpin, or null after sending why not. */
+const findToPin = async (req, res) => {
+  const found = await findMessage(req, res);
+  if (!found) return null;
+  if (!mayPin(req, found.chat)) {
+    res.status(403).json({ success: false, message: 'Only an Owner, Admin or Manager can pin messages here.' });
+    return null;
+  }
+  return found;
+};
+
+const setPin = async (req, { id, chat_id: chatId }, fields) => {
+  const { error } = await supabaseAdmin.from('messages').update(fields).eq('id', id);
+  if (error) throw error;
+  // Only that something changed: each person asks for the list as they may see it.
+  req.io?.to(`chat_${chatId}`).emit('chat_pins', { chatId });
+};
+
+exports.pinMessage = async (req, res) => {
+  try {
+    const found = await findToPin(req, res);
+    if (!found) return;
+    const { chat, message } = found;
+    if (message.deleted_at) return refuse(res, 'This message was deleted.');
+    if (!message.pinned_at) {
+      if ((await pinnedIn(chat.id, 'id')).length >= MAX_PINS) return refuse(res, `This chat has ${MAX_PINS} pinned messages already. Unpin one first.`);
+      await setPin(req, message, { pinned_at: new Date().toISOString(), pinned_by: req.user.id });
+    }
+    res.status(200).json({ success: true });
+  } catch (error) { failed(res, 'Pin Message Error', error); }
+};
+
+exports.unpinMessage = async (req, res) => {
+  try {
+    const found = await findToPin(req, res);
+    if (!found) return;
+    if (found.message.pinned_at) await setPin(req, found.message, { pinned_at: null, pinned_by: null });
+    res.status(200).json({ success: true });
+  } catch (error) { failed(res, 'Unpin Message Error', error); }
 };

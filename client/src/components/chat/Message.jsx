@@ -1,4 +1,4 @@
-import { Check, CheckCheck, Clock, MoreHorizontal } from 'lucide-react';
+import { Check, CheckCheck, Clock, MoreHorizontal, Pin } from 'lucide-react';
 import Avatar from '../ui/Avatar';
 import Attachment from './Attachment';
 import { TasksIcon } from '../Icons';
@@ -35,7 +35,7 @@ function Words({ msg, me }) {
 }
 
 /** One message. Press and hold (phones) or the button that shows on hover opens what can be done with it. */
-export default function Message({ msg, me, grouped, seen, onMenu, onReact, onOpenQuote, onOpenPhoto, onOpenTask }) {
+export default function Message({ msg, me, grouped, seen, pinned, onMenu, onReact, onOpenQuote, onOpenPhoto, onOpenTask }) {
   const isPhone = useIsPhone();
   const isMe = msg.sender_id === me;
   const sender = msg.sender || {};
@@ -69,6 +69,7 @@ export default function Message({ msg, me, grouped, seen, onMenu, onReact, onOpe
           <p className={`whitespace-pre-wrap break-words text-sm leading-relaxed text-fg-2 ${msg._unsent === 'sending' ? 'msg-sending' : ''}`}>
             <Words msg={msg} me={me} />
             {msg.edited_at && <span className="ml-1.5 text-2xs text-fg-3">edited</span>}
+            {pinned && <Pin className="ml-1.5 inline h-3 w-3 text-fg-3" role="img" aria-label="Pinned" />}
             {isMe && <Tick msg={msg} seen={seen} />}
           </p>
         )}
