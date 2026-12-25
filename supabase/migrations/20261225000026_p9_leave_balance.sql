@@ -1,6 +1,6 @@
 -- ============================================================
 -- Phase 9 / 26: leave balance
--- STATUS: NOT APPLIED
+-- STATUS: APPLIED to the live database on 2026-12-25
 --
 --   public.leave_rules        one row per company once its Owner sets limits (docs/leave-balance.md).
 --                             A type without a number has no limit
