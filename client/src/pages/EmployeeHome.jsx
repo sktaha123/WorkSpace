@@ -9,10 +9,12 @@ import PageHeader from '../components/PageHeader';
 import CheckinModal from '../components/okr/CheckinModal';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 import PhoneHome from '../components/phone/PhoneHome';
+import StaffHome from '../components/phone/StaffHome';
 import MyProjects from '../components/home/MyProjects';
 import DoNext from '../components/home/DoNext';
+import StuckList from '../components/home/StuckList';
 import YourDay from '../components/home/YourDay';
-import { dayKey, doNext, loadHome, plural, mergeHome, HOME_AREAS } from '../components/home/homeData';
+import { dayKey, doNext, loadHome, plural, stuckTasks, mergeHome, HOME_AREAS } from '../components/home/homeData';
 
 function Tile({ label, value, tone = 'text-fg', to }) {
   return (
@@ -51,7 +53,8 @@ export default function EmployeeHome() {
   const firstName = String(user?.name || user?.username || '').split(' ')[0];
 
   const items = doNext(data, user?.id, leadsDepartment, today);
-  const urgent = items.filter((i) => i.urgent).length;
+  const stuck = leadsDepartment ? stuckTasks(data, user?.id) : [];
+  const urgent = items.filter((i) => i.urgent).length + stuck.length;
   const mine = data.tasks && data.tasks.filter((t) => t.assigned_to === user?.id);
   const open = mine && mine.filter((t) => t.status !== 'COMPLETED' && t.status !== 'REVIEW');
   const overdue = open && open.filter((t) => t.deadline && String(t.deadline).slice(0, 10) < today).length;
@@ -61,8 +64,18 @@ export default function EmployeeHome() {
 
   const title = `${greeting}${firstName ? `, ${firstName}` : ''}`;
   const note = urgent ? `${plural(urgent, 'thing needs', 'things need')} you today.` : 'Nothing is urgent today.';
+  const stuckList = stuck.length > 0 && <StuckList companyId={companyId} tasks={stuck} onChanged={refresh} />;
   const checkin = <CheckinModal isOpen={Boolean(checkinFor)} onClose={() => setCheckinFor(null)} companyId={companyId} keyResult={checkinFor} onSaved={refresh} />;
 
+  const day = { companyId, failed: data.attendance === null, log: myLog, onMarked: refresh };
+  if (isPhone && !leadsDepartment) {
+    return (
+      <>
+        <StaffHome title={title} companyId={companyId} items={items} inReview={inReview || 0} tasksFailed={data.tasks === null} day={day} onChanged={refresh} onCheckin={setCheckinFor} />
+        {checkin}
+      </>
+    );
+  }
   if (isPhone) {
     return (
       <>
@@ -74,7 +87,8 @@ export default function EmployeeHome() {
             { label: 'Overdue', value: overdue, to: '/tasks', tone: 'text-bad' },
             { label: 'In review', value: inReview, to: '/tasks' },
           ]}
-          day={{ companyId, failed: data.attendance === null, log: myLog, onMarked: refresh }}
+          day={day}
+          stuck={stuckList}
           items={items}
           tasksFailed={data.tasks === null}
           onCheckin={setCheckinFor}
@@ -101,6 +115,7 @@ export default function EmployeeHome() {
 
       <div className="grid grid-cols-1 items-start gap-y-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-16">
         <div className="min-w-0 space-y-8">
+          {stuckList}
           <DoNext items={items} failed={data.tasks === null} onCheckin={setCheckinFor} />
 
           <MyProjects projects={data.projects} />

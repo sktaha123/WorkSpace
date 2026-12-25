@@ -5,10 +5,11 @@ import Modal from '../Modal';
 import GoalSelect from '../okr/GoalSelect';
 import Avatar from '../ui/Avatar';
 import { repeatText } from '../../utils/repeat';
+import { stuckText } from '../../utils/stuck';
 import { STAGES, dueOf, nextStep, priorityOf, subtaskCount } from './taskMeta';
 
 /** One task: what it is, where it stands and its steps. A side panel on desktop, a bottom sheet on phones. */
-export default function TaskPanel({ task: current, companyId, decides, canDelete, onClose, onGoal, onMove, onAddSubtask, onToggleSubtask, onDeleteSubtask, onDelete }) {
+export default function TaskPanel({ task: current, companyId, decides, canDelete, isMine, onStuck, onGoOn, onClose, onGoal, onMove, onAddSubtask, onToggleSubtask, onDeleteSubtask, onDelete }) {
   const [title, setTitle] = useState('');
   const [adding, setAdding] = useState(false);
   const inputRef = useRef(null);
@@ -60,6 +61,15 @@ export default function TaskPanel({ task: current, companyId, decides, canDelete
             <Link to={`/okrs/${task.goal.id}`} className="mt-3 block text-sm text-fg-3 hover:text-fg">Helps the goal <span className="font-medium text-fg-2">{task.goal.title}</span></Link>
           )}
         </div>
+
+        {task.stuck_reason ? (
+          <div className="flex items-center justify-between gap-4">
+            <p className="min-w-0 break-words text-sm text-warn">Stuck: {stuckText(task)}</p>
+            {isMine && <button type="button" onClick={() => onGoOn(task)} className="ws-btn-secondary shrink-0">I can continue</button>}
+          </div>
+        ) : isMine && ['TODO', 'IN_PROGRESS'].includes(task.status) && (
+          <button type="button" onClick={() => onStuck(task)} className="ws-btn-secondary">I&apos;m stuck</button>
+        )}
 
         <dl className="divide-y divide-line border-y border-line text-sm">
           <div className="flex min-h-12 items-center justify-between gap-4">

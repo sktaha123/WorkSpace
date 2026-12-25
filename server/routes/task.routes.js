@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router({ mergeParams: true });
 const taskController = require('../controllers/task.controller');
 const repeatController = require('../controllers/repeat.controller');
+const stuckController = require('../controllers/stuck.controller');
 const { authenticateToken } = require('../middleware/auth.middleware');
 const { checkCompanyAccess } = require('../middleware/tenant.middleware');
 const { withTeam, requireLead } = require('../utils/departments');
@@ -19,6 +20,10 @@ router.delete('/:taskId', authenticateToken, checkCompanyAccess, withTeam, requi
 router.get('/repeats', authenticateToken, checkCompanyAccess, withTeam, requireLead, repeatController.getRepeats);
 router.patch('/repeats/:repeatId', authenticateToken, checkCompanyAccess, withTeam, requireLead, repeatController.updateRepeat);
 router.delete('/repeats/:repeatId', authenticateToken, checkCompanyAccess, withTeam, requireLead, repeatController.deleteRepeat);
+
+// "I'm stuck"
+router.put('/:taskId/stuck', authenticateToken, checkCompanyAccess, withTeam, stuckController.setStuck);
+router.delete('/:taskId/stuck', authenticateToken, checkCompanyAccess, withTeam, stuckController.clearStuck);
 
 // Subtask endpoints
 router.post('/:taskId/subtasks', authenticateToken, checkCompanyAccess, withTeam, taskController.createSubtask);
