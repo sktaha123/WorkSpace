@@ -6,6 +6,7 @@ import { titleFor } from '../../utils/pageTitle';
 import CompanySwitcher from './CompanySwitcher';
 import NotificationCenter from '../NotificationCenter';
 import { SearchIcon } from '../Icons';
+import { tr } from '../../utils/language';
 
 /**
  * Phone top bar. The page's own large title sits in the content; once that has scrolled away,
@@ -38,14 +39,14 @@ export default function PhoneTopBar({ scrollRef, onSearch }) {
       {isRoot ? (
         <CompanySwitcher compact={scrolled} />
       ) : (
-        <button type="button" onClick={back} className="flex h-12 w-12 items-center justify-center text-fg active:opacity-50" aria-label="Back">
+        <button type="button" onClick={back} className="flex h-12 w-12 items-center justify-center text-fg active:opacity-50" aria-label={tr('Back')}>
           <ChevronLeft className="h-6 w-6" />
         </button>
       )}
       <p className={`min-w-0 truncate text-center text-sm font-medium text-fg transition-opacity duration-200 ${scrolled ? 'flex-1 opacity-100' : `opacity-0 ${isRoot ? 'ml-auto w-0' : 'flex-1'}`}`} aria-hidden="true">
-        {titleFor(pathname).split(' · ')[0]}
+        {tr(titleFor(pathname).split(' · ')[0])}
       </p>
-      <button type="button" onClick={onSearch} className="flex h-12 w-10 items-center justify-center text-fg-2 active:opacity-50" aria-label="Search or jump to">
+      <button type="button" onClick={onSearch} className="flex h-12 w-10 items-center justify-center text-fg-2 active:opacity-50" aria-label={tr('Search or jump to')}>
         <SearchIcon className="h-5 w-5" />
       </button>
       <NotificationCenter />

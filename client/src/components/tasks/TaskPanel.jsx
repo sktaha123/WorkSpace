@@ -12,6 +12,7 @@ import TaskReceipt from '../receipts/TaskReceipt';
 import { stuckText } from '../../utils/stuck';
 import { useAuth } from '../../context/AuthContext';
 import { STAGES, dueOf, nextStep, priorityOf, subtaskCount, tickedAt } from './taskMeta';
+import { tr } from '../../utils/language';
 
 /** One task: what it is, where it stands and its steps. A side panel on desktop, a bottom sheet on phones. */
 export default function TaskPanel({ task: current, company, decides, canDelete, isMine, onEdit, onStuck, onGoOn, onPhoto, onClose, onGoal, onMove, onAddSubtask, onToggleSubtask, onDeleteSubtask, onDelete }) {
@@ -49,7 +50,7 @@ export default function TaskPanel({ task: current, company, decides, canDelete, 
     <Modal
       isOpen
       onClose={onClose}
-      title={task.projects?.name || 'Task'}
+      title={task.projects?.name || tr('Task')}
       variant="sheet"
       footer={(canDelete || step) && (
         <>
@@ -72,22 +73,22 @@ export default function TaskPanel({ task: current, company, decides, canDelete, 
           </div>
           {task.description && <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-fg-2">{task.description}</p>}
           {task.goal && has('GOALS') && (
-            <Link to={`/okrs/${task.goal.id}`} className="mt-3 block text-sm text-fg-3 hover:text-fg">Helps the goal <span className="font-medium text-fg-2">{task.goal.title}</span></Link>
+            <Link to={`/okrs/${task.goal.id}`} className="mt-3 block text-sm text-fg-3 hover:text-fg">{tr('Helps the goal')} <span className="font-medium text-fg-2">{task.goal.title}</span></Link>
           )}
         </div>
 
         {task.stuck_reason ? (
           <div className="flex items-center justify-between gap-4">
-            <p className="min-w-0 break-words text-sm text-warn">Stuck: {stuckText(task)}</p>
-            {isMine && <button type="button" onClick={() => onGoOn(task)} className="ws-btn-secondary shrink-0">I can continue</button>}
+            <p className="min-w-0 break-words text-sm text-warn">{tr('Stuck: {why}', { why: stuckText(task) })}</p>
+            {isMine && <button type="button" onClick={() => onGoOn(task)} className="ws-btn-secondary shrink-0">{tr('I can continue')}</button>}
           </div>
         ) : isMine && ['TODO', 'IN_PROGRESS'].includes(task.status) && (
-          <button type="button" onClick={() => onStuck(task)} className="ws-btn-secondary">I&apos;m stuck</button>
+          <button type="button" onClick={() => onStuck(task)} className="ws-btn-secondary">{tr("I'm stuck")}</button>
         )}
 
         <dl className="divide-y divide-line border-y border-line text-sm">
           <div className="flex min-h-12 items-center justify-between gap-4">
-            <dt className="text-fg-3"><label htmlFor="task-status">Stage</label></dt>
+            <dt className="text-fg-3"><label htmlFor="task-status">{tr('Stage')}</label></dt>
             <dd>
               <select id="task-status" value={task.status} onChange={(e) => onMove(task.id, e.target.value)} className="cursor-pointer rounded-lg bg-surface-2 px-3 py-1.5 text-sm text-fg">
                 {stages.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
@@ -96,26 +97,26 @@ export default function TaskPanel({ task: current, company, decides, canDelete, 
           </div>
           {task.customer && (
             <div className="flex min-h-12 items-center justify-between gap-4">
-              <dt className="shrink-0 text-fg-3">Customer</dt>
+              <dt className="shrink-0 text-fg-3">{tr('Customer')}</dt>
               <dd className="min-w-0 break-words text-right text-fg">{task.customer}</dd>
             </div>
           )}
           <div className="flex min-h-12 items-center justify-between gap-4">
-            <dt className="text-fg-3">Assigned to</dt>
+            <dt className="text-fg-3">{tr('Assigned to')}</dt>
             <dd className="flex items-center gap-2 text-fg"><Avatar name={task.assignee?.name || 'Unassigned'} src={task.assignee?.avatar_url} size="xs" />{task.assignee?.name || 'Unassigned'}</dd>
           </div>
           <div className="flex min-h-12 items-center justify-between gap-4">
-            <dt className="text-fg-3">Due</dt>
-            <dd className={due?.late ? 'text-bad' : 'text-fg'}>{due ? due.text.replace(/^Due /, '').replace(/^t/, 'T') : 'No date'}</dd>
+            <dt className="text-fg-3">{tr('Due')}</dt>
+            <dd className={due?.late ? 'text-bad' : 'text-fg'}>{due ? due.text.replace(/^Due /, '').replace(/^t/, 'T') : tr('No date')}</dd>
           </div>
           {task.repeat && (
             <div className="flex min-h-12 items-center justify-between gap-4">
-              <dt className="text-fg-3">Repeats</dt>
-              <dd className="text-right text-fg">{task.repeat.paused ? 'Paused' : repeatText(task.repeat)}</dd>
+              <dt className="text-fg-3">{tr('Repeats')}</dt>
+              <dd className="text-right text-fg">{task.repeat.paused ? tr('Paused') : repeatText(task.repeat)}</dd>
             </div>
           )}
           <div className="flex min-h-12 items-center justify-between gap-4">
-            <dt className="text-fg-3">Priority</dt>
+            <dt className="text-fg-3">{tr('Priority')}</dt>
             <dd className="flex items-center gap-2 text-fg"><span className={`h-2 w-2 rounded-[2px] ${priority.dot}`} />{priority.label}</dd>
           </div>
           {canLink && (
@@ -134,22 +135,22 @@ export default function TaskPanel({ task: current, company, decides, canDelete, 
         </dl>
 
         {task.permissions?.requires_proof_of_work && task.status !== 'COMPLETED' && (
-          <p className="text-sm text-fg-3">This task needs a photo of the finished work before it can be approved.</p>
+          <p className="text-sm text-fg-3">{tr('This task needs a photo of the finished work before it can be approved.')}</p>
         )}
 
         {(task.photos?.length > 0 || (isMine && task.permissions?.requires_proof_of_work && ['TODO', 'IN_PROGRESS'].includes(task.status))) && (
           <section aria-labelledby="task-photos">
-            <h4 id="task-photos" className="mb-2 text-sm font-medium text-fg">Photos</h4>
+            <h4 id="task-photos" className="mb-2 text-sm font-medium text-fg">{tr('Photos')}</h4>
             {task.photos?.length > 0 && <WorkPhotos key={task.photos.length} companyId={company.id} taskId={task.id} />}
-            {isMine && ['TODO', 'IN_PROGRESS'].includes(task.status) && <button type="button" onClick={() => onPhoto(task)} className="ws-btn-secondary mt-3">Add a photo</button>}
+            {isMine && ['TODO', 'IN_PROGRESS'].includes(task.status) && <button type="button" onClick={() => onPhoto(task)} className="ws-btn-secondary mt-3">{tr('Add a photo')}</button>}
           </section>
         )}
 
         {decides && task.status === 'COMPLETED' && <TaskReceipt key={task.id} company={company} task={task} />}
 
         <section aria-labelledby="task-steps">
-          <h4 id="task-steps" className="text-sm font-medium text-fg">Steps {total > 0 && <span className="font-normal text-fg-3">{done} of {total}</span>}</h4>
-          {mustTick && !['REVIEW', 'COMPLETED'].includes(task.status) && <p className="mt-0.5 text-xs text-fg-3">All of them must be ticked before the work is sent.</p>}
+          <h4 id="task-steps" className="text-sm font-medium text-fg">{tr('Steps')} {total > 0 && <span className="font-normal text-fg-3">{tr('{done} of {total}', { done, total })}</span>}</h4>
+          {mustTick && !['REVIEW', 'COMPLETED'].includes(task.status) && <p className="mt-0.5 text-xs text-fg-3">{tr('All of them must be ticked before the work is sent.')}</p>}
           <ul className="mt-2">
             {(task.subtasks || []).map((subtask) => (
               <li key={subtask.id} className="group flex min-h-11 items-center gap-3 border-b border-line">
@@ -166,8 +167,8 @@ export default function TaskPanel({ task: current, company, decides, canDelete, 
           </ul>
           {!locked && <form onSubmit={add} className="flex min-h-11 items-center gap-3">
             <Plus className="h-[18px] w-[18px] shrink-0 text-fg-3" aria-hidden="true" />
-            <input ref={inputRef} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} placeholder="Add a step" aria-label="Add a step" className="min-w-0 flex-1 bg-transparent py-2 text-sm text-fg outline-none placeholder:text-fg-3 focus-visible:!outline-none" />
-            {title.trim() && <button type="submit" disabled={adding} className="text-sm font-medium text-accent-text">Add</button>}
+            <input ref={inputRef} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} placeholder={tr('Add a step')} aria-label={tr('Add a step')} className="min-w-0 flex-1 bg-transparent py-2 text-sm text-fg outline-none placeholder:text-fg-3 focus-visible:!outline-none" />
+            {title.trim() && <button type="submit" disabled={adding} className="text-sm font-medium text-accent-text">{tr('Add')}</button>}
           </form>}
         </section>
       </div>

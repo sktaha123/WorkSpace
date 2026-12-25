@@ -1,3 +1,5 @@
+import { language, tr } from './language';
+
 // Display helpers for the OKR screens. No rules live here: the server decides what is allowed
 // and the database computes progress and health (migration 14). This only formats and labels.
 
@@ -78,10 +80,10 @@ export function checkinAgeDays(kr, now = Date.now()) {
 export function checkinAgeLabel(kr, now = Date.now()) {
   const days = checkinAgeDays(kr, now);
   const never = !kr.last_checkin_at;
-  if (days === null) return never ? 'No check-ins yet' : '';
-  if (never) return 'No check-ins yet';
-  if (days === 0) return 'Last check-in today';
-  return `Last check-in ${days} day${days === 1 ? '' : 's'} ago`;
+  if (days === null) return never ? tr('No check-ins yet') : '';
+  if (never) return tr('No check-ins yet');
+  if (days === 0) return tr('Last check-in today');
+  return days === 1 && language === 'en' ? 'Last check-in 1 day ago' : tr('Last check-in {n} days ago', { n: days });
 }
 
 /**

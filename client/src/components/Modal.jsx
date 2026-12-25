@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { useConfirm } from '../context/confirmStore';
 import { useIsPhone } from '../hooks/useIsPhone';
 import useDrag from '../hooks/useDrag';
+import { tr } from '../utils/language';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -38,7 +39,7 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
   const requestClose = async () => {
     const hasText = () => [...(dialogRef.current?.querySelectorAll('input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea') || [])].some((el) => el.value.trim());
     if (isPhone && typed.current && hasText()
-      && !(await confirm({ title: 'Discard what you typed?', confirmLabel: 'Discard', cancelLabel: 'Keep editing', tone: 'danger' }))) return;
+      && !(await confirm({ title: tr('Discard what you typed?'), confirmLabel: tr('Discard'), cancelLabel: tr('Keep editing'), tone: 'danger' }))) return;
     onClose();
   };
 
@@ -130,7 +131,7 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
             data-modal-close
             onClick={requestClose}
             className="p-1.5 rounded-lg hover:bg-surface-2 text-fg-3 hover:text-fg transition-colors"
-            aria-label="Close dialog"
+            aria-label={tr('Close dialog')}
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>

@@ -3,8 +3,9 @@ import API from '../../services/api';
 import useLoad from '../../hooks/useLoad';
 import Modal from '../Modal';
 import ProofPhoto from './ProofPhoto';
+import { tr } from '../../utils/language';
 
-const noteOf = (p) => (p.in_app === false ? 'Not taken in the app' : p.time_known === false ? 'Phone time' : null);
+const noteOf = (p) => (p.in_app === false ? tr('Not taken in the app') : p.time_known === false ? tr('Phone time') : null);
 
 /** The photos of a task side by side. A tap shows one full size. */
 export function PhotoGrid({ photos }) {
@@ -14,11 +15,11 @@ export function PhotoGrid({ photos }) {
       <div className={`grid gap-3 ${photos.length > 1 ? 'grid-cols-2' : ''}`}>
         {photos.map((p) => <ProofPhoto key={p.id} url={p.url} kind={p.kind} takenAt={p.taken_at} note={noteOf(p)} onOpen={() => setOpen(p)} />)}
       </div>
-      <Modal isOpen={Boolean(open)} onClose={() => setOpen(null)} title={open?.kind === 'BEFORE' ? 'Before' : 'After'} maxWidth="max-w-4xl">
+      <Modal isOpen={Boolean(open)} onClose={() => setOpen(null)} title={open?.kind === 'BEFORE' ? tr('Before') : tr('After')} maxWidth="max-w-4xl">
         {open && (
           <>
-            <img src={open.url} alt={`${open.kind === 'BEFORE' ? 'Before' : 'After'} the work, full size`} className="mx-auto max-h-[65vh] w-auto max-w-full object-contain" />
-            <a href={open.url} target="_blank" rel="noreferrer" className="ws-btn-secondary mt-4 w-full sm:ml-auto sm:flex sm:w-fit">Open the photo</a>
+            <img src={open.url} alt={`${open.kind === 'BEFORE' ? tr('Before') : tr('After')} the work, full size`} className="mx-auto max-h-[65vh] w-auto max-w-full object-contain" />
+            <a href={open.url} target="_blank" rel="noreferrer" className="ws-btn-secondary mt-4 w-full sm:ml-auto sm:flex sm:w-fit">{tr('Open the photo')}</a>
           </>
         )}
       </Modal>
@@ -35,6 +36,6 @@ export default function WorkPhotos({ companyId, taskId }) {
   }, [companyId, taskId]);
   const { loading, failed, reload } = useLoad(load, ['tasks']);
   if (loading) return <div className="skeleton-shimmer aspect-[8/3] w-full" aria-label="Loading" />;
-  if (failed) return <button type="button" onClick={() => reload()} className="ws-btn-secondary w-full">The photos did not load. Try again</button>;
+  if (failed) return <button type="button" onClick={() => reload()} className="ws-btn-secondary w-full">{tr('The photos did not load. Try again')}</button>;
   return <PhotoGrid photos={photos} />;
 }

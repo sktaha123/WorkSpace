@@ -3,6 +3,7 @@ import Avatar from '../ui/Avatar';
 import SwipeRow from '../phone/SwipeRow';
 import { stuckText } from '../../utils/stuck';
 import { STAGES, dueOf, nextStep, placeOf, priorityOf, subtaskCount } from './taskMeta';
+import { tr } from '../../utils/language';
 
 function TaskRow({ task, showPerson, step, onOpen, onMove }) {
   const due = dueOf(task);
@@ -22,13 +23,13 @@ function TaskRow({ task, showPerson, step, onOpen, onMove }) {
           {priority.text && <span className={`shrink-0 text-xs lg:hidden ${priority.text}`} aria-hidden="true">{priority.label}</span>}
         </span>
         <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-fg-3">
-          {task.stuck_reason && <span className="min-w-0 truncate text-warn">Stuck: {stuckText(task)}</span>}
+          {task.stuck_reason && <span className="min-w-0 truncate text-warn">{tr('Stuck: {why}', { why: stuckText(task) })}</span>}
           {task.stuck_reason && due && <span aria-hidden="true">·</span>}
           {due && <span className={`shrink-0 ${due.late ? 'text-bad' : ''}`}>{due.text}</span>}
           {due && placeOf(task) && <span aria-hidden="true">·</span>}
           <span className="truncate">{placeOf(task)}</span>
-          {subtasks.total > 0 && <span className="shrink-0"><span aria-hidden="true">· </span>{subtasks.done} of {subtasks.total} steps</span>}
-          <span className="sr-only">{priority.label} priority</span>
+          {subtasks.total > 0 && <span className="shrink-0"><span aria-hidden="true">· </span>{tr('{done} of {total} steps', subtasks)}</span>}
+          <span className="sr-only">{tr('{level} priority', { level: priority.label })}</span>
         </span>
       </span>
       {showPerson && (
@@ -58,7 +59,7 @@ export default function TaskList({ tasks, showPerson, decides, onOpen, onMove })
 
   if (!tasks.length) {
     return (
-      <EmptyState scene="tasks" title="No tasks here" description="Work given to you shows up in this list, most urgent first." />
+      <EmptyState scene="tasks" title={tr('No tasks here')} description={tr('Work given to you shows up in this list, most urgent first.')} />
     );
   }
 
@@ -78,7 +79,7 @@ export default function TaskList({ tasks, showPerson, decides, onOpen, onMove })
       })}
       {done.length > 0 && (
         <details open={done.length === tasks.length}>
-          <summary className="cursor-pointer px-4 pb-2 text-sm font-medium text-fg-3 hover:text-fg sm:px-5">Done<span className="max-lg:hidden"> {done.length}</span></summary>
+          <summary className="cursor-pointer px-4 pb-2 text-sm font-medium text-fg-3 hover:text-fg sm:px-5">{tr('Done')}<span className="max-lg:hidden"> {done.length}</span></summary>
           <ul className="divide-y divide-line border-t border-line">{done.map(row)}</ul>
         </details>
       )}

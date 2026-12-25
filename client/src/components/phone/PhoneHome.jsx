@@ -11,6 +11,7 @@ import { shortDate } from '../../utils/project';
 import Avatar from '../ui/Avatar';
 import DayStrand from '../home/DayStrand';
 import EmptyState from '../EmptyState';
+import { tr } from '../../utils/language';
 
 const FIRST = 4;
 const clock = (value) => timeOf(value).replace(/^0/, '');
@@ -33,25 +34,25 @@ const Quiet = ({ children, ...rest }) => <p className="px-4 sm:px-5 py-4 text-sm
 export function Day({ companyId, failed, log, onMarked }) {
   const { marking, markPresent } = useMarkPresent(companyId, onMarked);
   return (
-    <section aria-label="Your day" className="flex min-h-11 items-center justify-between gap-3">
-        {failed ? <p className="text-sm text-fg-3" role="alert">Attendance did not load.</p> : log ? (
+    <section aria-label={tr('Your day')} className="flex min-h-11 items-center justify-between gap-3">
+        {failed ? <p className="text-sm text-fg-3" role="alert">{tr('Attendance did not load.')}</p> : log ? (
           <p className="flex min-w-0 items-center gap-2 text-sm text-fg">
             <Check className="h-4 w-4 shrink-0 text-ok" strokeWidth={2.5} />
-            <span className="truncate">Present{log.clock_in ? ` since ${clock(log.clock_in)}` : ''}</span>
+            <span className="truncate">{log.clock_in ? tr('Present since {time}', { time: clock(log.clock_in) }) : tr('Present')}</span>
           </p>
         ) : (
           <button type="button" className="ws-btn-primary" onClick={markPresent} disabled={marking}>
-            {marking ? <><Spinner className="w-4" /> Saving…</> : 'Mark present'}
+            {marking ? <><Spinner className="w-4" /> {tr('Saving…')}</> : tr('Mark present')}
           </button>
         )}
-        <Link to="/leaves" className="shrink-0 py-3 text-xs font-medium text-fg-3 active:opacity-60">Request leave</Link>
+        <Link to="/leaves" className="shrink-0 py-3 text-xs font-medium text-fg-3 active:opacity-60">{tr('Request leave')}</Link>
     </section>
   );
 }
 
 /** The due date comes first, so a long project name never pushes it off the row. */
 const noteOf = ({ meta, due, late, today, project }) => (due
-  ? [today ? 'Due today' : `${late ? 'Overdue,' : 'Due'} ${shortDate(due)}`, project].filter(Boolean).join(' · ')
+  ? [today ? tr('Due today') : tr(late ? 'Overdue, {date}' : 'Due {date}', { date: shortDate(due) }), project].filter(Boolean).join(' · ')
   : meta);
 
 function NextRow({ item, onCheckin }) {
@@ -67,7 +68,7 @@ function NextRow({ item, onCheckin }) {
   const className = 'px-4 sm:px-5 flex w-full items-center gap-3 py-3 text-left';
   return item.keyResult ? (
     <button type="button" className={className} onClick={() => onCheckin(item.keyResult)}>
-      {body}<span className="ws-btn-secondary shrink-0 !min-h-0 !px-2.5 !py-1 !text-xs">Check in</span>
+      {body}<span className="ws-btn-secondary shrink-0 !min-h-0 !px-2.5 !py-1 !text-xs">{tr('Check in')}</span>
     </button>
   ) : (
     <Link to={item.to} className={className}>{body}<ChevronRight className="h-4 w-4 shrink-0 text-fg-3" aria-hidden="true" /></Link>
@@ -77,8 +78,8 @@ function NextRow({ item, onCheckin }) {
 function DoNext({ items, failed, onCheckin }) {
   const [all, setAll] = useState(false);
   return (
-    <Section id="do-next" title="Do next">
-      {failed ? <Quiet role="alert">Your tasks did not load.</Quiet> : items.length === 0 ? <EmptyState small scene="rest" title="Nothing is assigned to you right now." /> : (
+    <Section id="do-next" title={tr('Do next')}>
+      {failed ? <Quiet role="alert">{tr('Your tasks did not load.')}</Quiet> : items.length === 0 ? <EmptyState small scene="rest" title={tr('Nothing is assigned to you right now.')} /> : (
         <ul className="divide-y divide-line">
           {(all ? items : items.slice(0, FIRST)).map((item) => <li key={item.key}><NextRow item={item} onCheckin={onCheckin} /></li>)}
           {!all && items.length > FIRST && (
@@ -156,7 +157,7 @@ export function Team({ people, title = 'Team today' }) {
 
 export function KeyResults({ list, onCheckin }) {
   return (
-    <Section id="my-goals" title="My key results">
+    <Section id="my-goals" title={tr('My key results')}>
       <ul className="divide-y divide-line">
         {list.map(({ keyResult, note }) => (
           <li key={keyResult.id}>
@@ -165,7 +166,7 @@ export function KeyResults({ list, onCheckin }) {
                 <span className="block truncate text-sm text-fg">{keyResult.title}</span>
                 <span className="block truncate text-xs text-fg-3">{note}</span>
               </span>
-              <span className="ws-btn-secondary shrink-0 !min-h-0 !px-2.5 !py-1 !text-xs">Check in</span>
+              <span className="ws-btn-secondary shrink-0 !min-h-0 !px-2.5 !py-1 !text-xs">{tr('Check in')}</span>
             </button>
           </li>
         ))}
