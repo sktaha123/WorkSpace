@@ -94,6 +94,7 @@ export default function NotificationsPage() {
         return <CheckCircle2 className="h-4 w-4" />;
       case 'TASK_DUE':
       case 'TASK_LATE':
+      case 'TASK_STUCK':
         return <Clock className="h-4 w-4" />;
       case 'WEEKLY_SUMMARY':
         return <BarChart3 className="h-4 w-4" />;

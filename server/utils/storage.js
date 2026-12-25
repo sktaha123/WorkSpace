@@ -95,10 +95,10 @@ const signMessageFiles = async (messages) => {
   } : m));
 };
 
-/** Never broadcast proof material to a whole company room. */
+/** Never broadcast proof material, or what someone wrote about being stuck, to a whole company room. */
 const stripProof = (task) => {
   const copy = { ...task };
-  for (const key of PROOF_FIELDS) delete copy[key];
+  for (const key of [...PROOF_FIELDS, 'stuck_note']) delete copy[key];
   return copy;
 };
 

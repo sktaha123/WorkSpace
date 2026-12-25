@@ -30,4 +30,5 @@ export const MenuIcon = icon('M4.5 9h15', 'M4.5 15h9');
 export const SearchIcon = icon('M17.2 9.4a6.6 6.6 0 1 1-3.7-4', 'M15.9 15.9l3.6 3.6');
 export const PlusIcon = icon('M5 12h14', 'M12 5v14');
 export const ShieldIcon = icon('M19 9.5V12c0 4-3 6.7-7 8-4-1.3-7-4-7-8V7.3a1 1 0 0 1 .7-1L12 4l3.5 1.3', 'M9 11.3l2.8 2.8L19 6.5');
+export const CameraIcon = icon('M19.6 12v3.5a3 3 0 0 1-3 3H7.4a3 3 0 0 1-3-3v-5a3 3 0 0 1 3-3h1l1.3-2h4.6l1.3 2h1a3 3 0 0 1 2.3 1', 'M15 12.8a3 3 0 1 1-3-3');
 export const BellIcon = icon('M17.3 8.3A5.7 5.7 0 0 0 6.3 10.3v2.5c0 1.6-1.6 2.2-1.6 4.2h14.6c0-2-1.6-2.6-1.6-4.2v-.8', 'M10 20.2h4');

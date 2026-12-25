@@ -5,7 +5,7 @@ import usePhoneTabs from '../../hooks/usePhoneTabs';
 import Modal from '../Modal';
 import { PlusIcon } from '../Icons';
 
-function Tab({ item, pathname, ownPaths, waiting = '' }) {
+function Tab({ item, pathname, ownPaths, waiting = '', named }) {
   // Screens without a tab of their own live in the menu, so the menu lights up for them.
   const owns = (path) => pathname === path || pathname.startsWith(`${path}/`);
   const active = item.path === '/menu' ? !ownPaths.some(owns) : item.exact ? pathname === item.path : owns(item.path);
@@ -13,21 +13,22 @@ function Tab({ item, pathname, ownPaths, waiting = '' }) {
     <Link
       to={item.path}
       aria-current={active ? 'page' : undefined}
-      className={`flex h-[54px] items-center justify-center transition-transform duration-100 active:scale-90 ${active ? 'text-fg [--ws-ic-thread:var(--ws-accent-text)]' : 'text-fg-3'}`}
+      className={`flex h-[54px] flex-col items-center justify-center gap-0.5 transition-transform duration-100 active:scale-90 ${active ? 'text-fg [--ws-ic-thread:var(--ws-accent-text)]' : 'text-fg-3'}`}
       aria-label={waiting ? `${item.label}, ${waiting}` : item.label}
     >
       <span className="relative">
         <item.icon className="h-[26px] w-[26px]" />
         {waiting && <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-accent-text ring-2 ring-rail" aria-hidden="true" />}
       </span>
+      {named && <span className="text-2xs" aria-hidden="true">{item.label}</span>}
     </Link>
   );
 }
 
-/** The phone's main navigation: icons only, named for screen readers. People who can create things get Create in the middle; others get Projects and Chat. */
+/** The phone's main navigation. People who can create things get Create in the middle and icons only, named for screen readers; others get three named tabs. */
 export default function PhoneTabBar() {
   const { pathname } = useLocation();
-  const { tabs, create } = usePhoneTabs();
+  const { tabs, create, named } = usePhoneTabs();
   const { reviews, chat } = useCounts();
   const [creating, setCreating] = useState(false);
 
@@ -40,7 +41,7 @@ export default function PhoneTabBar() {
     '/chat': messages,
     '/menu': [reviews > 0 && `${reviews} to review`, !hasChatTab && messages].filter(Boolean).join(', '),
   };
-  const tab = (item) => <Tab key={item.path} item={item} pathname={pathname} ownPaths={ownPaths} waiting={waiting[item.path]} />;
+  const tab = (item) => <Tab key={item.path} item={item} pathname={pathname} ownPaths={ownPaths} waiting={waiting[item.path]} named={named} />;
 
   return (
     <>

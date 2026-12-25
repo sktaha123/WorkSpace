@@ -12,7 +12,7 @@ import Avatar from '../ui/Avatar';
 
 const FIRST = 4;
 const clock = (value) => timeOf(value).replace(/^0/, '');
-function Section({ id, title, note, to, link = 'See all', children }) {
+export function Section({ id, title, note, to, link = 'See all', children }) {
   return (
     <section aria-labelledby={id} className="ws-section">
       <div className="flex items-baseline justify-between gap-4 border-b border-line px-4 pb-3 sm:px-5">
@@ -28,7 +28,7 @@ function Section({ id, title, note, to, link = 'See all', children }) {
 const Quiet = ({ children, ...rest }) => <p className="px-4 sm:px-5 py-4 text-sm text-fg-3" {...rest}>{children}</p>;
 
 /** Where you stand today, on one line. */
-function Day({ companyId, failed, log, onMarked }) {
+export function Day({ companyId, failed, log, onMarked }) {
   const { marking, markPresent } = useMarkPresent(companyId, onMarked);
   return (
     <section aria-label="Your day" className="flex min-h-11 items-center justify-between gap-3">
@@ -142,7 +142,7 @@ function Team({ people }) {
   );
 }
 
-function KeyResults({ list, onCheckin }) {
+export function KeyResults({ list, onCheckin }) {
   return (
     <Section id="my-goals" title="My key results">
       <ul className="divide-y divide-line">
@@ -165,9 +165,9 @@ function KeyResults({ list, onCheckin }) {
 /**
  * Home on a phone, for everyone: your day, what to do, then how things stand. Every block is one
  * heading, one line and its rows, and a row says each thing once.
- * counts: [{ label, value, to, tone }]. goals, team and keyResults are left out when not passed.
+ * counts: [{ label, value, to, tone }]. goals, team, keyResults and stuck are left out when not passed.
  */
-export default function PhoneHome({ title, note, setup, counts, day, items, tasksFailed, onCheckin, projects, goals, cycle, team, keyResults }) {
+export default function PhoneHome({ title, note, setup, counts, day, items, tasksFailed, onCheckin, projects, goals, cycle, team, keyResults, stuck }) {
   return (
     <div className="space-y-8 px-4 py-4 sm:px-6">
       <header>
@@ -191,6 +191,7 @@ export default function PhoneHome({ title, note, setup, counts, day, items, task
         </ul>
       </div>
 
+      {stuck}
       <DoNext items={items} failed={tasksFailed} onCheckin={onCheckin} />
       <Projects projects={projects} />
       {goals !== undefined && <Goals goals={goals} cycle={cycle} />}

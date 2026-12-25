@@ -145,11 +145,11 @@ exports.getProjectById = async (req, res) => {
       profiles?.forEach(p => { profilesMap[p.id] = p; });
     }
 
-    // B8: employees see task titles and status, but not proof material on others' tasks.
-    const PROOF_FIELDS = ['verification_image_url', 'verification_note'];
+    // B8: employees see task titles and status, but not proof material or notes on others' tasks.
+    const PRIVATE_FIELDS = ['verification_image_url', 'verification_note', 'stuck_note'];
     const redact = (t) => (isManager(req) || [t.assigned_to, t.created_by].includes(req.user.id)
       ? t
-      : Object.fromEntries(Object.entries(t).filter(([key]) => !PROOF_FIELDS.includes(key))));
+      : Object.fromEntries(Object.entries(t).filter(([key]) => !PRIVATE_FIELDS.includes(key))));
 
     // Redact first, then sign whatever proof material is left.
     const tasks = await signTaskProofs((project.tasks || []).map(t => ({

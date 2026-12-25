@@ -3,11 +3,12 @@ import { useAuth } from '../context/AuthContext';
 import { useCounts } from '../context/liveStore';
 import { useIsPhone } from '../hooks/useIsPhone';
 import { usePermissions } from '../hooks/usePermissions';
+import usePhoneTabs from '../hooks/usePhoneTabs';
 import AlertsRow from '../components/phone/AlertsRow';
 import SoundRow from '../components/phone/SoundRow';
 import Avatar from '../components/ui/Avatar';
 import { EffectsSwitch, ThemeSwitch } from '../components/ui/AppearancePanel';
-import { AttendanceIcon, CalendarIcon, ChatIcon, LeaveIcon, PeopleIcon, ProjectsIcon, ReportsIcon, ReviewIcon } from '../components/Icons';
+import { AttendanceIcon, CalendarIcon, ChatIcon, GoalsIcon, LeaveIcon, PeopleIcon, ProjectsIcon, ReportsIcon, ReviewIcon, TasksIcon } from '../components/Icons';
 
 const roleLabel = (role) => String(role || 'member').toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
@@ -41,6 +42,8 @@ export default function PhoneMenu() {
   const { user, logout, activeCompany, userRole } = useAuth();
   const { canManage, canReviewWork, isSuperAdmin } = usePermissions();
   const { reviews, inbox, chat } = useCounts();
+  const { tabs } = usePhoneTabs();
+  const hasTab = (path) => tabs.some((tab) => tab.path === path);
   if (!isPhone) return <Navigate to="/dashboard" replace />;
 
   const name = user?.name || user?.username || user?.email || 'Account';
@@ -60,9 +63,11 @@ export default function PhoneMenu() {
       {activeCompany && (
         <ul aria-label="Go to" className="grid grid-cols-4 gap-y-2 border-y border-line px-2 py-3">
           {canReviewWork && <Place to="/verifications" icon={ReviewIcon} label="Reviews" count={reviews} />}
+          {!hasTab('/tasks') && <Place to="/tasks" icon={TasksIcon} label="My work" />}
           <Place to="/chat" icon={ChatIcon} label="Chat" count={chat} />
           <Place to="/calendar" icon={CalendarIcon} label="Calendar" />
           <Place to="/projects" icon={ProjectsIcon} label="Projects" />
+          {!hasTab('/okrs') && <Place to="/okrs" icon={GoalsIcon} label="Goals" />}
           <Place to="/members" icon={PeopleIcon} label="People" />
           <Place to="/attendance" icon={AttendanceIcon} label="Attendance" />
           <Place to="/leaves" icon={LeaveIcon} label="Leave" />

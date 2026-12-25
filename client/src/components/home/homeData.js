@@ -52,7 +52,7 @@ export function doNext(data, userId, canReview, today) {
     items.push({
       key: `task-${task.id}`, rank, urgent: rank < 4, icon: TasksIcon, to: '/tasks',
       sort: `${due || '9999'}-${PRIORITY_RANK[String(task.priority).toUpperCase()] ?? 2}`,
-      title: task.title,
+      title: task.title, task,
       meta: [task.projects?.name, overdue ? `Overdue since ${formatDate(due)}` : due === today ? 'Due today' : due ? `Due ${formatDate(due)}` : 'No due date'].filter(Boolean).join(' · '),
       project: task.projects?.name, due, late: overdue, today: due === today,
       tag: overdue ? { text: 'Overdue', className: 'ws-badge-red' } : null,
@@ -89,6 +89,11 @@ export function doNext(data, userId, canReview, today) {
 
   return items.sort((a, b) => a.rank - b.rank || a.sort.localeCompare(b.sort));
 }
+
+/** Tasks of other people who cannot go on, longest first. */
+export const stuckTasks = (data, userId) => (data.tasks || [])
+  .filter((t) => t.stuck_reason && t.assigned_to !== userId)
+  .sort((a, b) => String(a.stuck_at).localeCompare(String(b.stuck_at)));
 
 /** Of all the company's projects, those this person is on. Finished ones come last. */
 export const myProjects = (projects, userId) => projects && projects

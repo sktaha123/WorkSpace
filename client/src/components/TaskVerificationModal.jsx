@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Upload } from 'lucide-react';
 import Modal from './Modal';
 import toast from 'react-hot-toast';
@@ -9,7 +9,8 @@ import { shrinkPhoto } from '../utils/photo';
 const MAX_FILE_SIZE_MB = 5;
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
 
-export default function TaskVerificationModal({ isOpen, onClose, task, activeCompanyId, onSuccess }) {
+/** `photo`: a picture already taken, shown straight away. */
+export default function TaskVerificationModal({ isOpen, onClose, task, activeCompanyId, onSuccess, photo }) {
   const [file, setFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState(null);
   const [note, setNote] = useState('');
@@ -17,10 +18,7 @@ export default function TaskVerificationModal({ isOpen, onClose, task, activeCom
   const [opening, setOpening] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
 
-  if (!isOpen || !task) return null;
-
-  const handleFileChange = async (e) => {
-    const selectedFile = e.target.files?.[0];
+  const choose = async (selectedFile) => {
     setErrorMsg('');
 
     if (!selectedFile) {
@@ -50,6 +48,14 @@ export default function TaskVerificationModal({ isOpen, onClose, task, activeCom
       setOpening(false);
     }
   };
+  const given = useRef(null);
+  useEffect(() => {
+    if (!photo || given.current === photo) return;
+    given.current = photo;
+    choose(photo);
+  }, [photo]);
+
+  if (!isOpen || !task) return null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -94,7 +100,7 @@ export default function TaskVerificationModal({ isOpen, onClose, task, activeCom
     <Modal isOpen onClose={onClose} title="Send for review" maxWidth="max-w-lg">
       <form onSubmit={handleSubmit} className="space-y-4">
         <p className="text-sm text-fg-3">
-          <span className="font-medium text-fg">{task.title}</span> needs a picture of the finished work. A manager sees it and approves it or sends it back.
+          <span className="font-medium text-fg">{task.title}</span> {photo ? 'goes to your manager to check.' : 'needs a picture of the finished work. A manager sees it and approves it or sends it back.'}
         </p>
 
         <div>
@@ -102,10 +108,10 @@ export default function TaskVerificationModal({ isOpen, onClose, task, activeCom
             Picture
           </span>
           <label className={`relative block cursor-pointer rounded-lg border border-dashed p-4 text-center transition-colors focus-within:border-accent ${previewUrl ? 'border-line-strong' : 'border-line hover:border-line-strong'}`}>
-            <input type="file" accept="image/*" onChange={handleFileChange} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label="Choose a picture" />
+            <input type="file" accept="image/*" onChange={(e) => choose(e.target.files?.[0])} className="absolute inset-0 h-full w-full cursor-pointer opacity-0" aria-label="Choose a picture" />
             {previewUrl ? (
               <>
-                <img src={previewUrl} alt="Preview of your picture" className="mx-auto max-h-48 rounded-md object-contain" />
+                <img src={previewUrl} alt="Preview of your picture" className="mx-auto max-h-44 rounded-md object-contain" />
                 <span className="mt-2 block truncate text-xs text-fg-3">Choose another to replace it</span>
               </>
             ) : (
@@ -120,7 +126,7 @@ export default function TaskVerificationModal({ isOpen, onClose, task, activeCom
 
         <label className="block">
           <span className="mb-1.5 block text-xs font-medium text-fg-2">Note for your manager (optional)</span>
-          <textarea rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Anything they should know" className="ws-input w-full resize-none" />
+          <textarea rows={photo ? 1 : 3} value={note} onChange={(e) => setNote(e.target.value)} placeholder="Anything they should know" className="ws-input w-full resize-none" />
         </label>
 
         {errorMsg && <p role="alert" className="rounded-lg border border-bad/30 bg-bad-soft px-3 py-2 text-xs text-bad">{errorMsg}</p>}

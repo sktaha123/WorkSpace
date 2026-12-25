@@ -14,6 +14,8 @@ import Segmented from '../components/ui/Segmented';
 import TaskBoard from '../components/tasks/TaskBoard';
 import TaskList from '../components/tasks/TaskList';
 import TaskPanel from '../components/tasks/TaskPanel';
+import StuckSheet from '../components/tasks/StuckSheet';
+import useStuck from '../hooks/useStuck';
 import RepeatFields from '../components/tasks/RepeatFields';
 import RepeatingTasks from '../components/tasks/RepeatingTasks';
 import GoalSelect from '../components/okr/GoalSelect';
@@ -64,7 +66,7 @@ export default function Tasks() {
   const { activeCompany, user, userRole } = useAuth();
   const companyId = activeCompany?.id;
   const location = useLocation();
-  const { canCreateTask, leadsDepartment } = usePermissions();
+  const { canCreateTask, isOwner, leadsDepartment } = usePermissions();
   const team = useMyTeam();
 
   const [tasks, setTasks] = useState([]);
@@ -100,6 +102,9 @@ export default function Tasks() {
     };
   }, [companyId, selectedProjectId]);
   const { loading, failed, refreshing, reload } = useLoad(load, ['tasks', 'projects', 'company', 'okrs']);
+
+  const [stuckTask, setStuckTask] = useState(null);
+  const { busy: savingStuck, setStuck, goOn } = useStuck(companyId, () => reload({ quiet: true }));
 
   const lastProject = useRef(null); // the next task usually belongs to the same project
   const handleOpenCreateModal = () => {
@@ -206,7 +211,7 @@ export default function Tasks() {
             const updatedSubtasks = landed === 'COMPLETED'
               ? (t.subtasks || []).map(s => ({ ...s, status: 'COMPLETED' }))
               : t.subtasks;
-            return { ...t, status: landed, subtasks: updatedSubtasks };
+            return { ...t, status: landed, subtasks: updatedSubtasks, stuck_reason: res.data.task?.stuck_reason ?? null };
           }
           return t;
         }));
@@ -529,6 +534,9 @@ export default function Tasks() {
         onGoal={handleGoal}
         decides={openTask ? Boolean(decides(openTask)) : false}
         canDelete={Boolean(openTask) && (isCompanyAdmin || (leadsDepartment && openTask.created_by === user?.id))}
+        isMine={!isOwner && openTask?.assigned_to === user?.id}
+        onStuck={setStuckTask}
+        onGoOn={goOn}
         onClose={() => setOpenId(null)}
         onMove={handleUpdateStatus}
         onAddSubtask={handleAddSubtask}
@@ -602,6 +610,8 @@ export default function Tasks() {
       </Modal>
 
       {showRepeats && <RepeatingTasks companyId={companyId} people={assignable} onClose={() => setShowRepeats(false)} />}
+
+      {stuckTask && <StuckSheet task={stuckTask} busy={savingStuck} onSend={setStuck} onClose={() => setStuckTask(null)} />}
 
       {/* Proof of Work Modal */}
       <TaskVerificationModal

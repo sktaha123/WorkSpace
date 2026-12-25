@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Avatar from '../ui/Avatar';
+import { stuckText } from '../../utils/stuck';
 import { STAGES, dueOf, priorityOf, subtaskCount } from './taskMeta';
 
 /** Desktop board: drag a task to its next stage. Dropping runs the same change as the list, so the same rules apply. */
@@ -47,6 +48,7 @@ export default function TaskBoard({ tasks, decides, onOpen, onMove }) {
                   >
                     <button type="button" onClick={() => onOpen(task.id)} className="block w-full text-left text-sm leading-snug text-fg after:absolute after:inset-0">{task.title}</button>
                     <p className="mt-1 truncate text-xs text-fg-3">{task.projects?.name}{total > 0 ? ` · ${done} of ${total} steps` : ''}</p>
+                    {task.stuck_reason && <p className="mt-1 truncate text-xs text-warn">Stuck: {stuckText(task)}</p>}
                     <p className="mt-3 flex items-center gap-2 text-xs text-fg-3">
                       <span className={`h-2 w-2 rounded-[2px] ${priorityOf(task).dot}`} title={`${priorityOf(task).label} priority`} />
                       <span className={due?.late ? 'text-bad' : ''}>{due?.text || 'No date'}</span>

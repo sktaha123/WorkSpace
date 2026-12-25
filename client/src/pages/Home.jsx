@@ -15,8 +15,9 @@ import { RouteSkeleton } from '../components/SkeletonLoader';
 import { GoalsIcon } from '../components/Icons';
 import PhoneHome from '../components/phone/PhoneHome';
 import DoNext from '../components/home/DoNext';
+import StuckList from '../components/home/StuckList';
 import YourDay from '../components/home/YourDay';
-import { dayKey, doNext, loadHome, myProjects, plural, timeOf, mergeHome, HOME_AREAS } from '../components/home/homeData';
+import { dayKey, doNext, loadHome, myProjects, plural, stuckTasks, timeOf, mergeHome, HOME_AREAS } from '../components/home/homeData';
 import EmployeeHome from './EmployeeHome';
 
 const LoadError = ({ what }) => <p className="px-5 py-4 text-sm text-fg-3" role="alert">{what} did not load.</p>;
@@ -57,7 +58,8 @@ function ManagerHome() {
   const firstName = String(user?.name || user?.username || '').split(' ')[0];
 
   const items = doNext(data, user?.id, canManage, today);
-  const urgent = items.filter((i) => i.urgent).length;
+  const stuck = stuckTasks(data, user?.id);
+  const urgent = items.filter((i) => i.urgent).length + stuck.length;
   const companyGoals = (data.objectives || []).filter((o) => o.level === 'COMPANY' && o.status !== 'ARCHIVED');
 
   const todayLogs = (data.attendance || []).filter((l) => l.date === today || l.date === utcToday);
@@ -107,6 +109,7 @@ function ManagerHome() {
       />
     </section>
   );
+  const stuckList = stuck.length > 0 && <StuckList companyId={companyId} tasks={stuck} onChanged={refresh} />;
   const checkin = <CheckinModal isOpen={Boolean(checkinFor)} onClose={() => setCheckinFor(null)} companyId={companyId} keyResult={checkinFor} onSaved={refresh} />;
 
   if (isPhone) {
@@ -118,6 +121,7 @@ function ManagerHome() {
           setup={setup}
           counts={loop.map(({ short, count, to, alert }) => ({ label: short, value: count, to, tone: alert ? 'text-warn' : undefined }))}
           day={{ companyId, failed: data.attendance === null, log: myLog, onMarked: refresh }}
+          stuck={stuckList}
           items={items}
           tasksFailed={data.tasks === null}
           onCheckin={setCheckinFor}
@@ -148,6 +152,7 @@ function ManagerHome() {
 
       <div className="grid grid-cols-1 items-start gap-y-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-x-16">
         <div className="min-w-0 space-y-8">
+          {stuckList}
           <DoNext items={items} failed={data.tasks === null} onCheckin={setCheckinFor} />
 
           <section className="ws-section overflow-hidden" aria-labelledby="goal-pace">
