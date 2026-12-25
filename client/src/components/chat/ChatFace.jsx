@@ -12,9 +12,9 @@ export function PersonFace({ name, src, online, size = 'lg' }) {
   );
 }
 
-/** What a chat is recognised by: round for a person, square for a chat of many, which carries the company's mark. */
+/** What a chat is recognised by: round for a person, square for a chat of many. That of the whole company carries its mark. */
 export default function ChatFace({ chat, company, person, online, size = 'lg' }) {
   return chat.type === 'DIRECT'
     ? <PersonFace name={chat.name} src={chat.recipient?.avatar_url || person?.avatar_url} online={online} size={size} />
-    : <Avatar name={company?.name} src={company?.logo} size={size} square />;
+    : <Avatar name={chat.type === 'GROUP' ? chat.name : company?.name} src={chat.type === 'GROUP' ? null : company?.logo} size={size} square />;
 }

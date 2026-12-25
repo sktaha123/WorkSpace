@@ -1,5 +1,5 @@
 const { supabaseAdmin } = require('../config/supabase');
-const { isChatParticipant } = require('../utils/access');
+const { isChatParticipant, CHAT_PEOPLE } = require('../utils/access');
 const { escapeLike, isTime } = require('../utils/input');
 const { hiddenMessages } = require('../utils/chats');
 const { signMessageFiles } = require('../utils/storage');
@@ -46,7 +46,7 @@ exports.searchMessages = async (req, res) => {
   if (before !== undefined && !isTime(before)) return res.status(400).json({ success: false, message: 'Not a valid time.' });
   try {
     const [chats, members] = await Promise.all([
-      read(supabaseAdmin.from('chats').select('id, type, initiator_user_id, recipient_user_id').eq('company_id', req.company.id)),
+      read(supabaseAdmin.from('chats').select(CHAT_PEOPLE).eq('company_id', req.company.id)),
       read(supabaseAdmin.from('company_members').select('user_id').eq('company_id', req.company.id)),
     ]);
     const chatIds = chats.filter((c) => isChatParticipant(c, req.user.id)).map((c) => c.id);

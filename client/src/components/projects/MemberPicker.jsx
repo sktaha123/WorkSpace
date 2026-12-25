@@ -5,12 +5,12 @@ import Avatar from '../ui/Avatar';
  * Tick people one by one, or add a whole department at once.
  * `selected` is a list of user ids; `onChange` receives the new list.
  */
-export default function MemberPicker({ people, departments, failed, selected, onChange }) {
+export default function MemberPicker({ people, departments, failed, selected, onChange, empty = 'Everyone in the company is already on this project.' }) {
   const [search, setSearch] = useState('');
 
   if (people === null) return <p className="text-xs text-fg-3">Loading people…</p>;
   if (failed) return <p className="text-xs text-bad" role="alert">People did not load. Close this and try again.</p>;
-  if (people.length === 0) return <p className="text-xs text-fg-3">Everyone in the company is already on this project.</p>;
+  if (people.length === 0) return <p className="text-xs text-fg-3">{empty}</p>;
 
   const offered = new Set(people.map((p) => p.id));
   const teams = departments

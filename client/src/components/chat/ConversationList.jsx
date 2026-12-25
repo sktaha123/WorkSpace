@@ -1,4 +1,4 @@
-import { AtSign, BellOff } from 'lucide-react';
+import { AtSign, BellOff, UsersRound } from 'lucide-react';
 import ChatFace, { PersonFace } from './ChatFace';
 import LoadFailed from '../LoadFailed';
 import AlertsPrompt from './AlertsPrompt';
@@ -36,7 +36,7 @@ function Row({ icon, name, message, unread = 0, mentioned = false, muted = false
 }
 
 /** Every conversation, newest first, with its last message: the whole page on phones, a column beside the open one (`activeId`) on computers. People without one yet come after, and `results`: messages with the words searched for. */
-export default function ConversationList({ state, chats, members, me, company, activeId, online, typing, muted, query, onQuery, results, onOpen, onOpenPerson, onRetry }) {
+export default function ConversationList({ state, chats, members, me, company, activeId, online, typing, muted, query, onQuery, results, onOpen, onOpenPerson, onNewGroup, onRetry }) {
   const isPhone = useIsPhone();
   const matches = (name) => String(name || '').toLowerCase().includes(query.trim().toLowerCase());
   const personOf = (id) => members.find((m) => m.user_id === id)?.profiles;
@@ -59,7 +59,12 @@ export default function ConversationList({ state, chats, members, me, company, a
 
   return (
     <section className="scrollbar-thin flex min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-6 lg:w-80 lg:flex-none lg:border-r lg:border-line" aria-label="Conversations" data-lenis-prevent>
-      {isPhone && <h1 className="px-4 pb-3 pt-4 font-display text-4xl font-medium leading-[1.1] tracking-[-0.025em] text-fg sm:px-6">Chat</h1>}
+      {isPhone && (
+        <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-4 sm:px-6">
+          <h1 className="font-display text-4xl font-medium leading-[1.1] tracking-[-0.025em] text-fg">Chat</h1>
+          {onNewGroup && <button type="button" onClick={onNewGroup} className="ws-btn-secondary min-h-11 shrink-0"><UsersRound className="h-4 w-4" aria-hidden="true" />New group</button>}
+        </div>
+      )}
       {state === 'failed' ? <LoadFailed onRetry={onRetry} /> : state === 'loading' ? (
         <div role="status" aria-label="Loading conversations" className="divide-y divide-line border-t border-line">
           {[0, 1, 2, 3, 4].map((i) => (
@@ -71,7 +76,10 @@ export default function ConversationList({ state, chats, members, me, company, a
         </div>
       ) : (
         <>
-          <div className="px-4 pb-4 sm:px-6 lg:px-3 lg:py-3"><SearchInput value={query} onChange={onQuery} placeholder="Find a person or message" /></div>
+          <div className="px-4 pb-4 sm:px-6 lg:flex lg:items-center lg:gap-1 lg:px-3 lg:py-3">
+            <div className="min-w-0 flex-1"><SearchInput value={query} onChange={onQuery} placeholder="Find a person or message" /></div>
+            {!isPhone && onNewGroup && <button type="button" onClick={onNewGroup} aria-label="New group" title="New group" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-fg-2 hover:bg-surface-2 hover:text-fg"><UsersRound className="h-[18px] w-[18px]" aria-hidden="true" /></button>}
+          </div>
           {isPhone && <AlertsPrompt />}
           {conversations.length > 0 && (
             <ul className="divide-y divide-line border-y border-line">

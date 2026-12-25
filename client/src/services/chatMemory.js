@@ -13,6 +13,7 @@ export const remember = (userId, chatId, messages) => {
   threads.set(chatId, messages);
   if (threads.size > MAX) threads.delete(threads.keys().next().value);
 };
+export const forget = (chatId) => { threads.delete(chatId); };
 export const forgetAll = () => { owner = null; threads.clear(); previews.clear(); };
 
 // Photos sent from here keep showing the picture on this device instead of downloading it back.

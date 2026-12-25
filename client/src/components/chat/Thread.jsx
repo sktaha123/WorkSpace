@@ -99,7 +99,7 @@ function Thread({ chatId, direct, messages, me, seen, pinned, newFrom, loading, 
 
   // The keyboard, a reply or chosen photos take room below: the newest message stays in sight.
   useEffect(() => {
-    const observer = new ResizeObserver(() => { if (at.current.end) toEnd(false); else measure(); });
+    const observer = new ResizeObserver(() => { if (!area.current) return; if (at.current.end) toEnd(false); else measure(); });
     observer.observe(area.current);
     return () => observer.disconnect();
   }, []);

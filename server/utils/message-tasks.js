@@ -2,7 +2,7 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { isUuid } = require('./input');
 const { isManager } = require('./roles');
-const { findInCompany, isChatParticipant } = require('./access');
+const { findChat, isChatParticipant } = require('./access');
 const { PRIVATE_BUCKET, isLegacyUrl, privatePath } = require('./storage');
 const { storeFiles, dropFiles } = require('./company-files');
 
@@ -17,7 +17,7 @@ const messageForTask = async (req, id) => {
   const { data: found, error } = await supabaseAdmin.from('messages')
     .select('id, chat_id, sender_id, file_url, file_meta, created_at, deleted_at, task_id').eq('id', id).maybeSingle();
   if (error) throw error;
-  const chat = found && !found.deleted_at && await findInCompany('chats', found.chat_id, req.company.id);
+  const chat = found && !found.deleted_at && await findChat(found.chat_id, req.company.id);
   if (!chat || !isChatParticipant(chat, req.user.id)) return gone;
   return found.task_id ? TAKEN : { found };
 };

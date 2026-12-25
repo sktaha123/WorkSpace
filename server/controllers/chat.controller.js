@@ -1,13 +1,13 @@
 const { supabaseAdmin } = require('../config/supabase');
-const { requireChat, isChatParticipant, areActiveMembers } = require('../utils/access');
+const { requireChat, isChatParticipant, areActiveMembers, CHAT_PEOPLE, WHOLE_CHAT } = require('../utils/access');
 const { isUuid, isTime } = require('../utils/input');
 const { privatePath, signMessageFiles } = require('../utils/storage');
 const { storeFiles, dropFiles, answerRefusal } = require('../utils/company-files');
-const { lastMessages, unreadCounts, unreadChats, mutedChats, markRead, messageAudience, hiddenMessages, chatReads } = require('../utils/chats');
+const { lastMessages, addedAt, unreadCounts, unreadChats, mutedChats, markRead, messageAudience, hiddenMessages, chatReads } = require('../utils/chats');
 const { alertChat } = require('../utils/chat-alerts');
 const { readMentions } = require('../utils/mentions');
 
-// A direct chat is shown to each side under the OTHER person's name. Setting
+// Groups carry `member_ids`. A direct chat is shown to each side under the OTHER person's name. Setting
 // recipient_user_id to the other person keeps the current client matching.
 const presentChats = async (chats, me) => {
   const otherId = (c) => (c.initiator_user_id === me ? c.recipient_user_id : c.initiator_user_id);
@@ -16,7 +16,8 @@ const presentChats = async (chats, me) => {
     ? await supabaseAdmin.from('profiles').select('id, name, username, avatar_url').in('id', ids)
     : { data: [] };
   const byId = Object.fromEntries((profiles || []).map((p) => [p.id, p]));
-  return chats.map((c) => {
+  return chats.map(({ chat_members: members, ...c }) => {
+    if (c.type === 'GROUP') return { ...c, recipient: null, member_ids: members.map((m) => m.user_id) };
     if (c.type !== 'DIRECT') return { ...c, recipient: null };
     const other = byId[otherId(c)];
     return {
@@ -28,15 +29,17 @@ const presentChats = async (chats, me) => {
   });
 };
 
+exports.presentChats = presentChats;
+
 exports.getCompanyChats = async (req, res) => {
   try {
     const { data, error } = await supabaseAdmin
       .from('chats')
-      .select('*')
+      .select(WHOLE_CHAT)
       .eq('company_id', req.company.id);
     if (error) throw error;
 
-    // Channels for every member; direct chats only for their two participants.
+    // Channels for every member; direct chats and groups only for those in them.
     const mine = data.filter((c) => isChatParticipant(c, req.user.id));
     const ids = mine.map((c) => c.id);
     // The list still opens if its extras fail.
@@ -44,7 +47,7 @@ exports.getCompanyChats = async (req, res) => {
     const [chats, last, unread] = await Promise.all([
       presentChats(mine, req.user.id),
       extra(lastMessages(req.user.id, ids)),
-      extra(unreadChats(req.user.id, ids, req.membership.joined_at)),
+      extra(unreadChats(req.user.id, ids, req.membership.joined_at, addedAt(mine, req.user.id))),
     ]);
     res.status(200).json({
       success: true,
@@ -61,12 +64,13 @@ exports.getUnread = async (req, res) => {
   try {
     const { data, error } = await supabaseAdmin
       .from('chats')
-      .select('id, type, initiator_user_id, recipient_user_id')
+      .select(CHAT_PEOPLE)
       .eq('company_id', req.company.id);
     if (error) throw error;
-    const ids = data.filter((c) => isChatParticipant(c, req.user.id)).map((c) => c.id);
+    const mine = data.filter((c) => isChatParticipant(c, req.user.id));
+    const ids = mine.map((c) => c.id);
     const [counts, muted] = await Promise.all([
-      unreadCounts(req.user.id, ids, req.membership.joined_at),
+      unreadCounts(req.user.id, ids, req.membership.joined_at, addedAt(mine, req.user.id)),
       mutedChats(req.user.id, ids).catch((e) => { console.error('Muted chats:', e.message); return {}; }),
     ]);
     res.status(200).json({ success: true, muted, unread: counts && Object.values(counts).reduce((sum, n) => sum + n, 0) });

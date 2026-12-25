@@ -1,5 +1,5 @@
 const { supabaseAdmin } = require('../config/supabase');
-const { areActiveMembers } = require('./access');
+const { areActiveMembers, chatMemberIds } = require('./access');
 const { isMentioned } = require('./mentions');
 const { messageRooms } = require('../src/socket');
 
@@ -18,16 +18,18 @@ const tally = (messages, readAt, since) => messages.reduce((counts, m) => {
 
 /**
  * What waits for one person: { counts: { chatId: unread }, mentions: { chatId: unread that mention them } }. Null when
- * this database cannot store it yet.
+ * this database cannot store it yet. `since`: when they joined the company; `added`: { chatId: when they joined the group }.
  */
-const unreadChats = async (userId, chatIds, since) => {
+const unreadChats = async (userId, chatIds, since, added = {}) => {
   if (chatIds.length === 0) return { counts: {}, mentions: {} };
   const { data: reads, error } = await supabaseAdmin
     .from('chat_reads').select('chat_id, last_read_at').eq('user_id', userId).in('chat_id', chatIds);
   if (isMissingTable(error)) return null;
   if (error) throw error;
 
-  const readAt = Object.fromEntries(reads.map((r) => [r.chat_id, r.last_read_at]));
+  const readAt = { ...added };
+  // What was written in a group before they were added does not wait for them.
+  reads.forEach((r) => { if (!(new Date(added[r.chat_id]) > new Date(r.last_read_at))) readAt[r.chat_id] = r.last_read_at; });
   const times = chatIds.map((id) => readAt[id] || since);
   let query = supabaseAdmin
     .from('messages').select('chat_id, created_at, mentions').in('chat_id', chatIds).neq('sender_id', userId)
@@ -44,6 +46,10 @@ const unreadChats = async (userId, chatIds, since) => {
 
 /** { chatId: unread } for one person, or null when this database cannot store it yet. */
 const unreadCounts = async (...args) => (await unreadChats(...args))?.counts ?? null;
+
+/** { chatId: when this person was added } for the groups among these chats. */
+const addedAt = (chats, userId) => Object.fromEntries(chats.flatMap((c) => (c.chat_members || [])
+  .filter((m) => m.user_id === userId).map((m) => [c.id, m.added_at])));
 
 // Looked through for one this person did not delete for themselves.
 const LAST_LOOKED = 10;
@@ -72,9 +78,10 @@ const hiddenMessages = async (userId, chatIds) => {
   return new Set(data.map((h) => h.message_id));
 };
 
-/** The ids of everyone in the chat: the two people of a direct chat, or the company's active members. */
+/** The ids of everyone in the chat: those of a direct chat or a group, or the company's active members. */
 const chatPeople = async (chat) => {
-  if (chat.type === 'DIRECT') return [chat.initiator_user_id, chat.recipient_user_id];
+  const some = chatMemberIds(chat);
+  if (some) return some;
   const { data, error } = await supabaseAdmin
     .from('company_members').select('user_id').eq('company_id', chat.company_id).eq('status', 'ACTIVE');
   if (error) throw error;
@@ -139,5 +146,5 @@ const messageAudience = async (chat) => {
 };
 
 module.exports = {
-  tally, unreadChats, unreadCounts, lastMessages, hiddenMessages, markRead, isMuted, mutedChats, isMissingTable, messageAudience, chatPeople, chatReads, seenBy, canEdit, canDeleteForAll,
+  tally, addedAt, unreadChats, unreadCounts, lastMessages, hiddenMessages, markRead, isMuted, mutedChats, isMissingTable, messageAudience, chatPeople, chatReads, seenBy, canEdit, canDeleteForAll,
 };
