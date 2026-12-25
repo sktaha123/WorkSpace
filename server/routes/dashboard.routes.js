@@ -6,5 +6,6 @@ const { checkCompanyAccess } = require('../middleware/tenant.middleware');
 
 router.get('/stats', authenticateToken, checkCompanyAccess, dashboardController.getDashboardStats);
 router.get('/week', authenticateToken, checkCompanyAccess, dashboardController.getWeeklySummary);
+router.get('/day', authenticateToken, checkCompanyAccess, dashboardController.getDaySummary);
 
 module.exports = router;

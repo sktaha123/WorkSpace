@@ -25,6 +25,7 @@ const getNotificationIcon = (type) => {
     case 'TASK_LATE':
     case 'TASK_STUCK':
       return <Clock className="h-4 w-4 shrink-0 text-fg-3" />;
+    case 'DAY_SUMMARY':
     case 'WEEKLY_SUMMARY':
       return <BarChart3 className="h-4 w-4 shrink-0 text-fg-3" />;
     case 'TASK_REVIEW':

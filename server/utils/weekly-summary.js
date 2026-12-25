@@ -127,4 +127,4 @@ const inShort = ({ goals, goalCount, behindCount, lateCount, doneCount, dueCount
   ].filter(Boolean).join('. ').concat('.');
 };
 
-module.exports = { weeklySummary, inShort };
+module.exports = { weeklySummary, inShort, doneAt };

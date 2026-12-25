@@ -133,12 +133,12 @@ const TEAM = {
 };
 
 /** The team's faces: who is in comes first, with the time under the name. */
-function Team({ people }) {
+export function Team({ people, title = 'Team today' }) {
   const sorted = [...people].sort((a, b) => TEAM[a.state].order - TEAM[b.state].order || String(a.at || '').localeCompare(String(b.at || '')));
   return (
     <section aria-labelledby="team-today" className="border-t border-line pt-4">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 id="team-today" className="text-sm font-semibold text-fg">Team today <span className="ml-1 font-normal text-fg-3">{people.filter((p) => p.state === 'IN').length} of {people.length} in</span></h2>
+        <h2 id="team-today" className="text-sm font-semibold text-fg">{title} <span className="ml-1 font-normal text-fg-3">{people.filter((p) => p.state === 'IN').length} of {people.length} in</span></h2>
         <Link to="/attendance" className="-my-3 shrink-0 py-3 text-xs font-medium text-fg-3 active:opacity-60">See all</Link>
       </div>
       <ul className="-mx-4 mt-3 flex gap-1 overflow-x-auto px-4 pb-1 pt-1 [scrollbar-width:none] sm:-mx-6 sm:px-6">
@@ -177,15 +177,16 @@ export function KeyResults({ list, onCheckin }) {
 /**
  * Home on a phone, for everyone: your day, what to do, then how things stand. Every block is one
  * heading, one line and its rows, and a row says each thing once.
- * strand: { done, total } of today. counts: [{ label, value, to, tone }]. counts, goals, team, keyResults and stuck are left out when not passed.
+ * strand: { done, total } of today. evening: a link under it. counts: [{ label, value, to, tone }]. counts, goals, team, keyResults and stuck are left out when not passed.
  */
-export default function PhoneHome({ title, note, strand, setup, counts, day, items, tasksFailed, onCheckin, projects, goals, cycle, team, keyResults, stuck }) {
+export default function PhoneHome({ title, note, strand, evening, setup, counts, day, items, tasksFailed, onCheckin, projects, goals, cycle, team, keyResults, stuck }) {
   return (
     <div className="space-y-8 px-4 py-4 sm:px-6">
       <header>
         <h1 className="font-display text-4xl font-medium leading-[1.1] tracking-[-0.025em] text-fg">{title}</h1>
         <p className="mt-1 text-sm text-fg-3">{note}</p>
         <DayStrand {...strand} className="mt-2" />
+        {evening}
       </header>
 
       {setup}

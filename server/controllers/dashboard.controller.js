@@ -2,6 +2,9 @@ const { supabaseAdmin } = require('../config/supabase');
 const { isManager } = require('../utils/roles');
 const { isLate } = require('../utils/due');
 const { weeklySummary } = require('../utils/weekly-summary');
+const { daySummary, withPhotos, LOOK_BACK_DAYS } = require('../utils/day-summary');
+const { clock, addDays } = require('../utils/clock');
+const { isDay } = require('../utils/input');
 
 exports.getDashboardStats = async (req, res) => {
   try {
@@ -384,5 +387,22 @@ exports.getWeeklySummary = async (req, res) => {
   } catch (error) {
     console.error('Weekly Summary Error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to load the weekly summary.' });
+  }
+};
+
+/** One day: today, or `?day=` of the last 30. For the same people. */
+exports.getDaySummary = async (req, res) => {
+  if (!isManager(req)) return res.status(403).json({ success: false, message: 'Permission denied.' });
+  try {
+    const { today } = clock();
+    const day = req.query.day || today;
+    if (!isDay(day) || day > today || day < addDays(today, -LOOK_BACK_DAYS)) {
+      return res.status(400).json({ success: false, message: `Choose one of the last ${LOOK_BACK_DAYS} days.` });
+    }
+    const summary = await withPhotos(await daySummary(req.company.id, new Date(), day));
+    res.status(200).json({ success: true, summary });
+  } catch (error) {
+    console.error('Day Summary Error:', error.message);
+    res.status(500).json({ success: false, message: 'Failed to load the day.' });
   }
 };

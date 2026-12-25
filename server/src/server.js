@@ -25,7 +25,7 @@ try {
 
 const { autoClosePreviousDayAttendance } = require('../controllers/attendance.controller');
 const { sendDeadlineReminders } = require('../jobs/deadline-reminders');
-const { sendWeeklySummaries } = require('../jobs/weekly-summary');
+const { sendWeeklySummaries, sendDaySummaries } = require('../jobs/company-alerts');
 const { makeRepeatingTasks } = require('../jobs/repeating-tasks');
 const { initSocket } = require('./socket');
 const { supabaseAdmin } = require('../config/supabase');
@@ -124,7 +124,7 @@ autoClosePreviousDayAttendance();
 // (docs/deadline-reminders.md), and every 5 minutes for a server that is already awake.
 // The Monday summary for managers goes the same way (docs/weekly-summary.md), and so do repeating tasks
 // (docs/repeating-tasks.md).
-const sendDue = () => { makeRepeatingTasks(io); sendDeadlineReminders(io); sendWeeklySummaries(io); };
+const sendDue = () => { makeRepeatingTasks(io); sendDeadlineReminders(io); sendWeeklySummaries(io); sendDaySummaries(io); };
 const reminderTimer = setInterval(sendDue, 5 * 60 * 1000);
 sendDue();
 

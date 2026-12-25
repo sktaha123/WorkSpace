@@ -12,7 +12,7 @@ import Avatar from '../components/ui/Avatar';
 import SetupSteps from '../components/SetupSteps';
 import CheckinModal from '../components/okr/CheckinModal';
 import { RouteSkeleton } from '../components/SkeletonLoader';
-import { GoalsIcon } from '../components/Icons';
+import { GoalsIcon, ReportsIcon } from '../components/Icons';
 import PhoneHome from '../components/phone/PhoneHome';
 import DayStrand from '../components/home/DayStrand';
 import DoNext from '../components/home/DoNext';
@@ -21,6 +21,8 @@ import StuckList from '../components/home/StuckList';
 import YourDay from '../components/home/YourDay';
 import { dayKey, dayNote, doNext, doneToday, loadHome, myProjects, plural, stuckTasks, timeOf, mergeHome, HOME_AREAS } from '../components/home/homeData';
 import EmployeeHome from './EmployeeHome';
+
+const EVENING = 17; // from this hour Home offers the day at a glance
 
 const LoadError = ({ what }) => <p className="px-5 py-4 text-sm text-fg-3" role="alert">{what} did not load.</p>;
 
@@ -114,6 +116,7 @@ function ManagerHome() {
     </section>
   );
   const stuckList = <><CustomerAnswers companyId={companyId} answers={data.customers} onChanged={refresh} />{stuck.length > 0 && <StuckList companyId={companyId} tasks={stuck} onChanged={refresh} />}</>;
+  const evening = now.getHours() >= EVENING && <Link to="/dashboard/day" className="ws-btn-secondary mt-3 max-lg:min-h-12 max-lg:w-full"><ReportsIcon className="h-5 w-5" /> See how today went</Link>;
   const checkin = <CheckinModal isOpen={Boolean(checkinFor)} onClose={() => setCheckinFor(null)} companyId={companyId} keyResult={checkinFor} onSaved={refresh} />;
 
   if (isPhone) {
@@ -124,6 +127,7 @@ function ManagerHome() {
           note={note}
           setup={setup}
           strand={strand}
+          evening={evening}
           day={{ companyId, failed: data.attendance === null, log: myLog, onMarked: refresh }}
           stuck={stuckList}
           items={items}
@@ -150,7 +154,7 @@ function ManagerHome() {
         actions={<Link to="/okrs" state={{ create: true }} className="ws-btn-secondary"><GoalsIcon className="h-4 w-4" /><span>New goal</span></Link>}
       />
 
-      <DayStrand {...strand} className="!mt-3" />
+      <div className="!mt-3"><DayStrand {...strand} />{evening}</div>
 
       {setup}
 
