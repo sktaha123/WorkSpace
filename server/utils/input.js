@@ -36,4 +36,8 @@ const isDay = (v) => {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(v);
 };
 
-module.exports = { isUuid, isDay, escapeLike, hasStar, toSearchTerm, isHttpsUrl, safeFileName };
+const TIME_RE = /^\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:\d{2})$/;
+/** True for a moment as the database writes it. */
+const isTime = (v) => typeof v === 'string' && TIME_RE.test(v) && !Number.isNaN(Date.parse(v));
+
+module.exports = { isUuid, isDay, isTime, escapeLike, hasStar, toSearchTerm, isHttpsUrl, safeFileName };

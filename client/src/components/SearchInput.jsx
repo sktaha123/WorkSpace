@@ -11,6 +11,7 @@ import { Spinner } from './Brand';
  *  - placeholder: string
  *  - className: additional wrapper class
  *  - inputClassName: additional input class
+ *  - label: string, read aloud instead of the placeholder
  *  - loading: boolean — shows spinner instead of search icon
  */
 export default function SearchInput({
@@ -21,6 +22,7 @@ export default function SearchInput({
   inputClassName = '',
   loading = false,
   id,
+  label,
 }) {
   return (
     <div className={`relative flex items-center ${className}`}>
@@ -37,6 +39,7 @@ export default function SearchInput({
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
+        aria-label={label}
         className={`ws-input w-full pl-9 ${inputClassName}`}
       />
     </div>

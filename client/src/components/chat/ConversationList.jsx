@@ -1,18 +1,9 @@
-import { useState } from 'react';
 import { AtSign, Hash } from 'lucide-react';
 import Avatar from '../ui/Avatar';
 import LoadFailed from '../LoadFailed';
 import AlertsPrompt from './AlertsPrompt';
 import SearchInput from '../SearchInput';
-import { messageText } from '../../utils/chat';
-
-const timeOf = (value) => {
-  const date = new Date(value);
-  const now = new Date();
-  if (date.toDateString() === now.toDateString()) return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const days = (now - date) / 86400000;
-  return date.toLocaleDateString(undefined, days < 6 ? { weekday: 'short' } : { day: 'numeric', month: 'short' });
-};
+import { messageText, shortTime } from '../../utils/chat';
 
 const sentAt = (chat) => chat.last_message?.created_at || '';
 
@@ -24,7 +15,7 @@ function Row({ icon, name, message, unread = 0, mentioned = false, onClick }) {
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-3">
             <span className={`min-w-0 flex-1 truncate text-sm text-fg ${unread ? 'font-semibold' : 'font-medium'}`}>{name}</span>
-            {message?.at && <span className={`shrink-0 font-mono text-2xs ${unread ? 'text-accent-text' : 'text-fg-3'}`}>{timeOf(message.at)}</span>}
+            {message?.at && <span className={`shrink-0 font-mono text-2xs ${unread ? 'text-accent-text' : 'text-fg-3'}`}>{shortTime(message.at)}</span>}
           </span>
           <span className="mt-0.5 flex items-center gap-3">
             <span className={`min-w-0 flex-1 truncate text-sm ${unread ? 'text-fg-2' : 'text-fg-3'}`}>{message?.text}</span>
@@ -41,9 +32,8 @@ function Row({ icon, name, message, unread = 0, mentioned = false, onClick }) {
   );
 }
 
-/** Phones: every conversation, newest first, with its last message. People without one yet come after. */
-export default function ConversationList({ state, chats, members, me, online, typing, onOpen, onOpenPerson, onRetry }) {
-  const [query, setQuery] = useState('');
+/** Phones: every conversation, newest first, with its last message. People without one yet come after, and `results`: messages with the words searched for. */
+export default function ConversationList({ state, chats, members, me, online, typing, query, onQuery, results, onOpen, onOpenPerson, onRetry }) {
   const matches = (name) => String(name || '').toLowerCase().includes(query.trim().toLowerCase());
   const personOf = (id) => members.find((m) => m.user_id === id)?.profiles;
 
@@ -84,7 +74,7 @@ export default function ConversationList({ state, chats, members, me, online, ty
         </div>
       ) : (
         <>
-          <div className="px-4 pb-4 sm:px-6"><SearchInput value={query} onChange={setQuery} placeholder="Find a person or channel" /></div>
+          <div className="px-4 pb-4 sm:px-6"><SearchInput value={query} onChange={onQuery} placeholder="Find a person or message" /></div>
           <AlertsPrompt />
           {conversations.length > 0 && (
             <ul className="divide-y divide-line border-y border-line">
@@ -113,7 +103,8 @@ export default function ConversationList({ state, chats, members, me, online, ty
               </ul>
             </>
           )}
-          {conversations.length === 0 && others.length === 0 && <p className="px-4 py-10 text-center text-sm text-fg-3">{query ? 'Nobody by that name.' : 'Nobody to write to yet.'}</p>}
+          {conversations.length === 0 && others.length === 0 && !query.trim() && <p className="px-4 py-10 text-center text-sm text-fg-3">Nobody to write to yet.</p>}
+          {results}
         </>
       )}
     </section>
