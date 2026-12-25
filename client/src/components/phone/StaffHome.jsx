@@ -11,15 +11,17 @@ import { dueOf, stepsLeftText, stepsToTick, subtaskCount } from '../tasks/taskMe
 import StuckSheet from '../tasks/StuckSheet';
 import SendWork from '../photos/SendWork';
 import { CameraIcon } from '../Icons';
+import { LanguageOffer } from './LanguageRow';
 import { Day, KeyResults, Section } from './PhoneHome';
+import { tr } from '../../utils/language';
 
 const BIG = 'min-h-[54px] w-full !text-base';
-const toneOf = (due) => (due?.late ? 'text-bad' : due?.text === 'Due today' ? 'text-warn' : 'text-fg-3');
+const toneOf = (due) => (due?.late ? 'text-bad' : due?.today ? 'text-warn' : 'text-fg-3');
 
 /** The steps that must all be ticked, big enough for a thumb. */
 function Steps({ steps, onTick }) {
   return (
-    <ul aria-label="Steps" className="mt-4 divide-y divide-line border-y border-line">
+    <ul aria-label={tr('Steps')} className="mt-4 divide-y divide-line border-y border-line">
       {steps.map((step) => {
         const done = step.status === 'COMPLETED';
         return (
@@ -49,7 +51,7 @@ function NowTask({ task: saved, companyId, busy, onDone, onPhoto, onStuck, onCha
       onChanged();
     } catch (err) {
       setTicks((all) => ({ ...all, [step.id]: step.status }));
-      toast.error(err.response?.data?.message || 'No connection. That step was not saved.');
+      toast.error(err.response?.data?.message || tr('No connection. That step was not saved.'));
     }
   };
   const due = dueOf(task);
@@ -60,25 +62,25 @@ function NowTask({ task: saved, companyId, busy, onDone, onPhoto, onStuck, onCha
     <div className="px-4 pt-4 sm:px-5">
       <h3 className="break-words text-xl font-medium leading-snug text-fg">{task.title}</h3>
       {task.description && <p className="mt-1.5 line-clamp-3 whitespace-pre-line break-words text-sm text-fg-2">{task.description}</p>}
-      {task.customer && <p className="mt-2 break-words text-sm text-fg-2">For {task.customer}</p>}
-      <p className={`mt-2 text-sm ${toneOf(due)}`}>{due?.text || 'No date'}</p>
+      {task.customer && <p className="mt-2 break-words text-sm text-fg-2">{tr('For {name}', { name: task.customer })}</p>}
+      <p className={`mt-2 text-sm ${toneOf(due)}`}>{due?.text || tr('No date')}</p>
       {task.verification_status === 'REJECTED' && (
-        <p className="mt-1 text-sm text-bad">Your manager sent this back. <Link to="/notifications" className="underline underline-offset-4">Read why</Link></p>
+        <p className="mt-1 text-sm text-bad">{tr('Your manager sent this back.')} <Link to="/notifications" className="underline underline-offset-4">{tr('Read why')}</Link></p>
       )}
       {task.permissions?.requires_steps && steps.total > 0 && <Steps steps={task.subtasks} onTick={tick} />}
       <Link to="/tasks" state={{ openTask: task.id }} className="inline-flex min-h-11 items-center gap-1 text-sm text-fg-3 active:opacity-60">
-        {steps.total > 0 ? `${steps.done} of ${steps.total} steps done` : 'Open the task'}<ChevronRight className="h-4 w-4" aria-hidden="true" />
+        {steps.total > 0 ? tr('{done} of {total} steps done', steps) : tr('Open the task')}<ChevronRight className="h-4 w-4" aria-hidden="true" />
       </Link>
       <div className="mt-1 space-y-3">
-        {!mayFinish ? <p className="text-sm text-fg-3">Your manager marks this one done.</p> : needsPhoto ? (
-          <button type="button" disabled={left > 0} onClick={() => onPhoto(task)} className={`ws-btn-primary ${BIG}`}><CameraIcon className="h-[22px] w-[22px]" /> Done, take photo</button>
+        {!mayFinish ? <p className="text-sm text-fg-3">{tr('Your manager marks this one done.')}</p> : needsPhoto ? (
+          <button type="button" disabled={left > 0} onClick={() => onPhoto(task)} className={`ws-btn-primary ${BIG}`}><CameraIcon className="h-[22px] w-[22px]" /> {tr('Done, take photo')}</button>
         ) : (
-          <button type="button" disabled={busy || left > 0} onClick={() => onDone(task)} className={`ws-btn-primary ${BIG}`}>Done</button>
+          <button type="button" disabled={busy || left > 0} onClick={() => onDone(task)} className={`ws-btn-primary ${BIG}`}>{tr('Done')}</button>
         )}
         {mayFinish && left > 0 && <p className="text-center text-sm text-fg-3">{stepsLeftText(left)}</p>}
         <div className="flex gap-3">
-          {needsPhoto && mayFinish && !task.photos?.length && <button type="button" onClick={() => onPhoto(task, true)} className={`ws-btn-secondary !px-2 ${BIG}`}>Photo before</button>}
-          <button type="button" onClick={() => onStuck(task)} className={`ws-btn-secondary !px-2 ${BIG}`}>I&apos;m stuck</button>
+          {needsPhoto && mayFinish && !task.photos?.length && <button type="button" onClick={() => onPhoto(task, true)} className={`ws-btn-secondary !px-2 ${BIG}`}>{tr('Photo before')}</button>}
+          <button type="button" onClick={() => onStuck(task)} className={`ws-btn-secondary !px-2 ${BIG}`}>{tr("I'm stuck")}</button>
         </div>
       </div>
     </div>
@@ -95,7 +97,7 @@ function TaskRows({ tasks, onPick }) {
             <button type="button" onClick={() => onPick(task)} className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-surface-2 sm:px-5">
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-fg">{task.title}</span>
-                <span className={`block text-xs ${due?.late ? 'text-bad' : 'text-fg-3'}`}>{due?.text || 'No date'}</span>
+                <span className={`block text-xs ${due?.late ? 'text-bad' : 'text-fg-3'}`}>{due?.text || tr('No date')}</span>
               </span>
               <ChevronRight className="h-4 w-4 shrink-0 text-fg-3" aria-hidden="true" />
             </button>
@@ -133,7 +135,7 @@ export default function StaffHome({ title, note, strand, companyId, items, inRev
       await setStatus(task, task.status);
       await onChanged();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not undo that.');
+      toast.error(err.response?.data?.message || tr('Could not undo that.'));
     }
   };
   const finish = async (task) => {
@@ -143,13 +145,13 @@ export default function StaffHome({ title, note, strand, companyId, items, inRev
       navigator.vibrate?.(12);
       toast.success((t) => (
         <span className="flex items-center gap-3">
-          Sent to your manager to check
-          <button type="button" onClick={() => { toast.dismiss(t.id); undo(task); }} className="-my-2 -mr-2 px-2 py-2 font-semibold text-accent-text">Undo</button>
+          {tr('Sent to your manager to check')}
+          <button type="button" onClick={() => { toast.dismiss(t.id); undo(task); }} className="-my-2 -mr-2 px-2 py-2 font-semibold text-accent-text">{tr('Undo')}</button>
         </span>
       ), { duration: 6000 });
       await onChanged();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not send this. Please try again.');
+      toast.error(err.response?.data?.message || tr('Could not send this. Please try again.'));
     } finally {
       setFinishing(false);
     }
@@ -162,6 +164,7 @@ export default function StaffHome({ title, note, strand, companyId, items, inRev
   return (
     <div className="space-y-8 px-4 py-4 sm:px-6">
       <header>
+        <LanguageOffer />
         <h1 className="font-display text-4xl font-medium leading-[1.1] tracking-[-0.025em] text-fg">{title}</h1>
         {!tasksFailed && (
           <>
@@ -172,18 +175,18 @@ export default function StaffHome({ title, note, strand, companyId, items, inRev
         <Day {...day} />
       </header>
 
-      {tasksFailed ? <p role="alert" className="text-sm text-fg-3">Your tasks did not load.</p> : (
+      {tasksFailed ? <p role="alert" className="text-sm text-fg-3">{tr('Your tasks did not load.')}</p> : (
         <>
           {now ? (
-            <Section id="now" title={now.id === picked ? 'Your task' : nowIsDue ? 'Do this first' : 'Next'}>
+            <Section id="now" title={now.id === picked ? tr('Your task') : nowIsDue ? tr('Do this first') : tr('Next')}>
               <NowTask key={now.id} task={now} companyId={companyId} onChanged={onChanged} busy={finishing} onDone={finish} onPhoto={(task, before = false) => setSending({ task, before })} onStuck={setStuckTask} />
             </Section>
-          ) : !stuck.length && <EmptyState scene="rest" title="You have no open tasks" description="New ones appear here." />}
+          ) : !stuck.length && <EmptyState scene="rest" title={tr('You have no open tasks')} description={tr('New ones appear here.')} />}
 
-          {today.length > 0 && <Section id="after" title={nowIsDue && now.id !== picked ? 'After that' : 'Also today'}><TaskRows tasks={today} onPick={pick} /></Section>}
+          {today.length > 0 && <Section id="after" title={nowIsDue && now.id !== picked ? tr('After that') : tr('Also today')}><TaskRows tasks={today} onPick={pick} /></Section>}
 
           {stuck.length > 0 && (
-            <Section id="my-stuck" title="Waiting for help">
+            <Section id="my-stuck" title={tr('Waiting for help')}>
               <ul className="divide-y divide-line">
                 {stuck.map((task) => (
                   <li key={task.id} className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
@@ -191,7 +194,7 @@ export default function StaffHome({ title, note, strand, companyId, items, inRev
                       <span className="block truncate text-sm font-medium text-fg">{task.title}</span>
                       <span className="block truncate text-xs text-warn">{stuckText(task)}</span>
                     </Link>
-                    <button type="button" disabled={busy} onClick={() => goOn(task)} className="ws-btn-secondary shrink-0">I can continue</button>
+                    <button type="button" disabled={busy} onClick={() => goOn(task)} className="ws-btn-secondary shrink-0">{tr('I can continue')}</button>
                   </li>
                 ))}
               </ul>
@@ -200,7 +203,7 @@ export default function StaffHome({ title, note, strand, companyId, items, inRev
 
           {(later > 0 || inReview > 0) && (
             <Link to="/tasks" className="flex min-h-11 items-center justify-between gap-3 text-sm text-fg-2 active:opacity-60">
-              {[later > 0 && `${later} for later`, inReview > 0 && `${inReview} with your manager`].filter(Boolean).join(', ')}
+              {[later > 0 && tr('{n} for later', { n: later }), inReview > 0 && tr('{n} with your manager', { n: inReview })].filter(Boolean).join(', ')}
               <ChevronRight className="h-4 w-4 shrink-0 text-fg-3" aria-hidden="true" />
             </Link>
           )}

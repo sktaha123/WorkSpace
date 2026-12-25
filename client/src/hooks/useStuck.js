@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
 import API from '../services/api';
+import { tr } from '../utils/language';
 
 /** Say why you cannot go on with a task of yours, or that you can again. Both answer whether it was saved. */
 export default function useStuck(companyId, onSaved) {
@@ -14,7 +15,7 @@ export default function useStuck(companyId, onSaved) {
       return true;
     } catch (err) {
       console.error('Could not save stuck:', err);
-      toast.error(err.response?.data?.message || 'Could not send that. Please try again.');
+      toast.error(err.response?.data?.message || tr('Could not send that. Please try again.'));
       return false;
     } finally {
       setBusy(false);

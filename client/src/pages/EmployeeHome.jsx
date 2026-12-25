@@ -19,6 +19,7 @@ import StuckList from '../components/home/StuckList';
 import { MySuggestions, SuggestionList } from '../components/home/Suggestions';
 import YourDay from '../components/home/YourDay';
 import { dayKey, dayNote, doNext, doneToday, loadHome, stuckTasks, mergeHome, HOME_AREAS } from '../components/home/homeData';
+import { tr } from '../utils/language';
 
 function Tile({ label, value, tone = 'text-fg', to }) {
   return (
@@ -55,7 +56,7 @@ export default function EmployeeHome() {
   const now = new Date();
   const today = dayKey(now);
   const utcToday = now.toISOString().slice(0, 10);
-  const greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 18 ? 'Good afternoon' : 'Good evening';
+  const greeting = now.getHours() < 12 ? tr('Good morning') : now.getHours() < 18 ? tr('Good afternoon') : tr('Good evening');
   const firstName = String(user?.name || user?.username || '').split(' ')[0];
 
   const items = doNext(data, user?.id, leadsDepartment, today);
@@ -94,8 +95,8 @@ export default function EmployeeHome() {
           strand={strand}
           counts={[
             { label: 'Open tasks', value: open && open.length, to: '/tasks' },
-            { label: 'Overdue', value: overdue, to: '/tasks', tone: 'text-bad' },
-            { label: 'In review', value: inReview, to: '/tasks' },
+            { label: tr('Overdue'), value: overdue, to: '/tasks', tone: 'text-bad' },
+            { label: tr('In review'), value: inReview, to: '/tasks' },
           ]}
           day={day}
           stuck={stuckList}
@@ -121,7 +122,7 @@ export default function EmployeeHome() {
 
       <div className="grid grid-cols-3 gap-x-4 border-y border-line py-4 lg:gap-x-8 lg:py-6">
         <Tile label="Open tasks" value={open?.length} to="/tasks" />
-        <Tile label="Overdue" value={overdue} tone={overdue ? 'text-bad' : 'text-fg'} to="/tasks" />
+        <Tile label={tr('Overdue')} value={overdue} tone={overdue ? 'text-bad' : 'text-fg'} to="/tasks" />
         <Tile label="With your manager" value={inReview} to="/tasks" />
       </div>
 
@@ -139,7 +140,7 @@ export default function EmployeeHome() {
 
           {keyResults.length > 0 && (
             <section className="ws-section overflow-hidden" aria-labelledby="my-goals">
-              <h2 id="my-goals" className="border-b border-line px-4 py-3.5 text-sm font-semibold text-fg">My key results</h2>
+              <h2 id="my-goals" className="border-b border-line px-4 py-3.5 text-sm font-semibold text-fg">{tr('My key results')}</h2>
               <ul className="divide-y divide-line">
                 {keyResults.slice(0, 5).map((kr) => (
                   <li key={kr.id} className="flex items-center gap-3 px-4 py-3">
@@ -147,7 +148,7 @@ export default function EmployeeHome() {
                       <span className="block truncate text-sm text-fg">{kr.title}</span>
                       <span className="block truncate text-xs text-fg-3">{checkinAgeLabel(kr)}</span>
                     </span>
-                    <button type="button" className="ws-btn-secondary shrink-0 !px-2.5 !py-1 !text-xs" onClick={() => setCheckinFor(kr)}>Check in</button>
+                    <button type="button" className="ws-btn-secondary shrink-0 !px-2.5 !py-1 !text-xs" onClick={() => setCheckinFor(kr)}>{tr('Check in')}</button>
                   </li>
                 ))}
               </ul>

@@ -29,6 +29,7 @@ import { Spinner } from '../components/Brand';
 import useMyTeam from '../hooks/useMyTeam';
 import useFeatures from '../hooks/useFeatures';
 import { workplaceOf } from '../utils/levels';
+import { tr } from '../utils/language';
 
 const EMPTY_TASK = {
   projectId: '',
@@ -177,14 +178,14 @@ export default function Tasks() {
       }
       toast.success(`Task moved back to ${STAGES.find((col) => col.id === before.status)?.title || before.status}`);
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not undo that.');
+      toast.error(err.response?.data?.message || tr('Could not undo that.'));
     }
     reload({ quiet: true });
   };
   const offerUndo = (text, before) => toast.success((t) => (
     <span className="flex items-center gap-3">
       {text}
-      <button type="button" onClick={() => { toast.dismiss(t.id); undoDone(before); }} className="-my-2 -mr-2 px-2 py-2 font-semibold text-accent-text">Undo</button>
+      <button type="button" onClick={() => { toast.dismiss(t.id); undoDone(before); }} className="-my-2 -mr-2 px-2 py-2 font-semibold text-accent-text">{tr('Undo')}</button>
     </span>
   ), { duration: 6000 });
 
@@ -215,7 +216,7 @@ export default function Tasks() {
           }
           return t;
         }));
-        const text = `Task moved to ${STAGES.find((col) => col.id === landed)?.title || landed}`;
+        const text = tr('Task moved to {stage}', { stage: STAGES.find((col) => col.id === landed)?.title || landed });
         if (landed === 'COMPLETED' && task && task.status !== 'COMPLETED') offerUndo(text, task);
         else toast.success(text);
       }
@@ -243,7 +244,7 @@ export default function Tasks() {
       const res = await API.post(`/companies/${activeCompany.id}/tasks/${taskId}/subtasks`, { title });
       if (res.data.success) await reload();
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not add the step.');
+      toast.error(err.response?.data?.message || tr('Could not add the step.'));
     }
   };
 
@@ -277,7 +278,7 @@ export default function Tasks() {
         }));
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not update the step.');
+      toast.error(err.response?.data?.message || tr('Could not update the step.'));
     }
   };
 
@@ -292,7 +293,7 @@ export default function Tasks() {
         reload();
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Could not delete the step.');
+      toast.error(err.response?.data?.message || tr('Could not delete the step.'));
     }
   };
 
@@ -324,7 +325,7 @@ export default function Tasks() {
     if (!id || loading) return;
     if (tasks.some((task) => task.id === id)) setOpenId(id);
     else if (selectedProjectId) { setSelectedProjectId(''); return; } // hidden by the project filter: look again without it
-    else toast.error('That task is no longer here.');
+    else toast.error(tr('That task is no longer here.'));
     navigate(location.pathname, { replace: true, state: null });
   }, [location.state, loading, tasks]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -344,9 +345,9 @@ export default function Tasks() {
   const showsOthers = seesOthers && activeScope === 'ALL';
   const openTasks = boardTasks.filter(task => task.status !== 'COMPLETED');
   const overdue = openTasks.filter(task => dueOf(task)?.late).length;
-  const dueToday = openTasks.filter(task => dueOf(task)?.text === 'Due today').length;
-  const headline = [overdue && `${overdue} overdue`, dueToday && `${dueToday} due today`].filter(Boolean).join(', ')
-    || (openTasks.length ? 'Nothing overdue or due today' : 'No open work');
+  const dueToday = openTasks.filter(task => dueOf(task)?.today).length;
+  const headline = [overdue && tr('{n} overdue', { n: overdue }), dueToday && tr('{n} due today', { n: dueToday })].filter(Boolean).join(', ')
+    || (openTasks.length ? tr('Nothing overdue or due today') : tr('No open work'));
   const listed = isPhone && stage ? boardTasks.filter(task => task.status === stage) : boardTasks;
   const View = layout === 'BOARD' && !isPhone ? TaskBoard : TaskList;
 
@@ -355,8 +356,8 @@ export default function Tasks() {
       
         <div className="space-y-5 sm:space-y-6">
           <PageHeader
-            title="My work"
-            description="What to do, in order of what is due first."
+            title={tr('My work')}
+            description={tr('What to do, in order of what is due first.')}
             actions={
               <>
                 {seesOthers && (
@@ -366,12 +367,12 @@ export default function Tasks() {
                   <Segmented label="Layout" value={layout} onChange={chooseLayout} options={[{ value: 'LIST', label: 'List' }, { value: 'BOARD', label: 'Board' }]} />
                 )}
                 {has('PROJECTS') && <select
-                  aria-label="Project"
+                  aria-label={tr('Project')}
                   value={selectedProjectId}
                   onChange={e => setSelectedProjectId(e.target.value)}
                   className="ws-input max-lg:min-w-0 max-lg:flex-1 max-lg:!px-2.5 lg:!w-44"
                 >
-                  <option value="">{isPhone ? 'Project' : 'All projects'}</option>
+                  <option value="">{isPhone ? tr('Project') : 'All projects'}</option>
                   {projects.map(p => (
                     <option key={p.id} value={p.id}>{p.name}</option>
                   ))}

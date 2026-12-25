@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
 import { alertsState, turnOffAlerts, turnOnAlerts } from '../services/push';
+import { tr } from '../utils/language';
 
 /** Alerts on this phone: { state, busy, toggle }. `state` as in services/push.js; 'none' until it is known. */
 export default function usePhoneAlerts() {
@@ -22,7 +23,7 @@ export default function usePhoneAlerts() {
       setAlerts((prev) => ({ ...prev, state }));
     } catch (err) {
       console.error('Alerts:', err);
-      toast.error('Could not turn on alerts. Try again.');
+      toast.error(tr('Could not turn on alerts. Try again.'));
     } finally {
       setBusy(false);
     }
