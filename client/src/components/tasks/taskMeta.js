@@ -31,6 +31,22 @@ export const subtaskCount = (task) => {
   return { done: all.filter((s) => s.status === 'COMPLETED').length, total: all.length };
 };
 
+/** How many steps hold this task back: 0 unless all of them must be ticked before it is sent (docs/checklists.md). */
+export const stepsToTick = (task) => {
+  if (!task?.permissions?.requires_steps) return 0;
+  const { done, total } = subtaskCount(task);
+  return total - done;
+};
+export const stepsLeftText = (left) => (left === 1 ? 'Tick the last step, then send the work.' : `Tick the other ${left} steps, then send the work.`);
+
+/** When a step was ticked, or nothing for older ones. */
+export const tickedAt = ({ done_at: at }) => {
+  if (!at) return '';
+  const time = new Date(at);
+  const clock = time.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  return time.toDateString() === new Date().toDateString() ? clock : `${time.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}, ${clock}`;
+};
+
 /** The one step that comes next, or null when it is someone else's move. `decides`: may approve this task outright. */
 export function nextStep(task, decides) {
   if (task.status === 'TODO') return { label: 'Start', status: 'IN_PROGRESS' };

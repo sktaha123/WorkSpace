@@ -6,7 +6,7 @@ the day of the first due date. A month without that day uses its last day.
 - The first task is made at once. Each next one appears at 9:00, up to six days before it is due, but never before the
   day after the previous one was due. So a daily task appears on its own day.
 - It comes back whether or not the previous one was finished. That one stays, and is late.
-- It takes over the steps of the previous task, not ticked.
+- It takes over the steps of the previous task, not ticked, and the rule that all must be ticked (docs/checklists.md).
 - Days that pass while the server is down, or while the repeat is paused, are skipped, not made up for.
 - When the person has left the company, the repeat pauses, and whoever set it up is told (else the company's managers).
 - A goal that was archived, or whose cycle has closed, is left out of new tasks.

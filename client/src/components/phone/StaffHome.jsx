@@ -7,7 +7,7 @@ import useStuck from '../../hooks/useStuck';
 import { stuckText } from '../../utils/stuck';
 import DayStrand from '../home/DayStrand';
 import EmptyState from '../EmptyState';
-import { dueOf, subtaskCount } from '../tasks/taskMeta';
+import { dueOf, stepsLeftText, stepsToTick, subtaskCount } from '../tasks/taskMeta';
 import StuckSheet from '../tasks/StuckSheet';
 import SendWork from '../photos/SendWork';
 import { CameraIcon } from '../Icons';
@@ -16,8 +16,42 @@ import { Day, KeyResults, Section } from './PhoneHome';
 const BIG = 'min-h-[54px] w-full !text-base';
 const toneOf = (due) => (due?.late ? 'text-bad' : due?.text === 'Due today' ? 'text-warn' : 'text-fg-3');
 
+/** The steps that must all be ticked, big enough for a thumb. */
+function Steps({ steps, onTick }) {
+  return (
+    <ul aria-label="Steps" className="mt-4 divide-y divide-line border-y border-line">
+      {steps.map((step) => {
+        const done = step.status === 'COMPLETED';
+        return (
+          <li key={step.id}>
+            <label className="flex min-h-[54px] cursor-pointer items-center gap-4 py-2.5 active:opacity-60">
+              <input type="checkbox" checked={done} onChange={() => onTick(step)} className="h-6 w-6 shrink-0 accent-accent" />
+              <span className={`min-w-0 break-words text-base leading-snug ${done ? 'text-fg-3 line-through' : 'text-fg'}`}>{step.title}</span>
+            </label>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 /** The one task to do now, with everything needed to finish it. */
-function NowTask({ task, busy, onDone, onPhoto, onStuck }) {
+function NowTask({ task: saved, companyId, busy, onDone, onPhoto, onStuck, onChanged }) {
+  const [ticks, setTicks] = useState({}); // shown at once, before the server has answered
+  const task = { ...saved, subtasks: (saved.subtasks || []).map((s) => ({ ...s, status: ticks[s.id] ?? s.status })) };
+  const left = stepsToTick(task);
+  const tick = async (step) => {
+    const status = step.status === 'COMPLETED' ? 'TODO' : 'COMPLETED';
+    setTicks((all) => ({ ...all, [step.id]: status }));
+    navigator.vibrate?.(8);
+    try {
+      await API.patch(`/companies/${companyId}/tasks/subtasks/${step.id}`, { status });
+      onChanged();
+    } catch (err) {
+      setTicks((all) => ({ ...all, [step.id]: step.status }));
+      toast.error(err.response?.data?.message || 'No connection. That step was not saved.');
+    }
+  };
   const due = dueOf(task);
   const steps = subtaskCount(task);
   const mayFinish = task.permissions?.can_mark_complete !== false;
@@ -31,15 +65,17 @@ function NowTask({ task, busy, onDone, onPhoto, onStuck }) {
       {task.verification_status === 'REJECTED' && (
         <p className="mt-1 text-sm text-bad">Your manager sent this back. <Link to="/notifications" className="underline underline-offset-4">Read why</Link></p>
       )}
+      {task.permissions?.requires_steps && steps.total > 0 && <Steps steps={task.subtasks} onTick={tick} />}
       <Link to="/tasks" state={{ openTask: task.id }} className="inline-flex min-h-11 items-center gap-1 text-sm text-fg-3 active:opacity-60">
         {steps.total > 0 ? `${steps.done} of ${steps.total} steps done` : 'Open the task'}<ChevronRight className="h-4 w-4" aria-hidden="true" />
       </Link>
       <div className="mt-1 space-y-3">
         {!mayFinish ? <p className="text-sm text-fg-3">Your manager marks this one done.</p> : needsPhoto ? (
-          <button type="button" onClick={() => onPhoto(task)} className={`ws-btn-primary ${BIG}`}><CameraIcon className="h-[22px] w-[22px]" /> Done, take photo</button>
+          <button type="button" disabled={left > 0} onClick={() => onPhoto(task)} className={`ws-btn-primary ${BIG}`}><CameraIcon className="h-[22px] w-[22px]" /> Done, take photo</button>
         ) : (
-          <button type="button" disabled={busy} onClick={() => onDone(task)} className={`ws-btn-primary ${BIG}`}>Done</button>
+          <button type="button" disabled={busy || left > 0} onClick={() => onDone(task)} className={`ws-btn-primary ${BIG}`}>Done</button>
         )}
+        {mayFinish && left > 0 && <p className="text-center text-sm text-fg-3">{stepsLeftText(left)}</p>}
         <div className="flex gap-3">
           {needsPhoto && mayFinish && !task.photos?.length && <button type="button" onClick={() => onPhoto(task, true)} className={`ws-btn-secondary !px-2 ${BIG}`}>Photo before</button>}
           <button type="button" onClick={() => onStuck(task)} className={`ws-btn-secondary !px-2 ${BIG}`}>I&apos;m stuck</button>
@@ -140,7 +176,7 @@ export default function StaffHome({ title, note, strand, companyId, items, inRev
         <>
           {now ? (
             <Section id="now" title={now.id === picked ? 'Your task' : nowIsDue ? 'Do this first' : 'Next'}>
-              <NowTask key={now.id} task={now} busy={finishing} onDone={finish} onPhoto={(task, before = false) => setSending({ task, before })} onStuck={setStuckTask} />
+              <NowTask key={now.id} task={now} companyId={companyId} onChanged={onChanged} busy={finishing} onDone={finish} onPhoto={(task, before = false) => setSending({ task, before })} onStuck={setStuckTask} />
             </Section>
           ) : !stuck.length && <EmptyState scene="rest" title="You have no open tasks" description="New ones appear here." />}
 

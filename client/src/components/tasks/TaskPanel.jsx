@@ -10,11 +10,13 @@ import { repeatText } from '../../utils/repeat';
 import WorkPhotos from '../photos/WorkPhotos';
 import TaskReceipt from '../receipts/TaskReceipt';
 import { stuckText } from '../../utils/stuck';
-import { STAGES, dueOf, nextStep, priorityOf, subtaskCount } from './taskMeta';
+import { useAuth } from '../../context/AuthContext';
+import { STAGES, dueOf, nextStep, priorityOf, subtaskCount, tickedAt } from './taskMeta';
 
 /** One task: what it is, where it stands and its steps. A side panel on desktop, a bottom sheet on phones. */
 export default function TaskPanel({ task: current, company, decides, canDelete, isMine, onEdit, onStuck, onGoOn, onPhoto, onClose, onGoal, onMove, onAddSubtask, onToggleSubtask, onDeleteSubtask, onDelete }) {
   const has = useFeatures();
+  const { user } = useAuth();
   const [title, setTitle] = useState('');
   const [adding, setAdding] = useState(false);
   const inputRef = useRef(null);
@@ -26,6 +28,8 @@ export default function TaskPanel({ task: current, company, decides, canDelete, 
   const priority = priorityOf(task);
   const { done, total } = subtaskCount(task);
   const step = nextStep(task, decides);
+  const mustTick = Boolean(task.permissions?.requires_steps) && total > 0;
+  const locked = mustTick && !decides && ['REVIEW', 'COMPLETED'].includes(task.status); // sent: the steps are part of the proof
   const canLink = decides || Boolean(task.permissions?.can_edit_task); // as for editing the task (the server decides)
   // Only someone who may approve this work can put it in Done.
   const stages = STAGES.filter((s) => decides || s.id !== 'COMPLETED' || task.status === 'COMPLETED');
@@ -145,24 +149,26 @@ export default function TaskPanel({ task: current, company, decides, canDelete, 
 
         <section aria-labelledby="task-steps">
           <h4 id="task-steps" className="text-sm font-medium text-fg">Steps {total > 0 && <span className="font-normal text-fg-3">{done} of {total}</span>}</h4>
+          {mustTick && !['REVIEW', 'COMPLETED'].includes(task.status) && <p className="mt-0.5 text-xs text-fg-3">All of them must be ticked before the work is sent.</p>}
           <ul className="mt-2">
             {(task.subtasks || []).map((subtask) => (
               <li key={subtask.id} className="group flex min-h-11 items-center gap-3 border-b border-line">
                 <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-2 text-sm">
-                  <input type="checkbox" checked={subtask.status === 'COMPLETED'} onChange={() => onToggleSubtask(subtask.id, subtask.status)} className="h-[18px] w-[18px] shrink-0 accent-accent" />
+                  <input type="checkbox" checked={subtask.status === 'COMPLETED'} disabled={locked} onChange={() => onToggleSubtask(subtask.id, subtask.status)} className="h-[18px] w-[18px] shrink-0 accent-accent" />
                   <span className={subtask.status === 'COMPLETED' ? 'text-fg-3 line-through' : 'text-fg'}>{subtask.title}</span>
                 </label>
-                <button type="button" onClick={() => onDeleteSubtask(subtask.id)} className="rounded-md p-2 text-fg-3 hover:text-bad focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100" aria-label={`Delete ${subtask.title}`}>
+                {subtask.status === 'COMPLETED' && <span className="shrink-0 font-mono text-xs text-fg-3">{tickedAt(subtask)}</span>}
+                {(decides || subtask.created_by === user?.id) && !locked && <button type="button" onClick={() => onDeleteSubtask(subtask.id)} className="rounded-md p-2 text-fg-3 hover:text-bad focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100" aria-label={`Delete ${subtask.title}`}>
                   <X className="h-4 w-4" />
-                </button>
+                </button>}
               </li>
             ))}
           </ul>
-          <form onSubmit={add} className="flex min-h-11 items-center gap-3">
+          {!locked && <form onSubmit={add} className="flex min-h-11 items-center gap-3">
             <Plus className="h-[18px] w-[18px] shrink-0 text-fg-3" aria-hidden="true" />
-            <input ref={inputRef} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Add a step" aria-label="Add a step" className="min-w-0 flex-1 bg-transparent py-2 text-sm text-fg outline-none placeholder:text-fg-3 focus-visible:!outline-none" />
+            <input ref={inputRef} value={title} onChange={(e) => setTitle(e.target.value)} maxLength={160} placeholder="Add a step" aria-label="Add a step" className="min-w-0 flex-1 bg-transparent py-2 text-sm text-fg outline-none placeholder:text-fg-3 focus-visible:!outline-none" />
             {title.trim() && <button type="submit" disabled={adding} className="text-sm font-medium text-accent-text">Add</button>}
-          </form>
+          </form>}
         </section>
       </div>
     </Modal>

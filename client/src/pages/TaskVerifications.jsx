@@ -21,6 +21,7 @@ import Modal from '../components/Modal';
 import { Spinner } from '../components/Brand';
 import { PhotoGrid } from '../components/photos/WorkPhotos';
 import { placeOf } from '../components/tasks/taskMeta';
+import StepRows from '../components/tasks/StepRows';
 import SendReceipt from '../components/receipts/SendReceipt';
 import { usePermissions } from '../hooks/usePermissions';
 
@@ -119,6 +120,12 @@ export default function TaskVerifications() {
                   <p className="mt-1 whitespace-pre-line text-sm text-fg-2">{selected.verification_note}</p>
                 </div>
               )}
+              {selected.subtasks?.length > 0 && (
+                <div>
+                  <h3 className="mb-2 text-xs font-medium text-fg-3">Steps, and when each was ticked</h3>
+                  <StepRows steps={selected.subtasks} />
+                </div>
+              )}
               <div>
                 <h3 className="text-xs font-medium text-fg-3">Photos</h3>
                 {photosOf(selected).length ? (
@@ -140,7 +147,7 @@ export default function TaskVerifications() {
                   <button type="button" onClick={() => handleReview(selected.id, 'APPROVE')} disabled={busy} className="ws-btn-secondary">
                     <Check className="h-4 w-4" /> Approve
                   </button>
-                  <button type="button" onClick={() => handleReview(selected.id, 'APPROVE', { customer: true })} disabled={busy} className="ws-btn-primary max-lg:min-h-12 max-lg:basis-full">
+                  <button type="button" onClick={() => handleReview(selected.id, 'APPROVE', { customer: true })} disabled={busy} className="ws-btn-primary max-lg:min-h-12 max-lg:!basis-full">
                     {busy && <Spinner className="w-4" />} Approve and send to customer
                   </button>
                 </>

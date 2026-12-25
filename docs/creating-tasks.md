@@ -9,6 +9,7 @@ not**. Only what and who are required. The rest is under "More details".
 
 - **Customer** (`tasks.customer`, up to 80 letters) shows where the project would, and fills in the page the customer
   gets later (docs/work-receipts.md). A repeating task passes it on.
+- **Steps to tick off** are optional too, written here or taken from a checklist (docs/checklists.md).
 - **Project** is optional. A task without one is in My work, on Home and in Reports for the whole company, but not in
   a project's numbers. A department manager can add to a project only when they belong to it.
 - **Edit** (`EditTask.jsx`) is for whoever may approve the task, until it is done. Work sent for review keeps its

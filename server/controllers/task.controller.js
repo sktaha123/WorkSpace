@@ -9,6 +9,7 @@ const { pushNotification } = require('../utils/push');
 const { tell } = require('../utils/notify');
 const { photosOf, isStale } = require('../utils/photos');
 const { decide, reopen, becameTask } = require('../utils/suggestions');
+const { readSteps, addSteps, inOrder, stepsLeft, MAX_STEP } = require('../utils/steps');
 const { sentForReview } = require('../utils/due');
 const { readGoalLink, withGoals } = require('../utils/goals');
 const { manages, departmentManagerOf } = require('../utils/departments');
@@ -80,6 +81,7 @@ exports.getTasks = async (req, res) => {
 
     const result = (await withGoals(req.company.id, tasks)).map(t => ({
       ...t,
+      subtasks: inOrder(t.subtasks),
       assignee: profilesMap[t.assigned_to] || null,
       creator: profilesMap[t.created_by] || null,
     }));
@@ -156,6 +158,8 @@ exports.createTask = async (req, res) => {
 
     const goal = await readGoalLink(req.company.id, req.body.objectiveId);
     if (goal.error) return res.status(400).json({ success: false, message: goal.error });
+    const steps = readSteps(req.body.steps);
+    if (steps.error) return res.status(400).json({ success: false, message: steps.error });
 
     const taskPermissions = permissions || {
       can_create_subtasks: true,
@@ -232,6 +236,13 @@ exports.createTask = async (req, res) => {
     if (error) {
       if (repeat) await supabaseAdmin.from('task_repeats').delete().eq('id', repeat.id);
       throw error;
+    }
+    try {
+      await addSteps(task, steps.value, req.user.id);
+    } catch (stepError) { // a task without the steps it was given would be the wrong task
+      await supabaseAdmin.from('tasks').delete().eq('id', task.id);
+      if (repeat) await supabaseAdmin.from('task_repeats').delete().eq('id', repeat.id);
+      throw stepError;
     }
 
     if (suggestion) {
@@ -357,6 +368,10 @@ exports.updateTaskStatus = async (req, res) => {
       }
       if (changes(assignedTo, existingTask.assigned_to) && !taskPerms.can_reassign_task) {
         return deny('You do not have permission to reassign this task.');
+      }
+      if (finalStatus === 'REVIEW' && existingTask.status !== 'REVIEW') {
+        const left = await stepsLeft(existingTask);
+        if (left) return res.status(400).json({ success: false, message: left });
       }
       if (finalStatus === 'REVIEW' && taskPerms.requires_proof_of_work
           && !['APPROVED', 'PENDING'].includes(existingTask.verification_status)) {
@@ -546,8 +561,11 @@ exports.createSubtask = async (req, res) => {
     const { taskId } = req.params;
     const { title, assignedTo, dueDate } = req.body;
 
-    if (!title?.trim()) {
-      return res.status(400).json({ success: false, message: 'Subtask title is required.' });
+    if (typeof title !== 'string' || !title.trim()) {
+      return res.status(400).json({ success: false, message: 'Write the step first.' });
+    }
+    if (title.trim().length > MAX_STEP) {
+      return res.status(400).json({ success: false, message: `A step can have up to ${MAX_STEP} letters.` });
     }
 
     const task = await requireTask(req, res, taskId);
@@ -564,7 +582,7 @@ exports.createSubtask = async (req, res) => {
       .insert({
         task_id: taskId,
         company_id: req.company.id,
-        title,
+        title: title.trim(),
         assigned_to: assignedTo || null,
         due_date: dueDate || null,
         created_by: req.user.id,
@@ -613,8 +631,23 @@ exports.updateSubtask = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid status.' });
     }
 
+    const decides = isManager(req) || manages(req, parent.assigned_to);
+    const allNeeded = Boolean(parent.permissions?.requires_steps);
+    if (allNeeded && !decides && status && ['REVIEW', 'COMPLETED'].includes(parent.status)) {
+      return res.status(409).json({ success: false, message: 'This work was already sent. Its steps cannot change now.' });
+    }
+    if (title && title !== existingSubtask.title && !decides && existingSubtask.created_by !== req.user.id) {
+      return res.status(403).json({ success: false, message: 'Only your manager can change the words of this step.' });
+    }
+
     const updates = { updated_at: new Date().toISOString() };
-    if (status) updates.status = status;
+    if (status) {
+      updates.status = status;
+      if (status !== existingSubtask.status) {
+        const done = status === 'COMPLETED';
+        Object.assign(updates, { done_at: done ? updates.updated_at : null, done_by: done ? req.user.id : null });
+      }
+    }
     if (title) updates.title = title;
 
     const { data: subtask, error } = await supabaseAdmin
@@ -654,7 +687,8 @@ exports.updateSubtask = async (req, res) => {
           && Boolean(parent.permissions?.requires_proof_of_work)
           && !['APPROVED', 'PENDING'].includes(parent.verification_status);
 
-        if (allCompleted && !proofStillRequired
+        // With steps that must all be ticked, the last tick does not send the work: the person says when it is done.
+        if (allCompleted && !allNeeded && !proofStillRequired
             && parentTask?.status !== targetStatus && parentTask?.status !== 'COMPLETED') {
           await supabaseAdmin.from('tasks').update({
             status: targetStatus,
@@ -825,6 +859,8 @@ exports.submitTaskVerification = async (req, res) => {
     if (!['TODO', 'IN_PROGRESS'].includes(existingTask.status)) {
       return res.status(409).json({ success: false, message: 'This task is already finished or with your manager.' });
     }
+    const left = isManager(req) || manages(req, existingTask.assigned_to) ? null : await stepsLeft(existingTask);
+    if (left) return res.status(400).json({ success: false, message: left });
 
     // The photos were saved one by one as they were taken (photo.controller.js). Apps from before that send the
     // file here; it becomes a photo like the others. The type and size were checked by the upload middleware.
@@ -1020,7 +1056,7 @@ exports.getPendingVerifications = async (req, res) => {
   try {
     let query = supabaseAdmin
       .from('tasks')
-      .select('*, projects(id, name, priority)')
+      .select('*, projects(id, name, priority), subtasks(id, title, status, done_at, created_at)')
       .eq('company_id', req.company.id)
       .eq('status', 'REVIEW')
       .order('updated_at', { ascending: false });
@@ -1046,6 +1082,7 @@ exports.getPendingVerifications = async (req, res) => {
 
     const result = (tasks || []).map(t => ({
       ...t,
+      subtasks: inOrder(t.subtasks),
       photos: photos[t.id] || [],
       assignee: profilesMap[t.assigned_to] || null,
       creator: profilesMap[t.created_by] || null,

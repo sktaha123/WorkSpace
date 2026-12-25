@@ -2,6 +2,7 @@ import { followDay } from '../../utils/repeat';
 import { CameraIcon } from '../Icons';
 import GoalSelect from '../okr/GoalSelect';
 import RepeatFields from './RepeatFields';
+import NewSteps from './NewSteps';
 import useFeatures from '../../hooks/useFeatures';
 import { useAuth } from '../../context/AuthContext';
 import { WORKPLACES, workplaceOf } from '../../utils/levels';
@@ -19,9 +20,9 @@ const nameOf = (m) => `${m.profiles?.name || m.profiles?.username} (${String(m.r
 /**
  * The fields of a task (docs/creating-tasks.md): what someone says when they hand out work, then the rest.
  * `editing`: the task exists. What it repeats, helps and allows is not asked again; `sent` work also keeps its person
- * and its photo rule until it is decided.
+ * and its photo rule until it is decided. `hasSteps`: it has steps, which are changed in the task itself.
  */
-export default function TaskFields({ value, onChange, people, projects, companyId, editing = false, sent = false }) {
+export default function TaskFields({ value, onChange, people, projects, companyId, editing = false, sent = false, hasSteps = false }) {
   const has = useFeatures();
   const { activeCompany } = useAuth();
   const examples = workplaceOf(activeCompany) || WORKPLACES[0];
@@ -82,6 +83,16 @@ export default function TaskFields({ value, onChange, people, projects, companyI
               <span className="block text-xs text-fg-3">They send one when the work is finished.</span>
             </span>
             <input type="checkbox" checked={Boolean(value.permissions.requires_proof_of_work)} onChange={(e) => allow('requires_proof_of_work', e.target.checked)} className="h-5 w-5 shrink-0 accent-accent" />
+          </label>
+        )}
+        {!editing && <NewSteps id={`${id}-steps`} companyId={companyId} value={value} onChange={set} />}
+        {editing && !sent && hasSteps && (
+          <label className="flex min-h-14 cursor-pointer items-center gap-3 border-b border-line pb-3">
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-medium text-fg">All steps must be ticked</span>
+              <span className="block text-xs text-fg-3">The work cannot be sent before that.</span>
+            </span>
+            <input type="checkbox" checked={Boolean(value.permissions.requires_steps)} onChange={(e) => allow('requires_steps', e.target.checked)} className="h-5 w-5 shrink-0 accent-accent" />
           </label>
         )}
         {editing && description}

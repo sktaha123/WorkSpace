@@ -1,0 +1,110 @@
+import { useCallback, useState } from 'react';
+import { ChevronRight, Plus } from 'lucide-react';
+import toast from 'react-hot-toast';
+import API from '../../services/api';
+import useLoad from '../../hooks/useLoad';
+import { useConfirm } from '../../context/confirmStore';
+import LoadFailed from '../LoadFailed';
+import Modal from '../Modal';
+import { Spinner } from '../Brand';
+import { SkeletonBody } from '../SkeletonLoader';
+import StepsEditor from './StepsEditor';
+
+const AREAS = ['tasks'];
+const NEW = { id: null, name: '', steps: [], can_change: true };
+
+function List({ lists, onOpen }) {
+  return (
+    <div className="space-y-5">
+      {lists.length === 0 ? (
+        <p className="text-sm leading-relaxed text-fg-3">Write the steps of a job once. Then put them on any task, and the person ticks them off while they work.</p>
+      ) : (
+        <ul className="-mx-1 divide-y divide-line border-y border-line">
+          {lists.map((list) => (
+            <li key={list.id}>
+              <button type="button" onClick={() => onOpen(list)} className="flex w-full items-center gap-3 px-1 py-3.5 text-left active:bg-surface-2 lg:hover:bg-surface-2">
+                <span className="min-w-0 flex-1">
+                  <span className="block break-words text-sm font-medium text-fg">{list.name}</span>
+                  <span className="mt-0.5 block truncate text-xs text-fg-3">{list.steps.length === 1 ? '1 step' : `${list.steps.length} steps`}: {list.steps.join(', ')}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-fg-3" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <button type="button" onClick={() => onOpen(NEW)} className="ws-btn-primary w-full"><Plus className="h-4 w-4" /> New checklist</button>
+    </div>
+  );
+}
+
+function Editor({ list, saving, onSave, onDelete }) {
+  const [form, setForm] = useState({ name: list.name, steps: list.steps });
+  if (!list.can_change) {
+    return (
+      <div className="space-y-4">
+        <h3 className="font-display text-2xl font-medium text-fg">{list.name}</h3>
+        <ol className="list-decimal space-y-2 pl-5 text-sm text-fg-2">{list.steps.map((step, i) => <li key={i}>{step}</li>)}</ol>
+        <p className="text-sm text-fg-3">Only the person who made it, or a company manager, can change it.</p>
+      </div>
+    );
+  }
+  const steps = form.steps.map((s) => s.trim()).filter(Boolean);
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); onSave({ name: form.name.trim(), steps }); }} className="space-y-5">
+      <div className="space-y-1.5">
+        <label htmlFor="checklist-name" className="text-xs font-medium text-fg-2">Name</label>
+        <input id="checklist-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={80} placeholder="AC service" autoComplete="off" className="ws-input" required data-autofocus={list.id ? undefined : true} />
+      </div>
+      <div className="space-y-1.5">
+        <label htmlFor="checklist-steps" className="text-xs font-medium text-fg-2">Steps, in order</label>
+        <StepsEditor id="checklist-steps" value={form.steps} onChange={(next) => setForm({ ...form, steps: next })} />
+      </div>
+      {list.id && <p className="text-xs text-fg-3">Tasks that already have it stay as they are.</p>}
+      <button type="submit" disabled={saving || !form.name.trim() || !steps.length} className="ws-btn-primary w-full">{saving && <Spinner className="w-4" />}Save</button>
+      {list.id && <button type="button" disabled={saving} onClick={onDelete} className="ws-btn-secondary w-full !text-fg-3 hover:!text-bad">Delete checklist</button>}
+    </form>
+  );
+}
+
+/** The company's checklists: write one, change one, delete one (docs/checklists.md). */
+export default function Checklists({ companyId, onClose }) {
+  const confirm = useConfirm();
+  const [lists, setLists] = useState([]);
+  const [open, setOpen] = useState(null);
+  const [saving, setSaving] = useState(false);
+  const base = `/companies/${companyId}/tasks/checklists`;
+  const load = useCallback(async () => {
+    const { data } = await API.get(base);
+    return () => setLists(data.checklists || []);
+  }, [base]);
+  const { loading, failed, reload } = useLoad(load, AREAS);
+
+  const change = async (request, done) => {
+    setSaving(true);
+    try {
+      await request();
+      toast.success(done);
+      setOpen(null);
+      reload({ quiet: true });
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not save that.');
+    } finally {
+      setSaving(false);
+    }
+  };
+  const save = (form) => change(() => (open.id ? API.put(`${base}/${open.id}`, form) : API.post(base, form)), 'Checklist saved');
+  const remove = async () => {
+    if (!(await confirm({ title: 'Delete this checklist?', message: `"${open.name}" can no longer be put on new tasks. Tasks that already have it keep their steps.`, confirmLabel: 'Delete', tone: 'danger' }))) return;
+    change(() => API.delete(`${base}/${open.id}`), 'Checklist deleted');
+  };
+
+  return (
+    <Modal isOpen onClose={open ? () => setOpen(null) : onClose} title={open ? (open.id ? 'Checklist' : 'New checklist') : 'Checklists'} variant="sheet">
+      {failed ? <LoadFailed onRetry={reload} />
+        : loading ? <SkeletonBody rows={3} />
+          : open ? <Editor key={open.id || 'new'} list={open} saving={saving} onSave={save} onDelete={remove} />
+            : <List lists={lists} onOpen={setOpen} />}
+    </Modal>
+  );
+}

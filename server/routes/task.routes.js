@@ -5,6 +5,7 @@ const repeatController = require('../controllers/repeat.controller');
 const photoController = require('../controllers/photo.controller');
 const receiptController = require('../controllers/receipt.controller');
 const suggestionController = require('../controllers/suggestion.controller');
+const checklistController = require('../controllers/checklist.controller');
 const stuckController = require('../controllers/stuck.controller');
 const { authenticateToken } = require('../middleware/auth.middleware');
 const { checkCompanyAccess } = require('../middleware/tenant.middleware');
@@ -29,6 +30,12 @@ router.get('/suggestions', authenticateToken, checkCompanyAccess, withTeam, sugg
 router.post('/suggestions', authenticateToken, checkCompanyAccess, withTeam, uploadLimiter, proofUpload.single('file'), suggestionController.suggest);
 router.delete('/suggestions/:suggestionId', authenticateToken, checkCompanyAccess, withTeam, suggestionController.withdraw);
 router.post('/suggestions/:suggestionId/decline', authenticateToken, checkCompanyAccess, withTeam, requireLead, suggestionController.decline);
+
+// Checklists: steps to put on many tasks
+router.get('/checklists', authenticateToken, checkCompanyAccess, withTeam, requireLead, checklistController.getChecklists);
+router.post('/checklists', authenticateToken, checkCompanyAccess, withTeam, requireLead, checklistController.createChecklist);
+router.put('/checklists/:checklistId', authenticateToken, checkCompanyAccess, withTeam, requireLead, checklistController.updateChecklist);
+router.delete('/checklists/:checklistId', authenticateToken, checkCompanyAccess, withTeam, requireLead, checklistController.deleteChecklist);
 
 // "I'm stuck"
 router.put('/:taskId/stuck', authenticateToken, checkCompanyAccess, withTeam, stuckController.setStuck);

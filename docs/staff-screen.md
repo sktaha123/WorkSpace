@@ -8,6 +8,7 @@ On a phone, people who only do the work get a Home of their own: one task with t
 That is every Employee who does not manage a department (`EmployeeHome.jsx` decides, `components/phone/StaffHome.jsx` shows).
 Department managers, and everyone on a computer, keep the usual Home.
 
+- Steps that must all be ticked are on the screen with large boxes, and Done waits for them (docs/checklists.md).
 - Order: the same as "Do next" (`homeData.js`), most urgent first. A stuck task steps aside so the next one comes up.
 - "Today" is work due today or late. The rest is behind one line, "2 for later". With nothing due, the next task is shown.
 - Tapping another task puts it on top.

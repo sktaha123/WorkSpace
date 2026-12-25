@@ -6,6 +6,7 @@ const { announce } = require('../utils/live');
 const { MANAGER_ROLES } = require('../utils/roles');
 const { clock, addDays } = require('../utils/clock');
 const { plan } = require('../utils/repeats');
+const { addSteps } = require('../utils/steps');
 const logger = require('../utils/logger');
 
 const FROM_HOUR = 9;
@@ -54,11 +55,7 @@ const copySteps = async (repeat, task) => {
     .neq('id', task.id).order('repeat_on', { ascending: false }).limit(1));
   if (!previous) return;
   const steps = await read(supabaseAdmin.from('subtasks').select('title').eq('task_id', previous.id).order('created_at', { ascending: true }));
-  if (!steps.length) return;
-  const start = Date.now(); // rows added at once would share one time and lose their order
-  await read(supabaseAdmin.from('subtasks').insert(steps.map(({ title }, i) => ({
-    task_id: task.id, company_id: repeat.company_id, title, status: 'TODO', created_by: repeat.created_by, created_at: new Date(start + i).toISOString(),
-  }))).select('id'));
+  await addSteps(task, steps.map((s) => s.title), repeat.created_by);
 };
 
 /** Makes the task due on `due`. Null when it was made before, also by another server. */

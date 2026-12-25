@@ -47,7 +47,7 @@ export default function EditTask({ companyId, task, people, projects, onClose, o
     <Modal isOpen onClose={onClose} title="Edit task" variant="sheet">
       <form onSubmit={save} className="space-y-6">
         {task.repeat && <p className="text-sm text-fg-3">This changes only this one. The next ones change under Repeating.</p>}
-        <TaskFields value={form} onChange={setForm} people={everyone} projects={all} companyId={companyId} editing sent={task.status === 'REVIEW'} />
+        <TaskFields value={form} onChange={setForm} people={everyone} projects={all} companyId={companyId} editing hasSteps={task.subtasks?.length > 0} sent={task.status === 'REVIEW'} />
         <div className="flex flex-col-reverse justify-end gap-2 border-t border-line pt-4 sm:flex-row">
           <button type="button" onClick={onClose} className="ws-btn-secondary w-full sm:w-auto">Cancel</button>
           <button type="submit" disabled={saving || !form.title.trim()} className="ws-btn-primary w-full sm:w-auto">{saving && <Spinner className="w-4" />}Save</button>
