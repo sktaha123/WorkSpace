@@ -46,6 +46,7 @@ const TaskVerifications = lazy(() => import('./pages/TaskVerifications'));
 const PhoneMenu = lazy(() => import('./pages/PhoneMenu'));
 const JoinPage = lazy(() => import('./pages/JoinPage'));
 const ReceiptPage = lazy(() => import('./pages/ReceiptPage'));
+const LegalPage = lazy(() => import('./pages/LegalPage'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 // Toasts drop from the top centre on phones, clear of the notch; top right on desktop.
@@ -116,6 +117,8 @@ function Screens() {
 
             {/* Finished work, as its customer sees it. */}
             <Route path="/r/:token" element={<ReceiptPage />} />
+            <Route path="/privacy" element={<LegalPage page="privacy" />} />
+            <Route path="/terms" element={<LegalPage page="terms" />} />
 
             {/* Protected App Routes */}
             <Route element={<MainLayout />}>

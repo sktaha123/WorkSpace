@@ -168,6 +168,12 @@ export default function AuthLayout() {
       </button>
       </>)}
 
+      {isSignUp && (
+        <p className="mt-4 text-sm text-fg-3">
+          By creating an account you agree to the <Link to="/terms" className="underline underline-offset-4 hover:text-fg">Terms</Link>. Read what we keep in <Link to="/privacy" className="underline underline-offset-4 hover:text-fg">Privacy</Link>.
+        </p>
+      )}
+
       <p className="mt-8 text-base text-fg-2">
         {isSignUp ? 'Have an account?' : 'New here?'}{' '}
         <Link to={isSignUp ? '/login' : '/register'} className="font-medium text-fg underline decoration-accent decoration-2 underline-offset-4 hover:decoration-fg">{isSignUp ? 'Sign in' : 'Create an account'}</Link>

@@ -1,13 +1,14 @@
 import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
+import HowItGoes from './HowItGoes';
 
 // The four things that turn an empty account into a working one. Used on the first-run screen and on
 // Home until all four are done. `done` values are read from real data by the caller.
 const STEPS = [
-  { key: 'workspace', title: 'Name your workspace', text: 'Everything your team does lives here.', action: 'Create workspace', to: '/companies/new', row: 'Workspace' },
-  { key: 'people', title: 'Invite your team', text: 'Goals and tasks need owners.', action: 'Invite', to: '/members', row: 'People' },
-  { key: 'goal', title: 'Set one company goal', text: 'Every other goal supports this one.', action: 'Add goal', to: '/okrs', state: { create: true }, row: 'Company goal' },
-  { key: 'task', title: 'Add the first task', text: 'Assign it to someone.', action: 'Add task', to: '/tasks', state: { create: true }, row: 'First task' },
+  { key: 'workspace', title: 'Name your company', text: 'Everything your team does lives here.', action: 'Create company', to: '/companies/new' },
+  { key: 'people', title: 'Invite your team', text: 'Send one link on WhatsApp. You accept each person.', action: 'Invite', to: '/members' },
+  { key: 'task', title: 'Give out the first task', text: 'One person, one date. Ask for a photo when it is done.', action: 'Add task', to: '/tasks', state: { create: true } },
+  { key: 'goal', title: 'Set one company goal', text: 'A number everyone works towards.', action: 'Add goal', to: '/okrs', state: { create: true } },
 ];
 
 export default function SetupSteps({ done = {}, values = {} }) {
@@ -15,40 +16,26 @@ export default function SetupSteps({ done = {}, values = {} }) {
   const current = STEPS.find((step) => !done[step.key])?.key;
 
   return (
-    <div className="grid items-start gap-y-8 lg:grid-cols-2 lg:gap-x-14">
-      <ol className="space-y-2.5" aria-label={`Setup, ${count} of ${STEPS.length} done`}>
+    <div className="grid items-start gap-y-10 lg:grid-cols-[1.2fr_1fr] lg:gap-x-16">
+      <ol className="divide-y divide-line border-y border-line" aria-label={`Setup, ${count} of ${STEPS.length} done`}>
         {STEPS.map((step, i) => {
           const isDone = Boolean(done[step.key]);
           const isCurrent = step.key === current;
           return (
-            <li key={step.key} className={`ws-section flex flex-wrap items-center gap-3.5 p-4 ${isCurrent ? '!border-fg' : ''} ${!isDone && !isCurrent ? 'opacity-55' : ''}`}>
-              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${isDone ? 'border-accent bg-accent text-accent-fg' : 'border-line-strong text-fg-2'}`}>
-                {isDone ? <Check className="h-4 w-4" aria-label="Done" /> : i + 1}
+            <li key={step.key} className="flex gap-4 py-4">
+              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-xs font-semibold ${isDone ? 'border-ok text-ok' : isCurrent ? 'border-fg text-fg' : 'border-line-strong text-fg-3'}`}>
+                {isDone ? <Check className="h-4 w-4" aria-label="Done" strokeWidth={2.5} /> : i + 1}
               </span>
-              <span className="min-w-[180px] flex-1">
-                <span className="block text-sm font-semibold text-fg">{step.title}</span>
-                <span className="block text-xs text-fg-3">{step.text}</span>
+              <span className="min-w-0 flex-1 pt-1">
+                <span className={`block text-base ${isCurrent ? 'font-semibold text-fg' : 'text-fg-2'}`}>{step.title}</span>
+                {isDone ? <span className="block truncate text-sm text-fg-3">{values[step.key] || 'Done'}</span> : <span className="block text-sm text-fg-3">{step.text}</span>}
+                {isCurrent && <Link to={step.to} state={step.state} className="ws-btn-primary mt-3 max-lg:min-h-12 max-lg:w-full">{step.action}</Link>}
               </span>
-              {isCurrent && (
-                <Link to={step.to} state={step.state} className="ws-btn-primary ml-auto shrink-0 !px-3 !py-1.5 !text-xs">
-                  {step.action}
-                </Link>
-              )}
             </li>
           );
         })}
       </ol>
-
-      <dl className="ws-section divide-y divide-line px-5 py-1">
-        {STEPS.map((step) => (
-          <div key={step.key} className="flex min-h-[60px] items-center justify-between gap-4">
-            <dt className="text-xs text-fg-3">{step.row}</dt>
-            <dd className={`truncate text-sm ${done[step.key] ? 'font-medium text-fg' : 'text-xs text-fg-3'}`}>
-              {done[step.key] ? values[step.key] || 'Done' : 'Not added yet'}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <HowItGoes />
     </div>
   );
 }

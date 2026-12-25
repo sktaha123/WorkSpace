@@ -4,6 +4,7 @@ import API from '../services/api';
 import useLoad from '../hooks/useLoad';
 import { Logo, Mark, Spinner } from '../components/Brand';
 import ThreadCheck from '../components/ui/ThreadCheck';
+import { EXAMPLE, exampleReceipt } from '../components/receipts/example';
 import ProofPhoto from '../components/photos/ProofPhoto';
 
 const BIG = 'min-h-[54px] w-full !text-base';
@@ -18,7 +19,7 @@ function Note({ title, children }) {
   );
 }
 
-function Answer({ path, preview, company, first }) {
+function Answer({ path, preview, example, company, first }) {
   const [answer, setAnswer] = useState(first);
   const [writing, setWriting] = useState(false);
   const [note, setNote] = useState('');
@@ -29,7 +30,7 @@ function Answer({ path, preview, company, first }) {
     setBusy(true);
     setProblem(null);
     try {
-      await API.post(path, { answer: value, note });
+      if (!example) await API.post(path, { answer: value, note });
       setAnswer(value);
     } catch (err) {
       setProblem(err.response?.data?.message || 'This was not sent. Check your connection and try again.');
@@ -44,6 +45,7 @@ function Answer({ path, preview, company, first }) {
         <ThreadCheck className="mx-auto h-12 w-[72px]" />
         <h2 className="mt-3 font-display text-2xl font-medium">Thank you</h2>
         <p className="mt-1 text-base text-fg-2">{answer === 'GOOD' ? `${company} knows that you are happy.` : `${company} knows, and will get back to you.`}</p>
+        {example && <><p className="mt-4 text-base">This was only an example. Nothing was sent.</p><a href="/register" className={`ws-btn-primary mt-5 ${BIG}`}>Start free with your team</a></>}
       </section>
     );
   }
@@ -75,9 +77,11 @@ export default function ReceiptPage() {
   const preview = search.get('preview') === '1';
   const [receipt, setReceipt] = useState(null);
   const [gone, setGone] = useState(null);
+  const example = token === EXAMPLE;
   const path = `/receipts/${token}`;
 
   const load = useCallback(async () => {
+    if (example) return () => setReceipt(exampleReceipt());
     try {
       const { data } = await API.get(path, { params: preview ? { preview: 1 } : {}, noSaved: true });
       return () => { setReceipt(data.receipt); setGone(null); };
@@ -85,7 +89,7 @@ export default function ReceiptPage() {
       if (err.response?.status !== 404) throw err;
       return () => setGone(err.response.data?.message || 'This page is no longer available.');
     }
-  }, [path, preview]);
+  }, [path, preview, example]);
   const { loading, failed, reload } = useLoad(load);
 
   useEffect(() => {
@@ -106,6 +110,7 @@ export default function ReceiptPage() {
           <Note title="This page did not open">Check your connection.<button type="button" onClick={() => reload()} className={`ws-btn-primary mt-5 ${BIG}`}>Try again</button></Note>
         ) : gone ? <Note title="Nothing to see here">{gone}</Note> : (
           <div className="ws-enter">
+            {example && <p className="mb-4 rounded-lg bg-surface-2 px-3 py-2 text-sm text-fg-2">Example. A real page shows your company and your photos.</p>}
             <header className="flex items-center gap-3 border-b border-line pb-4">
               {receipt.company.logo && <img src={receipt.company.logo} alt="" className="h-10 w-10 rounded-lg object-cover" />}
               <p className="min-w-0 break-words text-lg font-semibold">{receipt.company.name}</p>
@@ -126,10 +131,13 @@ export default function ReceiptPage() {
                 {people.map(([label, name]) => <div key={label} className="flex min-h-12 items-center justify-between gap-4"><dt className="text-fg-3">{label}</dt><dd className="min-w-0 break-words text-right">{name}</dd></div>)}
               </dl>
             )}
-            <div className="mt-8"><Answer path={path} preview={preview} company={receipt.company.name} first={receipt.answer} /></div>
+            <div className="mt-8"><Answer path={path} preview={preview} example={example} company={receipt.company.name} first={receipt.answer} /></div>
           </div>
         )}
-        <a href="/" className="mx-auto mt-10 flex min-h-11 w-fit items-center gap-2 text-sm text-fg-3"><Mark className="w-6" />Made with <Logo className="h-3.5" /></a>
+        <footer className="mt-10 text-center text-sm text-fg-3">
+          <a href="/" className="mx-auto flex min-h-11 w-fit items-center gap-2"><Mark className="w-6" />Made with <Logo className="h-3.5" /></a>
+          <a href="/privacy" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">Privacy</a>
+        </footer>
       </main>
     </div>
   );
