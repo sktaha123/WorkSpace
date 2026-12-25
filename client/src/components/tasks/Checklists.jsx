@@ -3,6 +3,9 @@ import { ChevronRight, Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import API from '../../services/api';
 import useLoad from '../../hooks/useLoad';
+import { useAuth } from '../../context/AuthContext';
+import { WORKPLACES } from '../../utils/levels';
+import { READY } from '../../utils/readyChecklists';
 import { useConfirm } from '../../context/confirmStore';
 import LoadFailed from '../LoadFailed';
 import Modal from '../Modal';
@@ -13,6 +16,40 @@ import StepsEditor from './StepsEditor';
 const AREAS = ['tasks'];
 const NEW = { id: null, name: '', steps: [], can_change: true };
 
+function Row({ list, onOpen }) {
+  return (
+    <li>
+      <button type="button" onClick={() => onOpen(list)} className="flex w-full items-center gap-3 px-1 py-3.5 text-left active:bg-surface-2 lg:hover:bg-surface-2">
+        <span className="min-w-0 flex-1">
+          <span className="block break-words text-sm font-medium text-fg">{list.name}</span>
+          <span className="mt-0.5 block truncate text-xs text-fg-3">{list.steps.length === 1 ? '1 step' : `${list.steps.length} steps`}: {list.steps.join(', ')}</span>
+        </span>
+        <ChevronRight className="h-4 w-4 shrink-0 text-fg-3" aria-hidden="true" />
+      </button>
+    </li>
+  );
+}
+
+/** Lists that come with the app. Opening one fills the form, and it becomes theirs when they save it. */
+function ReadyOnes({ lists, onOpen }) {
+  const { activeCompany } = useAuth();
+  const [workplace, setWorkplace] = useState(activeCompany?.workplace || WORKPLACES[0].id);
+  const taken = new Set(lists.map((l) => l.name.toLowerCase()));
+  const ready = READY.filter((r) => r.workplace === workplace && !taken.has(r.name.toLowerCase()));
+  return (
+    <section aria-labelledby="ready-lists" className="space-y-2 pt-2">
+      <h3 id="ready-lists" className="text-sm font-medium text-fg">Ready to use</h3>
+      <p className="text-xs text-fg-3">Open one, change what you do differently, and save it.</p>
+      <select aria-label="Kind of work" value={workplace} onChange={(e) => setWorkplace(e.target.value)} className="ws-input">
+        {WORKPLACES.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+      </select>
+      {ready.length > 0
+        ? <ul className="-mx-1 divide-y divide-line border-b border-line">{ready.map((r) => <Row key={r.name} list={{ ...NEW, name: r.name, steps: r.steps }} onOpen={onOpen} />)}</ul>
+        : <p className="py-3 text-sm text-fg-3">You have all of these already.</p>}
+    </section>
+  );
+}
+
 function List({ lists, onOpen }) {
   return (
     <div className="space-y-5">
@@ -20,20 +57,11 @@ function List({ lists, onOpen }) {
         <p className="text-sm leading-relaxed text-fg-3">Write the steps of a job once. Then put them on any task, and the person ticks them off while they work.</p>
       ) : (
         <ul className="-mx-1 divide-y divide-line border-y border-line">
-          {lists.map((list) => (
-            <li key={list.id}>
-              <button type="button" onClick={() => onOpen(list)} className="flex w-full items-center gap-3 px-1 py-3.5 text-left active:bg-surface-2 lg:hover:bg-surface-2">
-                <span className="min-w-0 flex-1">
-                  <span className="block break-words text-sm font-medium text-fg">{list.name}</span>
-                  <span className="mt-0.5 block truncate text-xs text-fg-3">{list.steps.length === 1 ? '1 step' : `${list.steps.length} steps`}: {list.steps.join(', ')}</span>
-                </span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-fg-3" aria-hidden="true" />
-              </button>
-            </li>
-          ))}
+          {lists.map((list) => <Row key={list.id} list={list} onOpen={onOpen} />)}
         </ul>
       )}
       <button type="button" onClick={() => onOpen(NEW)} className="ws-btn-primary w-full"><Plus className="h-4 w-4" /> New checklist</button>
+      <ReadyOnes lists={lists} onOpen={onOpen} />
     </div>
   );
 }
@@ -54,7 +82,7 @@ function Editor({ list, saving, onSave, onDelete }) {
     <form onSubmit={(e) => { e.preventDefault(); onSave({ name: form.name.trim(), steps }); }} className="space-y-5">
       <div className="space-y-1.5">
         <label htmlFor="checklist-name" className="text-xs font-medium text-fg-2">Name</label>
-        <input id="checklist-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={80} placeholder="AC service" autoComplete="off" className="ws-input" required data-autofocus={list.id ? undefined : true} />
+        <input id="checklist-name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} maxLength={80} placeholder="AC service" autoComplete="off" className="ws-input" required data-autofocus={list.id || list.name ? undefined : true} />
       </div>
       <div className="space-y-1.5">
         <label htmlFor="checklist-steps" className="text-xs font-medium text-fg-2">Steps, in order</label>

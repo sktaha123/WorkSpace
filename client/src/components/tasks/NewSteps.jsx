@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import API from '../../services/api';
+import { useAuth } from '../../context/AuthContext';
+import { WORKPLACES } from '../../utils/levels';
+import { READY } from '../../utils/readyChecklists';
 import StepsEditor from './StepsEditor';
 
 const LABEL = 'block text-xs font-medium text-fg-2';
@@ -19,6 +22,7 @@ function Tick({ checked, onChange, label, hint }) {
 
 /** The steps of a new task: from a saved checklist, or written here and kept as one if wanted (docs/checklists.md). */
 export default function NewSteps({ id, companyId, value, onChange }) {
+  const { activeCompany } = useAuth();
   const [lists, setLists] = useState([]);
   const [listId, setListId] = useState('');
   useEffect(() => {
@@ -29,19 +33,25 @@ export default function NewSteps({ id, companyId, value, onChange }) {
   }, [companyId]);
 
   const written = value.steps.map((s) => s.trim()).filter(Boolean);
-  const known = lists.some((l) => same(l.steps, written));
+  // The ones that come with the app: only for this kind of work, and not those the company has made its own.
+  const workplace = WORKPLACES.find((w) => w.id === activeCompany?.workplace);
+  const ready = READY.filter((r) => workplace?.id === r.workplace && !lists.some((l) => l.name.toLowerCase() === r.name.toLowerCase()))
+    .map((r) => ({ id: `ready:${r.name}`, name: r.name, steps: r.steps }));
+  const all = [...lists, ...ready];
+  const known = all.some((l) => same(l.steps, written));
   const choose = (next) => {
     setListId(next);
-    onChange({ steps: lists.find((l) => l.id === next)?.steps || [], keepSteps: false });
+    onChange({ steps: all.find((l) => l.id === next)?.steps || [], keepSteps: false });
   };
 
   return (
     <div className="space-y-2">
-      <label htmlFor={lists.length ? `${id}-list` : id} className={LABEL}>Steps to tick off <span className="font-normal text-fg-3">(optional)</span></label>
-      {lists.length > 0 && (
+      <label htmlFor={all.length ? `${id}-list` : id} className={LABEL}>Steps to tick off <span className="font-normal text-fg-3">(optional)</span></label>
+      {all.length > 0 && (
         <select id={`${id}-list`} value={listId} onChange={(e) => choose(e.target.value)} className="ws-input">
           <option value="">Choose a checklist, or write below</option>
           {lists.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+          {ready.length > 0 && <optgroup label="Ready to use">{ready.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</optgroup>}
         </select>
       )}
       <StepsEditor id={id} value={value.steps} onChange={(steps) => onChange({ steps })} />
