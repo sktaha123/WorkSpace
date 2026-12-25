@@ -24,13 +24,8 @@ const dayLabel = (message) => {
 };
 
 const Skeleton = () => (
-  <div role="status" aria-label="Loading messages" className="space-y-5 px-4">
-    {['w-2/3', 'w-1/2', 'w-3/4', 'w-2/5'].map((width) => (
-      <div key={width} className="flex gap-3">
-        <span className="skeleton-shimmer h-8 w-8 shrink-0 rounded-full" />
-        <span className="flex-1 space-y-2 pt-1"><span className="skeleton-shimmer block h-3 w-24" /><span className={`skeleton-shimmer block h-3.5 ${width}`} /></span>
-      </div>
-    ))}
+  <div role="status" aria-label="Loading messages" className="space-y-3 px-4">
+    {['h-9 w-1/2', 'h-14 w-2/3', 'ml-auto h-9 w-2/5', 'h-9 w-3/5', 'ml-auto h-14 w-1/2'].map((shape) => <span key={shape} className={`skeleton-shimmer block max-w-sm rounded-3xl ${shape}`} />)}
   </div>
 );
 
@@ -38,13 +33,14 @@ const Skeleton = () => (
  * The messages of a conversation, and where they are scrolled to.
  *
  * `newFrom`: the first message that arrived since the person last looked; a line is drawn above it.
+ * `direct`: a chat of two, where nobody has to be named.
  * `pinned`: the ids of the pinned messages, a Set.
  * `older`: { more, loading, failed } for the messages before the first one here. `onOlder` fetches them and resolves to
  * whether there may be even more. `target`: { id, at }, a message to go to, however far back; `onArrived` is called once
  * it was tried. `onOpenTask`: only for who may see every task.
  * `onMenu`, `onReact`, `onOpenPhoto`, `onOpenTask`, `onOlder`, `onArrived` and `onRetry` must not change between renders.
  */
-function Thread({ chatId, messages, me, seen, pinned, newFrom, loading, failed, older, target, onArrived, onOlder, onRetry, onMenu, onReact, onOpenPhoto, onOpenTask }) {
+function Thread({ chatId, direct, messages, me, seen, pinned, newFrom, loading, failed, older, target, onArrived, onOlder, onRetry, onMenu, onReact, onOpenPhoto, onOpenTask }) {
   const area = useRef(null);
   const line = useRef(null);
   const [away, setAway] = useState(false); // far enough from the end to offer a way back
@@ -144,10 +140,11 @@ function Thread({ chatId, messages, me, seen, pinned, newFrom, loading, failed, 
 
   return (
     <div className="relative min-h-0 flex-1">
-      <div ref={area} onScroll={onScroll} onWheel={release} onTouchStart={release} onPointerDown={release} data-lenis-prevent role="region" aria-label="Messages" className="scrollbar-thin h-full overflow-y-auto overscroll-contain py-3 [overflow-anchor:none]">
+      <div ref={area} onScroll={onScroll} onWheel={release} onTouchStart={release} onPointerDown={release} data-lenis-prevent role="region" aria-label="Messages" className="scrollbar-thin h-full overflow-y-auto overscroll-contain [overflow-anchor:none]">
+        <div className="flex min-h-full flex-col justify-end py-3">
         {loading && (failed ? <LoadFailed onRetry={onRetry} /> : <Skeleton />)}
         {messages.length === 0 && !loading && (
-          <div className="flex h-full flex-col items-center justify-center px-4 text-center">
+          <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
             <EmptyState scene="chat" title={chatId ? 'No messages yet' : 'No conversation open'} description={chatId ? 'Write the first one below.' : 'Choose a channel or a person.'} />
           </div>
         )}
@@ -167,10 +164,7 @@ function Thread({ chatId, messages, me, seen, pinned, newFrom, loading, failed, 
           return (
             <Fragment key={msg.id}>
               {newDay && (
-                <div className="my-3 flex items-center gap-3 px-4">
-                  <span className="text-2xs font-medium text-fg-3">{dayLabel(msg)}</span>
-                  <span className="h-px flex-1 bg-line" />
-                </div>
+                <p className="pb-1 pt-4 text-center text-2xs font-medium text-fg-3">{dayLabel(msg)}</p>
               )}
               {isNew && (
                 <div ref={line} role="separator" aria-label="New messages" className="my-3 flex items-center gap-3 px-4">
@@ -181,6 +175,7 @@ function Thread({ chatId, messages, me, seen, pinned, newFrom, loading, failed, 
               )}
               <Message
                 msg={msg}
+                direct={direct}
                 me={me}
                 grouped={!newDay && !isNew && before.sender_id === msg.sender_id && !msg.reply}
                 seen={msg.sender_id === me && seenBy(seen, msg).length > 0}
@@ -194,7 +189,7 @@ function Thread({ chatId, messages, me, seen, pinned, newFrom, loading, failed, 
             </Fragment>
           );
         })}
-        <div className="h-2" />
+        </div>
       </div>
 
       {away && messages.length > 0 && (

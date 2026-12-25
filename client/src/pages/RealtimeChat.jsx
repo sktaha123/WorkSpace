@@ -1,8 +1,7 @@
-import Avatar from '../components/ui/Avatar';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
-import { AtSign, BellOff, Send, Hash, ChevronLeft, X, Check, Paperclip } from 'lucide-react';
+import { Send, ChevronLeft, X, Check, Paperclip } from 'lucide-react';
 import { openSocket } from '../services/socket';
 import toast from 'react-hot-toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -20,8 +19,8 @@ import { clearChatAlert } from '../services/push';
 import { useConfirm } from '../context/confirmStore';
 import { firstNew, mergeReads, messageText, seenBy, withRead, withUnsent } from '../utils/chat';
 import useMessageSearch from '../hooks/useMessageSearch';
-import SearchInput from '../components/SearchInput';
 import MessageResults from '../components/chat/MessageResults';
+import ChatFace from '../components/chat/ChatFace';
 import ConversationList from '../components/chat/ConversationList';
 import Thread from '../components/chat/Thread';
 import usePins from '../hooks/usePins';
@@ -52,8 +51,6 @@ function TypingBubble({ names }) {
     </p>
   );
 }
-
-const TypingDots = () => <span className="flex shrink-0 items-center gap-0.5" role="img" aria-label="Typing"><span className="typing-dot" /><span className="typing-dot" /><span className="typing-dot" /></span>;
 
 /* ─── Main Component ──────────────────────────────────────────── */
 export default function RealtimeChat() {
@@ -533,15 +530,15 @@ export default function RealtimeChat() {
   };
   const found = <MessageResults search={search} chats={chats} me={userId} onOpen={openFound} />;
 
-  const matches = (name) => String(name || '').toLowerCase().includes(query.trim().toLowerCase());
-  const channelChats = chats.filter(c => c.type !== 'DIRECT' && matches(c.name || 'general'));
-  const colleagues = teamMembers.filter((m) => m.user_id !== userId && matches(m.profiles?.name));
-  const dmChats = chats.filter(c => c.type === 'DIRECT');
-  const onlineCount = teamMembers.filter(m => onlineUserIds.has(m.user_id)).length;
-
-  const conversation = (active) => `relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-left text-sm transition-colors ${active ? 'bg-surface-2 font-medium text-fg' : 'text-fg-2 hover:bg-surface-2/60 hover:text-fg'}`;
-  const mark = <span aria-hidden="true" className="absolute bottom-1.5 left-0 top-1.5 w-0.5 bg-accent-text" />;
   const isDirect = activeChat?.type === 'DIRECT';
+  const partner = isDirect ? teamMembers.find((m) => m.user_id === activeChat.recipient_user_id)?.profiles : null;
+  const colleagues = teamMembers.filter((m) => (m.status || 'ACTIVE') === 'ACTIVE');
+  const online = colleagues.filter((m) => onlineUserIds.has(m.user_id)).length;
+  // Under the name of the chat. Of the people online, one is always the reader.
+  const about = !activeChat ? 'Choose a conversation'
+    : lost ? 'Connecting. Messages may take a few seconds.'
+    : isDirect ? (onlineUserIds.has(activeChat.recipient_user_id) ? 'Online' : 'Only the two of you')
+    : `${colleagues.length} ${colleagues.length === 1 ? 'person' : 'people'}${online > 1 ? `, ${online} online` : ''}`;
   const seen = reads[activeId];
   const mayPin = isDirect || canManage;
   const menuMessage = messages.find((m) => m.id === menuId);
@@ -550,12 +547,14 @@ export default function RealtimeChat() {
   /* ─── RENDER ─────────────────────────────────────────────────── */
   return (
     <div className="relative flex h-full overflow-hidden">
-      {isPhone && !activeChat && (
+      {(!isPhone || !activeChat) && (
         <ConversationList
           state={listState}
           chats={listed}
           members={teamMembers.filter((m) => m.user_id !== user?.id)}
           me={user?.id}
+          company={activeCompany}
+          activeId={isPhone ? null : activeId}
           online={onlineUserIds}
           typing={typing}
           muted={muted}
@@ -568,67 +567,16 @@ export default function RealtimeChat() {
         />
       )}
 
-      {!isPhone && <aside className="flex w-60 shrink-0 flex-col border-r border-line bg-surface" aria-label="Conversations">
-        <div className="flex h-14 shrink-0 items-center justify-between border-b border-line px-4">
-          <div>
-            <p className="text-sm font-semibold text-fg">Conversations</p>
-            <p className="text-2xs text-fg-3">{onlineCount} online now</p>
-          </div>
-        </div>
-
-        <div className="px-2 pt-2"><SearchInput value={query} onChange={setQuery} label="Search chat" placeholder="Search chat" /></div>
-        <div className="scrollbar-thin flex-1 overflow-y-auto p-2" data-lenis-prevent>
-          {channelChats.length > 0 && (
-            <>
-              <p className="px-2.5 pb-1 pt-1 text-2xs text-fg-3">Channels</p>
-              {channelChats.map((c) => (
-                <button key={c.id} type="button" onClick={() => openChat(c)} className={conversation(activeChat?.id === c.id)}>
-                  {activeChat?.id === c.id && mark}
-                  <Hash className="h-4 w-4 shrink-0 text-fg-3" />
-                  <span className={`min-w-0 flex-1 truncate ${c.unread > 0 ? 'font-semibold text-fg' : ''}`}>{c.name || 'general'}</span>
-                  {muted(c.id) && <BellOff className="h-3.5 w-3.5 shrink-0 text-fg-3" role="img" aria-label="Muted" />}
-                  {typing[c.id]?.length > 0 && activeChat?.id !== c.id && <TypingDots />}
-                  {c.unread > 0 && c.mentioned ? <AtSign className="h-4 w-4 shrink-0 text-accent-text" role="img" aria-label="You were mentioned" /> : c.unread > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-accent-text" aria-label="New messages" />}
-                </button>
-              ))}
-            </>
-          )}
-
-          {colleagues.length > 0 && <p className="px-2.5 pb-1 pt-3 text-2xs text-fg-3">People</p>}
-          {colleagues.map((m) => {
-            const prof = m.profiles || {};
-            const isOnline = onlineUserIds.has(m.user_id);
-            const dmChat = dmChats.find((c) => c.recipient_user_id === m.user_id);
-            const active = Boolean(dmChat) && activeChat?.id === dmChat.id;
-            return (
-              <button key={m.user_id} type="button" onClick={() => handleOpenDM(m.user_id, prof.name || 'Member')} className={conversation(active)}>
-                {active && mark}
-                <span className="relative shrink-0">
-                  <Avatar name={prof.name} src={prof.avatar_url} size="xs" />
-                  {isOnline && <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-ok ring-2 ring-surface" title="Online" />}
-                </span>
-                <span className={`min-w-0 flex-1 truncate ${dmChat?.unread > 0 ? 'font-semibold text-fg' : ''}`}>{prof.name || 'Team member'}</span>
-                {muted(dmChat?.id) && <BellOff className="h-3.5 w-3.5 shrink-0 text-fg-3" role="img" aria-label="Muted" />}
-                {typing[dmChat?.id]?.length > 0 && !active && <TypingDots />}
-                {dmChat?.unread > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-accent-text" aria-label="New messages" />}
-              </button>
-            );
-          })}
-          {found}
-        </div>
-      </aside>}
-
       {/* Thread */}
       {(!isPhone || activeChat) && <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="flex h-14 shrink-0 items-center gap-2.5 border-b border-line bg-surface px-4">
-          <button type="button" onClick={closeChat} className="-ml-3 flex h-12 w-10 items-center justify-center text-fg active:opacity-50 lg:hidden" aria-label="Back to conversations">
+        <header className="flex h-16 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
+          <button type="button" onClick={closeChat} className="-ml-3 -mr-2 flex h-12 w-10 items-center justify-center text-fg active:opacity-50 lg:hidden" aria-label="Back to conversations">
             <ChevronLeft className="h-6 w-6" />
           </button>
-          {activeChat && !isDirect && <Hash className="h-4 w-4 text-fg-3" />}
-          {activeChat && isDirect && <Avatar name={activeChat.name} size="xs" />}
+          {activeChat && <ChatFace chat={activeChat} company={activeCompany} person={partner} online={onlineUserIds.has(activeChat.recipient_user_id)} size="md" />}
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-sm font-semibold leading-tight text-fg">{activeChat?.name || 'Chat'}</h1>
-            <p className="text-2xs leading-tight text-fg-3">{!activeChat ? 'Choose a conversation' : lost ? 'Connecting. Messages may take a few seconds.' : isDirect ? 'Only the two of you' : 'Channel'}</p>
+            <h1 className="truncate text-base font-semibold leading-tight text-fg">{activeChat?.name || 'Chat'}</h1>
+            <p className="mt-0.5 truncate text-xs leading-tight text-fg-3">{about}</p>
           </div>
           {activeChat && <MuteButton key={activeId} companyId={companyId} chatId={activeId} direct={isDirect} until={muted(activeId)} />}
         </header>
@@ -644,6 +592,7 @@ export default function RealtimeChat() {
 
         <Thread
           chatId={activeId}
+          direct={isDirect}
           messages={messages}
           me={userId}
           seen={seen}
@@ -677,10 +626,10 @@ export default function RealtimeChat() {
             </div>
           )}
           {draft?.kind !== 'edit' && <ChosenFiles items={files.items} onDrop={files.drop} />}
-          <div className="relative flex items-end gap-1 rounded-2xl border border-line bg-surface p-1.5 transition-colors focus-within:border-line-strong">
+          <div className="relative flex items-end gap-1 rounded-3xl border border-line-strong bg-surface p-1 transition-colors focus-within:border-fg-3">
             <MentionList people={mention.list} active={mention.active} onPick={mention.pick} />
             {draft?.kind !== 'edit' && (
-              <button type="button" onClick={() => chooseFiles(files.add)} disabled={!activeChat} aria-label="Add photos or files" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-fg-3 hover:bg-surface-2 hover:text-fg disabled:opacity-50">
+              <button type="button" onClick={() => chooseFiles(files.add)} disabled={!activeChat} aria-label="Add photos or files" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-fg-3 hover:bg-surface-2 hover:text-fg disabled:opacity-50">
                 <Paperclip className="h-[18px] w-[18px]" aria-hidden="true" />
               </button>
             )}
@@ -698,9 +647,9 @@ export default function RealtimeChat() {
               onKeyDown={handleKeyDown}
               onPaste={handlePaste}
               placeholder={activeChat ? `Message ${isDirect ? activeChat.name || 'member' : `#${activeChat.name || 'chat'}`}` : 'Choose a conversation first'}
-              className="scrollbar-thin max-h-32 min-h-[36px] flex-1 resize-none bg-transparent px-1.5 py-2 text-sm leading-relaxed text-fg placeholder:text-fg-3 focus:outline-none focus-visible:!outline-none"
+              className="scrollbar-thin max-h-32 min-h-10 flex-1 resize-none bg-transparent px-1.5 py-2.5 text-sm leading-relaxed text-fg placeholder:text-fg-3 focus:outline-none focus-visible:!outline-none"
             />
-            <button type="submit" aria-label={draft?.kind === 'edit' ? 'Save changes' : 'Send message'} disabled={!canSend} className="ws-btn-primary !h-9 !w-9 shrink-0 !p-0">
+            <button type="submit" aria-label={draft?.kind === 'edit' ? 'Save changes' : 'Send message'} disabled={!canSend} className="ws-btn-primary !h-10 !w-10 shrink-0 !rounded-xl !p-0">
               {draft?.kind === 'edit' ? <Check className="h-4 w-4" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
             </button>
           </div>
@@ -723,7 +672,7 @@ export default function RealtimeChat() {
       {taskFrom && (
         <MakeTask
           message={taskFrom}
-          people={teamMembers.filter((m) => (m.status || 'ACTIVE') === 'ACTIVE')}
+          people={colleagues}
           company={activeCompany}
           onClose={() => setTaskFrom(null)}
           onMade={(taskId) => change(taskFrom.chat_id, (shown) => shown.map((m) => (m.id === taskFrom.id ? { ...m, task_id: taskId } : m)))}

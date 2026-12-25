@@ -1,16 +1,18 @@
-import { AtSign, BellOff, Hash } from 'lucide-react';
-import Avatar from '../ui/Avatar';
+import { AtSign, BellOff } from 'lucide-react';
+import ChatFace, { PersonFace } from './ChatFace';
 import LoadFailed from '../LoadFailed';
 import AlertsPrompt from './AlertsPrompt';
 import SearchInput from '../SearchInput';
+import { useIsPhone } from '../../hooks/useIsPhone';
 import { messageText, shortTime } from '../../utils/chat';
 
 const sentAt = (chat) => chat.last_message?.created_at || '';
 
-function Row({ icon, name, message, unread = 0, mentioned = false, muted = false, onClick }) {
+function Row({ icon, name, message, unread = 0, mentioned = false, muted = false, active = false, onClick }) {
   return (
     <li>
-      <button type="button" onClick={onClick} className="flex min-h-[68px] w-full items-center gap-3.5 px-4 py-2.5 text-left active:bg-surface-2 sm:px-6">
+      <button type="button" onClick={onClick} aria-current={active || undefined} className={`relative flex min-h-[68px] w-full items-center gap-3.5 px-4 py-2.5 text-left transition-colors active:bg-surface-2 sm:px-6 lg:min-h-16 lg:gap-3 lg:px-4 ${active ? 'bg-surface-2' : 'lg:hover:bg-surface-2/60'}`}>
+        {active && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-accent-text" />}
         {icon}
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-3">
@@ -33,8 +35,9 @@ function Row({ icon, name, message, unread = 0, mentioned = false, muted = false
   );
 }
 
-/** Phones: every conversation, newest first, with its last message. People without one yet come after, and `results`: messages with the words searched for. */
-export default function ConversationList({ state, chats, members, me, online, typing, muted, query, onQuery, results, onOpen, onOpenPerson, onRetry }) {
+/** Every conversation, newest first, with its last message: the whole page on phones, a column beside the open one (`activeId`) on computers. People without one yet come after, and `results`: messages with the words searched for. */
+export default function ConversationList({ state, chats, members, me, company, activeId, online, typing, muted, query, onQuery, results, onOpen, onOpenPerson, onRetry }) {
+  const isPhone = useIsPhone();
   const matches = (name) => String(name || '').toLowerCase().includes(query.trim().toLowerCase());
   const personOf = (id) => members.find((m) => m.user_id === id)?.profiles;
 
@@ -47,13 +50,6 @@ export default function ConversationList({ state, chats, members, me, online, ty
     const sender = m.sender_id === me ? 'You' : chat.type === 'DIRECT' ? null : personOf(m.sender_id)?.name?.split(' ')[0];
     return { text: `${sender ? `${sender}: ` : ''}${messageText(m)}`, at: m.created_at };
   };
-  const face = (name, src, id) => (
-    <span className="relative shrink-0">
-      <Avatar name={name} src={src} size="lg" />
-      {online.has(id) && <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full bg-ok ring-2 ring-canvas" title="Online" />}
-    </span>
-  );
-
   // A direct chat nobody wrote in yet is just a person.
   const conversations = chats
     .filter((c) => (c.type !== 'DIRECT' || c.last_message !== null) && matches(c.name))
@@ -62,8 +58,8 @@ export default function ConversationList({ state, chats, members, me, online, ty
   const others = members.filter((m) => !talking.has(m.user_id) && matches(m.profiles?.name));
 
   return (
-    <section className="flex min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-6" aria-label="Conversations" data-lenis-prevent>
-      <h1 className="px-4 pb-3 pt-4 font-display text-4xl font-medium leading-[1.1] tracking-[-0.025em] text-fg sm:px-6">Chat</h1>
+    <section className="scrollbar-thin flex min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-6 lg:w-80 lg:flex-none lg:border-r lg:border-line" aria-label="Conversations" data-lenis-prevent>
+      {isPhone && <h1 className="px-4 pb-3 pt-4 font-display text-4xl font-medium leading-[1.1] tracking-[-0.025em] text-fg sm:px-6">Chat</h1>}
       {state === 'failed' ? <LoadFailed onRetry={onRetry} /> : state === 'loading' ? (
         <div role="status" aria-label="Loading conversations" className="divide-y divide-line border-t border-line">
           {[0, 1, 2, 3, 4].map((i) => (
@@ -75,16 +71,15 @@ export default function ConversationList({ state, chats, members, me, online, ty
         </div>
       ) : (
         <>
-          <div className="px-4 pb-4 sm:px-6"><SearchInput value={query} onChange={onQuery} placeholder="Find a person or message" /></div>
-          <AlertsPrompt />
+          <div className="px-4 pb-4 sm:px-6 lg:px-3 lg:py-3"><SearchInput value={query} onChange={onQuery} placeholder="Find a person or message" /></div>
+          {isPhone && <AlertsPrompt />}
           {conversations.length > 0 && (
             <ul className="divide-y divide-line border-y border-line">
               {conversations.map((chat) => (
                 <Row
                   key={chat.id}
-                  icon={chat.type === 'DIRECT'
-                    ? face(chat.name, chat.recipient?.avatar_url, chat.recipient_user_id)
-                    : <span className="flex h-10 w-10 shrink-0 items-center justify-center text-fg-3"><Hash className="h-6 w-6" aria-hidden="true" /></span>}
+                  icon={<ChatFace chat={chat} company={company} online={online.has(chat.recipient_user_id)} />}
+                  active={chat.id === activeId}
                   name={chat.name || 'general'}
                   message={last(chat)}
                   unread={chat.unread}
@@ -97,10 +92,10 @@ export default function ConversationList({ state, chats, members, me, online, ty
           )}
           {others.length > 0 && (
             <>
-              <h2 className="px-4 pb-1.5 pt-6 text-xs text-fg-3 sm:px-6">Start a conversation</h2>
+              <h2 className="px-4 pb-1.5 pt-6 text-xs text-fg-3 sm:px-6 lg:px-4">Start a conversation</h2>
               <ul className="divide-y divide-line border-y border-line">
                 {others.map((m) => (
-                  <Row key={m.user_id} icon={face(m.profiles?.name, m.profiles?.avatar_url, m.user_id)} name={m.profiles?.name || 'Team member'} message={{ text: m.profiles?.username ? `@${m.profiles.username}` : '' }} onClick={() => onOpenPerson(m.user_id, m.profiles?.name || 'Member')} />
+                  <Row key={m.user_id} active={Boolean(activeId) && chats.some((c) => c.id === activeId && c.recipient_user_id === m.user_id)} icon={<PersonFace name={m.profiles?.name} src={m.profiles?.avatar_url} online={online.has(m.user_id)} />} name={m.profiles?.name || 'Team member'} message={{ text: m.profiles?.username ? `@${m.profiles.username}` : '' }} onClick={() => onOpenPerson(m.user_id, m.profiles?.name || 'Member')} />
                 ))}
               </ul>
             </>
