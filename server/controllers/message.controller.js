@@ -51,6 +51,7 @@ exports.editMessage = async (req, res) => {
     if (!content.trim()) return res.status(400).json({ success: false, message: 'Message cannot be empty.' });
     const own = await findOwn(req, res);
     if (!own) return;
+    if (own.message.shared_task_id) return refuse(res, 'A shared task cannot be edited here.');
     if (!canEdit(own.seen)) return refuse(res, 'Someone has seen this message, so it can no longer be edited.');
 
     const message = content === own.message.content
@@ -76,7 +77,7 @@ exports.deleteMessage = async (req, res) => {
     const audience = await messageAudience(own.chat);
     let message = null;
     if (own.seen) {
-      message = await change(id, { content: null, mentions: null, file_url: null, file_name: null, file_meta: null, reactions: [], deleted_at: new Date().toISOString() });
+      message = await change(id, { content: null, mentions: null, file_url: null, file_name: null, file_meta: null, shared_task_id: null, reactions: [], deleted_at: new Date().toISOString() });
       req.io?.to(audience).emit('message_changed', message);
     } else {
       const { error } = await supabaseAdmin.from('messages').delete().eq('id', id);

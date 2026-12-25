@@ -20,7 +20,8 @@ Agreed order (2026-12-24). Each step is built, tested and released on its own.
 | 3h. Project chat | A chat for each project | Live 2026-12-25 |
 | 3i. Links | Tap a link to open it, an email address to write, a phone number to call | Live 2026-12-26 |
 | 3j. Voice | A spoken message of up to 2 minutes | Live 2026-12-26 |
-| 3b. Team | Share a task, announcements, polls | Next |
+| 3k. Task cards | A task in the chat, as it is now | Live 2026-12-26 |
+| 3b. Team | Announcements, polls | Next |
 | Later | last seen, link previews, calls | When asked for |
 
 Keeping the server awake needs a paid Render plan, so it is the owner's decision.
@@ -127,6 +128,12 @@ It is a file like any other: it goes through the outbox, so it waits for a conne
 Measured in Chromium with a test tone: 5 seconds took 14 to 15 KB, so a minute is about 0.18 MB.
 
 An iPhone too old to play WebM says the message could not be played.
+
+## Shared tasks
+
+"+" beside the message field adds photos and files, or a task. A shared task is a message with `messages.shared_task_id` (migration 44). It is drawn as a card with the title, who does it, the stage and when it is due, always as the task is now: the server adds `shared_task` when messages are read (`server/utils/message-cards.js`), and open chats follow `task_updated` and `task_deleted`.
+
+Anyone can share a task they can see. Everyone in the chat then sees the card, but only who sees the task in My work can open it. The words of the message are the title at that moment, so replies, pins, alerts, the search and a deleted task all have something to show. A shared task cannot be edited in the chat, or made into a task again.
 
 ## Mute
 

@@ -7,6 +7,7 @@ import API from './api';
  * Each has its final id from the start, so sending one again never makes a second copy.
  *
  * An item: { id, seq, userId, companyId, chatId, content, reply, file, createdAt, failed, reason, tried }.
+ * `task`: the one it shares, for `content` its title.
  * `file`: { file, preview, photo, width, height }, or for a voice message { file, duration, levels }.
  */
 const DB = 'goalstrand-outbox';
@@ -77,8 +78,8 @@ export const drop = (id) => {
 };
 
 /* ── Sending ── */
-const send = async ({ id, companyId, chatId, content, reply, mentions, file }) => {
-  const fields = { id, content, reply_to: reply?.id, mentions: mentions?.map((m) => m.id).join(',') || undefined };
+const send = async ({ id, companyId, chatId, content, reply, mentions, file, task }) => {
+  const fields = { id, content, reply_to: reply?.id, mentions: mentions?.map((m) => m.id).join(',') || undefined, shared_task_id: task?.id };
   let body = fields;
   if (file) {
     body = new FormData();

@@ -1,6 +1,7 @@
 import { Check, CheckCheck, Clock, MoreHorizontal, Pin } from 'lucide-react';
 import Avatar from '../ui/Avatar';
 import Attachment from './Attachment';
+import TaskCard from './TaskCard';
 import { TasksIcon } from '../Icons';
 import useLongPress from '../../hooks/useLongPress';
 import { useIsPhone } from '../../hooks/useIsPhone';
@@ -54,7 +55,7 @@ const Meta = ({ msg, isMe, seen, pinned }) => (
  * One message: mine on the right, those of others on the left, with who wrote it unless the chat is `direct`.
  * Press and hold (phones) or the button that shows on hover opens what can be done with it.
  */
-export default function Message({ msg, me, direct, grouped, seen, pinned, onMenu, onReact, onOpenQuote, onOpenPhoto, onOpenTask }) {
+export default function Message({ msg, me, direct, grouped, seen, pinned, onMenu, onReact, onOpenQuote, onOpenPhoto, onOpenTask, team }) {
   const isPhone = useIsPhone();
   const isMe = msg.sender_id === me;
   const sender = msg.sender || {};
@@ -63,8 +64,10 @@ export default function Message({ msg, me, direct, grouped, seen, pinned, onMenu
   const hold = useLongPress(isPhone && canOpen ? () => onMenu(msg) : null);
   const named = !isMe && !direct;
   const hasFile = Boolean(msg.file_url || msg.file_meta) && !msg.deleted_at;
+  const task = !msg.deleted_at && msg.shared_task;
   // A photo reaches almost to the edge; words keep their distance.
-  const inset = hasFile ? 'px-2' : '';
+  const wide = hasFile || task;
+  const inset = wide ? 'px-2' : '';
   const corner = grouped ? '' : isMe ? 'rounded-tr-sm' : 'rounded-tl-sm';
 
   return (
@@ -77,12 +80,13 @@ export default function Message({ msg, me, direct, grouped, seen, pinned, onMenu
       {named && <div className="w-7 shrink-0">{!grouped && <Avatar name={name} src={sender.avatar_url} size="sm" />}</div>}
 
       <div className={`flex min-w-0 max-w-[82%] flex-col lg:max-w-[min(70%,36rem)] ${isMe ? 'items-end' : 'items-start'}`}>
-        <div className={`max-w-full rounded-3xl text-sm leading-relaxed ${corner} ${hasFile ? 'px-1 pb-1' : 'px-3 py-1.5'} ${isMe ? 'bg-mine' : 'bg-theirs'} ${msg._unsent === 'sending' ? 'msg-sending' : ''}`}>
-          <p className={named && !grouped ? `truncate text-xs font-semibold leading-5 text-fg-2 ${hasFile ? 'px-2 pt-1' : ''}` : 'sr-only'}>{isMe ? 'You' : name}</p>
-          {msg.reply && !msg.deleted_at && <div className={hasFile ? 'px-2 pt-1' : 'mb-0.5'}><Quote reply={msg.reply} me={me} onClick={() => onOpenQuote(msg.reply.id)} /></div>}
+        <div className={`max-w-full rounded-3xl text-sm leading-relaxed ${corner} ${wide ? 'px-1 pb-1' : 'px-3 py-1.5'} ${isMe ? 'bg-mine' : 'bg-theirs'} ${msg._unsent === 'sending' ? 'msg-sending' : ''}`}>
+          <p className={named && !grouped ? `truncate text-xs font-semibold leading-5 text-fg-2 ${wide ? 'px-2 pt-1' : ''}` : 'sr-only'}>{isMe ? 'You' : name}</p>
+          {msg.reply && !msg.deleted_at && <div className={wide ? 'px-2 pt-1' : 'mb-0.5'}><Quote reply={msg.reply} me={me} onClick={() => onOpenQuote(msg.reply.id)} /></div>}
           {hasFile && <Attachment msg={msg} mine={isMe} onOpen={onOpenPhoto} />}
+          {task && <TaskCard task={task} person={team.person(task.assigned_to)} onOpen={team.mayOpen(task) ? team.open : null} />}
           <p className={`flow-root whitespace-pre-wrap break-words ${inset} ${msg.deleted_at ? 'italic text-fg-3' : 'text-fg'}`}>
-            <span>{msg.deleted_at ? messageText(msg) : <Words msg={msg} me={me} />}</span>
+            <span>{msg.deleted_at ? messageText(msg) : task ? null : <Words msg={msg} me={me} />}</span>
             <Meta msg={msg} isMe={isMe} seen={seen} pinned={pinned} />
           </p>
           {msg.task_id && !msg.deleted_at && (onOpenTask
