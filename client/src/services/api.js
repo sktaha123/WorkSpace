@@ -1,12 +1,13 @@
 import axios from 'axios';
 import { currentSession, supabase } from '../lib/supabase';
 import { withSavedData } from './savedData';
+import { shareRequests } from './shareRequests';
 
 const backendUrl = import.meta.env.VITE_BACKEND_URL;
 const API = axios.create({
   baseURL: backendUrl ? `${backendUrl}/api` : '/api',
   withCredentials: true,
-  adapter: withSavedData(axios.getAdapter(axios.defaults.adapter)),
+  adapter: withSavedData(shareRequests(axios.getAdapter(axios.defaults.adapter))),
 });
 
 // Cache access token in memory to prevent blocking storage reads on every request

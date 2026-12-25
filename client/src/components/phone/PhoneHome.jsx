@@ -98,7 +98,6 @@ function Projects({ projects }) {
   );
 }
 
-const HEALTH_TEXT = { ON_TRACK: 'text-ok', AT_RISK: 'text-warn', OFF_TRACK: 'text-bad' };
 
 function Goals({ goals, cycle }) {
   const timing = cycleTiming(cycle);
@@ -115,7 +114,7 @@ function Goals({ goals, cycle }) {
               <ProgressRow
                 key={goal.id} to={`/okrs/${goal.id}`} title={goal.title} bar={health.bar} elapsed={gone}
                 value={Math.round(Math.max(0, Math.min(100, Number(goal.progress?.progress_pct) || 0)))}
-                note={<><span className={HEALTH_TEXT[goal.progress?.health]}>{health.label}</span>{gone != null && `, ${Math.round(gone)}% of the time gone`}</>}
+                note={<><span className={health.text}>{health.label}</span>{gone != null && `, ${Math.round(gone)}% of the time gone`}</>}
               />
             );
           })}

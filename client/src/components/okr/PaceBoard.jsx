@@ -4,6 +4,8 @@ import { LEVEL_LABELS, STATUS_LABELS, formatDate, healthMeta } from '../../utils
 import { cycleTiming } from '../../utils/cycle';
 import Avatar from '../ui/Avatar';
 import HealthBadge from './HealthBadge';
+import { GoalItem } from '../phone/ProgressRow';
+import { useIsPhone } from '../../hooks/useIsPhone';
 
 const clamp = (n) => Math.max(0, Math.min(100, Number(n) || 0));
 const COLUMNS = 'sm:grid sm:grid-cols-[minmax(0,5fr)_minmax(0,5fr)_44px_84px] sm:items-stretch sm:gap-4';
@@ -31,7 +33,19 @@ function Detail({ goal }) {
  * depths: optional Map of goal id to nesting level, to show which goal supports which.
  */
 export default function PaceBoard({ cycle, goals, depths, detail = false }) {
+  const isPhone = useIsPhone();
   const today = clamp(goals.find((g) => g.progress?.elapsed_pct != null)?.progress.elapsed_pct ?? cycleTiming(cycle)?.elapsed);
+
+  if (isPhone) {
+    return (
+      <>
+        <ul className="ws-stagger divide-y divide-line">
+          {goals.map((goal) => <GoalItem key={goal.id} goal={goal} elapsed={today} supports={(depths?.get(goal.id) || 0) > 0} />)}
+        </ul>
+        <p className="border-t border-line px-4 py-2.5 text-xs text-fg-3 sm:px-5">The red mark is today.</p>
+      </>
+    );
+  }
 
   return (
     <div>
