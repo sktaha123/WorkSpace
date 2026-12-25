@@ -4,15 +4,15 @@ import usePhoneTabs from '../../hooks/usePhoneTabs';
 import { hasChosen, keepEnglish, language, LANGUAGES, setLanguage, tr } from '../../utils/language';
 import Segmented from '../ui/Segmented';
 
-/** The language, in the phone menu. For people who only do the work, whose screens are translated (docs/languages.md). */
+/** The language, in the phone menu. Managers are told beforehand that most of their screens are not translated yet (docs/languages.md). */
 export default function LanguageRow() {
   const { named: staff } = usePhoneTabs();
-  if (!staff && language === 'en') return null;
+  const hint = language === 'hi' ? tr('Your work, photos and menu. Other screens are still in English.') : !staff && 'Hindi covers tasks, photos and the menu so far.';
   return (
     <li className="flex min-h-[60px] items-center justify-between gap-4 px-4 py-2 text-sm text-fg sm:px-6">
       <span className="min-w-0">
         {tr('Language')}
-        {language === 'hi' && <span className="block text-xs text-fg-3">{tr('Your work, photos and menu. Other screens are still in English.')}</span>}
+        {hint && <span className="block text-xs text-fg-3">{hint}</span>}
       </span>
       <Segmented label={tr('Language')} value={language} onChange={setLanguage} options={LANGUAGES} />
     </li>
