@@ -14,7 +14,7 @@ export default function Pinned({ pins, me, mayPin, onGo, onUnpin }) {
   const action = 'min-h-11 text-sm font-medium';
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} className="flex min-h-11 w-full shrink-0 items-center gap-2.5 border-b border-line bg-surface px-4 text-left hover:bg-surface-2 active:bg-surface-2">
+      <button type="button" onClick={() => setOpen(true)} className="flex min-h-11 w-full items-center gap-2.5 border-t border-line px-4 text-left hover:bg-fg/5 active:bg-fg/5">
         <Pin className="h-4 w-4 shrink-0 text-fg-3" aria-hidden="true" />
         <span className="sr-only">Pinned: </span>
         <span className="min-w-0 flex-1 truncate text-sm text-fg-2">{messageText(pins[0])}</span>

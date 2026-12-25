@@ -9,7 +9,7 @@ export default function TaskCard({ task, person, onOpen }) {
   const name = person?.name || (task.assigned_to ? 'Team member' : 'Nobody yet');
   const Box = onOpen ? 'button' : 'div';
   return (
-    <Box {...(onOpen && { type: 'button', onClick: () => onOpen(task.id), 'aria-label': `Open the task ${task.title}` })} className="flex w-72 max-w-full items-center gap-2 rounded-2xl px-2 py-2 text-left">
+    <Box {...(onOpen && { type: 'button', onClick: () => onOpen(task.id), 'aria-label': `Open the task ${task.title}` })} className="flex w-72 max-w-full items-center gap-2 rounded-[16px] px-2.5 pb-1 pt-2 text-left">
       <span className="min-w-0 flex-1">
         <span className="line-clamp-3 break-words text-sm font-medium leading-snug text-fg">{task.title}</span>
         <span className="mt-2 flex items-center gap-2 text-xs text-fg-2">

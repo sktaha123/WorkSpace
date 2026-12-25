@@ -57,8 +57,8 @@ export function VoicePlayer({ url, duration, levels, mine }) {
         {[...bars].map((bar, i) => <span key={i} className={`min-w-px flex-1 rounded-full ${i < reached ? 'bg-accent-text' : 'bg-fg/25'}`} style={{ height: `${12 + Number(bar) * 9.5}%` }} />)}
       </span>
       {on || at > 0
-        ? <button type="button" onClick={faster} aria-label={`Speed ${speed}`} className="h-8 w-9 shrink-0 rounded-md text-center font-mono text-xs text-fg hover:bg-fg/10">{speed}x</button>
-        : <span className="w-9 shrink-0 text-center font-mono text-xs text-fg-2">{clock(duration)}</span>}
+        ? <button type="button" onClick={faster} aria-label={`Speed ${speed}`} className="h-8 w-9 shrink-0 rounded-md text-center tabular-nums text-xs text-fg hover:bg-fg/10">{speed}x</button>
+        : <span className="w-9 shrink-0 text-center tabular-nums text-xs text-fg-2">{clock(duration)}</span>}
     </div>
   );
 }
@@ -68,15 +68,15 @@ export function VoiceRecorder({ voice, onSend }) {
   const { state, seconds, level, cancel } = voice;
   const left = MAX_SECONDS - seconds;
   return (
-    <div data-unsent className="flex items-center gap-2 rounded-3xl border border-line-strong bg-surface p-1">
-      <button type="button" onClick={cancel} aria-label="Delete the recording" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-fg-2 hover:bg-surface-2 hover:text-fg"><Trash2 className="h-[18px] w-[18px]" aria-hidden="true" /></button>
+    <div data-unsent className="flex items-center gap-2 p-1.5">
+      <button type="button" onClick={cancel} aria-label="Delete the recording" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-fg-2 hover:bg-fg/5 hover:text-fg"><Trash2 className="h-[18px] w-[18px]" aria-hidden="true" /></button>
       <span className={`h-2 w-2 shrink-0 rounded-full ${state === 'recording' ? 'bg-bad' : 'bg-fg-3'}`} aria-hidden="true" />
-      <span className="w-10 shrink-0 font-mono text-sm text-fg">{clock(seconds)}</span>
+      <span className="w-10 shrink-0 tabular-nums text-sm text-fg">{clock(seconds)}</span>
       {state === 'recording' && left > 10
         ? <span className="flex h-7 min-w-0 flex-1 items-center justify-end gap-0.5 overflow-hidden" aria-hidden="true">{level.map((v, i) => <span key={i} className="w-0.5 shrink-0 rounded-full bg-fg-3" style={{ height: `${Math.min(100, 10 + v * 400)}%` }} />)}</span>
         : <span className="min-w-0 flex-1 truncate text-sm text-fg-2">{state === 'starting' ? 'Starting the microphone' : state === 'stopped' ? 'Ready to send' : `${Math.ceil(left)} seconds left`}</span>}
       <span role="status" className="sr-only">{state === 'recording' ? 'Recording' : state === 'stopped' ? 'Recording stopped' : ''}</span>
-      <button type="button" onClick={onSend} disabled={state === 'starting'} aria-label="Send voice message" className="ws-btn-primary !h-10 !w-10 shrink-0 !rounded-xl !p-0"><Send className="h-4 w-4" aria-hidden="true" /></button>
+      <button type="button" onClick={onSend} disabled={state === 'starting'} aria-label="Send voice message" className="ws-btn-primary !h-10 !w-10 shrink-0 !rounded-full !p-0"><Send className="h-4 w-4" aria-hidden="true" /></button>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useLayoutEffect, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
 import { Mic, Send, ChevronLeft, X, Check, Plus } from 'lucide-react';
@@ -52,7 +52,7 @@ const LINKS_MS = 25 * 60 * 1000; // the server's links to photos and files work 
 function TypingBubble({ names }) {
   if (!names.length) return null;
   return (
-    <p className="flex items-center gap-1 text-xs text-fg-3">
+    <p className="ws-glass mb-1.5 ml-1 flex items-center gap-1 rounded-full border border-line px-3 py-1 text-xs text-fg-2">
       {names.join(', ')} {names.length === 1 ? 'is' : 'are'} typing
       <span className="typing-dot" />
       <span className="typing-dot" />
@@ -607,6 +607,27 @@ export default function RealtimeChat() {
   };
   const found = <MessageResults search={search} chats={chats} me={userId} onOpen={openFound} />;
 
+  // The field is as high as what is written in it, up to its limit.
+  useLayoutEffect(() => {
+    const field = inputRef.current;
+    if (!field) return;
+    field.style.height = 'auto';
+    if (inputText) field.style.height = `${field.scrollHeight}px`;
+  }, [inputText, activeId, voice.state]);
+
+  // How much of the conversation the two bars cover, for Thread.jsx. They grow with a pin, a reply, files and long text.
+  const room = useRef(null);
+  const shownRoom = !isPhone || Boolean(activeChat);
+  useLayoutEffect(() => {
+    const el = room.current;
+    if (!shownRoom || !el) return undefined;
+    const measure = () => ['top', 'bottom'].forEach((side) => el.style.setProperty(`--chat-${side}`, `${el.querySelector(`[data-bar=${side}]`).offsetHeight}px`));
+    measure();
+    const observer = new ResizeObserver(measure);
+    el.querySelectorAll('[data-bar]').forEach((bar) => observer.observe(bar));
+    return () => observer.disconnect();
+  }, [shownRoom]);
+
   const isDirect = activeChat?.type === 'DIRECT';
   const isNews = activeChat?.type === 'ANNOUNCEMENT';
   const partner = isDirect ? teamMembers.find((m) => m.user_id === activeChat.recipient_user_id)?.profiles : null;
@@ -650,8 +671,10 @@ export default function RealtimeChat() {
       )}
 
       {/* Thread */}
-      {(!isPhone || activeChat) && <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
-        <header className="flex h-16 shrink-0 items-center gap-3 border-b border-line bg-surface px-4">
+      {(!isPhone || activeChat) && <section ref={room} className="relative min-w-0 flex-1 overflow-hidden bg-canvas [--chat-bottom:5rem] [--chat-top:4rem]">
+        {/* The header and the message field lie over the conversation, which passes behind them. */}
+        <div data-bar="top" className="ws-glass absolute inset-x-0 top-0 z-10 border-b border-line">
+        <header className="flex h-16 items-center gap-3 px-4">
           <button type="button" onClick={closeChat} className="-ml-3 -mr-2 flex h-12 w-10 items-center justify-center text-fg active:opacity-50 lg:hidden" aria-label="Back to conversations">
             <ChevronLeft className="h-6 w-6" />
           </button>
@@ -673,6 +696,7 @@ export default function RealtimeChat() {
           onGo={(message) => setTarget({ chatId: activeId, id: message.id, at: message.created_at })}
           onUnpin={(message) => setPin(message.id, false)}
         />
+        </div>
 
         <Thread
           chatId={activeId}
@@ -698,14 +722,15 @@ export default function RealtimeChat() {
           team={team}
         />
 
-        <div className="h-5 shrink-0 px-5" aria-live="polite">
+        <div data-bar="bottom" className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-canvas to-transparent px-2.5 pb-2.5 pt-1 *:pointer-events-auto sm:px-4 sm:pb-4">
+        <div className="w-fit empty:hidden" aria-live="polite">
           <TypingBubble names={typing[activeId] || []} />
         </div>
-
-        {!mayWrite ? <p className="shrink-0 border-t border-line px-4 py-4 text-center text-sm text-fg-3">Only the owner, admins and managers write here.</p> : (
-        <form onSubmit={handleSendMessage} className="shrink-0 px-3 pb-3 sm:px-4 sm:pb-4">
+        {!mayWrite ? <p className="ws-glass rounded-[26px] border border-line px-4 py-3.5 text-center text-sm text-fg-2">Only the owner, admins and managers write here.</p> : (
+        <form onSubmit={handleSendMessage} className="ws-glass relative rounded-[26px] border border-line-strong shadow-[0_4px_20px_rgb(0_0_0/0.08)] transition-colors focus-within:border-fg-3">
+          <MentionList people={mention.list} active={mention.active} onPick={mention.pick} />
           {draft && (
-            <div className="mb-2 flex items-center gap-2 border-l-2 border-accent-text pl-3">
+            <div className="mx-4 mt-3 flex items-center gap-2 border-l-2 border-accent-text pl-3">
               <p className="min-w-0 flex-1">
                 <span className="block text-xs font-medium text-fg-2">{draft.kind === 'edit' ? 'Editing your message' : `Replying to ${draft.message.sender_id === userId ? 'yourself' : draft.message.sender?.name || 'Team member'}`}</span>
                 <span className="block truncate text-xs text-fg-3">{messageText(draft.message)}</span>
@@ -715,10 +740,9 @@ export default function RealtimeChat() {
           )}
           {draft?.kind !== 'edit' && <ChosenFiles items={files.items} onDrop={files.drop} />}
           {voice.state !== 'idle' ? <VoiceRecorder voice={voice} onSend={sendVoice} /> : (
-          <div className="relative flex items-end gap-1 rounded-3xl border border-line-strong bg-surface p-1 transition-colors focus-within:border-fg-3">
-            <MentionList people={mention.list} active={mention.active} onPick={mention.pick} />
+          <div className="flex items-end gap-1 p-1.5">
             {draft?.kind !== 'edit' && (
-              <button type="button" onClick={() => setAdding('menu')} disabled={!activeChat} aria-label="Add to the message" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-fg-3 hover:bg-surface-2 hover:text-fg disabled:opacity-50">
+              <button type="button" onClick={() => setAdding('menu')} disabled={!activeChat} aria-label="Add to the message" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-fg-2 hover:bg-fg/5 hover:text-fg disabled:opacity-50">
                 <Plus className="h-5 w-5" aria-hidden="true" />
               </button>
             )}
@@ -739,19 +763,19 @@ export default function RealtimeChat() {
               className="scrollbar-thin max-h-32 min-h-10 flex-1 resize-none bg-transparent px-1.5 py-2.5 text-sm leading-relaxed text-fg placeholder:text-fg-3 focus:outline-none focus-visible:!outline-none"
             />
             {activeChat && !inputText.trim() && !files.items.length && draft?.kind !== 'edit' && canRecord() ? (
-              <button type="button" onClick={voice.start} aria-label="Record a voice message" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-fg-2 hover:bg-surface-2 hover:text-fg">
+              <button type="button" onClick={voice.start} aria-label="Record a voice message" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-fg-2 hover:bg-fg/5 hover:text-fg">
                 <Mic className="h-5 w-5" aria-hidden="true" />
               </button>
             ) : (
-            <button type="submit" aria-label={draft?.kind === 'edit' ? 'Save changes' : 'Send message'} disabled={!canSend} className="ws-btn-primary !h-10 !w-10 shrink-0 !rounded-xl !p-0">
+            <button type="submit" aria-label={draft?.kind === 'edit' ? 'Save changes' : 'Send message'} disabled={!canSend} className="ws-btn-primary !h-10 !w-10 shrink-0 !rounded-full !p-0">
               {draft?.kind === 'edit' ? <Check className="h-4 w-4" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
             </button>
             )}
           </div>
           )}
-          <p className="mt-1.5 hidden px-1 text-2xs text-fg-3 sm:block">Enter sends. Shift and Enter starts a new line.</p>
         </form>
         )}
+        </div>
       </section>}
 
       <MessageMenu

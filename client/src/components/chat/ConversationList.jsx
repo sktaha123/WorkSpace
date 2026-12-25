@@ -11,20 +11,19 @@ const sentAt = (chat) => chat.last_message?.created_at || '';
 function Row({ icon, name, message, unread = 0, mentioned = false, muted = false, active = false, onClick }) {
   return (
     <li>
-      <button type="button" onClick={onClick} aria-current={active || undefined} className={`relative flex min-h-[68px] w-full items-center gap-3.5 px-4 py-2.5 text-left transition-colors active:bg-surface-2 sm:px-6 lg:min-h-16 lg:gap-3 lg:px-4 ${active ? 'bg-surface-2' : 'lg:hover:bg-surface-2/60'}`}>
-        {active && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-accent-text" />}
+      <button type="button" onClick={onClick} aria-current={active || undefined} className={`relative flex min-h-[68px] w-full items-center gap-3.5 rounded-[16px] px-2 py-2.5 text-left transition-colors active:bg-fg/5 sm:px-4 lg:min-h-16 lg:gap-3 lg:px-2.5 ${active ? 'bg-surface-3/70' : 'lg:hover:bg-fg/5'}`}>
         {icon}
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-3">
             <span className={`min-w-0 flex-1 truncate text-sm text-fg ${unread ? 'font-semibold' : 'font-medium'}`}>{name}</span>
             {muted && <BellOff className="h-3.5 w-3.5 shrink-0 self-center text-fg-3" role="img" aria-label="Muted" />}
-            {message?.at && <span className={`shrink-0 font-mono text-2xs ${unread && !muted ? 'text-accent-text' : 'text-fg-3'}`}>{shortTime(message.at)}</span>}
+            {message?.at && <span className={`shrink-0 text-2xs tabular-nums ${unread && !muted ? 'text-accent-text' : 'text-fg-3'}`}>{shortTime(message.at)}</span>}
           </span>
           <span className="mt-0.5 flex items-center gap-3">
             <span className={`min-w-0 flex-1 truncate text-sm ${unread ? 'text-fg-2' : 'text-fg-3'}`}>{message?.text}</span>
             {mentioned && <AtSign className="-mr-1.5 h-4 w-4 shrink-0 text-accent-text" role="img" aria-label="You were mentioned" />}
             {unread > 0 && (
-              <span className={`flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 font-mono text-2xs ${muted ? 'bg-surface-2 text-fg-2' : 'bg-accent text-accent-fg'}`}>
+              <span className={`flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 text-2xs font-medium tabular-nums ${muted ? 'bg-surface-2 text-fg-2' : 'bg-accent text-accent-fg'}`}>
                 {unread > 99 ? '99+' : unread}<span className="sr-only"> unread</span>
               </span>
             )}
@@ -62,11 +61,11 @@ export default function ConversationList({ state, chats, members, me, company, a
       {isPhone && (
         <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-4 sm:px-6">
           <h1 className="font-display text-4xl font-medium leading-[1.1] tracking-[-0.025em] text-fg">Chat</h1>
-          {onNewGroup && <button type="button" onClick={onNewGroup} className="ws-btn-secondary min-h-11 shrink-0"><UsersRound className="h-4 w-4" aria-hidden="true" />New group</button>}
+          {onNewGroup && <button type="button" onClick={onNewGroup} className="ws-btn-secondary min-h-11 shrink-0 !rounded-full !px-4"><UsersRound className="h-4 w-4" aria-hidden="true" />New group</button>}
         </div>
       )}
       {state === 'failed' ? <LoadFailed onRetry={onRetry} /> : state === 'loading' ? (
-        <div role="status" aria-label="Loading conversations" className="divide-y divide-line border-t border-line">
+        <div role="status" aria-label="Loading conversations">
           {[0, 1, 2, 3, 4].map((i) => (
             <div key={i} className="flex min-h-[68px] items-center gap-3.5 px-4 sm:px-6">
               <span className="skeleton-shimmer h-10 w-10 shrink-0 rounded-full" />
@@ -77,12 +76,12 @@ export default function ConversationList({ state, chats, members, me, company, a
       ) : (
         <>
           <div className="px-4 pb-4 sm:px-6 lg:flex lg:items-center lg:gap-1 lg:px-3 lg:py-3">
-            <div className="min-w-0 flex-1"><SearchInput value={query} onChange={onQuery} placeholder="Find a person or message" /></div>
+            <div className="min-w-0 flex-1"><SearchInput value={query} onChange={onQuery} placeholder="Find a person or message" inputClassName="!rounded-full !border-transparent !bg-fg/5 focus:!border-line-strong" /></div>
             {!isPhone && onNewGroup && <button type="button" onClick={onNewGroup} aria-label="New group" title="New group" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-fg-2 hover:bg-surface-2 hover:text-fg"><UsersRound className="h-[18px] w-[18px]" aria-hidden="true" /></button>}
           </div>
           {isPhone && <AlertsPrompt />}
           {conversations.length > 0 && (
-            <ul className="divide-y divide-line border-y border-line">
+            <ul className="space-y-0.5 px-2">
               {conversations.map((chat) => (
                 <Row
                   key={chat.id}
@@ -101,7 +100,7 @@ export default function ConversationList({ state, chats, members, me, company, a
           {others.length > 0 && (
             <>
               <h2 className="px-4 pb-1.5 pt-6 text-xs text-fg-3 sm:px-6 lg:px-4">Start a conversation</h2>
-              <ul className="divide-y divide-line border-y border-line">
+              <ul className="space-y-0.5 px-2">
                 {others.map((m) => (
                   <Row key={m.user_id} active={Boolean(activeId) && chats.some((c) => c.id === activeId && c.recipient_user_id === m.user_id)} icon={<PersonFace name={m.profiles?.name} src={m.profiles?.avatar_url} online={online.has(m.user_id)} />} name={m.profiles?.name || 'Team member'} message={{ text: m.profiles?.username ? `@${m.profiles.username}` : '' }} onClick={() => onOpenPerson(m.user_id, m.profiles?.name || 'Member')} />
                 ))}
