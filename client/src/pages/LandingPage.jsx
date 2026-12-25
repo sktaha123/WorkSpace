@@ -14,7 +14,7 @@ import { gsap, prefersCalm, ScrollTrigger } from '../components/landing/motion';
 
 const QUESTIONS = [
   ['Is it free?', 'Yes. Everything is free right now, with no card.'],
-  ['How does my team join?', 'Each person makes a free account, then you invite them from People.'],
+  ['How does my team join?', 'Send them one link from People. They sign in, then you accept each person.'],
   ['Who sees our work?', 'Only people in your workspace. Their role decides what they can change.'],
 ];
 

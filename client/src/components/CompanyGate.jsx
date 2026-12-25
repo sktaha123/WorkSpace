@@ -1,8 +1,45 @@
+import { useCallback, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import API from '../services/api';
+import useLoad from '../hooks/useLoad';
+import { RouteSkeleton } from './SkeletonLoader';
 import { useAuth } from '../context/AuthContext';
 import { needsCompany } from '../utils/sections';
 import PageHeader from './PageHeader';
 import SetupSteps from './SetupSteps';
+
+/** Asked to join with a link: say who they wait for. LiveProvider opens the company when they are accepted. */
+function NoCompany() {
+  const [waiting, setWaiting] = useState([]);
+  const load = useCallback(async () => {
+    const { data } = await API.get('/join/mine');
+    return () => setWaiting(data.requests || []);
+  }, []);
+  const { loading } = useLoad(load, ['notifications']); // when it fails, the usual setup is still right
+  if (loading) return <RouteSkeleton />;
+
+  if (waiting.length) {
+    return (
+      <div className="mx-auto max-w-md px-5 py-16">
+        <h1 className="font-display text-3xl font-medium tracking-tight text-fg">Waiting for {waiting.map((r) => r.company).join(' and ')}</h1>
+        <p className="mt-3 text-base text-fg-2">Your request was sent. When someone there accepts you, your work opens here.</p>
+        <p className="mt-8 text-sm text-fg-3">
+          Not joining a company? <Link to="/companies/new" className="font-medium text-fg-2 underline underline-offset-4 hover:text-fg">Create your own</Link>
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
+      <PageHeader
+        title="Set up your workspace"
+        description="Create a company workspace to start, or accept an invitation to join one."
+        actions={<Link to="/invites" className="ws-btn-secondary">I have an invitation</Link>}
+      />
+      <SetupSteps />
+    </div>
+  );
+}
 
 /**
  * Company screens cannot load without a company (they used to show placeholders forever).
@@ -24,14 +61,5 @@ export default function CompanyGate({ children }) {
     );
   }
 
-  return (
-    <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-      <PageHeader
-        title="Set up your workspace"
-        description="Create a company workspace to start, or accept an invitation to join one."
-        actions={<Link to="/invites" className="ws-btn-secondary">I have an invitation</Link>}
-      />
-      <SetupSteps />
-    </div>
-  );
+  return <NoCompany />;
 }

@@ -8,7 +8,7 @@ const crypto = require('crypto');
 // (restore uses this order; backup does not care). test/backup.test.js fails if a migration
 // creates a table that is missing here, so a new table cannot silently go unbacked.
 const TABLES = [
-  'profiles', 'companies', 'company_verifications', 'departments', 'company_members', 'invitations',
+  'profiles', 'companies', 'company_verifications', 'departments', 'company_members', 'invitations', 'join_links', 'join_requests',
   'okr_cycles', 'objectives', 'projects', 'project_members', 'task_repeats', 'tasks', 'subtasks', 'proof_of_work', 'task_rejections',
   'task_comments', 'task_files', 'leaves', 'leave_rules', 'leave_allowances', 'attendance', 'chats', 'messages', 'notifications',
   'activity_logs', 'profile_connections',
@@ -46,6 +46,9 @@ const REFERENCES = [
   ['task_files', 'task_id', 'tasks'],
   ['leaves', 'company_id', 'companies'],
   ['leaves', 'user_id', 'profiles'],
+  ['join_links', 'company_id', 'companies'],
+  ['join_requests', 'company_id', 'companies'],
+  ['join_requests', 'user_id', 'profiles'],
   ['leave_rules', 'company_id', 'companies'],
   ['leave_allowances', 'company_id', 'companies'],
   ['leave_allowances', 'user_id', 'profiles'],

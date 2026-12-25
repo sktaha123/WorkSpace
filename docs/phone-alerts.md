@@ -17,6 +17,7 @@ Never commit the private key. Changing the pair ends every existing subscription
 - Someone writes to you, or in a channel you are in (see below).
 - Someone gives you a task.
 - Your work is sent back.
+- Someone asks to join with your link, or you are accepted (`docs/join-by-link.md`).
 - Someone you gave a task, or whose department you manage, says they are stuck (`docs/staff-screen.md`).
 - Your leave request is decided.
 - A task of yours is due tomorrow, or became late (`docs/deadline-reminders.md`).

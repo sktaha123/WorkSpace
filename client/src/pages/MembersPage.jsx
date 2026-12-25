@@ -20,6 +20,8 @@ import Segmented from '../components/ui/Segmented';
 import EmptyState from '../components/EmptyState';
 import { assignableRoles, roleLabel, OWNER_WARNING } from '../utils/roles';
 import { Spinner } from '../components/Brand';
+import JoinLink from '../components/people/JoinLink';
+import JoinRequests from '../components/people/JoinRequests';
 
 // What each role may do (mirrors hooks/usePermissions.js; the server enforces it).
 const ROLES = [
@@ -307,6 +309,8 @@ export default function MembersPage() {
         )}
       />
 
+      {canInviteMembers && <JoinRequests companyId={companyId} onJoined={() => reload({ quiet: true })} />}
+
       <Overview
         headline={canViewAllAttendance ? `${inToday} of ${members.length} in today` : `${members.length} ${members.length === 1 ? 'person' : 'people'} in ${activeCompany?.name}`}
         segments={canViewAllAttendance ? [
@@ -419,12 +423,16 @@ export default function MembersPage() {
 
       <Modal isOpen={showInvitePanel} onClose={() => setShowInvitePanel(false)} title="Invite people" variant="sheet">
         <div className="space-y-4">
-          <p className="text-sm text-fg-3">Find people who already have a Goalstrand account, choose their role, then send.</p>
+          <JoinLink company={activeCompany} />
+
+          <div className="border-t border-line pt-5">
+            <h3 className="text-sm font-semibold text-fg">Invite someone who has an account</h3>
+            <p className="mt-1 text-sm text-fg-2">Find them, choose their role, then send.</p>
+          </div>
 
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3" />
             <input
-              data-autofocus
               type="search"
               value={inviteSearch}
               onChange={(e) => handleInviteSearch(e.target.value)}

@@ -38,6 +38,9 @@ const getNotificationIcon = (type) => {
     case 'INVITATION_ACCEPTED':
     case 'INVITATION_REJECTED':
       return <Mail className="h-4 w-4 shrink-0 text-fg-3" />;
+    case 'JOIN_REQUEST':
+    case 'JOIN_ACCEPTED':
+    case 'JOIN_DECLINED':
     case 'EMPLOYEE_ADDED':
     case 'ROLE_CHANGED':
       return <UserPlus className="h-4 w-4 shrink-0 text-fg-3" />;

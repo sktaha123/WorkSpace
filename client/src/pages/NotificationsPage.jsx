@@ -110,6 +110,9 @@ export default function NotificationsPage() {
       case 'INVITATION_ACCEPTED':
       case 'INVITATION_REJECTED':
         return <Mail className="h-4 w-4" />;
+      case 'JOIN_REQUEST':
+      case 'JOIN_ACCEPTED':
+      case 'JOIN_DECLINED':
       case 'EMPLOYEE_ADDED':
       case 'ROLE_CHANGED':
         return <UserPlus className="h-4 w-4" />;
@@ -122,7 +125,7 @@ export default function NotificationsPage() {
     if (activeTab === 'UNREAD') return !n.is_read;
     if (activeTab === 'TASKS') return ['TASK_ASSIGNED', 'TASK_REPEAT_PAUSED', 'TASK_COMPLETED', 'SUBTASK_ASSIGNED', 'TASK_COMMENT_ADDED', 'TASK_DUE', 'TASK_LATE'].includes(n.type);
     if (activeTab === 'VERIFICATION') return ['COMPANY_VERIFICATION_SUBMITTED', 'COMPANY_VERIFICATION_APPROVED', 'COMPANY_VERIFICATION_REJECTED'].includes(n.type);
-    if (activeTab === 'INVITES') return ['COMPANY_INVITATION', 'INVITATION_ACCEPTED', 'INVITATION_REJECTED'].includes(n.type);
+    if (activeTab === 'INVITES') return ['COMPANY_INVITATION', 'INVITATION_ACCEPTED', 'INVITATION_REJECTED', 'JOIN_REQUEST', 'JOIN_ACCEPTED', 'JOIN_DECLINED'].includes(n.type);
     return true;
   });
 

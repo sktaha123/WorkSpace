@@ -4,6 +4,7 @@ import API from '../services/api';
 import { turnOffAlerts } from '../services/push';
 import { clearSaved } from '../services/savedData';
 import { clearOutbox } from '../services/outbox';
+import { stopJoining } from '../services/joining';
 import { withRetry } from '../utils/retry';
 import toast from 'react-hot-toast';
 
@@ -134,18 +135,21 @@ export const AuthProvider = ({ children }) => {
   }, []);
 
   // Register with Supabase Auth + create profile row
-  const register = async ({ name, username, email, password }) => {
+  const register = async ({ name, username, email, password, joinToken }) => {
     try {
       const handle = username.trim().toLowerCase();
-      try {
-        const check = await API.post('/auth/username-available', { username: handle });
-        if (!check.data.available) {
-          toast.error('That username is taken.');
+      // Someone joining a team did not choose it, so the database adds a few characters when it is taken.
+      if (!joinToken) {
+        try {
+          const check = await API.post('/auth/username-available', { username: handle });
+          if (!check.data.available) {
+            toast.error('That username is taken.');
+            return false;
+          }
+        } catch (err) {
+          toast.error(err.response?.data?.message || 'Could not check that username.');
           return false;
         }
-      } catch (err) {
-        toast.error(err.response?.data?.message || 'Could not check that username.');
-        return false;
       }
 
       const { data, error } = await supabase.auth.signUp({
@@ -153,6 +157,8 @@ export const AuthProvider = ({ children }) => {
         password,
         options: {
           data: { name, username: handle },
+          // The email may be opened in another browser, which does not know about the invite.
+          ...(joinToken && { emailRedirectTo: `${window.location.origin}/join/${joinToken}` }),
         },
       });
 
@@ -163,8 +169,7 @@ export const AuthProvider = ({ children }) => {
 
       // The database trigger creates the profile row; the browser never writes it.
       if (!data.session?.access_token) {
-        toast.success('Check your email to confirm your account.');
-        return false;
+        return 'CONFIRM';
       }
 
       // Fetch profile and populate state
@@ -247,6 +252,7 @@ export const AuthProvider = ({ children }) => {
   const logout = async () => {
     await turnOffAlerts();
     await signOut();
+    stopJoining();
     await Promise.all([clearSaved(), clearOutbox()]);
     localStorage.removeItem('worksphere_active_company_id');
     loadedFor.current = null;

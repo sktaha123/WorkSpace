@@ -21,6 +21,7 @@ import useAlertLinks from '../hooks/useAlertLinks';
 import StartingUp from '../components/StartingUp';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 import { LiveProvider } from '../context/LiveContext';
+import { joining } from '../services/joining';
 import Aurora from '../components/Aurora';
 
 export default function MainLayout() {
@@ -60,6 +61,10 @@ export default function MainLayout() {
   if (!user) {
     return <Navigate to="/login" replace />;
   }
+
+  // Signed in on the way to joining a company: back to the invite link.
+  const invite = joining();
+  if (invite) return <Navigate to={`/join/${invite.token}`} replace />;
 
   return (
     <LiveProvider>

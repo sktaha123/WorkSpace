@@ -87,6 +87,7 @@ const superAdminRoutes = require('../routes/superadmin.routes');
 const profileRoutes = require('../routes/profile.routes');
 const calendarRoutes = require('../routes/calendar.routes');
 const notificationRoutes = require('../routes/notification.routes');
+const joinRoutes = require('../routes/join.routes');
 const pushRoutes = require('../routes/push.routes');
 const verificationRoutes = require('../routes/verification.routes');
 
@@ -95,6 +96,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/users', profileRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/push', pushRoutes);
+app.use('/api/join', joinRoutes);
 app.use('/api/companies', companyRoutes);
 app.use('/api/companies/:companyId/departments', departmentRoutes);
 app.use('/api/companies/:companyId/projects', projectRoutes);
