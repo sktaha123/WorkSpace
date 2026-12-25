@@ -3,6 +3,7 @@ const { isManager } = require('../utils/roles');
 const { isLate } = require('../utils/due');
 const { weeklySummary } = require('../utils/weekly-summary');
 const { daySummary, withPhotos, LOOK_BACK_DAYS } = require('../utils/day-summary');
+const { customersOn, inLines } = require('../utils/site-diary');
 const { clock, addDays } = require('../utils/clock');
 const { isDay } = require('../utils/input');
 
@@ -399,8 +400,11 @@ exports.getDaySummary = async (req, res) => {
     if (!isDay(day) || day > today || day < addDays(today, -LOOK_BACK_DAYS)) {
       return res.status(400).json({ success: false, message: `Choose one of the last ${LOOK_BACK_DAYS} days.` });
     }
-    const summary = await withPhotos(await daySummary(req.company.id, new Date(), day));
-    res.status(200).json({ success: true, summary });
+    const [summary, customers] = await Promise.all([
+      daySummary(req.company.id, new Date(), day).then(withPhotos),
+      customersOn(req.company.id, day),
+    ]);
+    res.status(200).json({ success: true, summary: { ...summary, workFor: inLines(customers) } });
   } catch (error) {
     console.error('Day Summary Error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to load the day.' });

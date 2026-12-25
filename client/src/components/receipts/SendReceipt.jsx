@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react';
-import { Check, Copy, ExternalLink, Share } from 'lucide-react';
 import toast from 'react-hot-toast';
 import API from '../../services/api';
 import useLoad from '../../hooks/useLoad';
 import Modal from '../Modal';
 import { Spinner } from '../Brand';
-import ThreadCheck from '../ui/ThreadCheck';
+import PhotoPicks from './PhotoPicks';
+import ShareLink from './ShareLink';
 import { receiptUrl } from './receiptUrl';
 
 /** Makes the page a customer gets, then shares it (docs/work-receipts.md). `company`: { id, name }. */
@@ -49,24 +49,9 @@ export default function SendReceipt({ company, task, onClose, onMade }) {
 
   if (made) {
     const url = receiptUrl(made);
-    const copy = async () => {
-      try { await navigator.clipboard.writeText(url); toast.success('Link copied'); } catch { toast.error('Could not copy the link.'); }
-    };
     return (
       <Modal isOpen onClose={onClose} title="Send to customer">
-        <div className="text-center">
-          <ThreadCheck className="mx-auto h-10 w-[60px]" />
-          <p className="mt-3 text-lg font-semibold text-fg">The page for {made.customer} is ready</p>
-          <p className="mt-1 text-sm text-fg-2">Send it now. We tell you when they answer.</p>
-        </div>
-        <div className="mt-6 space-y-3">
-          <a data-autofocus href={`https://wa.me/?text=${encodeURIComponent(`Your work is done: ${made.title}. Please have a look and tell us if everything is fine.\n${url}\n${company.name}`)}`} target="_blank" rel="noreferrer" className="ws-btn-primary min-h-12 w-full"><Share className="h-4 w-4" /> Share on WhatsApp</a>
-          <div className="grid grid-cols-2 gap-3">
-            <button type="button" onClick={copy} className="ws-btn-secondary min-h-12"><Copy className="h-4 w-4" /> Copy the link</button>
-            <a href={`${url}?preview=1`} target="_blank" rel="noreferrer" className="ws-btn-secondary min-h-12"><ExternalLink className="h-4 w-4" /> See the page</a>
-          </div>
-        </div>
-        <p className="mt-4 text-center text-xs text-fg-3">They open it without an account. It works for 90 days, and you can turn it off in the task.</p>
+        <ShareLink url={url} customer={made.customer} note="Send it now. We tell you when they answer." message={`Your work is done: ${made.title}. Please have a look and tell us if everything is fine.\n${url}\n${company.name}`} foot="They open it without an account. It works for 90 days, and you can turn it off in the task." />
       </Modal>
     );
   }
@@ -88,18 +73,7 @@ export default function SendReceipt({ company, task, onClose, onMade }) {
           {photos.length > 0 && (
             <fieldset>
               <legend className="mb-1.5 text-sm font-medium text-fg-2">Photos they see</legend>
-              <div className="grid grid-cols-3 gap-2">
-                {photos.map((p) => {
-                  const on = picked.includes(p.id);
-                  return (
-                    <button key={p.id} type="button" aria-pressed={on} aria-label={`${p.kind === 'BEFORE' ? 'Before' : 'After'} photo`} onClick={() => toggle(p.id)} className={`relative overflow-hidden rounded-lg bg-surface-2 ${on ? 'outline-2 outline-offset-2 outline-accent' : ''}`}>
-                      <img src={p.url} alt="" className={`aspect-square w-full object-cover ${on ? '' : 'opacity-40'}`} />
-                      <span className="absolute bottom-1 left-1 rounded bg-black/70 px-1.5 py-0.5 text-2xs text-white">{p.kind === 'BEFORE' ? 'Before' : 'After'}</span>
-                      {on && <span className="absolute right-1 top-1 rounded-full bg-accent p-0.5 text-white"><Check className="h-3.5 w-3.5" strokeWidth={3} /></span>}
-                    </button>
-                  );
-                })}
-              </div>
+              <PhotoPicks photos={photos} picked={picked} onToggle={toggle} />
             </fieldset>
           )}
           <label className="block">

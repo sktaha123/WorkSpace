@@ -33,9 +33,12 @@ const photoTime = (body, received) => {
 
 /** Ids of photos that a customer was shown. They stay as they are. */
 const shownPhotos = async (taskId) => {
-  const { data, error } = await supabaseAdmin.from('receipts').select('photo_ids').eq('task_id', taskId);
-  if (error) throw error;
-  return new Set(data.flatMap((r) => r.photo_ids));
+  const [receipts, days] = await Promise.all([
+    supabaseAdmin.from('receipts').select('photo_ids').eq('task_id', taskId),
+    supabaseAdmin.from('day_pages').select('work').contains('task_ids', [taskId]),
+  ]);
+  if (receipts.error || days.error) throw receipts.error || days.error;
+  return new Set([...receipts.data.flatMap((r) => r.photo_ids), ...days.data.flatMap((d) => d.work.flatMap((w) => w.photos))]);
 };
 
 /** Photos from before the work was sent back do not show that it is right now. */

@@ -8,6 +8,7 @@ const TITLES = {
   '/dashboard': 'Home',
   '/dashboard/reports': 'Reports',
   '/dashboard/day': 'Today',
+  '/dashboard/day/customer': 'Customer',
   '/dashboard/week': 'Weekly summary',
   '/okrs': 'Goals',
   '/calendar': 'Calendar',
