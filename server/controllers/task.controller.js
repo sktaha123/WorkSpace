@@ -2,10 +2,11 @@ const { supabaseAdmin } = require('../config/supabase');
 const { actorRole, isManager, canReviewOwn } = require('../utils/roles');
 const { findInCompany, canAccessTask, requireTask, areActiveMembers } = require('../utils/access');
 const { isHttpsUrl, isDay } = require('../utils/input');
-const { clock } = require('../utils/clock');
+const { clock, dayOf } = require('../utils/clock');
 const { plan, readSchedule } = require('../utils/repeats');
 const { addProjectMembers, visibleProjectIds } = require('../utils/projects');
 const { pushNotification } = require('../utils/push');
+const { tell } = require('../utils/notify');
 const { photosOf, isStale } = require('../utils/photos');
 const { sentForReview } = require('../utils/due');
 const { readGoalLink, withGoals } = require('../utils/goals');
@@ -251,10 +252,33 @@ exports.createTask = async (req, res) => {
   }
 };
 
+/** Whoever has the task hears that someone else gave it to them, took it away or changed what is asked. */
+const tellAssignee = async (req, before, after) => {
+  if (after.status === 'COMPLETED') return;
+  const send = (userId, title, message) => tell(req.io, [userId === req.user.id ? null : userId],
+    { company_id: req.company.id, title, message, type: 'TASK_ASSIGNED', link: '/tasks' }, { related_entity_id: after.id, entity_type: 'TASK' });
+  if (after.assigned_to !== before.assigned_to) {
+    await send(after.assigned_to, 'New task assigned', `You have been assigned to task '${after.title}'${after.customer ? ` for ${after.customer}` : ''}`);
+    await send(before.assigned_to, 'Task given to someone else', `'${before.title}' is no longer yours.`);
+    return;
+  }
+  const photo = (task) => Boolean(task.permissions?.requires_proof_of_work);
+  const day = (task) => (task.deadline ? dayOf(task.deadline) : '');
+  const changed = [
+    before.title !== after.title && 'title',
+    day(before) !== day(after) && 'due date',
+    (before.customer || '') !== (after.customer || '') && 'customer',
+    (before.description || '') !== (after.description || '') && 'description',
+    photo(before) !== photo(after) && 'photo rule',
+  ].filter(Boolean);
+  if (changed.length) await send(after.assigned_to, 'Task changed', `'${after.title}': see the new ${changed.join(', ').replace(/, ([^,]+)$/, ' and $1')}.`);
+};
+
 exports.updateTaskStatus = async (req, res) => {
   try {
     const { taskId } = req.params;
-    const { status, priority, assignedTo, checklists, title, description, deadline, permissions, effortPoints, dueDate, objectiveId } = req.body;
+    const { status, priority, assignedTo, checklists, title, description, deadline, permissions, effortPoints, dueDate, objectiveId, projectId } = req.body;
+    const customer = typeof req.body.customer === 'string' ? req.body.customer.trim() : undefined;
 
     // Only managers, the assignee and the creator can reach a task at all.
     const existingTask = await requireTask(req, res, taskId);
@@ -274,6 +298,13 @@ exports.updateTaskStatus = async (req, res) => {
       return res.status(400).json({ success: false, message: `Priority must be one of: ${TASK_PRIORITIES.join(', ')}.` });
     }
 
+    if (title !== undefined && (typeof title !== 'string' || !title.trim())) {
+      return res.status(400).json({ success: false, message: 'Task title is required.' });
+    }
+    if (customer?.length > MAX_CUSTOMER) {
+      return res.status(400).json({ success: false, message: `The customer's name can have up to ${MAX_CUSTOMER} letters.` });
+    }
+
     // B5: completing your own work, as anything but an Owner, goes to review.
     let finalStatus = status;
     if (finalStatus === 'COMPLETED' && (!manager || (isAssignee && !canReviewOwn(req)))) {
@@ -289,6 +320,8 @@ exports.updateTaskStatus = async (req, res) => {
           || changes(newPriority, existingTask.priority)
           || changes(deadline, existingTask.deadline)
           || changes(dueDate, existingTask.due_date)
+          || changes(customer, existingTask.customer || '')
+          || changes(projectId === undefined ? undefined : projectId || null, existingTask.project_id ?? null)
           || changes(effortPoints, existingTask.effort_points)) {
         return deny('Only managers can change those fields.');
       }
@@ -325,6 +358,16 @@ exports.updateTaskStatus = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Assignee must be an active member.' });
     }
 
+    const newProject = projectId && projectId !== existingTask.project_id ? projectId : null;
+    if (newProject) {
+      if (!(await findInCompany('projects', newProject, req.company.id, 'id'))) {
+        return res.status(404).json({ success: false, message: 'Selected project does not exist in this workspace.' });
+      }
+      if (!isManager(req) && !(await visibleProjectIds(req.company.id, req.user.id)).has(newProject)) {
+        return deny('You can add tasks only to projects you belong to.');
+      }
+    }
+
     const goal = await readGoalLink(req.company.id, objectiveId, existingTask.objective_id);
     if (goal.error) return res.status(400).json({ success: false, message: goal.error });
 
@@ -333,9 +376,11 @@ exports.updateTaskStatus = async (req, res) => {
     if (goal.value !== undefined) updates.objective_id = goal.value;
     if (finalStatus) updates.status = finalStatus;
     if (newPriority) updates.priority = newPriority;
-    if (title) updates.title = title;
+    if (title) updates.title = title.trim();
+    if (customer !== undefined) updates.customer = customer || null;
+    if (projectId !== undefined) updates.project_id = projectId || null;
     if (description !== undefined) updates.description = description;
-    if (deadline !== undefined) updates.deadline = deadline;
+    if (deadline !== undefined) updates.deadline = deadline || null;
     if (dueDate !== undefined) updates.due_date = dueDate;
     if (effortPoints !== undefined) updates.effort_points = effortPoints;
     if (assignedTo !== undefined) updates.assigned_to = assignedTo;
@@ -360,9 +405,11 @@ exports.updateTaskStatus = async (req, res) => {
 
     if (error) throw error;
 
-    if (assignedTo && assignedTo !== existingTask.assigned_to && existingTask.project_id) {
-      await addProjectMembers(existingTask.project_id, [assignedTo]).catch((e) => console.error('Add assignee to project:', e.message));
+    if (task.project_id && (newProject || (assignedTo && assignedTo !== existingTask.assigned_to))) {
+      await addProjectMembers(task.project_id, [task.assigned_to]).catch((e) => console.error('Add assignee to project:', e.message));
     }
+
+    await tellAssignee(req, existingTask, task);
 
     // AUTO-COMPLETE SUBTASKS IF TASK IS COMPLETED
     if (finalStatus === 'COMPLETED') {

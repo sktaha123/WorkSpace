@@ -153,6 +153,28 @@ test('whoever does a task cannot rewrite it, unless allowed', async () => {
   assert.equal(await rename(await make({ can_edit_task: true })), 200);
 });
 
+test('a manager corrects a task, and whoever has it is told', async () => {
+  const task = (await call(createTask, { body: { assignedTo: ANA, title: 'Fix fan', deadline: '2027-01-05' } })).body.task;
+  const edit = (body, who = {}) => call(updateTaskStatus, { params: { taskId: task.id }, body, ...who });
+  const told = () => db.notifications.splice(0).map((n) => [n.user_id, n.title, n.message]);
+  told();
+  assert.equal((await edit({ title: ' Fix the fan ', deadline: '', customer: 'Green Cafe', projectId: PROJECT })).code, 200);
+  assert.deepEqual([db.tasks[0].title, db.tasks[0].deadline, db.tasks[0].customer, db.tasks[0].project_id], ['Fix the fan', null, 'Green Cafe', PROJECT]);
+  assert.deepEqual(told(), [[ANA, 'Task changed', "'Fix the fan': see the new title, due date and customer."]]);
+  assert.deepEqual(db.project_members.map((m) => m.user_id), [ANA]);
+  await edit({ priority: 'HIGH' });
+  assert.deepEqual(told(), []);
+  await edit({ assignedTo: BEN });
+  assert.deepEqual(told().map(([user, title]) => [user, title]), [[BEN, 'New task assigned'], [ANA, 'Task given to someone else']]);
+  assert.equal((await edit({ title: ' ' })).code, 400);
+  assert.equal((await edit({ projectId: GOAL })).code, 404);
+  const ben = { user: BEN, role: 'EMPLOYEE' };
+  for (const body of [{ customer: 'Other' }, { projectId: '' }, { deadline: '2027-02-01' }]) assert.equal((await edit(body, ben)).code, 403);
+  const lead = { user: LEAD, role: 'EMPLOYEE', team: [BEN] };
+  assert.equal((await edit({ customer: 'Metro' }, lead)).code, 200);
+  assert.equal((await edit({ assignedTo: ANA }, lead)).code, 403);
+});
+
 test('the next task is made once, in time, with the steps of the last one', async () => {
   repeats({ objective_id: GOAL, priority: 'high' });
   db.tasks.push({ id: 'old', repeat_id: REPEAT, repeat_on: '2026-12-25', deadline: '2026-12-25' });
