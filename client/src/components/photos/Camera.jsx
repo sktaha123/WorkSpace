@@ -11,9 +11,9 @@ const stamp = () => new Date().toLocaleString(undefined, { day: 'numeric', month
 /**
  * The camera inside the app, so that a photo is new when it arrives. onPhoto({ file, kind, takenAt, inApp }), where
  * `takenAt` counts from performance.now(): changing the phone's clock does not move it. Where the camera cannot be
- * used, the phone's own camera is offered and the photo is marked as such.
+ * used, the phone's own camera is offered and the photo is marked as such. `single`: not a before or after photo of a task.
  */
-export default function Camera({ startWith = 'AFTER', onPhoto, onClose }) {
+export default function Camera({ startWith = 'AFTER', single = false, onPhoto, onClose }) {
   const video = useRef(null);
   const track = useRef(null);
   const closer = useRef(onClose);
@@ -95,12 +95,12 @@ export default function Camera({ startWith = 'AFTER', onPhoto, onClose }) {
       </div>
 
       <div className="shrink-0 px-6 pb-6 pt-4">
-        <div role="group" aria-label="When is this photo from?" className="mx-auto flex w-60 rounded-full bg-surface-2 p-1">
+        {!single && <div role="group" aria-label="When is this photo from?" className="mx-auto flex w-60 rounded-full bg-surface-2 p-1">
           {KINDS.map(([id, label]) => (
             <button key={id} type="button" aria-pressed={kind === id} onClick={() => setKind(id)} className={`h-10 flex-1 rounded-full text-sm font-medium transition-colors ${kind === id ? 'bg-fg text-canvas' : 'text-fg-2'}`}>{label}</button>
           ))}
-        </div>
-        <button type="button" onClick={shoot} disabled={state !== 'ready' || flash} aria-label={`Take the ${kind === 'BEFORE' ? 'before' : 'after'} photo`} className="mx-auto mt-5 flex h-[76px] w-[76px] items-center justify-center rounded-full border-4 border-fg transition-transform active:scale-95 disabled:opacity-30">
+        </div>}
+        <button type="button" onClick={shoot} disabled={state !== 'ready' || flash} aria-label={single ? 'Take the photo' : `Take the ${kind === 'BEFORE' ? 'before' : 'after'} photo`} className="mx-auto mt-5 flex h-[76px] w-[76px] items-center justify-center rounded-full border-4 border-fg transition-transform active:scale-95 disabled:opacity-30">
           <span className="h-[58px] w-[58px] rounded-full bg-accent" />
         </button>
       </div>

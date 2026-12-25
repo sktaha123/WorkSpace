@@ -3,6 +3,9 @@ const { supabaseAdmin } = require('../config/supabase');
 const { signMany } = require('./storage');
 
 const MAX_PHOTOS = 5;
+// A photo that arrives this soon after it was taken gets our server's time. Later, only the phone knows.
+const FRESH_MS = 2 * 60 * 1000;
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 const FIELDS = 'id, task_id, kind, path, taken_at, time_known, in_app, taken_by, created_at';
 
 /** Photos of these tasks, oldest first, with signed URLs instead of paths: { taskId: [photo] }. */
@@ -16,6 +19,18 @@ const photosOf = async (taskIds) => {
   return byTask;
 };
 
+/** When a photo was taken, from what the app sends with it: `inApp`, and `age` in milliseconds. */
+const photoTime = (body, received) => {
+  const inApp = body.inApp === 'true';
+  const said = Number(body.age);
+  const age = Number.isFinite(said) ? Math.min(Math.max(0, said), MAX_AGE_MS) : 0;
+  return {
+    taken_at: new Date(received - age).toISOString(),
+    time_known: inApp && age <= FRESH_MS, // a chosen file can be of any age
+    in_app: inApp,
+  };
+};
+
 /** Ids of photos that a customer was shown. They stay as they are. */
 const shownPhotos = async (taskId) => {
   const { data, error } = await supabaseAdmin.from('receipts').select('photo_ids').eq('task_id', taskId);
@@ -27,4 +42,4 @@ const shownPhotos = async (taskId) => {
 const isStale = (task, photo) => task.verification_status === 'REJECTED' && Boolean(task.submitted_at)
   && new Date(photo.created_at) <= new Date(task.submitted_at);
 
-module.exports = { isStale, MAX_PHOTOS, FIELDS, photosOf, shownPhotos };
+module.exports = { photoTime, isStale, MAX_PHOTOS, FIELDS, photosOf, shownPhotos };

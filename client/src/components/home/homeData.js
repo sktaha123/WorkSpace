@@ -16,7 +16,7 @@ export const plural = (count, one, many) => `${count} ${count === 1 ? one : many
 /** Everything Home shows, from the same endpoints the other screens use. A failed part is null, not empty. */
 export async function loadHome(companyId, canReview) {
   const part = (promise) => promise.catch((err) => { console.error('Home:', err); return null; });
-  const [tasks, mine, verifications, leaves, attendance, company, cycles, projects, customers] = await Promise.all([
+  const [tasks, mine, verifications, leaves, attendance, company, cycles, projects, customers, suggestions] = await Promise.all([
     part(API.get(`/companies/${companyId}/tasks`).then((r) => r.data.tasks || [])),
     part(okrApi.getMine(companyId).then((r) => r.keyResults || [])),
     canReview ? part(API.get(`/companies/${companyId}/tasks/verifications/pending`).then((r) => r.data.verifications || [])) : [],
@@ -26,6 +26,7 @@ export async function loadHome(companyId, canReview) {
     part(okrApi.listCycles(companyId).then((r) => r.cycles || [])),
     part(API.get(`/companies/${companyId}/projects`).then((r) => r.data.projects || [])),
     canReview ? part(API.get(`/companies/${companyId}/tasks/receipts`).then((r) => r.data)) : { wrong: [], good: [] },
+    part(API.get(`/companies/${companyId}/tasks/suggestions`).then((r) => r.data)),
   ]);
 
   const cycleId = pickDefaultCycle(cycles);
@@ -34,7 +35,7 @@ export async function loadHome(companyId, canReview) {
       : [];
 
   const cycle = (cycles || []).find((c) => c.id === cycleId) || null;
-  return { tasks, keyResults: mine, verifications, leaves, attendance, members: company, objectives, cycle, projects, customers };
+  return { tasks, keyResults: mine, verifications, leaves, attendance, members: company, objectives, cycle, projects, customers, suggestions };
 }
 
 /** A refresh in which one part failed keeps that part as it was. */
