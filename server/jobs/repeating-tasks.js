@@ -68,6 +68,7 @@ const make = async (repeat, due) => {
   const { data: task, error } = await supabaseAdmin.from('tasks').insert({
     company_id: repeat.company_id,
     project_id: repeat.project_id,
+    customer: repeat.customer || null,
     objective_id: goal.value || null,
     title: repeat.title,
     description: repeat.description,
@@ -86,7 +87,7 @@ const make = async (repeat, due) => {
   if (error) throw error;
   // The task stands even if these fail.
   await copySteps(repeat, task).catch((e) => logger.error('repeat_steps_failed', { message: e.message }));
-  await addProjectMembers(repeat.project_id, [repeat.assigned_to]).catch((e) => logger.error('repeat_member_failed', { message: e.message }));
+  if (repeat.project_id) await addProjectMembers(repeat.project_id, [repeat.assigned_to]).catch((e) => logger.error('repeat_member_failed', { message: e.message }));
   return task;
 };
 

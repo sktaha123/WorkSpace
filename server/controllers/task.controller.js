@@ -17,6 +17,7 @@ const { TASK_STATUSES, SUBTASK_STATUSES, TASK_PRIORITIES, lower, normalizeEnum }
 
 // Must match the CHECK constraint on task_comments.content (migration 07).
 const MAX_COMMENT_LENGTH = 5000;
+const MAX_CUSTOMER = 80; // as on receipts
 // The revision comment adds a short prefix to the rejection reason.
 const MAX_REJECT_REASON_LENGTH = 2000;
 
@@ -104,14 +105,7 @@ exports.createTask = async (req, res) => {
       dueDate,
       repeat: sentRepeat,
     } = req.body;
-
-    // ENFORCE MANDATORY FIELDS (Requirement 1 & 2)
-    if (!projectId) {
-      return res.status(400).json({
-        success: false,
-        message: 'Task creation failed: A project must be selected for every task.',
-      });
-    }
+    const customer = typeof req.body.customer === 'string' ? req.body.customer.trim() : '';
 
     if (!assignedTo) {
       return res.status(400).json({
@@ -126,6 +120,9 @@ exports.createTask = async (req, res) => {
         message: 'Task title is required.',
       });
     }
+    if (customer.length > MAX_CUSTOMER) {
+      return res.status(400).json({ success: false, message: `The customer's name can have up to ${MAX_CUSTOMER} letters.` });
+    }
 
     if (status && !TASK_STATUSES.includes(status)) {
       return res.status(400).json({ success: false, message: 'Invalid status.' });
@@ -139,25 +136,18 @@ exports.createTask = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Assignee must be an active member.' });
     }
 
-    // A department manager gives tasks to their own people, in projects they belong to.
+    // A department manager gives tasks to their own people, without a project or in one they belong to.
     if (!isManager(req)) {
       if (!manages(req, assignedTo)) {
         return res.status(403).json({ success: false, message: 'You can give tasks only to people in your department.' });
       }
-      if (!(await visibleProjectIds(req.company.id, req.user.id)).has(projectId)) {
+      if (projectId && !(await visibleProjectIds(req.company.id, req.user.id)).has(projectId)) {
         return res.status(403).json({ success: false, message: 'You can add tasks only to projects you belong to.' });
       }
     }
 
-    // Verify project belongs to company
-    const { data: project } = await supabaseAdmin
-      .from('projects')
-      .select('id, name')
-      .eq('id', projectId)
-      .eq('company_id', req.company.id)
-      .single();
-
-    if (!project) {
+    const project = projectId ? await findInCompany('projects', projectId, req.company.id, 'id, name') : null;
+    if (projectId && !project) {
       return res.status(404).json({ success: false, message: 'Selected project does not exist in this workspace.' });
     }
 
@@ -166,7 +156,7 @@ exports.createTask = async (req, res) => {
 
     const taskPermissions = permissions || {
       can_create_subtasks: true,
-      can_edit_task: true,
+      can_edit_task: false,
       can_reassign_task: false,
       can_mark_complete: true,
       can_invite_collaborators: false,
@@ -183,7 +173,8 @@ exports.createTask = async (req, res) => {
         .from('task_repeats')
         .insert({
           company_id: req.company.id,
-          project_id: projectId,
+          project_id: projectId || null,
+          customer: customer || null,
           objective_id: goal.value || null,
           title,
           description: description || null,
@@ -206,7 +197,8 @@ exports.createTask = async (req, res) => {
       .insert({
         ...(repeat && { repeat_id: repeat.id, repeat_on: deadline }),
         company_id: req.company.id,
-        project_id: projectId,
+        project_id: projectId || null,
+        customer: customer || null,
         objective_id: goal.value || null,
         title,
         description,
@@ -229,7 +221,7 @@ exports.createTask = async (req, res) => {
     }
 
     // Whoever gets a task is part of its project. The task stands even if this fails.
-    await addProjectMembers(projectId, [assignedTo]).catch((e) => console.error('Add assignee to project:', e.message));
+    if (projectId) await addProjectMembers(projectId, [assignedTo]).catch((e) => console.error('Add assignee to project:', e.message));
 
     // Real-time notification for assignee
     const { data: notification } = await supabaseAdmin
@@ -238,7 +230,7 @@ exports.createTask = async (req, res) => {
         user_id: assignedTo,
         company_id: req.company.id,
         title: 'New task assigned',
-        message: `You have been assigned to task '${title}' in project '${project.name}'`,
+        message: `You have been assigned to task '${title}'${customer ? ` for ${customer}` : project ? ` in project '${project.name}'` : ''}`,
         type: 'TASK_ASSIGNED',
         link: '/tasks',
         is_read: false,

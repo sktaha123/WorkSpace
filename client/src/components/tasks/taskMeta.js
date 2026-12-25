@@ -37,3 +37,6 @@ export function nextStep(task, decides) {
   if (task.status === 'IN_PROGRESS') return decides ? { label: 'Mark done', status: 'COMPLETED' } : { label: 'Send for review', status: 'REVIEW' };
   return null;
 }
+
+/** Who or what a task is for, in one short line: its customer, else its project. */
+export const placeOf = (task) => task.customer || task.projects?.name;

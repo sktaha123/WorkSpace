@@ -2,7 +2,7 @@ import EmptyState from '../EmptyState';
 import Avatar from '../ui/Avatar';
 import SwipeRow from '../phone/SwipeRow';
 import { stuckText } from '../../utils/stuck';
-import { STAGES, dueOf, nextStep, priorityOf, subtaskCount } from './taskMeta';
+import { STAGES, dueOf, nextStep, placeOf, priorityOf, subtaskCount } from './taskMeta';
 
 function TaskRow({ task, showPerson, step, onOpen, onMove }) {
   const due = dueOf(task);
@@ -25,8 +25,8 @@ function TaskRow({ task, showPerson, step, onOpen, onMove }) {
           {task.stuck_reason && <span className="min-w-0 truncate text-warn">Stuck: {stuckText(task)}</span>}
           {task.stuck_reason && due && <span aria-hidden="true">·</span>}
           {due && <span className={`shrink-0 ${due.late ? 'text-bad' : ''}`}>{due.text}</span>}
-          {due && task.projects?.name && <span aria-hidden="true">·</span>}
-          <span className="truncate">{task.projects?.name}</span>
+          {due && placeOf(task) && <span aria-hidden="true">·</span>}
+          <span className="truncate">{placeOf(task)}</span>
           {subtasks.total > 0 && <span className="shrink-0"><span aria-hidden="true">· </span>{subtasks.done} of {subtasks.total} steps</span>}
           <span className="sr-only">{priority.label} priority</span>
         </span>

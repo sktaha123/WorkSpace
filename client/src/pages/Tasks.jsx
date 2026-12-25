@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import useLoad from '../hooks/useLoad';
 import LoadFailed from '../components/LoadFailed';
@@ -27,19 +27,20 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Spinner } from '../components/Brand';
 import useMyTeam from '../hooks/useMyTeam';
 import { followDay } from '../utils/repeat';
+import { CameraIcon } from '../components/Icons';
 
 const TASK_PERMISSION_OPTIONS = [
   { key: 'can_create_subtasks', label: 'Add steps' },
-  { key: 'can_edit_task', label: 'Edit the task' },
+  { key: 'can_edit_task', label: 'Change the title and details' },
   { key: 'can_reassign_task', label: 'Give it to someone else' },
   { key: 'can_mark_complete', label: 'Mark it done' },
   { key: 'can_invite_collaborators', label: 'Invite others to help' },
-  { key: 'requires_proof_of_work', label: 'Ask for a photo of the finished work' },
 ];
 
 const EMPTY_TASK = {
   projectId: '',
   title: '',
+  customer: '',
   description: '',
   priority: 'MEDIUM',
   deadline: '',
@@ -49,7 +50,7 @@ const EMPTY_TASK = {
   checklists: [],
   permissions: {
     can_create_subtasks: true,
-    can_edit_task: true,
+    can_edit_task: false,
     can_reassign_task: false,
     can_mark_complete: true,
     can_invite_collaborators: false,
@@ -106,28 +107,13 @@ export default function Tasks() {
   const [stuckTask, setStuckTask] = useState(null);
   const { busy: savingStuck, setStuck, goOn } = useStuck(companyId, () => reload({ quiet: true }));
 
-  const lastProject = useRef(null); // the next task usually belongs to the same project
   const handleOpenCreateModal = () => {
-    if (projects.length === 0) {
-      // Tasks live inside projects, so the first one starts there.
-      toast('Create a project first. Tasks live inside projects.');
-      navigate('/projects', { state: { create: true } });
-      return;
-    }
-    setNewTask({
-      ...EMPTY_TASK,
-      projectId: selectedProjectId || (projects.some((p) => p.id === lastProject.current) ? lastProject.current : projects[0]?.id) || '',
-    });
+    setNewTask({ ...EMPTY_TASK, projectId: selectedProjectId || '' });
     setIsCreateOpen(true);
   };
 
   const handleCreateTask = async (e) => {
     e.preventDefault();
-
-    if (!newTask.projectId) {
-      toast.error('Task creation failed: Please select a project.');
-      return;
-    }
 
     if (!newTask.assignedTo) {
       toast.error('Task creation failed: Please select an assignee.');
@@ -149,7 +135,6 @@ export default function Tasks() {
       const res = await API.post(`/companies/${activeCompany.id}/tasks`, newTask);
       if (res.data.success) {
         toast.success(newTask.repeat ? 'Repeating task created' : 'Task created');
-        lastProject.current = newTask.projectId;
         setIsCreateOpen(false);
         setNewTask(EMPTY_TASK);
         reload();
@@ -348,20 +333,17 @@ export default function Tasks() {
   const listed = isPhone && stage ? boardTasks.filter(task => task.status === stage) : boardTasks;
   const View = layout === 'BOARD' && !isPhone ? TaskBoard : TaskList;
 
-  // The fields of a new task. Phones ask for the essentials first, desktop shows everything.
+  // The fields of a new task (docs/creating-tasks.md): what someone says when they hand out work, then the rest.
   const projectField = (
     <div className="space-y-1.5">
-      <label className="text-xs font-medium text-fg-2 flex items-center justify-between">
-        <span>Project</span>
-        <span className="text-2xs text-bad font-normal">Required</span>
-      </label>
+      <label htmlFor="new-task-project" className="text-xs font-medium text-fg-2">Project</label>
       <select
+        id="new-task-project"
         value={newTask.projectId}
         onChange={e => setNewTask({ ...newTask, projectId: e.target.value })}
         className="ws-input"
-        required
       >
-        <option value="" disabled>Select project...</option>
+        <option value="">No project</option>
         {projects.map(p => (
           <option key={p.id} value={p.id}>{p.name}</option>
         ))}
@@ -370,15 +352,13 @@ export default function Tasks() {
   );
   const titleField = (
     <div className="space-y-1.5">
-      <label className="text-xs font-medium text-fg-2 flex items-center justify-between">
-        <span>Task title</span>
-        <span className="text-2xs text-bad font-normal">Required</span>
-      </label>
+      <label htmlFor="new-task-title" className="text-xs font-medium text-fg-2">What needs to be done</label>
       <input
+        id="new-task-title"
         type="text"
         value={newTask.title}
         onChange={e => setNewTask({ ...newTask, title: e.target.value })}
-        placeholder="e.g. Draft the launch email"
+        placeholder="Repair the air conditioner"
         className="ws-input"
         required
         data-autofocus
@@ -387,8 +367,9 @@ export default function Tasks() {
   );
   const descriptionField = (
     <div className="space-y-1.5">
-      <label className="text-xs font-medium text-fg-2">Description</label>
+      <label htmlFor="new-task-description" className="text-xs font-medium text-fg-2">Description</label>
       <textarea
+        id="new-task-description"
         rows={3}
         value={newTask.description}
         onChange={e => setNewTask({ ...newTask, description: e.target.value })}
@@ -399,8 +380,9 @@ export default function Tasks() {
   );
   const assigneeField = (
     <div className="space-y-1.5">
-      <label className="text-xs font-medium text-fg-2">Assigned to</label>
+      <label htmlFor="new-task-person" className="text-xs font-medium text-fg-2">Who does it</label>
       <select
+        id="new-task-person"
         value={newTask.assignedTo}
         onChange={e => setNewTask({ ...newTask, assignedTo: e.target.value })}
         className="ws-input"
@@ -420,8 +402,9 @@ export default function Tasks() {
   );
   const priorityField = (
     <div className="space-y-1.5">
-      <label className="text-xs font-medium text-fg-2">Priority</label>
+      <label htmlFor="new-task-priority" className="text-xs font-medium text-fg-2">Priority</label>
       <select
+        id="new-task-priority"
         value={newTask.priority}
         onChange={e => setNewTask({ ...newTask, priority: e.target.value })}
         className="ws-input"
@@ -445,6 +428,35 @@ export default function Tasks() {
         className="ws-input"
       />
     </div>
+  );
+  const customerField = (
+    <div className="space-y-1.5">
+      <label htmlFor="new-task-customer" className="text-xs font-medium text-fg-2">Customer <span className="font-normal text-fg-3">(optional)</span></label>
+      <input
+        id="new-task-customer"
+        value={newTask.customer}
+        onChange={e => setNewTask({ ...newTask, customer: e.target.value })}
+        placeholder="Sharma Clinic"
+        maxLength={80}
+        autoComplete="off"
+        className="ws-input"
+      />
+    </div>
+  );
+  const photoField = (
+    <label className="flex min-h-14 cursor-pointer items-center gap-3 border-y border-line py-3">
+      <CameraIcon className="h-6 w-6 shrink-0 text-fg-2" />
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-medium text-fg">Ask for a photo</span>
+        <span className="block text-xs text-fg-3">They send one when the work is finished.</span>
+      </span>
+      <input
+        type="checkbox"
+        checked={newTask.permissions.requires_proof_of_work}
+        onChange={e => setNewTask({ ...newTask, permissions: { ...newTask.permissions, requires_proof_of_work: e.target.checked } })}
+        className="h-5 w-5 shrink-0 accent-accent"
+      />
+    </label>
   );
   const repeatField = <RepeatFields id="new-task-repeat" value={newTask.repeat} onChange={repeat => setNewTask({ ...newTask, repeat })} day={newTask.deadline} />;
   const goalField = (
@@ -548,47 +560,27 @@ export default function Tasks() {
 
       <Modal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} title="New task" variant="sheet">
             <form onSubmit={handleCreateTask} className="space-y-6">
-              {isPhone ? (
-                <>
-                  <div className="space-y-4">
-                    {titleField}
-                    {assigneeField}
-                    {dueField}
-                    {repeatField}
-                    {projectField}
-                  </div>
-                  <details>
-                    <summary className="cursor-pointer text-sm font-medium text-fg-2">More details</summary>
-                    <div className="mt-4 space-y-4">
-                      {descriptionField}
-                      {priorityField}
-                      {goalField}
-                      <p className="text-xs font-medium text-fg-2">What the assignee may do</p>
-                      {permissionFields}
-                    </div>
-                  </details>
-                </>
-              ) : (
-                <>
-                  <div className="space-y-4">
-                    {projectField}
-                    {titleField}
-                    {descriptionField}
-                    {goalField}
-                  </div>
-                  <hr className="border-line" />
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    {assigneeField}
-                    {priorityField}
-                    {dueField}
-                  </div>
-                  {repeatField}
-                  <details>
-                    <summary className="cursor-pointer text-sm font-medium text-fg-2 hover:text-fg">What the assignee may do</summary>
-                    <div className="mt-3">{permissionFields}</div>
-                  </details>
-                </>
-              )}
+              <div className="space-y-4">
+                {titleField}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {assigneeField}
+                  {dueField}
+                </div>
+                {customerField}
+                {photoField}
+                {repeatField}
+                {projects.length > 0 && projectField}
+              </div>
+              <details>
+                <summary className="cursor-pointer text-sm font-medium text-fg-2 hover:text-fg">More details</summary>
+                <div className="mt-4 space-y-4">
+                  {descriptionField}
+                  {priorityField}
+                  {goalField}
+                  <p className="text-xs font-medium text-fg-2">What the person who does it may do</p>
+                  {permissionFields}
+                </div>
+              </details>
 
               {/* --- Footer Action Buttons --- */}
               <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2 border-t border-line">

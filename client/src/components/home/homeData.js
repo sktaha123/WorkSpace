@@ -3,6 +3,7 @@ import API from '../../services/api';
 import { okrApi } from '../../services/okrApi';
 import { formatDate, needsUpdate, checkinAgeLabel, pickDefaultCycle } from '../../utils/okr';
 import { projectPace } from '../../utils/project';
+import { placeOf } from '../tasks/taskMeta';
 import { GoalsIcon, LeaveIcon, ReviewIcon, TasksIcon } from '../Icons';
 
 const PRIORITY_RANK = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
@@ -54,7 +55,7 @@ export function doNext(data, userId, canReview, today) {
       key: `task-${task.id}`, rank, urgent: rank < 4, icon: TasksIcon, to: '/tasks',
       sort: `${due || '9999'}-${PRIORITY_RANK[String(task.priority).toUpperCase()] ?? 2}`,
       title: task.title, task,
-      meta: [task.projects?.name, overdue ? `Overdue since ${formatDate(due)}` : due === today ? 'Due today' : due ? `Due ${formatDate(due)}` : 'No due date'].filter(Boolean).join(' · '),
+      meta: [placeOf(task), overdue ? `Overdue since ${formatDate(due)}` : due === today ? 'Due today' : due ? `Due ${formatDate(due)}` : 'No due date'].filter(Boolean).join(' · '),
       project: task.projects?.name, due, late: overdue, today: due === today,
       tag: overdue ? { text: 'Overdue', className: 'ws-badge-red' } : null,
     });

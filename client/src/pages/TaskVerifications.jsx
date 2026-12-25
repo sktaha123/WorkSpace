@@ -20,6 +20,7 @@ import AccessRestricted from '../components/AccessRestricted';
 import Modal from '../components/Modal';
 import { Spinner } from '../components/Brand';
 import { PhotoGrid } from '../components/photos/WorkPhotos';
+import { placeOf } from '../components/tasks/taskMeta';
 import SendReceipt from '../components/receipts/SendReceipt';
 import { usePermissions } from '../hooks/usePermissions';
 
@@ -101,7 +102,7 @@ export default function TaskVerifications() {
             <div className="border-b border-line p-4 sm:p-5">
               <h2 className="font-display text-2xl font-medium leading-tight tracking-[-0.02em] text-fg">{selected.title}</h2>
               <p className="mt-1 text-sm text-fg-3">
-                Sent by {who(selected)}{selected.projects?.name ? ` in ${selected.projects.name}` : ''}
+                Sent by {who(selected)}{selected.customer ? `, for ${selected.customer}` : selected.projects?.name ? ` in ${selected.projects.name}` : ''}
               </p>
             </div>
 
@@ -192,7 +193,7 @@ export default function TaskVerifications() {
                     <Avatar name={who(task)} src={task.assignee?.avatar_url} size="sm" />
                     <span className="min-w-0 max-lg:flex-1">
                       <span className="block truncate text-sm text-fg">{task.title}</span>
-                      <span className="block truncate text-xs text-fg-3">{who(task)}{task.projects?.name ? ` · ${task.projects.name}` : ''}</span>
+                      <span className="block truncate text-xs text-fg-3">{who(task)}{placeOf(task) ? ` · ${placeOf(task)}` : ''}</span>
                       <span className="mt-0.5 block text-xs text-fg-3 lg:hidden">
                         <span className={waited.key === 'LATE' ? 'text-bad' : waited.key === 'DAY' ? 'text-warn' : ''}>{waited.text}</span>
                         {` · ${photosOf(task).length ? photoText(task) : 'No photo'}`}
