@@ -7,6 +7,7 @@ import { Loader, Logo } from '../components/Brand';
 import Ending from '../components/landing/Ending';
 import Footer from '../components/landing/Footer';
 import Pocket from '../components/landing/Pocket';
+import Proof from '../components/landing/Proof';
 import Reel from '../components/landing/Reel';
 import Story from '../components/landing/Story';
 import ThreadHero from '../components/landing/ThreadHero';
@@ -15,7 +16,7 @@ import { gsap, prefersCalm, ScrollTrigger } from '../components/landing/motion';
 const QUESTIONS = [
   ['Is it free?', 'Yes. Everything is free right now, with no card.'],
   ['How does my team join?', 'Send them one link from People. They sign in, then you accept each person.'],
-  ['Who sees our work?', 'Only people in your workspace. Their role decides what they can change.'],
+  ['Who sees our work?', 'Only people in your company, and their role decides how much. A customer sees one page, only when you send it.'],
 ];
 
 const HEADER = {
@@ -91,6 +92,7 @@ function Landing() {
             <nav aria-label="Page" className="hidden gap-7 text-base lg:flex">
               <a href="#how" onClick={jump('how')} className="underline-offset-4 hover:underline">How it works</a>
               <a href="#screens" onClick={jump('screens')} className="underline-offset-4 hover:underline">Screens</a>
+              <a href="#customers" onClick={jump('customers')} className="underline-offset-4 hover:underline">Customers</a>
               <a href="#phone" onClick={jump('phone')} className="underline-offset-4 hover:underline">Phone</a>
             </nav>
             <div className="ml-auto flex items-center gap-1 whitespace-nowrap">
@@ -104,6 +106,7 @@ function Landing() {
           <ThreadHero calm={calm} onMore={jump('how')} />
           <Story calm={calm} />
           <Reel calm={calm} />
+          <Proof calm={calm} />
           <Pocket calm={calm} />
           <section id="questions" data-tone="paper" className="ws-light scroll-mt-16 ws-lp-paper py-20 text-fg lg:py-28">
             <div className="ws-lp-wrap">

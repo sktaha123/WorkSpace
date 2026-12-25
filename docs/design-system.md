@@ -120,3 +120,9 @@ The user reads **goal** and **key result**. "Objective" stays in code and the da
 - Pinch zoom is allowed. On touch screens fields use 16px text so the browser does not zoom on focus.
 - Status is written in words as well as colour.
 - Not yet checked: contrast of every pair, screen readers. See `docs/phase-4-audit-findings.md`, F5 to F8.
+
+## Privacy and terms
+
+`client/src/pages/LegalPage.jsx` says in plain words what the app keeps and who sees it. When a change makes one of its
+lines untrue (a new service, a new kind of data, deleting an account), change the line and its date in the same pull
+request. It has no contact address yet, and a lawyer has not read it.

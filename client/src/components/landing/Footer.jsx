@@ -30,7 +30,7 @@ export default function Footer({ calm, jump }) {
           <nav aria-label="On this page">
             <p className="mb-2 text-base text-fg-2">On this page</p>
             <ul>
-              {[['how', 'How it works'], ['screens', 'Screens'], ['phone', 'Phone'], ['questions', 'Questions']].map(([id, name]) => (
+              {[['how', 'How it works'], ['screens', 'Screens'], ['customers', 'Customers'], ['phone', 'Phone'], ['questions', 'Questions']].map(([id, name]) => (
                 <li key={id}><a href={`#${id}`} onClick={jump(id)} className={link}>{name}</a></li>
               ))}
             </ul>
@@ -41,6 +41,8 @@ export default function Footer({ calm, jump }) {
               <li><Link to="/register" className={link}>Create account</Link></li>
               <li><Link to="/login" className={link}>Sign in</Link></li>
               <li><Link to="/forgot-password" className={link}>Reset password</Link></li>
+              <li><Link to="/privacy" className={link}>Privacy</Link></li>
+              <li><Link to="/terms" className={link}>Terms</Link></li>
             </ul>
           </nav>
         </div>

@@ -107,8 +107,8 @@ function ManagerHome() {
         values={{
           workspace: activeCompany.name,
           people: plural(members.length, 'member', 'members'),
-          goal: companyGoals[0]?.title,
           task: data.tasks?.[0]?.title,
+          goal: companyGoals[0]?.title,
         }}
       />
     </section>

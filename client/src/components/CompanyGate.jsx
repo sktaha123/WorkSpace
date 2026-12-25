@@ -32,8 +32,8 @@ function NoCompany() {
   return (
     <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
       <PageHeader
-        title="Set up your workspace"
-        description="Create a company workspace to start, or accept an invitation to join one."
+        title="Welcome to Goalstrand"
+        description="Four small steps and your team can start."
         actions={<Link to="/invites" className="ws-btn-secondary">I have an invitation</Link>}
       />
       <SetupSteps />
