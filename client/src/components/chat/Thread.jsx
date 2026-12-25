@@ -37,10 +37,10 @@ const Skeleton = () => (
  * `pinned`: the ids of the pinned messages, a Set.
  * `older`: { more, loading, failed } for the messages before the first one here. `onOlder` fetches them and resolves to
  * whether there may be even more. `target`: { id, at }, a message to go to, however far back; `onArrived` is called once
- * it was tried. `onOpenTask`: only for who may see every task.
- * `onMenu`, `onReact`, `onOpenPhoto`, `onOpenTask`, `onOlder`, `onArrived` and `onRetry` must not change between renders.
+ * it was tried. `onOpenTask`: only for who may see every task. `team`: { person(id), mayOpen(task), open(id) } for shared tasks.
+ * `onMenu`, `onReact`, `onOpenPhoto`, `onOpenTask`, `onOlder`, `onArrived`, `onRetry` and `team` must not change between renders.
  */
-function Thread({ chatId, direct, messages, me, seen, pinned, newFrom, loading, failed, older, target, onArrived, onOlder, onRetry, onMenu, onReact, onOpenPhoto, onOpenTask }) {
+function Thread({ chatId, direct, messages, me, seen, pinned, newFrom, loading, failed, older, target, onArrived, onOlder, onRetry, onMenu, onReact, onOpenPhoto, onOpenTask, team }) {
   const area = useRef(null);
   const line = useRef(null);
   const [away, setAway] = useState(false); // far enough from the end to offer a way back
@@ -185,6 +185,7 @@ function Thread({ chatId, direct, messages, me, seen, pinned, newFrom, loading, 
                 onOpenQuote={goTo}
                 onOpenPhoto={onOpenPhoto}
                 onOpenTask={onOpenTask}
+                team={team}
               />
             </Fragment>
           );

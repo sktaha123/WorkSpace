@@ -345,3 +345,19 @@ test('a voice message keeps its length and its bars, and is refused when longer 
   assert.deepEqual([(await send({ duration: '121' })).code, (await send({})).code, (await send({ duration: '100' }, 'audio/mp4', 3e6)).code], [413, 413, 413]);
   assert.equal(db.messages.length, count);
 });
+
+test('a shared task goes out as it is now, only by who can see it', async () => {
+  const task = { id: id(70), company_id: COMPANY, title: 'Fit the shelf', status: 'TODO', assigned_to: BEN, created_by: CARL };
+  db.tasks = [task];
+  const send = (who, body = {}) => call(chats.sendMessage, who, { chatId: CHANNEL }, { shared_task_id: task.id, content: 'Something else', ...body });
+  assert.equal((await send(PEOPLE[3])).code, 404);
+  assert.equal((await send(BEN, { shared_task_id: 'x' })).code, 404);
+  const { code, body } = await send(BEN);
+  assert.deepEqual([code, body.message.content, body.message.shared_task.status], [201, 'Fit the shelf', 'TODO']);
+  task.status = 'COMPLETED';
+  const list = async () => (await call(chats.getChatMessages, ANA, { chatId: CHANNEL })).body.messages.at(-1);
+  assert.equal((await list()).shared_task.status, 'COMPLETED');
+  assert.equal((await call(messages.editMessage, BEN, { messageId: body.message.id }, { content: 'New' })).code, 409);
+  db.tasks = [];
+  assert.deepEqual([(await list()).shared_task, (await list()).content], [null, 'Fit the shelf']);
+});

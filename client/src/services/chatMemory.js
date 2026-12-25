@@ -44,10 +44,15 @@ export const receive = (shown, message) => (shown.some((m) => m.id === message.i
 
 /** A message was edited, or deleted with a line left in its place. Replies that quote it follow. */
 export const amend = (shown, { id, content, mentions, edited_at, deleted_at }) => shown.map((m) => {
-  if (m.id === id) return { ...m, content, mentions, edited_at, deleted_at, ...(deleted_at && { file_url: null, file_name: null, file_meta: null, reactions: [] }) };
+  if (m.id === id) return { ...m, content, mentions, edited_at, deleted_at, ...(deleted_at && { file_url: null, file_name: null, file_meta: null, shared_task: null, reactions: [] }) };
   if (m.reply?.id !== id) return m;
   return { ...m, reply: deleted_at ? { id, gone: true } : { ...m.reply, text: content } };
 });
+
+/** A task that is shared here changed, or was deleted (`now` null). */
+export const amendTask = (shown, id, now) => (shown.some((m) => m.shared_task?.id === id)
+  ? shown.map((m) => (m.shared_task?.id === id ? { ...m, shared_task: now && { ...m.shared_task, ...now } } : m))
+  : shown);
 
 /** A message is gone, for everyone or for this person. */
 export const remove = (shown, id) => shown

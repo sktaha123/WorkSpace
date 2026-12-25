@@ -7,6 +7,7 @@ const messageController = require('../controllers/message.controller');
 const { authenticateToken } = require('../middleware/auth.middleware');
 const { checkCompanyAccess } = require('../middleware/tenant.middleware');
 const { chatUpload } = require('../middleware/upload.middleware');
+const { withTeam } = require('../utils/departments');
 const { uploadLimiter } = require('../middleware/rate-limit.middleware');
 
 router.get('/chats', authenticateToken, checkCompanyAccess, chatController.getCompanyChats);
@@ -18,7 +19,7 @@ router.patch('/groups/:chatId', authenticateToken, checkCompanyAccess, chatGroup
 router.post('/groups/:chatId/leave', authenticateToken, checkCompanyAccess, chatGroupController.leaveGroup);
 router.delete('/groups/:chatId', authenticateToken, checkCompanyAccess, chatGroupController.deleteGroup);
 router.get('/chats/:chatId/messages', authenticateToken, checkCompanyAccess, chatController.getChatMessages);
-router.post('/chats/:chatId/messages', authenticateToken, checkCompanyAccess, uploadLimiter, chatUpload, chatController.sendMessage);
+router.post('/chats/:chatId/messages', authenticateToken, checkCompanyAccess, withTeam, uploadLimiter, chatUpload, chatController.sendMessage);
 router.post('/chats/:chatId/read', authenticateToken, checkCompanyAccess, chatController.markChatRead);
 router.put('/chats/:chatId/mute', authenticateToken, checkCompanyAccess, chatController.muteChat);
 router.post('/messages/:messageId/reactions', authenticateToken, checkCompanyAccess, chatController.toggleMessageReaction);

@@ -1,9 +1,10 @@
 const { supabaseAdmin } = require('../config/supabase');
-const { requireChat, isChatParticipant, areActiveMembers, CHAT_PEOPLE, WHOLE_CHAT } = require('../utils/access');
+const { requireChat, requireTask, isChatParticipant, areActiveMembers, CHAT_PEOPLE, WHOLE_CHAT } = require('../utils/access');
 const { isUuid, isTime } = require('../utils/input');
 const { privatePath, signMessageFiles } = require('../utils/storage');
 const { storeFiles, dropFiles, answerRefusal } = require('../utils/company-files');
 const { lastMessages, addedAt, unreadCounts, unreadChats, mutedChats, markRead, messageAudience, hiddenMessages, chatReads } = require('../utils/chats');
+const { withCards } = require('../utils/message-cards');
 const { alertChat } = require('../utils/chat-alerts');
 const { readMentions } = require('../utils/mentions');
 
@@ -234,7 +235,7 @@ exports.getChatMessages = async (req, res) => {
       profiles?.forEach(p => { profilesMap[p.id] = p; });
     }
 
-    const result = await signMessageFiles(messages.map(m => ({
+    const result = await signMessageFiles((await withCards(messages)).map(m => ({
       ...m,
       reactions: m.reactions || [],
       sender: profilesMap[m.sender_id] || { id: m.sender_id, name: 'User', username: 'user' },
@@ -251,7 +252,6 @@ exports.getChatMessages = async (req, res) => {
 const MAX_PREVIEW = 200 * 1024;
 const side = (value) => (Number(value) >= 1 && Number(value) <= 20000 ? Math.round(Number(value)) : null);
 
-/** What a message's row and the storage need for the uploaded file, or null when there is none. */
 const MAX_SECONDS = 120;
 const MAX_VOICE = 2.5 * 1024 * 1024; // some phones record two minutes larger than asked
 const refuseVoice = (message) => Object.assign(new Error(message), { status: 413, code: 'VOICE' });
@@ -262,6 +262,7 @@ const voiceOf = ({ duration, levels }, { size }) => {
   return { duration: seconds, ...(/^\d{1,60}$/.test(levels) && { levels }) };
 };
 
+/** What a message's row and the storage need for the uploaded file, or null when there is none. */
 const attachment = (req, chatId) => {
   const file = req.files?.file?.[0];
   if (!file) return null;
@@ -284,8 +285,8 @@ const attachment = (req, chatId) => {
   };
 };
 
-const withSender = (req, message, reply) => signMessageFiles([{
-  ...message,
+const withSender = async (req, message, reply) => signMessageFiles([{
+  ...(await withCards([message]))[0],
   reactions: message.reactions || [],
   reply,
   sender: {
@@ -334,7 +335,11 @@ exports.sendMessage = async (req, res) => {
     const id = isUuid(req.body.id) ? req.body.id.toLowerCase() : null;
     if (id && await answerRepeat(req, res, id, chatId)) return;
 
-    const content = typeof req.body.content === 'string' ? req.body.content.slice(0, 4000) : '';
+    // A shared task: only one this person can see. Its title is what alerts, replies and the search show.
+    const task = req.body.shared_task_id ? await requireTask(req, res, req.body.shared_task_id) : null;
+    if (req.body.shared_task_id && !task) return;
+
+    const content = task ? task.title : typeof req.body.content === 'string' ? req.body.content.slice(0, 4000) : '';
     if (!content.trim() && !req.files?.file) {
       return res.status(400).json({ success: false, message: 'Message cannot be empty.' });
     }
@@ -345,11 +350,11 @@ exports.sendMessage = async (req, res) => {
       if (!reply) return res.status(409).json({ success: false, message: 'The message you are answering was deleted.' });
     }
 
-    const mentions = await readMentions(chat, req.user.id, content, req.body.mentions);
+    const mentions = task ? null : await readMentions(chat, req.user.id, content, req.body.mentions);
 
     // The attachment goes to the PRIVATE bucket; the message stores only the path.
     // A failed upload fails the request instead of silently dropping the file.
-    const attached = attachment(req, chatId);
+    const attached = task ? null : attachment(req, chatId);
     if (attached) {
       await storeFiles(req.company, attached.files);
       stored = attached.files.map((f) => f.path);
@@ -367,6 +372,7 @@ exports.sendMessage = async (req, res) => {
           reactions: [],
           ...(reply && { reply_to: reply.id }),
           ...(mentions && { mentions }),
+          ...(task && { shared_task_id: task.id }),
         })
         .select()
         .single(),

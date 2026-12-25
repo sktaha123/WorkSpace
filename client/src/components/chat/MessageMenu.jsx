@@ -18,11 +18,12 @@ export default function MessageMenu({ msg, me, direct, viewers, members, makesTa
   const gone = Boolean(msg.deleted_at);
   const unsent = msg._unsent;
   const count = viewers.length;
-  const edit = mine && !gone && canEdit(count);
+  const card = Boolean(msg.shared_task_id);
+  const edit = mine && !gone && !card && canEdit(count);
   const everyone = mine && !gone && canDeleteForAll(count, members);
 
   const seen = count === 0 ? 'Not seen yet.' : direct ? 'Seen.' : `Seen by ${list(viewers)}.`;
-  const rule = edit ? '' : everyone ? ' It can no longer be edited.' : ' It can no longer be edited, or deleted for everyone.';
+  const rule = edit || (card && everyone) ? '' : everyone ? ' It can no longer be edited.' : ' It can no longer be edited, or deleted for everyone.';
 
   const actions = unsent ? [
     ['retry', RotateCw, 'Try again'],
@@ -30,7 +31,7 @@ export default function MessageMenu({ msg, me, direct, viewers, members, makesTa
     ['discard', Trash2, 'Delete'],
   ].filter(Boolean) : [
     !gone && ['reply', Reply, 'Reply'],
-    !gone && makesTasks && (msg.task_id ? ['openTask', TasksIcon, 'Open the task'] : ['task', TasksIcon, 'Make a task']),
+    !gone && !card && makesTasks && (msg.task_id ? ['openTask', TasksIcon, 'Open the task'] : ['task', TasksIcon, 'Make a task']),
     !gone && msg.content && ['copy', Copy, 'Copy text'],
     !gone && pin && (pin === 'pin' ? ['pin', Pin, 'Pin to the top'] : ['unpin', PinOff, 'Unpin']),
     edit && ['edit', Pencil, 'Edit'],

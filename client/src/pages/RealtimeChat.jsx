@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
-import { Mic, Send, ChevronLeft, X, Check, Paperclip } from 'lucide-react';
+import { Mic, Send, ChevronLeft, X, Check, Plus } from 'lucide-react';
 import { openSocket } from '../services/socket';
 import toast from 'react-hot-toast';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -16,7 +16,7 @@ import useMentions from '../hooks/useMentions';
 import useUnsent from '../hooks/useUnsent';
 import { drop, listenSent, post, retry } from '../services/outbox';
 import { peekSaved } from '../services/savedData';
-import { amend, forget, merge, prepend, recall, receive, remember, remove, setReadingChat } from '../services/chatMemory';
+import { amend, amendTask, forget, merge, prepend, recall, receive, remember, remove, setReadingChat } from '../services/chatMemory';
 import { clearChatAlert } from '../services/push';
 import { useConfirm } from '../context/confirmStore';
 import { firstNew, mergeReads, messageText, seenBy, withRead, withUnsent } from '../utils/chat';
@@ -32,6 +32,9 @@ import NewGroup from '../components/chat/NewGroup';
 import useWorkspacePeople from '../components/projects/useWorkspacePeople';
 import MuteButton from '../components/chat/MuteButton';
 import { useMuted } from '../services/chatMutes';
+import AddMenu from '../components/chat/AddMenu';
+import ShareTask from '../components/chat/ShareTask';
+import useMyTeam from '../hooks/useMyTeam';
 import MakeTask from '../components/chat/MakeTask';
 import { usePermissions } from '../hooks/usePermissions';
 import MessageMenu from '../components/chat/MessageMenu';
@@ -85,6 +88,7 @@ export default function RealtimeChat() {
   const ask = useConfirm();
   const navigate = useNavigate();
   const { canManage } = usePermissions();
+  const [adding, setAdding] = useState(null); // 'menu' | 'task': what is being added to the conversation
   const [taskFrom, setTaskFrom] = useState(null); // the message a task is being made from
 
   const inputRef = useRef(null);
@@ -360,6 +364,9 @@ export default function RealtimeChat() {
     const handleReaction = ({ messageId, reactions }) => { if (activeId) change(activeId, (shown) => shown.map(m => (m.id === messageId ? { ...m, reactions } : m))); };
 
     const handleTask = ({ id, chat_id: chatId, task_id: taskId }) => change(chatId, (shown) => shown.map((m) => (m.id === id ? { ...m, task_id: taskId } : m)));
+    // Shared tasks follow what happens to them. A closed conversation is read again when it is opened.
+    const handleTaskChanged = ({ id, title, status, deadline, assigned_to, stuck_reason }) => { if (activeId) change(activeId, (shown) => amendTask(shown, id, { title, status, deadline, assigned_to, stuck_reason })); };
+    const handleTaskGone = ({ taskId }) => { if (activeId) change(activeId, (shown) => amendTask(shown, taskId, null)); };
     const handleChanged = (msg) => {
       change(msg.chat_id, (shown) => amend(shown, msg));
       setChats((prev) => prev.map((c) => (c.last_message?.id === msg.id ? { ...c, last_message: { ...c.last_message, ...msg } } : c)));
@@ -374,6 +381,8 @@ export default function RealtimeChat() {
     socket.on('chats_changed', handleChats);
     socket.on('new_message', handleNewMsg);
     socket.on('message_task', handleTask);
+    socket.on('task_updated', handleTaskChanged);
+    socket.on('task_deleted', handleTaskGone);
     socket.on('message_changed', handleChanged);
     socket.on('message_removed', handleRemoved);
     socket.on('chat_read', handleRead);
@@ -384,6 +393,8 @@ export default function RealtimeChat() {
       socket.off('chats_changed', handleChats);
       socket.off('new_message', handleNewMsg);
       socket.off('message_task', handleTask);
+      socket.off('task_updated', handleTaskChanged);
+      socket.off('task_deleted', handleTaskGone);
       socket.off('message_changed', handleChanged);
       socket.off('message_removed', handleRemoved);
       socket.off('chat_read', handleRead);
@@ -430,6 +441,13 @@ export default function RealtimeChat() {
     try { await API.patch(`/companies/${companyId}/communication/messages/${message.id}`, { content: text, mentions: mentions.map((m) => m.id).join(',') }); } catch (err) { refused(err, chatId); }
   };
   const openTask = useCallback((id) => navigate('/tasks', { state: { openTask: id } }), [navigate]);
+  // Shared tasks: who does them, and whether this person sees them in My work too.
+  const myTeam = useMyTeam();
+  const team = useMemo(() => ({
+    person: (id) => teamMembers.find((m) => m.user_id === id)?.profiles,
+    mayOpen: (task) => canManage || task.assigned_to === userId || myTeam.has(task.assigned_to),
+    open: openTask,
+  }), [teamMembers, canManage, userId, myTeam, openTask]);
   const act = async (action, message) => {
     const chatId = activeId;
     const url = `/companies/${companyId}/communication/messages/${message.id}`;
@@ -460,14 +478,21 @@ export default function RealtimeChat() {
   };
   /* ── Send ── */
   // Shown at once and sent after those before it (services/outbox.js).
-  const send = (content, answered, file) => post({
+  const send = (content, answered, file, task) => post({
     companyId,
     chatId: activeId,
     content,
     mentions: mention.read(content),
     reply: answered ? { id: answered.id, sender_id: answered.sender_id, name: answered.sender?.name || 'Team member', text: messageText(answered) } : null,
     file: file && { file: file.file, preview: file.preview, photo: file.photo, width: file.width, height: file.height, duration: file.duration, levels: file.levels },
+    ...(task && { task: { id: task.id, title: task.title, status: task.status, deadline: task.deadline, assigned_to: task.assigned_to, stuck_reason: task.stuck_reason } }),
   });
+  const shareTask = (task) => {
+    setAdding(null);
+    send(task.title, draft?.kind === 'reply' ? draft.message : null, null, task);
+    if (draft?.kind === 'reply') setDraftFor(null);
+    setLine(null);
+  };
 
   const handleSendMessage = (e) => {
     e?.preventDefault();
@@ -648,6 +673,7 @@ export default function RealtimeChat() {
           onReact={actions.react}
           onOpenPhoto={setPhoto}
           onOpenTask={canManage ? openTask : null}
+          team={team}
         />
 
         <div className="h-5 shrink-0 px-5" aria-live="polite">
@@ -669,8 +695,8 @@ export default function RealtimeChat() {
           <div className="relative flex items-end gap-1 rounded-3xl border border-line-strong bg-surface p-1 transition-colors focus-within:border-fg-3">
             <MentionList people={mention.list} active={mention.active} onPick={mention.pick} />
             {draft?.kind !== 'edit' && (
-              <button type="button" onClick={() => chooseFiles(files.add)} disabled={!activeChat} aria-label="Add photos or files" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-fg-3 hover:bg-surface-2 hover:text-fg disabled:opacity-50">
-                <Paperclip className="h-[18px] w-[18px]" aria-hidden="true" />
+              <button type="button" onClick={() => setAdding('menu')} disabled={!activeChat} aria-label="Add a photo, file or task" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-fg-3 hover:bg-surface-2 hover:text-fg disabled:opacity-50">
+                <Plus className="h-5 w-5" aria-hidden="true" />
               </button>
             )}
             <textarea
@@ -741,6 +767,8 @@ export default function RealtimeChat() {
           onClose={() => setGroupView(null)}
         />
       )}
+      {adding === 'menu' && <AddMenu onClose={() => setAdding(null)} onPick={(kind) => { if (kind === 'files') { setAdding(null); chooseFiles(files.add); } else setAdding(kind); }} />}
+      {adding === 'task' && <ShareTask companyId={companyId} chatName={isDirect ? 'this chat' : activeChat.name} onPick={shareTask} onClose={() => setAdding(null)} />}
       {taskFrom && (
         <MakeTask
           message={taskFrom}
