@@ -13,7 +13,7 @@ const PAGES = {
       ['What we keep', [
         'Your account: name, email address and username, and a photo, phone number and short bio if you add them.',
         'Your password is stored only in scrambled form. If you sign in with Google, we get your name, email address and picture from Google, never your password.',
-        'Your company’s work: goals, projects, tasks, photos of finished work, messages, files, attendance and leave.',
+        'Your company’s work: goals, projects, tasks, photos of finished work, messages, voice messages, files, attendance and leave.',
         'For customers: the name the company typed, when their page was first opened, and what they answered.',
       ]],
       ['What we do not do', [

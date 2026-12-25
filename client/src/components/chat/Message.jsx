@@ -2,6 +2,7 @@ import { Check, CheckCheck, Clock, MoreHorizontal, Pin } from 'lucide-react';
 import Avatar from '../ui/Avatar';
 import Attachment from './Attachment';
 import TaskCard from './TaskCard';
+import PollCard from './PollCard';
 import { TasksIcon } from '../Icons';
 import useLongPress from '../../hooks/useLongPress';
 import { useIsPhone } from '../../hooks/useIsPhone';
@@ -55,7 +56,7 @@ const Meta = ({ msg, isMe, seen, pinned }) => (
  * One message: mine on the right, those of others on the left, with who wrote it unless the chat is `direct`.
  * Press and hold (phones) or the button that shows on hover opens what can be done with it.
  */
-export default function Message({ msg, me, direct, grouped, seen, pinned, onMenu, onReact, onOpenQuote, onOpenPhoto, onOpenTask, team }) {
+export default function Message({ msg, me, direct, grouped, seen, pinned, onMenu, onReact, onOpenQuote, onOpenPhoto, onOpenTask, onVote, team }) {
   const isPhone = useIsPhone();
   const isMe = msg.sender_id === me;
   const sender = msg.sender || {};
@@ -66,7 +67,8 @@ export default function Message({ msg, me, direct, grouped, seen, pinned, onMenu
   const hasFile = Boolean(msg.file_url || msg.file_meta) && !msg.deleted_at;
   const task = !msg.deleted_at && msg.shared_task;
   // A photo reaches almost to the edge; words keep their distance.
-  const wide = hasFile || task;
+  const poll = !msg.deleted_at && msg.poll;
+  const wide = hasFile || task || poll;
   const inset = wide ? 'px-2' : '';
   const corner = grouped ? '' : isMe ? 'rounded-tr-sm' : 'rounded-tl-sm';
 
@@ -85,8 +87,9 @@ export default function Message({ msg, me, direct, grouped, seen, pinned, onMenu
           {msg.reply && !msg.deleted_at && <div className={wide ? 'px-2 pt-1' : 'mb-0.5'}><Quote reply={msg.reply} me={me} onClick={() => onOpenQuote(msg.reply.id)} /></div>}
           {hasFile && <Attachment msg={msg} mine={isMe} onOpen={onOpenPhoto} />}
           {task && <TaskCard task={task} person={team.person(task.assigned_to)} onOpen={team.mayOpen(task) ? team.open : null} />}
+          {poll && <PollCard question={msg.content} poll={poll} me={me} nameOf={(id) => team.person(id)?.name || 'Team member'} onVote={msg._unsent ? null : (option) => onVote(msg, option)} />}
           <p className={`flow-root whitespace-pre-wrap break-words ${inset} ${msg.deleted_at ? 'italic text-fg-3' : 'text-fg'}`}>
-            <span>{msg.deleted_at ? messageText(msg) : task ? null : <Words msg={msg} me={me} />}</span>
+            <span>{msg.deleted_at ? messageText(msg) : task || poll ? null : <Words msg={msg} me={me} />}</span>
             <Meta msg={msg} isMe={isMe} seen={seen} pinned={pinned} />
           </p>
           {msg.task_id && !msg.deleted_at && (onOpenTask

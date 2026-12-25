@@ -34,6 +34,7 @@ import MuteButton from '../components/chat/MuteButton';
 import { useMuted } from '../services/chatMutes';
 import AddMenu from '../components/chat/AddMenu';
 import ShareTask from '../components/chat/ShareTask';
+import NewPoll from '../components/chat/NewPoll';
 import useMyTeam from '../hooks/useMyTeam';
 import MakeTask from '../components/chat/MakeTask';
 import { usePermissions } from '../hooks/usePermissions';
@@ -88,7 +89,7 @@ export default function RealtimeChat() {
   const ask = useConfirm();
   const navigate = useNavigate();
   const { canManage } = usePermissions();
-  const [adding, setAdding] = useState(null); // 'menu' | 'task': what is being added to the conversation
+  const [adding, setAdding] = useState(null); // 'menu' | 'task' | 'poll': what is being added to the conversation
   const [taskFrom, setTaskFrom] = useState(null); // the message a task is being made from
 
   const inputRef = useRef(null);
@@ -179,7 +180,7 @@ export default function RealtimeChat() {
     const reading = document.hidden ? null : shownId.current;
     setChats(list.map((c) => (c.id === reading ? { ...c, unread: 0, mentioned: false } : c)));
     // A group or project this person is no longer in closes.
-    setChosenChat((current) => (current && (!current.member_ids || list.some((c) => c.id === current.id)) ? current : list[0] || null));
+    setChosenChat((current) => (current && (!current.member_ids || list.some((c) => c.id === current.id)) ? current : list.find((c) => c.type === 'COMPANY') || list[0] || null));
     setTeamMembers(members);
     setListState('ready');
   }, []);
@@ -367,6 +368,7 @@ export default function RealtimeChat() {
     // Shared tasks follow what happens to them. A closed conversation is read again when it is opened.
     const handleTaskChanged = ({ id, title, status, deadline, assigned_to, stuck_reason }) => { if (activeId) change(activeId, (shown) => amendTask(shown, id, { title, status, deadline, assigned_to, stuck_reason })); };
     const handleTaskGone = ({ taskId }) => { if (activeId) change(activeId, (shown) => amendTask(shown, taskId, null)); };
+    const handleVotes = ({ id, chat_id: chatId, votes }) => change(chatId, (shown) => shown.map((m) => (m.id === id && m.poll ? { ...m, poll: { ...m.poll, votes } } : m)));
     const handleChanged = (msg) => {
       change(msg.chat_id, (shown) => amend(shown, msg));
       setChats((prev) => prev.map((c) => (c.last_message?.id === msg.id ? { ...c, last_message: { ...c.last_message, ...msg } } : c)));
@@ -381,6 +383,7 @@ export default function RealtimeChat() {
     socket.on('chats_changed', handleChats);
     socket.on('new_message', handleNewMsg);
     socket.on('message_task', handleTask);
+    socket.on('poll_votes', handleVotes);
     socket.on('task_updated', handleTaskChanged);
     socket.on('task_deleted', handleTaskGone);
     socket.on('message_changed', handleChanged);
@@ -393,6 +396,7 @@ export default function RealtimeChat() {
       socket.off('chats_changed', handleChats);
       socket.off('new_message', handleNewMsg);
       socket.off('message_task', handleTask);
+      socket.off('poll_votes', handleVotes);
       socket.off('task_updated', handleTaskChanged);
       socket.off('task_deleted', handleTaskGone);
       socket.off('message_changed', handleChanged);
@@ -478,7 +482,7 @@ export default function RealtimeChat() {
   };
   /* ── Send ── */
   // Shown at once and sent after those before it (services/outbox.js).
-  const send = (content, answered, file, task) => post({
+  const send = (content, answered, file, { task, poll } = {}) => post({
     companyId,
     chatId: activeId,
     content,
@@ -486,10 +490,11 @@ export default function RealtimeChat() {
     reply: answered ? { id: answered.id, sender_id: answered.sender_id, name: answered.sender?.name || 'Team member', text: messageText(answered) } : null,
     file: file && { file: file.file, preview: file.preview, photo: file.photo, width: file.width, height: file.height, duration: file.duration, levels: file.levels },
     ...(task && { task: { id: task.id, title: task.title, status: task.status, deadline: task.deadline, assigned_to: task.assigned_to, stuck_reason: task.stuck_reason } }),
+    ...(poll && { poll }),
   });
-  const shareTask = (task) => {
+  const sendCard = (content, card) => {
     setAdding(null);
-    send(task.title, draft?.kind === 'reply' ? draft.message : null, null, task);
+    send(content, draft?.kind === 'reply' ? draft.message : null, null, card);
     if (draft?.kind === 'reply') setDraftFor(null);
     setLine(null);
   };
@@ -558,6 +563,17 @@ export default function RealtimeChat() {
     } catch { toast.error('Could not start direct message.'); }
   };
 
+  /* ── Polls ── */
+  const vote = async (message, option) => {
+    const chatId = message.chat_id;
+    const show = (votes) => change(chatId, (shown) => shown.map((m) => (m.id === message.id && m.poll ? { ...m, poll: { ...m.poll, votes } } : m)));
+    show([...(message.poll.votes || []).filter((v) => v.user_id !== userId), ...(option === null ? [] : [{ user_id: userId, option }])]);
+    try {
+      const { data } = await API.put(`/companies/${companyId}/communication/messages/${message.id}/vote`, { option });
+      show(data.votes);
+    } catch (err) { refused(err, chatId); }
+  };
+
   /* ── Reaction ── */
   const handleToggleReaction = async (messageId, emoji) => {
     try {
@@ -575,10 +591,11 @@ export default function RealtimeChat() {
   const { before: olderBefore, loading: olderLoading, failed: olderFailed } = older[activeId] || {};
   const olderHere = useMemo(() => ({ more: Boolean(olderBefore), loading: Boolean(olderLoading), failed: Boolean(olderFailed) }), [olderBefore, olderLoading, olderFailed]);
   const latest = useRef({});
-  useEffect(() => { latest.current = { react: handleToggleReaction, retry: () => { setThreadFailed(false); fetchMessages(activeId, { opening: true }); } }; });
+  useEffect(() => { latest.current = { vote, react: handleToggleReaction, retry: () => { setThreadFailed(false); fetchMessages(activeId, { opening: true }); } }; });
   const actions = useMemo(() => ({
     menu: (message) => setMenuId(message.id),
     react: (...args) => latest.current.react(...args),
+    vote: (...args) => latest.current.vote(...args),
     retry: () => latest.current.retry(),
   }), []);
 
@@ -591,6 +608,7 @@ export default function RealtimeChat() {
   const found = <MessageResults search={search} chats={chats} me={userId} onOpen={openFound} />;
 
   const isDirect = activeChat?.type === 'DIRECT';
+  const isNews = activeChat?.type === 'ANNOUNCEMENT';
   const partner = isDirect ? teamMembers.find((m) => m.user_id === activeChat.recipient_user_id)?.profiles : null;
   const colleagues = teamMembers.filter((m) => (m.status || 'ACTIVE') === 'ACTIVE');
   const present = activeChat?.member_ids ? colleagues.filter((m) => activeChat.member_ids.includes(m.user_id)) : colleagues;
@@ -599,9 +617,10 @@ export default function RealtimeChat() {
   const about = !activeChat ? 'Choose a conversation'
     : lost ? 'Connecting. Messages may take a few seconds.'
     : isDirect ? (onlineUserIds.has(activeChat.recipient_user_id) ? 'Online' : 'Only the two of you')
-    : `${activeChat.type === 'PROJECT' ? 'Project, ' : ''}${present.length} ${present.length === 1 ? 'person' : 'people'}${online > 1 ? `, ${online} online` : ''}`;
+    : `${isNews ? 'Company news, ' : activeChat.type === 'PROJECT' ? 'Project, ' : ''}${present.length} ${present.length === 1 ? 'person' : 'people'}${online > 1 ? `, ${online} online` : ''}`;
   const seen = reads[activeId];
   const mayPin = isDirect || canManage;
+  const mayWrite = !isNews || canManage;
   const menuMessage = messages.find((m) => m.id === menuId);
   const nameOf = (id) => teamMembers.find((m) => m.user_id === id)?.profiles?.name || 'Team member';
 
@@ -625,6 +644,7 @@ export default function RealtimeChat() {
           onOpen={openChat}
           onOpenPerson={handleOpenDM}
           onNewGroup={canManage ? () => setGroupView('new') : null}
+          writesNews={canManage}
           onRetry={() => { setListState('loading'); fetchChatsAndMembers(); }}
         />
       )}
@@ -657,6 +677,7 @@ export default function RealtimeChat() {
         <Thread
           chatId={activeId}
           direct={isDirect}
+          mayWrite={mayWrite}
           messages={messages}
           me={userId}
           seen={seen}
@@ -673,6 +694,7 @@ export default function RealtimeChat() {
           onReact={actions.react}
           onOpenPhoto={setPhoto}
           onOpenTask={canManage ? openTask : null}
+          onVote={actions.vote}
           team={team}
         />
 
@@ -680,6 +702,7 @@ export default function RealtimeChat() {
           <TypingBubble names={typing[activeId] || []} />
         </div>
 
+        {!mayWrite ? <p className="shrink-0 border-t border-line px-4 py-4 text-center text-sm text-fg-3">Only the owner, admins and managers write here.</p> : (
         <form onSubmit={handleSendMessage} className="shrink-0 px-3 pb-3 sm:px-4 sm:pb-4">
           {draft && (
             <div className="mb-2 flex items-center gap-2 border-l-2 border-accent-text pl-3">
@@ -695,7 +718,7 @@ export default function RealtimeChat() {
           <div className="relative flex items-end gap-1 rounded-3xl border border-line-strong bg-surface p-1 transition-colors focus-within:border-fg-3">
             <MentionList people={mention.list} active={mention.active} onPick={mention.pick} />
             {draft?.kind !== 'edit' && (
-              <button type="button" onClick={() => setAdding('menu')} disabled={!activeChat} aria-label="Add a photo, file or task" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-fg-3 hover:bg-surface-2 hover:text-fg disabled:opacity-50">
+              <button type="button" onClick={() => setAdding('menu')} disabled={!activeChat} aria-label="Add to the message" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-fg-3 hover:bg-surface-2 hover:text-fg disabled:opacity-50">
                 <Plus className="h-5 w-5" aria-hidden="true" />
               </button>
             )}
@@ -712,7 +735,7 @@ export default function RealtimeChat() {
               onChange={(e) => { setInputText(e.target.value); mention.onCaret(e); if (draft?.kind !== 'edit') type(e.target.value); }}
               onKeyDown={handleKeyDown}
               onPaste={handlePaste}
-              placeholder={activeChat ? `Message ${activeChat.type !== 'COMPANY' ? activeChat.name || 'member' : `#${activeChat.name || 'chat'}`}` : 'Choose a conversation first'}
+              placeholder={isNews ? 'Write to everyone' : activeChat ? `Message ${activeChat.type !== 'COMPANY' ? activeChat.name || 'member' : `#${activeChat.name || 'chat'}`}` : 'Choose a conversation first'}
               className="scrollbar-thin max-h-32 min-h-10 flex-1 resize-none bg-transparent px-1.5 py-2.5 text-sm leading-relaxed text-fg placeholder:text-fg-3 focus:outline-none focus-visible:!outline-none"
             />
             {activeChat && !inputText.trim() && !files.items.length && draft?.kind !== 'edit' && canRecord() ? (
@@ -728,6 +751,7 @@ export default function RealtimeChat() {
           )}
           <p className="mt-1.5 hidden px-1 text-2xs text-fg-3 sm:block">Enter sends. Shift and Enter starts a new line.</p>
         </form>
+        )}
       </section>}
 
       <MessageMenu
@@ -737,6 +761,7 @@ export default function RealtimeChat() {
         viewers={menuMessage ? seenBy(seen, menuMessage).map(nameOf) : []}
         members={seen?.members || 0}
         makesTasks={canManage}
+        mayWrite={mayWrite}
         pin={!mayPin ? null : pinnedIds.has(menuId) ? 'unpin' : 'pin'}
         onReact={(emoji) => { setMenuId(null); handleToggleReaction(menuId, emoji); }}
         onAction={(action) => act(action, menuMessage)}
@@ -767,8 +792,9 @@ export default function RealtimeChat() {
           onClose={() => setGroupView(null)}
         />
       )}
-      {adding === 'menu' && <AddMenu onClose={() => setAdding(null)} onPick={(kind) => { if (kind === 'files') { setAdding(null); chooseFiles(files.add); } else setAdding(kind); }} />}
-      {adding === 'task' && <ShareTask companyId={companyId} chatName={isDirect ? 'this chat' : activeChat.name} onPick={shareTask} onClose={() => setAdding(null)} />}
+      {adding === 'menu' && <AddMenu polls={canManage && !isDirect} onClose={() => setAdding(null)} onPick={(kind) => { if (kind === 'files') { setAdding(null); chooseFiles(files.add); } else setAdding(kind); }} />}
+      {adding === 'task' && <ShareTask companyId={companyId} chatName={isDirect ? 'this chat' : activeChat.name} onPick={(task) => sendCard(task.title, { task })} onClose={() => setAdding(null)} />}
+      {adding === 'poll' && <NewPoll onSend={(question, options) => sendCard(question, { poll: { options } })} onClose={() => setAdding(null)} />}
       {taskFrom && (
         <MakeTask
           message={taskFrom}
