@@ -76,6 +76,12 @@ const sentBack = async (tasks) => {
   return Object.fromEntries(data.map((r) => [r.task_id, { reason: r.reason, by: r.reviewer?.name || null, at: r.created_at }]));
 };
 
+const RECENT_DAYS = 30;
+
+/**
+ * GET /tasks?projectId&status&assignedTo&finished=recent. With `finished=recent`, finished work that nobody touched for
+ * 30 days is left out, and `older` says how many there are: a company collects thousands.
+ */
 exports.getTasks = async (req, res) => {
   try {
     const { projectId, status, assignedTo } = req.query;
@@ -84,14 +90,8 @@ exports.getTasks = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Those filters are not valid.' });
     }
 
-    const tasks = await allRows(() => {
-      let query = supabaseAdmin
-        .from('tasks')
-        .select('*, projects(id, name, status, priority, objective_id), subtasks(*), photos:task_photos(kind), repeat:task_repeats(frequency, weekdays, month_day, paused)')
-        .eq('company_id', req.company.id)
-        .order('updated_at', { ascending: false })
-        .order('id', { ascending: true });
-
+    const since = req.query.finished === 'recent' ? new Date(Date.now() - RECENT_DAYS * 86400000).toISOString() : null;
+    const narrow = (query) => {
       if (projectId) query = query.eq('project_id', projectId);
       if (status) query = query.eq('status', status);
       // Employees only ever see their own tasks, whatever filter they send.
@@ -102,7 +102,19 @@ exports.getTasks = async (req, res) => {
         query = query.eq('assigned_to', assignedTo);
       }
       return query;
-    });
+    };
+    const from = (columns, options) => supabaseAdmin.from('tasks').select(columns, options).eq('company_id', req.company.id);
+
+    const [tasks, { count: older, error: olderError }] = await Promise.all([
+      allRows(() => {
+        const query = narrow(from('*, projects(id, name, status, priority, objective_id), subtasks(*), photos:task_photos(kind), repeat:task_repeats(frequency, weekdays, month_day, paused)')
+          .order('updated_at', { ascending: false })
+          .order('id', { ascending: true }));
+        return since ? query.or(`status.neq.COMPLETED,updated_at.gte.${since}`) : query;
+      }),
+      since ? narrow(from('id', { count: 'exact', head: true }).eq('status', 'COMPLETED').lt('updated_at', since)) : { count: 0 },
+    ]);
+    if (olderError) throw olderError;
 
     // Fetch assignee and creator profiles
     const userIds = Array.from(new Set([
@@ -126,7 +138,7 @@ exports.getTasks = async (req, res) => {
       creator: profilesMap[t.created_by] || null,
     }));
 
-    res.status(200).json({ success: true, tasks: await signTaskProofs(result) });
+    res.status(200).json({ success: true, tasks: await signTaskProofs(result), older: older || 0 });
   } catch (error) {
     console.error('Get Tasks Error:', error.message);
     res.status(500).json({ success: false, message: 'Could not load tasks. Try again.' });

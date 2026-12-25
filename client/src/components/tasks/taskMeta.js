@@ -36,6 +36,10 @@ export function dueOf(task) {
   return { text: day === today ? 'Due today' : `Due ${shortDate(day)}`, late: false };
 }
 
+/** Finished work, the latest first. */
+const finishedAt = (task) => String(task.reviewed_at || task.updated_at || '');
+export const latestFirst = (tasks) => [...tasks].sort((a, b) => finishedAt(b).localeCompare(finishedAt(a)));
+
 export const subtaskCount = (task) => {
   const all = task.subtasks || [];
   return { done: all.filter((s) => s.status === 'COMPLETED').length, total: all.length };

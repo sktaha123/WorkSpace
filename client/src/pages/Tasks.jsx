@@ -80,18 +80,23 @@ export default function Tasks() {
   const [stage, setStage] = useState(null); // phones: the overview filters the list by stage
   const navigate = useNavigate();
 
+  const [withOlder, setWithOlder] = useState(false); // finished work older than 30 days too
+  const [older, setOlder] = useState(0); // how many of those are not here
+
   const load = useCallback(async () => {
+    const params = { projectId: selectedProjectId || undefined, finished: withOlder ? undefined : 'recent' };
     const [tasksRes, projRes, compRes] = await Promise.all([
-      API.get(`/companies/${companyId}/tasks${selectedProjectId ? `?projectId=${selectedProjectId}` : ''}`),
+      API.get(`/companies/${companyId}/tasks`, { params }),
       API.get(`/companies/${companyId}/projects`),
       API.get(`/companies/${companyId}`),
     ]);
     return () => {
       setTasks(tasksRes.data.tasks || []);
+      setOlder(tasksRes.data.older || 0);
       setProjects(projRes.data.projects || []);
       setMembers(compRes.data.company?.company_members || []);
     };
-  }, [companyId, selectedProjectId]);
+  }, [companyId, selectedProjectId, withOlder]);
   const { loading, failed, refreshing, checked, reload } = useLoad(load, ['tasks', 'projects', 'company', 'okrs']);
 
   const [editing, setEditing] = useState(false); // the open task
@@ -325,10 +330,11 @@ export default function Tasks() {
     if (!id || loading) return;
     if (tasks.some((task) => task.id === id)) setOpenId(id);
     else if (selectedProjectId) { setSelectedProjectId(''); return; } // hidden by the project filter: look again without it
+    else if (checked && older) { setWithOlder(true); return; } // finished long ago
     else if (!checked) return; // the list may be from memory: the server's answer decides
     else toast.error('That task is no longer here.');
     navigate(location.pathname, { replace: true, state: null });
-  }, [location.state, loading, tasks, checked]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [location.state, loading, tasks, checked, older]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading) return <RouteSkeleton />;
   if (failed) return <LoadFailed onRetry={reload} />;
@@ -400,13 +406,13 @@ export default function Tasks() {
 
           <Overview
             headline={headline}
-            segments={STAGES.map((s) => ({ key: s.id, label: s.title, bar: s.bar, value: boardTasks.filter(task => task.status === s.id).length }))}
+            segments={STAGES.map((s) => ({ key: s.id, label: s.id === 'COMPLETED' && older ? 'Done lately' : s.title, bar: s.bar, value: boardTasks.filter(task => task.status === s.id).length }))}
             selected={stage}
             onSelect={setStage}
           />
 
           <div aria-busy={refreshing} className={`transition-opacity delay-150 ${refreshing ? 'opacity-50' : ''}`}>
-            <View tasks={listed} showPerson={showsOthers} decides={decides} onOpen={setOpenId} onMove={handleUpdateStatus} />
+            <View tasks={listed} showPerson={showsOthers} decides={decides} onOpen={setOpenId} onMove={handleUpdateStatus} older={older} onOlder={() => setWithOlder(true)} />
           </div>
         </div>
 

@@ -7,6 +7,7 @@ import { ArrowLeft, Plus, ChevronDown, ChevronRight, Pencil, Archive, Trash2 } f
 import useLive from '../hooks/useLive';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
+import { withMemory } from '../services/memory';
 import { okrApi, errorMessage } from '../services/okrApi';
 import { LEVEL_LABELS, STATUS_LABELS, KR_TYPE_LABELS, formatPct, formatValue, formatDate, checkinAgeLabel, needsUpdate } from '../utils/okr';
 import ProgressBar from '../components/okr/ProgressBar';
@@ -54,8 +55,9 @@ export default function ObjectiveDetail() {
   }, [companyId, objectiveId]);
 
   useEffect(() => {
+    const asked = { used: false };
     setState({ loading: true, error: null, notFound: false });
-    load();
+    withMemory(asked, load).then(() => { if (asked.used) load({ quiet: true }); }); // what it was, then what it is now
   }, [load]);
   useLive(() => { setHistoryKey((n) => n + 1); load({ quiet: true }); }, ['okrs', 'tasks', 'projects']);
 
@@ -113,7 +115,7 @@ export default function ObjectiveDetail() {
       <div className="px-4 sm:px-6 lg:px-8 py-10 text-center" role="alert">
         <p className="text-sm font-bold text-fg mb-1">Something went wrong</p>
         <p className="text-xs text-fg-3 mb-4">{state.error}</p>
-        <button type="button" className="ws-btn-secondary" onClick={load}>Try again</button>
+        <button type="button" className="ws-btn-secondary" onClick={() => { setState({ loading: true, error: null, notFound: false }); load(); }}>Try again</button>
       </div>
     );
   }

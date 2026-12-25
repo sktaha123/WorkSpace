@@ -21,7 +21,7 @@ export async function loadHome(companyId, canReview, goals = true) {
   const asked = question();
   const part = (promise) => promise.catch((err) => { console.error('Home:', err); return null; });
   const [tasks, mine, verifications, leaves, attendance, company, cycles, projects, customers, suggestions, holidays] = await Promise.all([
-    part(API.get(`/companies/${companyId}/tasks`).then((r) => r.data.tasks || [])),
+    part(API.get(`/companies/${companyId}/tasks`, { params: { finished: 'recent' } }).then((r) => Object.assign(r.data.tasks || [], { older: r.data.older }))),
     goals ? part(okrApi.getMine(companyId).then((r) => r.keyResults || [])) : [],
     canReview ? part(API.get(`/companies/${companyId}/tasks/verifications/pending`).then((r) => r.data.verifications || [])) : [],
     part(API.get(`/companies/${companyId}/attendance/leaves`).then((r) => r.data.leaves || [])),

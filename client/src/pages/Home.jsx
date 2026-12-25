@@ -82,7 +82,7 @@ function ManagerHome() {
     workspace: true,
     people: members.length > 1,
     goal: !goals || companyGoals.length > 0,
-    task: (data.tasks || []).length > 0,
+    task: (data.tasks || []).length > 0 || data.tasks?.older > 0,
   };
   const showSetup = (isOwner || isAdmin)
     && data.members !== null && data.objectives !== null && data.tasks !== null

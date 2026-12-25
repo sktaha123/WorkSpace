@@ -32,6 +32,11 @@ const query = (table) => {
     eq: (k, v) => filter((r) => r[k] === v),
     ilike: (k, v) => filter((r) => r[k].toLowerCase() === v.toLowerCase()),
     neq: (k, v) => filter((r) => r[k] !== v),
+    lt: (k, v) => filter((r) => r[k] < v),
+    or: (text) => filter((r) => text.split(',').some((part) => {
+      const [, k, op, v] = /^(\w+)\.(neq|gte)\.(.*)$/.exec(part);
+      return op === 'neq' ? r[k] !== v : r[k] >= v;
+    })),
     in: (k, v) => filter((r) => v.includes(r[k])),
     insert: (p) => { [action, payload] = ['insert', p]; return b; },
     update: (p) => { [action, payload] = ['update', p]; return b; },
@@ -201,4 +206,14 @@ test('reports count by the calendar of the company, and fail loudly', async () =
   assert.equal((await report({ projectId: 'abc' })).code, 400);
   failOn = 'select attendance';
   assert.equal((await report({})).code, 500);
+});
+
+test('finished work older than 30 days is counted, not sent', async () => {
+  const [now, long] = [new Date().toISOString(), new Date(Date.now() - 40 * 86400000).toISOString()];
+  const row = (n, status, updated_at, assigned_to = ANA) => ({ id: id(n), company_id: COMPANY, title: `Job ${n}`, status, updated_at, assigned_to, subtasks: [] });
+  db.tasks = [row(5, 'TODO', long), row(6, 'COMPLETED', now), row(7, 'COMPLETED', long), row(8, 'COMPLETED', long, OWNER)];
+  const got = async (query, who) => { const { body } = await call(tasks.getTasks, { query, ...who }); return [body.tasks.map((t) => t.title), body.older]; };
+  assert.deepEqual(await got({ finished: 'recent' }), [['Job 5', 'Job 6'], 2]);
+  assert.deepEqual(await got({ finished: 'recent' }, { user: ANA, role: 'EMPLOYEE' }), [['Job 5', 'Job 6'], 1]);
+  assert.equal((await got({}))[0].length, 4);
 });
