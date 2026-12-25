@@ -36,7 +36,7 @@ function Row({ icon, name, message, unread = 0, mentioned = false, muted = false
 }
 
 /** Every conversation, newest first, with its last message: the whole page on phones, a column beside the open one (`activeId`) on computers. People without one yet come after, and `results`: messages with the words searched for. */
-export default function ConversationList({ state, chats, members, me, company, activeId, online, typing, muted, query, onQuery, results, onOpen, onOpenPerson, onNewGroup, onRetry }) {
+export default function ConversationList({ state, chats, members, me, company, activeId, online, typing, muted, query, onQuery, results, onOpen, onOpenPerson, onNewGroup, writesNews, onRetry }) {
   const isPhone = useIsPhone();
   const matches = (name) => String(name || '').toLowerCase().includes(query.trim().toLowerCase());
   const personOf = (id) => members.find((m) => m.user_id === id)?.profiles;
@@ -50,9 +50,9 @@ export default function ConversationList({ state, chats, members, me, company, a
     const sender = m.sender_id === me ? 'You' : chat.type === 'DIRECT' ? null : personOf(m.sender_id)?.name?.split(' ')[0];
     return { text: `${sender ? `${sender}: ` : ''}${messageText(m)}`, at: m.created_at };
   };
-  // A direct chat nobody wrote in yet is just a person.
+  // A direct chat nobody wrote in yet is just a person. Announcements show once there is one, and before that to who can write it.
   const conversations = chats
-    .filter((c) => (c.type !== 'DIRECT' || c.last_message !== null) && matches(c.name))
+    .filter((c) => (c.last_message !== null || (c.type === 'ANNOUNCEMENT' ? writesNews : c.type !== 'DIRECT')) && matches(c.name))
     .sort((a, b) => new Date(sentAt(b) || 0) - new Date(sentAt(a) || 0));
   const talking = new Set(chats.filter((c) => c.type === 'DIRECT' && c.last_message !== null).map((c) => c.recipient_user_id));
   const others = members.filter((m) => !talking.has(m.user_id) && matches(m.profiles?.name));

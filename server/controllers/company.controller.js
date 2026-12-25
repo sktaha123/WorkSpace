@@ -91,12 +91,11 @@ exports.createCompany = async (req, res) => {
       status: 'ACTIVE',
     });
 
-    // Create default general chat
-    await supabaseAdmin.from('chats').insert({
-      company_id: company.id,
-      type: 'COMPANY',
-      name: 'General Company Chat',
-    });
+    // Its chats: one where everyone writes, and one for news
+    await supabaseAdmin.from('chats').insert([
+      { company_id: company.id, type: 'COMPANY', name: 'General Company Chat' },
+      { company_id: company.id, type: 'ANNOUNCEMENT', name: 'Announcements' },
+    ]);
 
     res.status(201).json({ success: true, message: 'Company created!', company });
   } catch (error) {

@@ -361,3 +361,11 @@ test('a shared task goes out as it is now, only by who can see it', async () => 
   db.tasks = [];
   assert.deepEqual([(await list()).shared_task, (await list()).content], [null, 'Fit the shelf']);
 });
+
+test('everyone reads announcements, only managers write them', async () => {
+  const NEWS = id(60);
+  db.chats.push({ id: NEWS, company_id: COMPANY, type: 'ANNOUNCEMENT', name: 'Announcements' });
+  const write = (who) => call(chats.sendMessage, who, { chatId: NEWS }, { content: 'Closed on Monday' });
+  assert.deepEqual([(await write(BEN)).code, (await write(ANA)).code], [403, 201]);
+  assert.equal((await call(chats.getChatMessages, BEN, { chatId: NEWS })).body.messages.length, 1);
+});

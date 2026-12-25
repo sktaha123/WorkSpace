@@ -33,6 +33,7 @@ const Skeleton = () => (
  * The messages of a conversation, and where they are scrolled to.
  *
  * `newFrom`: the first message that arrived since the person last looked; a line is drawn above it.
+ * `mayWrite`: this person can write here.
  * `direct`: a chat of two, where nobody has to be named.
  * `pinned`: the ids of the pinned messages, a Set.
  * `older`: { more, loading, failed } for the messages before the first one here. `onOlder` fetches them and resolves to
@@ -40,7 +41,7 @@ const Skeleton = () => (
  * it was tried. `onOpenTask`: only for who may see every task. `team`: { person(id), mayOpen(task), open(id) } for shared tasks.
  * `onMenu`, `onReact`, `onOpenPhoto`, `onOpenTask`, `onOlder`, `onArrived`, `onRetry` and `team` must not change between renders.
  */
-function Thread({ chatId, direct, messages, me, seen, pinned, newFrom, loading, failed, older, target, onArrived, onOlder, onRetry, onMenu, onReact, onOpenPhoto, onOpenTask, team }) {
+function Thread({ chatId, direct, mayWrite, messages, me, seen, pinned, newFrom, loading, failed, older, target, onArrived, onOlder, onRetry, onMenu, onReact, onOpenPhoto, onOpenTask, team }) {
   const area = useRef(null);
   const line = useRef(null);
   const [away, setAway] = useState(false); // far enough from the end to offer a way back
@@ -145,7 +146,7 @@ function Thread({ chatId, direct, messages, me, seen, pinned, newFrom, loading, 
         {loading && (failed ? <LoadFailed onRetry={onRetry} /> : <Skeleton />)}
         {messages.length === 0 && !loading && (
           <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
-            <EmptyState scene="chat" title={chatId ? 'No messages yet' : 'No conversation open'} description={chatId ? 'Write the first one below.' : 'Choose a channel or a person.'} />
+            <EmptyState scene="chat" title={chatId ? 'No messages yet' : 'No conversation open'} description={chatId ? (mayWrite ? 'Write the first one below.' : 'News from the company shows up here.') : 'Choose a channel or a person.'} />
           </div>
         )}
 

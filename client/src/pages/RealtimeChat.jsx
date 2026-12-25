@@ -179,7 +179,7 @@ export default function RealtimeChat() {
     const reading = document.hidden ? null : shownId.current;
     setChats(list.map((c) => (c.id === reading ? { ...c, unread: 0, mentioned: false } : c)));
     // A group or project this person is no longer in closes.
-    setChosenChat((current) => (current && (!current.member_ids || list.some((c) => c.id === current.id)) ? current : list[0] || null));
+    setChosenChat((current) => (current && (!current.member_ids || list.some((c) => c.id === current.id)) ? current : list.find((c) => c.type === 'COMPANY') || list[0] || null));
     setTeamMembers(members);
     setListState('ready');
   }, []);
@@ -599,9 +599,11 @@ export default function RealtimeChat() {
   const about = !activeChat ? 'Choose a conversation'
     : lost ? 'Connecting. Messages may take a few seconds.'
     : isDirect ? (onlineUserIds.has(activeChat.recipient_user_id) ? 'Online' : 'Only the two of you')
-    : `${activeChat.type === 'PROJECT' ? 'Project, ' : ''}${present.length} ${present.length === 1 ? 'person' : 'people'}${online > 1 ? `, ${online} online` : ''}`;
+    : `${isNews ? 'Company news, ' : activeChat.type === 'PROJECT' ? 'Project, ' : ''}${present.length} ${present.length === 1 ? 'person' : 'people'}${online > 1 ? `, ${online} online` : ''}`;
   const seen = reads[activeId];
   const mayPin = isDirect || canManage;
+  const isNews = activeChat?.type === 'ANNOUNCEMENT';
+  const mayWrite = !isNews || canManage;
   const menuMessage = messages.find((m) => m.id === menuId);
   const nameOf = (id) => teamMembers.find((m) => m.user_id === id)?.profiles?.name || 'Team member';
 
@@ -625,6 +627,7 @@ export default function RealtimeChat() {
           onOpen={openChat}
           onOpenPerson={handleOpenDM}
           onNewGroup={canManage ? () => setGroupView('new') : null}
+          writesNews={canManage}
           onRetry={() => { setListState('loading'); fetchChatsAndMembers(); }}
         />
       )}
@@ -657,6 +660,7 @@ export default function RealtimeChat() {
         <Thread
           chatId={activeId}
           direct={isDirect}
+          mayWrite={mayWrite}
           messages={messages}
           me={userId}
           seen={seen}
@@ -680,6 +684,7 @@ export default function RealtimeChat() {
           <TypingBubble names={typing[activeId] || []} />
         </div>
 
+        {!mayWrite ? <p className="shrink-0 border-t border-line px-4 py-4 text-center text-sm text-fg-3">Only the owner, admins and managers write here.</p> : (
         <form onSubmit={handleSendMessage} className="shrink-0 px-3 pb-3 sm:px-4 sm:pb-4">
           {draft && (
             <div className="mb-2 flex items-center gap-2 border-l-2 border-accent-text pl-3">
@@ -712,7 +717,7 @@ export default function RealtimeChat() {
               onChange={(e) => { setInputText(e.target.value); mention.onCaret(e); if (draft?.kind !== 'edit') type(e.target.value); }}
               onKeyDown={handleKeyDown}
               onPaste={handlePaste}
-              placeholder={activeChat ? `Message ${activeChat.type !== 'COMPANY' ? activeChat.name || 'member' : `#${activeChat.name || 'chat'}`}` : 'Choose a conversation first'}
+              placeholder={isNews ? 'Write to everyone' : activeChat ? `Message ${activeChat.type !== 'COMPANY' ? activeChat.name || 'member' : `#${activeChat.name || 'chat'}`}` : 'Choose a conversation first'}
               className="scrollbar-thin max-h-32 min-h-10 flex-1 resize-none bg-transparent px-1.5 py-2.5 text-sm leading-relaxed text-fg placeholder:text-fg-3 focus:outline-none focus-visible:!outline-none"
             />
             {activeChat && !inputText.trim() && !files.items.length && draft?.kind !== 'edit' && canRecord() ? (
@@ -728,6 +733,7 @@ export default function RealtimeChat() {
           )}
           <p className="mt-1.5 hidden px-1 text-2xs text-fg-3 sm:block">Enter sends. Shift and Enter starts a new line.</p>
         </form>
+        )}
       </section>}
 
       <MessageMenu
@@ -737,6 +743,7 @@ export default function RealtimeChat() {
         viewers={menuMessage ? seenBy(seen, menuMessage).map(nameOf) : []}
         members={seen?.members || 0}
         makesTasks={canManage}
+        mayWrite={mayWrite}
         pin={!mayPin ? null : pinnedIds.has(menuId) ? 'unpin' : 'pin'}
         onReact={(emoji) => { setMenuId(null); handleToggleReaction(menuId, emoji); }}
         onAction={(action) => act(action, menuMessage)}

@@ -5,6 +5,7 @@ const { privatePath, signMessageFiles } = require('../utils/storage');
 const { storeFiles, dropFiles, answerRefusal } = require('../utils/company-files');
 const { lastMessages, addedAt, unreadCounts, unreadChats, mutedChats, markRead, messageAudience, hiddenMessages, chatReads } = require('../utils/chats');
 const { withCards } = require('../utils/message-cards');
+const { isManager } = require('../utils/roles');
 const { alertChat } = require('../utils/chat-alerts');
 const { readMentions } = require('../utils/mentions');
 
@@ -334,6 +335,9 @@ exports.sendMessage = async (req, res) => {
     if (!chat) return;
     const id = isUuid(req.body.id) ? req.body.id.toLowerCase() : null;
     if (id && await answerRepeat(req, res, id, chatId)) return;
+    if (chat.type === 'ANNOUNCEMENT' && !isManager(req)) {
+      return res.status(403).json({ success: false, message: 'Only the owner, admins and managers can write here.' });
+    }
 
     // A shared task: only one this person can see. Its title is what alerts, replies and the search show.
     const task = req.body.shared_task_id ? await requireTask(req, res, req.body.shared_task_id) : null;

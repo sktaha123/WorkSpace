@@ -9,10 +9,10 @@ const list = (names) => (names.length > 3 ? `${names.slice(0, 3).join(', ')} and
 
 /**
  * What can be done with a message. `viewers`: the names of the others who have seen it. `members`: everyone in the chat. `makesTasks`: this person may turn it into a task.
- * `pin`: 'pin' or 'unpin' when they may do that, else null.
+ * `mayWrite`: they may write in this chat. `pin`: 'pin' or 'unpin' when they may do that, else null.
  * onAction receives 'reply', 'copy', 'edit', 'task', 'openTask', 'pin', 'unpin', 'hide' or 'delete', and for a message that was not sent 'retry' or 'discard'.
  */
-export default function MessageMenu({ msg, me, direct, viewers, members, makesTasks, pin, onReact, onAction, onClose }) {
+export default function MessageMenu({ msg, me, direct, viewers, members, makesTasks, pin, mayWrite, onReact, onAction, onClose }) {
   if (!msg) return null;
   const mine = msg.sender_id === me;
   const gone = Boolean(msg.deleted_at);
@@ -30,7 +30,7 @@ export default function MessageMenu({ msg, me, direct, viewers, members, makesTa
     msg.content && ['copy', Copy, 'Copy text'],
     ['discard', Trash2, 'Delete'],
   ].filter(Boolean) : [
-    !gone && ['reply', Reply, 'Reply'],
+    !gone && mayWrite && ['reply', Reply, 'Reply'],
     !gone && !card && makesTasks && (msg.task_id ? ['openTask', TasksIcon, 'Open the task'] : ['task', TasksIcon, 'Make a task']),
     !gone && msg.content && ['copy', Copy, 'Copy text'],
     !gone && pin && (pin === 'pin' ? ['pin', Pin, 'Pin to the top'] : ['unpin', PinOff, 'Unpin']),
