@@ -20,7 +20,7 @@
   --ws-surface-3: #262a32;
   --ws-line: #23272e;
   --ws-line-strong: #363b45;
-  --ws-mine: #3b1a22;   /* chat: my messages, and those of others */
+  --ws-mine: #7f1d2e;   /* chat: my messages, and those of others */
   --ws-theirs: #1b1e24;
   --ws-fg: #f3f4f6;
   --ws-fg-2: #c0c4cc;
@@ -67,7 +67,7 @@
   --ws-surface-3: #e5e7ec;
   --ws-line: #e3e5ea;
   --ws-line-strong: #cbced6;
-  --ws-mine: #f5dfe0;
+  --ws-mine: #8b1a2b;
   --ws-theirs: #ffffff;
   --ws-fg: #14161a;
   --ws-fg-2: #464b55;
@@ -478,6 +478,29 @@ html, body {
 }
 .typing-dot:nth-child(2) { animation-delay: 0.2s; }
 .typing-dot:nth-child(3) { animation-delay: 0.4s; }
+
+/* ─── Chat ─── */
+/* My messages are on the deep red, so everything inside them (links, ticks, task cards, polls) turns light. */
+.ws-mine-ink {
+  --ws-fg: #ffffff;
+  --ws-fg-2: rgb(255 255 255 / 0.84);
+  --ws-fg-3: rgb(255 255 255 / 0.74);
+  --ws-accent: #ffffff;
+  --ws-accent-fg: #8b1a2b;
+  --ws-accent-text: #ffd9d6;
+  --ws-ok: #8fe3b4;
+  --ws-warn: #ffd08a;
+  --ws-bad: #ffd0cc;
+}
+/* Only what floats over a conversation: its header and the message field. Solid where blur costs too much or is not wanted. */
+.ws-glass {
+  background: color-mix(in srgb, var(--ws-surface) 80%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+}
+:root[data-effects="off"] .ws-glass { background: var(--ws-surface); -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media (prefers-reduced-transparency: reduce) { .ws-glass { background: var(--ws-surface); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .ws-glass { background: var(--ws-surface); } }
 
 /* ─── Chat: Message entrance (no overshoot) ─── */
 @keyframes msgPopIn {

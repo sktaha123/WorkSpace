@@ -5,7 +5,7 @@ import toast from 'react-hot-toast';
 import Message from './Message';
 import LoadFailed from '../LoadFailed';
 import { Spinner } from '../Brand';
-import { seenBy } from '../../utils/chat';
+import { messageTime, seenBy } from '../../utils/chat';
 
 const AT_END = 80; // px from the end that still count as reading the newest message
 const SHOW_JUMP = 300;
@@ -25,7 +25,7 @@ const dayLabel = (message) => {
 
 const Skeleton = () => (
   <div role="status" aria-label="Loading messages" className="space-y-3 px-4">
-    {['h-9 w-1/2', 'h-14 w-2/3', 'ml-auto h-9 w-2/5', 'h-9 w-3/5', 'ml-auto h-14 w-1/2'].map((shape) => <span key={shape} className={`skeleton-shimmer block max-w-sm rounded-3xl ${shape}`} />)}
+    {['h-9 w-1/2', 'h-14 w-2/3', 'ml-auto h-9 w-2/5', 'h-9 w-3/5', 'ml-auto h-14 w-1/2'].map((shape) => <span key={shape} className={`skeleton-shimmer block max-w-sm !rounded-[20px] ${shape}`} />)}
   </div>
 );
 
@@ -46,6 +46,7 @@ function Thread({ chatId, direct, mayWrite, messages, me, seen, pinned, newFrom,
   const line = useRef(null);
   const [away, setAway] = useState(false); // far enough from the end to offer a way back
   const [below, setBelow] = useState(0); // messages of others that arrived below what is on the screen
+  const bars = useRef(null); // as high as the header and the message field that lie over the conversation
   const at = useRef({ end: true, gliding: false, lastTop: 0 }); // `lastTop`: how far down the newest message starts
   const shown = useRef({}); // what was on the screen after the last render
 
@@ -78,7 +79,7 @@ function Thread({ chatId, direct, mayWrite, messages, me, seen, pinned, newFrom,
     if (lineIsNew) {
       at.current.gliding = false;
       // Not measured on the screen: a page that is sliding in is drawn smaller.
-      const place = () => { if (line.current) { el.scrollTop = line.current.offsetTop - 12; measure(); } };
+      const place = () => { if (line.current) { el.scrollTop = line.current.offsetTop - parseFloat(getComputedStyle(el).scrollPaddingTop); measure(); } };
       place();
       // A glide that was under way still moves the page a little in the next frame.
       requestAnimationFrame(() => { place(); requestAnimationFrame(place); });
@@ -100,8 +101,9 @@ function Thread({ chatId, direct, mayWrite, messages, me, seen, pinned, newFrom,
 
   // The keyboard, a reply or chosen photos take room below: the newest message stays in sight.
   useEffect(() => {
-    const observer = new ResizeObserver(() => { if (!area.current) return; if (at.current.end) toEnd(false); else measure(); });
+    const observer = new ResizeObserver(() => { if (!area.current) return; if (at.current.end && !at.current.gliding) toEnd(false); else measure(); });
     observer.observe(area.current);
+    observer.observe(bars.current);
     return () => observer.disconnect();
   }, []);
 
@@ -140,9 +142,10 @@ function Thread({ chatId, direct, mayWrite, messages, me, seen, pinned, newFrom,
   }, [targetId, targetAt, onArrived]);
 
   return (
-    <div className="relative min-h-0 flex-1">
-      <div ref={area} onScroll={onScroll} onWheel={release} onTouchStart={release} onPointerDown={release} data-lenis-prevent role="region" aria-label="Messages" className="scrollbar-thin h-full overflow-y-auto overscroll-contain [overflow-anchor:none]">
-        <div className="flex min-h-full flex-col justify-end py-3">
+    <div className="relative h-full">
+      <span ref={bars} aria-hidden="true" className="invisible absolute left-0 top-0 h-[calc(var(--chat-top)+var(--chat-bottom))] w-px" />
+      <div ref={area} onScroll={onScroll} onWheel={release} onTouchStart={release} onPointerDown={release} data-lenis-prevent role="region" aria-label="Messages" className="scrollbar-thin h-full overflow-y-auto overscroll-contain scroll-pb-[calc(var(--chat-bottom)+0.75rem)] scroll-pt-[calc(var(--chat-top)+0.75rem)] [overflow-anchor:none]">
+        <div className="flex min-h-full flex-col justify-end pb-[calc(var(--chat-bottom)+0.75rem)] pt-[calc(var(--chat-top)+0.5rem)]">
         {loading && (failed ? <LoadFailed onRetry={onRetry} /> : <Skeleton />)}
         {messages.length === 0 && !loading && (
           <div className="flex flex-1 flex-col items-center justify-center px-4 text-center">
@@ -162,16 +165,18 @@ function Thread({ chatId, direct, mayWrite, messages, me, seen, pinned, newFrom,
           const before = messages[i - 1];
           const newDay = !before || dayOf(before) !== dayOf(msg);
           const isNew = msg.id === newFrom;
+          const after = messages[i + 1];
+          const followed = Boolean(after) && after.sender_id === msg.sender_id && !after.reply && after.id !== newFrom && dayOf(after) === dayOf(msg);
+          const mine = msg.sender_id === me;
+          const isSeen = (m) => mine && seenBy(seen, m).length > 0;
           return (
             <Fragment key={msg.id}>
               {newDay && (
-                <p className="pb-1 pt-4 text-center text-2xs font-medium text-fg-3">{dayLabel(msg)}</p>
+                <p className="pb-0.5 pt-5 text-center text-2xs font-medium text-fg-3">{dayLabel(msg)}</p>
               )}
               {isNew && (
-                <div ref={line} role="separator" aria-label="New messages" className="my-3 flex items-center gap-3 px-4">
-                  <span className="h-px flex-1 bg-accent-text/50" />
-                  <span className="text-2xs font-medium text-accent-text">New messages</span>
-                  <span className="h-px flex-1 bg-accent-text/50" />
+                <div ref={line} role="separator" aria-label="New messages" className="flex justify-center pb-0.5 pt-4">
+                  <span className="rounded-full bg-accent-soft px-3 py-1 text-2xs font-medium text-accent-text">New messages</span>
                 </div>
               )}
               <Message
@@ -179,7 +184,9 @@ function Thread({ chatId, direct, mayWrite, messages, me, seen, pinned, newFrom,
                 direct={direct}
                 me={me}
                 grouped={!newDay && !isNew && before.sender_id === msg.sender_id && !msg.reply}
-                seen={msg.sender_id === me && seenBy(seen, msg).length > 0}
+                followed={followed}
+                quiet={followed && !after._unsent && messageTime(after) === messageTime(msg) && isSeen(after) === isSeen(msg)}
+                seen={isSeen(msg)}
                 pinned={pinned.has(msg.id)}
                 onMenu={onMenu}
                 onReact={onReact}
@@ -200,7 +207,7 @@ function Thread({ chatId, direct, mayWrite, messages, me, seen, pinned, newFrom,
           type="button"
           onClick={() => toEnd(true)}
           aria-label={below ? `Go to the latest message, ${below} new` : 'Go to the latest message'}
-          className="absolute bottom-3 right-4 flex h-11 min-w-11 animate-fade-in items-center justify-center gap-1.5 rounded-full border border-line-strong bg-surface px-3 text-fg shadow-pop hover:bg-surface-2 active:bg-surface-2"
+          className="ws-glass absolute bottom-[calc(var(--chat-bottom)+0.5rem)] right-3 flex h-11 min-w-11 animate-fade-in items-center justify-center gap-1.5 rounded-full border border-line px-3 text-fg shadow-pop active:opacity-70 sm:right-4"
         >
           {below > 0 && <span className="text-xs font-medium">{below > 99 ? '99+' : below} new</span>}
           <ArrowDown className="h-4 w-4" aria-hidden="true" />

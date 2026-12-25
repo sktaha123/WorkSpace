@@ -8,7 +8,7 @@ export default function MentionList({ people, active, onPick }) {
   useEffect(() => { current.current?.scrollIntoView({ block: 'nearest' }); }, [active, people.length]);
   if (!people.length) return null;
   return (
-    <ul id={MENTION_LIST} role="listbox" aria-label="Mention someone" data-lenis-prevent className="scrollbar-thin absolute inset-x-0 bottom-full z-10 mb-2 max-h-60 overflow-y-auto overscroll-contain rounded-xl border border-line-strong bg-surface py-1 shadow-pop sm:max-w-sm">
+    <ul id={MENTION_LIST} role="listbox" aria-label="Mention someone" data-lenis-prevent className="scrollbar-thin absolute inset-x-0 bottom-full z-10 mb-2 max-h-60 overflow-y-auto overscroll-contain rounded-[20px] border border-line bg-surface py-1 shadow-pop sm:max-w-sm">
       {people.map((person, i) => (
         <li
           key={person.id}

@@ -11,11 +11,11 @@ These rules are a working checklist drawn from community catalogues ([ban list](
 
 ## Visuals
 - Show the product or the user's own data. No blobs, orbs, particle fields, globes, or abstract "network" art.
-- No glassmorphism or decorative blur.
+- No glassmorphism or decorative blur. One exception, the owner's choice: in an open conversation the header, the message field and the small buttons over it are frosted (`.ws-glass`), because messages pass behind them. Never on messages, lists, dialogs or other screens.
 - No confetti or particle bursts.
 - No emoji as icons. One icon set, drawn for this product.
 - Not every number needs a card, and not every card needs an icon.
-- One corner radius per element type. Shadows only for things that float (menus, dialogs).
+- One corner radius per element type (chat has its own rounder set, see `docs/design-system.md`). Shadows only for things that float (menus, dialogs).
 
 ## Motion
 - Only to show a change: something was created, moved, saved or is loading.
