@@ -2,6 +2,7 @@ import EmptyState from '../EmptyState';
 import Avatar from '../ui/Avatar';
 import SwipeRow from '../phone/SwipeRow';
 import { stuckText } from '../../utils/stuck';
+import DoneRows from './DoneRows';
 import { STAGES, dueOf, nextStep, placeOf, priorityOf, subtaskCount } from './taskMeta';
 
 function TaskRow({ task, showPerson, step, onOpen, onMove }) {
@@ -49,14 +50,14 @@ function TaskRow({ task, showPerson, step, onOpen, onMove }) {
 }
 
 /** Tasks by stage, most urgent first. Finished work stays folded away until someone asks for it. */
-export default function TaskList({ tasks, showPerson, decides, onOpen, onMove }) {
+export default function TaskList({ tasks, showPerson, decides, onOpen, onMove, older = 0, onOlder }) {
   const open = STAGES.filter((stage) => stage.id !== 'COMPLETED');
   const inStage = (id) => tasks.filter((task) => task.status === id)
     .sort((a, b) => String(a.deadline || '9999').localeCompare(String(b.deadline || '9999')));
-  const done = inStage('COMPLETED');
+  const done = tasks.filter((task) => task.status === 'COMPLETED');
   const row = (task) => <TaskRow key={task.id} task={task} showPerson={showPerson} step={nextStep(task, decides(task))} onOpen={onOpen} onMove={onMove} />;
 
-  if (!tasks.length) {
+  if (!tasks.length && !older) {
     return (
       <EmptyState scene="tasks" title="No tasks here" description="Work given to you shows up in this list, most urgent first." />
     );
@@ -76,10 +77,10 @@ export default function TaskList({ tasks, showPerson, decides, onOpen, onMove })
           </section>
         );
       })}
-      {done.length > 0 && (
-        <details open={done.length === tasks.length}>
-          <summary className="cursor-pointer px-4 pb-2 text-sm font-medium text-fg-3 hover:text-fg sm:px-5">Done<span className="max-lg:hidden"> {done.length}</span></summary>
-          <ul className="divide-y divide-line border-t border-line">{done.map(row)}</ul>
+      {(done.length > 0 || older > 0) && (
+        <details open={done.length > 0 && done.length === tasks.length}>
+          <summary className="cursor-pointer px-4 pb-2 text-sm font-medium text-fg-3 hover:text-fg sm:px-5">Done<span className="max-lg:hidden"> {done.length}{older > 0 && ' in the last 30 days'}</span></summary>
+          <DoneRows as="ul" className="divide-y divide-line border-t border-line" tasks={done} row={row} older={older} onOlder={onOlder} />
         </details>
       )}
     </div>

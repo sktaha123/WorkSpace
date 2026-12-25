@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import Avatar from '../ui/Avatar';
 import { stuckText } from '../../utils/stuck';
+import DoneRows from './DoneRows';
 import { STAGES, dueOf, placeOf, priorityOf, subtaskCount } from './taskMeta';
 
 /** Desktop board: drag a task to its next stage. Dropping runs the same change as the list, so the same rules apply. */
-export default function TaskBoard({ tasks, decides, onOpen, onMove }) {
+export default function TaskBoard({ tasks, decides, onOpen, onMove, older = 0, onOlder }) {
   const [dragId, setDragId] = useState(null);
   const [over, setOver] = useState(null);
   const dragged = tasks.find((t) => t.id === dragId);
@@ -14,6 +15,29 @@ export default function TaskBoard({ tasks, decides, onOpen, onMove }) {
     if (canDrop(stageId) && dragged.status !== stageId) onMove(dragged.id, stageId);
     setDragId(null);
     setOver(null);
+  };
+
+  const card = (task) => {
+    const due = dueOf(task);
+    const { done, total } = subtaskCount(task);
+    return (
+      <div
+        key={task.id}
+        draggable
+        onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', task.id); setDragId(task.id); }}
+        onDragEnd={() => { setDragId(null); setOver(null); }}
+        className={`relative cursor-grab rounded-lg bg-surface p-3 transition-colors hover:bg-surface-2 active:cursor-grabbing ${dragId === task.id ? 'opacity-40' : ''}`}
+      >
+        <button type="button" onClick={() => onOpen(task.id)} className="block w-full text-left text-sm leading-snug text-fg after:absolute after:inset-0">{task.title}</button>
+        <p className="mt-1 truncate text-xs text-fg-3">{[placeOf(task), total > 0 && `${done} of ${total} steps`].filter(Boolean).join(' · ')}</p>
+        {task.stuck_reason && <p className="mt-1 truncate text-xs text-warn">Stuck: {stuckText(task)}</p>}
+        <p className="mt-3 flex items-center gap-2 text-xs text-fg-3">
+          <span className={`h-2 w-2 rounded-[2px] ${priorityOf(task).dot}`} title={`${priorityOf(task).label} priority`} />
+          <span className={due?.late ? 'text-bad' : ''}>{due?.text || 'No date'}</span>
+          <Avatar name={task.assignee?.name || 'Unassigned'} src={task.assignee?.avatar_url} size="xs" className="ml-auto" />
+        </p>
+      </div>
+    );
   };
 
   return (
@@ -35,28 +59,7 @@ export default function TaskBoard({ tasks, decides, onOpen, onMove }) {
             </h2>
             <div className="ws-stagger max-h-[calc(100dvh-310px)] flex-1 space-y-2 overflow-y-auto pb-4" data-lenis-prevent>
               {rows.length === 0 && <p className="py-2 text-xs text-fg-3">{stage.empty}</p>}
-              {rows.map((task) => {
-                const due = dueOf(task);
-                const { done, total } = subtaskCount(task);
-                return (
-                  <div
-                    key={task.id}
-                    draggable
-                    onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', task.id); setDragId(task.id); }}
-                    onDragEnd={() => { setDragId(null); setOver(null); }}
-                    className={`relative cursor-grab rounded-lg bg-surface p-3 transition-colors hover:bg-surface-2 active:cursor-grabbing ${dragId === task.id ? 'opacity-40' : ''}`}
-                  >
-                    <button type="button" onClick={() => onOpen(task.id)} className="block w-full text-left text-sm leading-snug text-fg after:absolute after:inset-0">{task.title}</button>
-                    <p className="mt-1 truncate text-xs text-fg-3">{[placeOf(task), total > 0 && `${done} of ${total} steps`].filter(Boolean).join(' · ')}</p>
-                    {task.stuck_reason && <p className="mt-1 truncate text-xs text-warn">Stuck: {stuckText(task)}</p>}
-                    <p className="mt-3 flex items-center gap-2 text-xs text-fg-3">
-                      <span className={`h-2 w-2 rounded-[2px] ${priorityOf(task).dot}`} title={`${priorityOf(task).label} priority`} />
-                      <span className={due?.late ? 'text-bad' : ''}>{due?.text || 'No date'}</span>
-                      <Avatar name={task.assignee?.name || 'Unassigned'} src={task.assignee?.avatar_url} size="xs" className="ml-auto" />
-                    </p>
-                  </div>
-                );
-              })}
+              {stage.id === 'COMPLETED' ? <DoneRows className="space-y-2" tasks={rows} row={card} older={older} onOlder={onOlder} /> : rows.map(card)}
             </div>
           </section>
         );

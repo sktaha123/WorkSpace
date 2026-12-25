@@ -236,7 +236,7 @@ export default function Sidebar({ onSearch }) {
   const counts = useCounts();
 
   return (
-    <aside className="z-30 flex h-full w-[232px] shrink-0">
+    <aside aria-label="Sidebar" className="z-30 flex h-full w-[232px] shrink-0">
       <SidebarBody counts={counts} onSearch={onSearch} />
     </aside>
   );

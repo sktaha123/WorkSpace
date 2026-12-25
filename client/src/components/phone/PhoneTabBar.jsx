@@ -13,7 +13,7 @@ function Tab({ item, pathname, ownPaths, waiting = '', named }) {
     <Link
       to={item.path}
       aria-current={active ? 'page' : undefined}
-      className={`flex h-[54px] flex-col items-center justify-center gap-0.5 transition-transform duration-100 active:scale-90 ${active ? 'text-fg [--ws-ic-thread:var(--ws-accent-text)]' : 'text-fg-3'}`}
+      className={`flex h-[54px] flex-col items-center justify-center gap-0.5 transition-transform duration-100 active:scale-90 ${active ? 'text-fg [--ws-ic-thread:var(--ws-accent-text)]' : 'text-fg-2'}`}
       aria-label={waiting ? `${item.label}, ${waiting}` : item.label}
     >
       <span className="relative">
