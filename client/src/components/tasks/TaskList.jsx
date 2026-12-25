@@ -10,12 +10,15 @@ function TaskRow({ task, showPerson, step, onOpen, onMove }) {
 
   return (
     <SwipeRow action={step && { label: step.label, run: () => onMove(task.id, step.status) }} className="group relative flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface active:bg-surface-2 sm:px-5">
-      <span className={`h-2 w-2 shrink-0 self-start rounded-[2px] mt-[7px] ${priority.dot}`} title={`${priority.label} priority`} aria-hidden="true" />
+      <span className={`h-2 w-2 shrink-0 self-start rounded-[2px] mt-[7px] max-lg:hidden ${priority.dot}`} title={`${priority.label} priority`} aria-hidden="true" />
       <span className="min-w-0 flex-1">
         {/* The whole row opens the task; the button on the right sits above it. */}
-        <button type="button" onClick={() => onOpen(task.id)} className="block max-w-full truncate text-left text-sm text-fg after:absolute after:inset-0">
-          {task.title}
-        </button>
+        <span className="flex min-w-0 items-baseline gap-2">
+          <button type="button" onClick={() => onOpen(task.id)} className="block min-w-0 truncate text-left text-sm text-fg after:absolute after:inset-0">
+            {task.title}
+          </button>
+          {priority.text && <span className={`shrink-0 text-xs lg:hidden ${priority.text}`} aria-hidden="true">{priority.label}</span>}
+        </span>
         <span className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-fg-3">
           {due && <span className={`shrink-0 ${due.late ? 'text-bad' : ''}`}>{due.text}</span>}
           {due && task.projects?.name && <span aria-hidden="true">·</span>}
@@ -30,9 +33,9 @@ function TaskRow({ task, showPerson, step, onOpen, onMove }) {
           <span className="hidden truncate lg:block">{person}</span>
         </span>
       )}
-      <span className="flex shrink-0 justify-end lg:w-32">
+      <span className={`flex shrink-0 justify-end lg:w-32 ${showPerson || !step ? 'max-lg:hidden' : ''}`}>
         {step && (
-          <button type="button" onClick={() => onMove(task.id, step.status)} className={`ws-btn-secondary relative z-10 !px-3 !py-1.5 !text-xs ${showPerson ? 'max-lg:hidden' : ''}`} aria-label={`${step.label}: ${task.title}`}>
+          <button type="button" onClick={() => onMove(task.id, step.status)} className="ws-btn-secondary relative z-10 !px-3 !py-1.5 !text-xs" aria-label={`${step.label}: ${task.title}`}>
             {step.label}
           </button>
         )}
@@ -66,7 +69,7 @@ export default function TaskList({ tasks, showPerson, decides, onOpen, onMove })
         return (
           <section key={stage.id} aria-label={stage.title}>
             <h2 className="flex items-center gap-2 border-b border-line px-4 pb-2 text-sm font-medium text-fg-2 sm:px-5">
-              {stage.title} <span className="font-normal font-mono text-fg-3">{rows.length}</span>
+              {stage.title} <span className="font-normal font-mono text-fg-3 max-lg:hidden">{rows.length}</span>
             </h2>
             <ul className="ws-stagger divide-y divide-line">{rows.map(row)}</ul>
           </section>
@@ -74,7 +77,7 @@ export default function TaskList({ tasks, showPerson, decides, onOpen, onMove })
       })}
       {done.length > 0 && (
         <details open={done.length === tasks.length}>
-          <summary className="cursor-pointer px-4 pb-2 text-sm font-medium text-fg-3 hover:text-fg sm:px-5">Done {done.length}</summary>
+          <summary className="cursor-pointer px-4 pb-2 text-sm font-medium text-fg-3 hover:text-fg sm:px-5">Done<span className="max-lg:hidden"> {done.length}</span></summary>
           <ul className="divide-y divide-line border-t border-line">{done.map(row)}</ul>
         </details>
       )}

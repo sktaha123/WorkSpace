@@ -7,8 +7,8 @@ export const STAGES = [
 ];
 
 const PRIORITIES = {
-  CRITICAL: { label: 'Critical', dot: 'bg-bad' },
-  HIGH: { label: 'High', dot: 'bg-warn' },
+  CRITICAL: { label: 'Critical', dot: 'bg-bad', text: 'text-bad' },
+  HIGH: { label: 'High', dot: 'bg-warn', text: 'text-warn' },
   MEDIUM: { label: 'Medium', dot: 'bg-fg-2' },
   LOW: { label: 'Low', dot: 'bg-fg-3' },
 };

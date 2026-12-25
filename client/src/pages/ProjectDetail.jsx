@@ -91,14 +91,16 @@ export default function ProjectDetail() {
         keepDescription={Boolean(project.description)}
         actions={(
           <>
-            {urgent && <span className={`ws-badge ${project.priority === 'CRITICAL' ? 'ws-badge-red' : 'ws-badge-amber'}`}>{project.priority === 'CRITICAL' ? 'Critical' : 'High'} priority</span>}
+            {urgent && <span className={`ws-badge max-lg:hidden ${project.priority === 'CRITICAL' ? 'ws-badge-red' : 'ws-badge-amber'}`}>{project.priority === 'CRITICAL' ? 'Critical' : 'High'} priority</span>}
             {canManageProjects && (
-              <button type="button" onClick={() => setEditing(true)} className="ws-btn-secondary"><Pencil className="h-4 w-4" /> Edit</button>
+              <button type="button" onClick={() => setEditing(true)} className="ws-btn-secondary max-lg:flex-1"><Pencil className="h-4 w-4" /> Edit</button>
             )}
-            <Link to="/tasks" state={{ projectId: project.id }} className="ws-btn-primary"><TasksIcon className="h-4 w-4" /> Manage tasks</Link>
+            <Link to="/tasks" state={{ projectId: project.id }} className="ws-btn-primary max-lg:flex-1"><TasksIcon className="h-4 w-4" /> Manage tasks</Link>
           </>
         )}
       />
+
+      {urgent && <p className={`text-sm lg:hidden ${project.priority === 'CRITICAL' ? 'text-bad' : 'text-warn'}`}>{project.priority === 'CRITICAL' ? 'Critical' : 'High'} priority</p>}
 
       {project.goal && (
         <Link to={`/okrs/${project.goal.id}`} className="block text-sm text-fg-3 hover:text-fg">Helps the goal <span className="font-medium text-fg-2">{project.goal.title}</span></Link>
@@ -110,7 +112,7 @@ export default function ProjectDetail() {
           <p className="text-xs text-fg-3">{Number(project.budget) > 0 && <span className="font-mono">${Number(project.budget).toLocaleString()} · </span>}{deadline ? `Due ${shortDate(deadline)}` : 'No deadline'}</p>
         </div>
         <div className="mt-3"><ProgressBar value={completionPercentage} elapsed={elapsed} tone="bg-fg-2" label="Project progress" /></div>
-        {elapsed !== null && <p className="mt-3 text-xs text-fg-3">The marker is today. The bar is how much of the work is done.</p>}
+        {elapsed !== null && <p className="mt-3 text-xs text-fg-3"><span className="lg:hidden">The red mark is today.</span><span className="max-lg:hidden">The marker is today. The bar is how much of the work is done.</span></p>}
         <dl className="mt-4 grid grid-cols-4 gap-3 border-t border-line pt-4">
           {counts.map(([label, value, tone]) => (
             <div key={label}>
@@ -144,7 +146,7 @@ export default function ProjectDetail() {
                   <span className={`h-2 w-2 shrink-0 rounded-[2px] ${stage.dot}`} aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm text-fg">{t.title}</span>
-                    <span className="block truncate text-xs text-fg-3">
+                    <span className={`block truncate text-xs text-fg-3 ${subtasks.length || t.description ? '' : 'max-lg:hidden'}`}>
                       {subtasks.length ? `${done} of ${subtasks.length} subtasks done` : t.description || 'No description'}
                     </span>
                   </span>

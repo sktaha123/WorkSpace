@@ -7,11 +7,11 @@ export const STATUS_LABELS = { DRAFT: 'Draft', ACTIVE: 'Active', ARCHIVED: 'Arch
 export const KR_TYPE_LABELS = { NUMERIC: 'Number', PERCENT: 'Percentage', BINARY: 'Done / not done' };
 
 export const HEALTH = {
-  ON_TRACK: { label: 'On track', badge: 'ws-badge-green', bar: 'bg-ok' },
-  AT_RISK: { label: 'At risk', badge: 'ws-badge-amber', bar: 'bg-warn' },
-  OFF_TRACK: { label: 'Off track', badge: 'ws-badge-red', bar: 'bg-bad' },
+  ON_TRACK: { label: 'On track', badge: 'ws-badge-green', bar: 'bg-ok', text: 'text-ok' },
+  AT_RISK: { label: 'At risk', badge: 'ws-badge-amber', bar: 'bg-warn', text: 'text-warn' },
+  OFF_TRACK: { label: 'Off track', badge: 'ws-badge-red', bar: 'bg-bad', text: 'text-bad' },
 };
-export const healthMeta = (health) => HEALTH[health] || { label: 'No data yet', badge: 'ws-badge-gray', bar: 'bg-surface-3' };
+export const healthMeta = (health) => HEALTH[health] || { label: 'No data yet', badge: 'ws-badge-gray', bar: 'bg-surface-3', text: 'text-fg-3' };
 
 /** Convenience only: which levels to offer in the create form. The server still decides. */
 export const levelsForRole = (role) => {

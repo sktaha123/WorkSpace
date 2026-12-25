@@ -20,10 +20,10 @@ export default function Overview({ headline, note, segments = [], selected = nul
   return (
     <section aria-label="Overview" className="lg:hidden">
       {headline && <p className="text-base font-medium text-fg">{headline}</p>}
-      {note && <p className="mt-0.5 text-sm text-fg-3">{note}</p>}
+      {note && <p className={`text-sm text-fg-3 ${headline ? 'mt-0.5' : ''}`}>{note}</p>}
       {total > 0 && (
         <>
-          <div className={`flex h-2.5 ${headline ? 'mt-3' : ''} gap-0.5 overflow-hidden rounded-[2px]`} aria-hidden="true">
+          <div className={`flex h-2.5 ${headline || note ? 'mt-3' : ''} gap-0.5 overflow-hidden rounded-[2px]`} aria-hidden="true">
             {segments.filter((s) => s.value > 0).map((s) => (
               <span key={s.key} className={`h-full transition-[flex-grow,opacity] duration-300 ease-ws ${s.bar} ${selected && selected !== s.key ? 'opacity-30' : ''}`} style={{ flexGrow: s.value, flexBasis: 0 }} />
             ))}

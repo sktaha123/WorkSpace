@@ -204,7 +204,6 @@ export default function Okrs() {
 
       {cycle && view === 'ALL' && !state.loading && !state.error && visibleGoals.ordered.length > 0 && (
         <Overview
-          headline={`${healthCount('ON_TRACK')} of ${visibleGoals.ordered.length} ${visibleGoals.ordered.length === 1 ? 'goal' : 'goals'} on track`}
           note={timing ? `${timing.text} in ${cycle.name}` : null}
           segments={[...HEALTH_KEYS, 'NONE'].map((key) => ({
             key, label: healthMeta(key).label, bar: key === 'NONE' ? 'bg-fg-3' : healthMeta(key).bar, value: healthCount(key),
@@ -311,7 +310,7 @@ function MineView({ mine, cycle, cycleStatus, canCheckin, canCreate, onCheckin, 
     <div className="space-y-8">
       {mine.objectives.length > 0 && (
         <section aria-labelledby="mine-obj" className="ws-section overflow-hidden">
-          <h2 id="mine-obj" className="border-b border-line px-5 py-3.5 text-sm font-semibold text-fg">
+          <h2 id="mine-obj" className="border-b border-line px-4 py-3.5 text-sm font-semibold text-fg sm:px-5">
             Goals I own <span className="font-normal text-fg-3">{mine.objectives.length}</span>
           </h2>
           {/* /me returns only the caller's own goals and no owner profile, so label them "You". */}

@@ -1,17 +1,20 @@
 import { Link } from 'react-router-dom';
+import { CornerDownRight } from 'lucide-react';
 import ProgressBar from '../okr/ProgressBar';
 import Avatar from '../ui/Avatar';
+import { LEVEL_LABELS, healthMeta } from '../../utils/okr';
 import { PROJECT_PACE, projectPace, shortDate } from '../../utils/project';
 
 const URGENT = { CRITICAL: { text: 'Critical', tone: 'text-bad' }, HIGH: { text: 'High', tone: 'text-warn' } };
 
 /** One thing that moves towards an end: its name, how far it is, and one line that says how that is going. */
-export function ProgressRow({ to, title, value, elapsed, bar, note, tone = 'text-fg-3', badge, people = [] }) {
+export function ProgressRow({ to, title, value, elapsed, bar, note, tone = 'text-fg-3', badge, people = [], supports = false }) {
   return (
     <li>
       <Link to={to} className="px-4 sm:px-5 block py-3.5">
         <span className="flex items-baseline justify-between gap-3">
           <span className="flex min-w-0 items-baseline gap-2">
+            {supports && <CornerDownRight className="h-3.5 w-3.5 shrink-0 self-center text-fg-3" aria-label="Supports the goal above" />}
             <span className="truncate text-sm font-medium text-fg">{title}</span>
             {badge && <span className={`shrink-0 text-xs ${badge.tone}`}>{badge.text}</span>}
           </span>
@@ -43,6 +46,20 @@ export function ProjectItem({ project, withPeople = false }) {
       badge={withPeople ? URGENT[project.priority] : undefined}
       people={withPeople ? (project.members || []).map((m) => ({ id: m.user_id, name: m.profile?.name || m.profile?.username, avatar: m.profile?.avatar_url })) : undefined}
       tone={pace === 'OVERDUE' || pace === 'BEHIND' ? text : undefined}
+    />
+  );
+}
+
+/** A goal in a list on a phone. `supports`: it helps the goal above it. */
+export function GoalItem({ goal, elapsed, supports }) {
+  const health = healthMeta(goal.progress?.health);
+  const status = goal.status === 'DRAFT' ? ', draft' : goal.status === 'ARCHIVED' ? ', archived' : '';
+  return (
+    <ProgressRow
+      to={`/okrs/${goal.id}`} title={goal.title} bar={health.bar} elapsed={elapsed} supports={supports}
+      value={Math.round(Math.max(0, Math.min(100, Number(goal.progress?.progress_pct) || 0)))}
+      note={<><span className={health.text}>{health.label}</span>, {LEVEL_LABELS[goal.level]?.toLowerCase()} goal{status}</>}
+      people={goal.owner?.name && goal.owner.name !== 'You' ? [{ id: goal.owner.id || goal.id, name: goal.owner.name, avatar: goal.owner.avatar_url }] : undefined}
     />
   );
 }
