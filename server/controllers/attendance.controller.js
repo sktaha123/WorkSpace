@@ -5,6 +5,7 @@ const { LEAVE_TYPES, normalizeEnum, upper } = require('../utils/enums');
 const { pushNotification } = require('../utils/push');
 const { areActiveMembers } = require('../utils/access');
 const { isUuid, isDay } = require('../utils/input');
+const { countDays, loadRules, loadBalances, effectOf } = require('../utils/leave');
 
 // --- ATTENDANCE ---
 
@@ -295,6 +296,17 @@ exports.autoClosePreviousDayAttendance = async () => {
 
 // --- LEAVES ---
 
+const LONGEST_LEAVE = 366;
+
+/** What is wrong with the days of a leave, or null. */
+const leaveDaysError = (startDate, endDate) => {
+  if (!isDay(startDate) || !isDay(endDate)) return 'Choose the first and the last day.';
+  if (endDate < startDate) return 'The last day cannot be before the first day.';
+  if (countDays(startDate, endDate) > LONGEST_LEAVE) return 'One request can be a year at most.';
+  return null;
+};
+exports.leaveDaysError = leaveDaysError;
+
 exports.applyLeave = async (req, res) => {
   try {
     const { leaveType, startDate, endDate, reason } = req.body;
@@ -303,6 +315,8 @@ exports.applyLeave = async (req, res) => {
     if (!type) {
       return res.status(400).json({ success: false, message: `Leave type must be one of: ${LEAVE_TYPES.join(', ')}.` });
     }
+    const wrong = leaveDaysError(startDate, endDate) || (typeof reason === 'string' && reason.trim() ? null : 'Say why you need the time off.');
+    if (wrong) return res.status(400).json({ success: false, message: wrong });
 
     const { data: leave, error } = await supabaseAdmin
       .from('leaves')
@@ -376,6 +390,14 @@ exports.getLeaves = async (req, res) => {
     const { data: leaves, error } = await query;
     if (error) throw error;
 
+    // Who decides on a request sees what it leaves the person with.
+    const rules = await loadRules(req.company.id);
+    const waiting = rules ? (leaves || []).filter((l) => l.status === 'PENDING') : [];
+    const days = waiting.flatMap((l) => [l.start_date, l.end_date]).sort();
+    const { balanceOf } = waiting.length
+      ? await loadBalances(req.company.id, rules, [...new Set(waiting.map((l) => l.user_id))], days[0], days.at(-1))
+      : {};
+
     const userIds = leaves?.map(l => l.user_id) || [];
     let profilesMap = {};
     if (userIds.length > 0) {
@@ -388,6 +410,8 @@ exports.getLeaves = async (req, res) => {
 
     const result = leaves?.map(l => ({
       ...l,
+      days: countDays(l.start_date, l.end_date, rules),
+      balance: waiting.includes(l) ? effectOf(l, rules, balanceOf) : null,
       profiles: profilesMap[l.user_id] || { id: l.user_id, name: 'User', username: 'user' }
     })) || [];
 
