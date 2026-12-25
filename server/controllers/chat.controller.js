@@ -7,7 +7,7 @@ const { lastMessages, addedAt, unreadCounts, unreadChats, mutedChats, markRead, 
 const { alertChat } = require('../utils/chat-alerts');
 const { readMentions } = require('../utils/mentions');
 
-// Groups carry `member_ids`. A direct chat is shown to each side under the OTHER person's name. Setting
+// Groups and project chats carry `member_ids`. A direct chat is shown to each side under the OTHER person's name. Setting
 // recipient_user_id to the other person keeps the current client matching.
 const presentChats = async (chats, me) => {
   const otherId = (c) => (c.initiator_user_id === me ? c.recipient_user_id : c.initiator_user_id);
@@ -17,7 +17,7 @@ const presentChats = async (chats, me) => {
     : { data: [] };
   const byId = Object.fromEntries((profiles || []).map((p) => [p.id, p]));
   return chats.map(({ chat_members: members, ...c }) => {
-    if (c.type === 'GROUP') return { ...c, recipient: null, member_ids: members.map((m) => m.user_id) };
+    if (['GROUP', 'PROJECT'].includes(c.type)) return { ...c, recipient: null, member_ids: members.map((m) => m.user_id) };
     if (c.type !== 'DIRECT') return { ...c, recipient: null };
     const other = byId[otherId(c)];
     return {

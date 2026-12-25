@@ -4,7 +4,7 @@ import EmptyState from '../components/EmptyState';
 import PageHeader from '../components/PageHeader';
 import ProgressBar from '../components/okr/ProgressBar';
 import Avatar from '../components/ui/Avatar';
-import { ProjectsIcon, TasksIcon } from '../components/Icons';
+import { ChatIcon, ProjectsIcon, TasksIcon } from '../components/Icons';
 
 const STAGES = {
   TODO: { label: 'To do', dot: 'bg-fg-3' },
@@ -19,6 +19,7 @@ import { usePermissions } from '../hooks/usePermissions';
 import useFeatures from '../hooks/useFeatures';
 import ProjectMembers from '../components/projects/ProjectMembers';
 import EditProject from '../components/projects/EditProject';
+import toast from 'react-hot-toast';
 import API from '../services/api';
 import { ArrowLeft, Pencil } from 'lucide-react';
 import { RouteSkeleton } from '../components/SkeletonLoader';
@@ -26,13 +27,24 @@ import { RouteSkeleton } from '../components/SkeletonLoader';
 export default function ProjectDetail() {
   const { projectId } = useParams();
   const has = useFeatures();
-  const { activeCompany } = useAuth();
+  const { activeCompany, user } = useAuth();
   const companyId = activeCompany?.id;
   const { canManageProjects, canDeleteProjects } = usePermissions();
   const navigate = useNavigate();
 
   const [project, setProject] = useState(null);
   const [editing, setEditing] = useState(false);
+  const [opening, setOpening] = useState(false);
+  const openChat = async () => {
+    setOpening(true);
+    try {
+      const res = await API.post(`/companies/${companyId}/projects/${projectId}/chat`);
+      navigate(`/chat?chat=${res.data.chat.id}`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not open the chat. Try again.');
+      setOpening(false);
+    }
+  };
 
   const load = useCallback(async () => {
     try {
@@ -62,6 +74,7 @@ export default function ProjectDetail() {
   }
 
   const tasks = project.tasks || [];
+  const onProject = (project.members || []).some((m) => m.user_id === user?.id);
   const totalTasks = tasks.length;
   const completedTasks = tasks.filter(t => t.status === 'COMPLETED').length;
   const pendingTasks = totalTasks - completedTasks;
@@ -95,10 +108,11 @@ export default function ProjectDetail() {
         actions={(
           <>
             {urgent && <span className={`ws-badge max-lg:hidden ${project.priority === 'CRITICAL' ? 'ws-badge-red' : 'ws-badge-amber'}`}>{project.priority === 'CRITICAL' ? 'Critical' : 'High'} priority</span>}
+            {onProject && <button type="button" onClick={openChat} disabled={opening} className="ws-btn-secondary max-lg:flex-1"><ChatIcon className="h-4 w-4" /> Chat</button>}
             {canManageProjects && (
               <button type="button" onClick={() => setEditing(true)} className="ws-btn-secondary max-lg:flex-1"><Pencil className="h-4 w-4" /> Edit</button>
             )}
-            <Link to="/tasks" state={{ projectId: project.id }} className="ws-btn-primary max-lg:flex-1"><TasksIcon className="h-4 w-4" /> Manage tasks</Link>
+            <Link to="/tasks" state={{ projectId: project.id }} className="ws-btn-primary max-lg:flex-1"><TasksIcon className="h-4 w-4" /> Tasks</Link>
           </>
         )}
       />

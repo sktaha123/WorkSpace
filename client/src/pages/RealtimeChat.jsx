@@ -4,7 +4,7 @@ import API from '../services/api';
 import { Send, ChevronLeft, X, Check, Paperclip } from 'lucide-react';
 import { openSocket } from '../services/socket';
 import toast from 'react-hot-toast';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useIsPhone } from '../hooks/useIsPhone';
 import useLostConnection from '../hooks/useLostConnection';
 import useLive, { announceChange } from '../hooks/useLive';
@@ -172,8 +172,8 @@ export default function RealtimeChat() {
   const showChats = useCallback((list, members) => {
     const reading = document.hidden ? null : shownId.current;
     setChats(list.map((c) => (c.id === reading ? { ...c, unread: 0, mentioned: false } : c)));
-    // A group this person is no longer in closes.
-    setChosenChat((current) => (current && (current.type !== 'GROUP' || list.some((c) => c.id === current.id)) ? current : list[0] || null));
+    // A group or project this person is no longer in closes.
+    setChosenChat((current) => (current && (!current.member_ids || list.some((c) => c.id === current.id)) ? current : list[0] || null));
     setTeamMembers(members);
     setListState('ready');
   }, []);
@@ -403,7 +403,7 @@ export default function RealtimeChat() {
   const endDraft = () => { if (draft?.kind === 'edit') setInputText(draft.kept); setDraftFor(null); };
   // People can be mentioned in channels. In a direct chat there is nobody else to call.
   const channelId = activeChat && activeChat.type !== 'DIRECT' ? activeId : null;
-  const inside = activeChat?.member_ids; // of a group
+  const inside = activeChat?.member_ids; // of a group or project
   const people = useMemo(() => (channelId ? teamMembers : [])
     .filter((m) => m.user_id !== userId && (!inside || inside.includes(m.user_id)) && (m.status || 'ACTIVE') === 'ACTIVE' && m.profiles?.name?.trim())
     .map(({ user_id: id, profiles: { name, username, avatar_url } }) => ({ id, name: name.trim(), username, avatar_url }))
@@ -553,13 +553,13 @@ export default function RealtimeChat() {
   const isDirect = activeChat?.type === 'DIRECT';
   const partner = isDirect ? teamMembers.find((m) => m.user_id === activeChat.recipient_user_id)?.profiles : null;
   const colleagues = teamMembers.filter((m) => (m.status || 'ACTIVE') === 'ACTIVE');
-  const present = activeChat?.type === 'GROUP' ? colleagues.filter((m) => activeChat.member_ids.includes(m.user_id)) : colleagues;
+  const present = activeChat?.member_ids ? colleagues.filter((m) => activeChat.member_ids.includes(m.user_id)) : colleagues;
   const online = present.filter((m) => onlineUserIds.has(m.user_id)).length;
   // Under the name of the chat. Of the people online, one is always the reader.
   const about = !activeChat ? 'Choose a conversation'
     : lost ? 'Connecting. Messages may take a few seconds.'
     : isDirect ? (onlineUserIds.has(activeChat.recipient_user_id) ? 'Online' : 'Only the two of you')
-    : `${present.length} ${present.length === 1 ? 'person' : 'people'}${online > 1 ? `, ${online} online` : ''}`;
+    : `${activeChat.type === 'PROJECT' ? 'Project, ' : ''}${present.length} ${present.length === 1 ? 'person' : 'people'}${online > 1 ? `, ${online} online` : ''}`;
   const seen = reads[activeId];
   const mayPin = isDirect || canManage;
   const menuMessage = messages.find((m) => m.id === menuId);
@@ -600,6 +600,7 @@ export default function RealtimeChat() {
             <h1 className="truncate text-base font-semibold leading-tight text-fg">{activeChat?.name || 'Chat'}</h1>
             <p className="mt-0.5 truncate text-xs leading-tight text-fg-3">{about}</p>
             {activeChat?.type === 'GROUP' && <button type="button" onClick={() => setGroupView('info')} aria-label="About this group" className="absolute -inset-y-2 inset-x-0 rounded-lg" />}
+            {activeChat?.type === 'PROJECT' && <Link to={`/projects/${activeChat.project_id}`} aria-label="Open the project" className="absolute -inset-y-2 inset-x-0 rounded-lg" />}
           </div>
           {activeChat && <MuteButton key={activeId} companyId={companyId} chatId={activeId} direct={isDirect} until={muted(activeId)} />}
         </header>

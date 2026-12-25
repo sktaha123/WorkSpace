@@ -65,6 +65,7 @@ const REFERENCES = [
   ['attendance', 'company_id', 'companies'],
   ['attendance', 'user_id', 'profiles'],
   ['chats', 'company_id', 'companies'],
+  ['chats', 'project_id', 'projects'],
   ['messages', 'chat_id', 'chats'],
   ['notifications', 'user_id', 'profiles'],
   ['activity_logs', 'company_id', 'companies'],

@@ -4,12 +4,11 @@ const { supabaseAdmin } = require('../config/supabase');
 const { requireChat, findChat, areActiveMembers, chatMemberIds } = require('../utils/access');
 const { isManager, MANAGER_ROLES } = require('../utils/roles');
 const { isUuid } = require('../utils/input');
-const { clearChatFiles } = require('../utils/company-files');
+const { tellApps, clearChat } = require('../utils/chat-people');
 const { tell } = require('../utils/notify');
 const { presentChats } = require('./chat.controller');
 
 const NAME_LENGTH = 60;
-const DAY = 24 * 60 * 60 * 1000;
 
 const refuse = (res, code, message) => { res.status(code).json({ success: false, message }); };
 const fail = (res, what, error) => {
@@ -52,11 +51,6 @@ const removePeople = async (chatId, userIds) => {
   if (error) throw error;
 };
 
-/** Open apps of these people read their chats again. `gone`: they are no longer in it, and hear nothing more of it. */
-const tellApps = (io, chatId, userIds, gone = false) => userIds.forEach((id) => {
-  if (gone) io?.in(`user_${id}`).socketsLeave(`chat_${chatId}`);
-  io?.to(`user_${id}`).emit('chats_changed', { chatId, gone });
-});
 const welcome = (req, chat, userIds) => tell(req.io, userIds, {
   company_id: req.company.id,
   title: `You were added to ${chat.name}`,
@@ -141,7 +135,7 @@ exports.deleteGroup = async (req, res) => {
   try {
     const chat = await requireGroup(req, res, { manage: true });
     if (!chat) return undefined;
-    await clearChatFiles(req.company.id, new Date(Date.now() + DAY).toISOString(), chat.id);
+    await clearChat(req.company.id, chat.id);
     const { error } = await supabaseAdmin.from('chats').delete().eq('id', chat.id).eq('type', 'GROUP');
     if (error) throw error;
     tellApps(req.io, chat.id, chatMemberIds(chat), true);

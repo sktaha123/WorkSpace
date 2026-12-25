@@ -34,7 +34,7 @@ const requireTask = async (req, res, taskId) => {
 const CHAT_PEOPLE = 'id, company_id, type, initiator_user_id, recipient_user_id, chat_members(user_id, added_at)';
 const WHOLE_CHAT = '*, chat_members(user_id, added_at)';
 
-/** The ids of the people in a direct chat or a group. Null for a chat of the whole company. */
+/** The ids of the people in a direct chat, a group or the chat of a project. Null for a chat of the whole company. */
 const chatMemberIds = (chat) => {
   if (chat.type === 'COMPANY') return null;
   if (chat.type === 'DIRECT') return [chat.initiator_user_id, chat.recipient_user_id];

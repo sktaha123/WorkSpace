@@ -43,4 +43,6 @@ router.delete(
   projectController.removeMember
 );
 
+router.post('/:projectId/chat', authenticateToken, checkCompanyAccess, projectController.openChat);
+
 module.exports = router;

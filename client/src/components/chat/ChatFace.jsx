@@ -16,5 +16,5 @@ export function PersonFace({ name, src, online, size = 'lg' }) {
 export default function ChatFace({ chat, company, person, online, size = 'lg' }) {
   return chat.type === 'DIRECT'
     ? <PersonFace name={chat.name} src={chat.recipient?.avatar_url || person?.avatar_url} online={online} size={size} />
-    : <Avatar name={chat.type === 'GROUP' ? chat.name : company?.name} src={chat.type === 'GROUP' ? null : company?.logo} size={size} square />;
+    : <Avatar name={chat.type === 'COMPANY' ? company?.name : chat.name} src={chat.type === 'COMPANY' ? company?.logo : null} size={size} square />;
 }
