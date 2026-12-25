@@ -5,11 +5,13 @@ import Modal from '../Modal';
 import GoalSelect from '../okr/GoalSelect';
 import Avatar from '../ui/Avatar';
 import { repeatText } from '../../utils/repeat';
+import WorkPhotos from '../photos/WorkPhotos';
+import TaskReceipt from '../receipts/TaskReceipt';
 import { stuckText } from '../../utils/stuck';
 import { STAGES, dueOf, nextStep, priorityOf, subtaskCount } from './taskMeta';
 
 /** One task: what it is, where it stands and its steps. A side panel on desktop, a bottom sheet on phones. */
-export default function TaskPanel({ task: current, companyId, decides, canDelete, isMine, onStuck, onGoOn, onClose, onGoal, onMove, onAddSubtask, onToggleSubtask, onDeleteSubtask, onDelete }) {
+export default function TaskPanel({ task: current, company, decides, canDelete, isMine, onStuck, onGoOn, onPhoto, onClose, onGoal, onMove, onAddSubtask, onToggleSubtask, onDeleteSubtask, onDelete }) {
   const [title, setTitle] = useState('');
   const [adding, setAdding] = useState(false);
   const inputRef = useRef(null);
@@ -100,7 +102,7 @@ export default function TaskPanel({ task: current, companyId, decides, canDelete
           </div>
           {canLink && (
             <GoalSelect
-              key={task.id} id="task-goal" companyId={companyId} value={task.objective_id} current={task.objective_id ? task.goal : null} inherited={task.projects?.objective_id}
+              key={task.id} id="task-goal" companyId={company.id} value={task.objective_id} current={task.objective_id ? task.goal : null} inherited={task.projects?.objective_id}
               onChange={(goalId) => onGoal(task.id, goalId)}
               className="min-w-0 max-w-full cursor-pointer truncate rounded-lg bg-surface-2 px-3 py-1.5 text-sm text-fg"
               render={(select) => (
@@ -116,6 +118,16 @@ export default function TaskPanel({ task: current, companyId, decides, canDelete
         {task.permissions?.requires_proof_of_work && task.status !== 'COMPLETED' && (
           <p className="text-sm text-fg-3">This task needs a photo of the finished work before it can be approved.</p>
         )}
+
+        {(task.photos?.length > 0 || (isMine && task.permissions?.requires_proof_of_work && ['TODO', 'IN_PROGRESS'].includes(task.status))) && (
+          <section aria-labelledby="task-photos">
+            <h4 id="task-photos" className="mb-2 text-sm font-medium text-fg">Photos</h4>
+            {task.photos?.length > 0 && <WorkPhotos key={task.photos.length} companyId={company.id} taskId={task.id} />}
+            {isMine && ['TODO', 'IN_PROGRESS'].includes(task.status) && <button type="button" onClick={() => onPhoto(task)} className="ws-btn-secondary mt-3">Add a photo</button>}
+          </section>
+        )}
+
+        {decides && task.status === 'COMPLETED' && <TaskReceipt key={task.id} company={company} task={task} />}
 
         <section aria-labelledby="task-steps">
           <h4 id="task-steps" className="text-sm font-medium text-fg">Steps {total > 0 && <span className="font-normal text-fg-3">{done} of {total}</span>}</h4>

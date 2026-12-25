@@ -7,7 +7,7 @@ import API from '../services/api';
 import { Plus, Repeat } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { RouteSkeleton } from '../components/SkeletonLoader';
-import TaskVerificationModal from '../components/TaskVerificationModal';
+import SendWork from '../components/photos/SendWork';
 import PageHeader from '../components/PageHeader';
 import Overview from '../components/phone/Overview';
 import Segmented from '../components/ui/Segmented';
@@ -530,7 +530,8 @@ export default function Tasks() {
 
       <TaskPanel
         task={openTask}
-        companyId={companyId}
+        company={activeCompany}
+        onPhoto={(task) => setVerificationTask({ ...task, before: true })}
         onGoal={handleGoal}
         decides={openTask ? Boolean(decides(openTask)) : false}
         canDelete={Boolean(openTask) && (isCompanyAdmin || (leadsDepartment && openTask.created_by === user?.id))}
@@ -613,17 +614,7 @@ export default function Tasks() {
 
       {stuckTask && <StuckSheet task={stuckTask} busy={savingStuck} onSend={setStuck} onClose={() => setStuckTask(null)} />}
 
-      {/* Proof of Work Modal */}
-      <TaskVerificationModal
-        isOpen={!!verificationTask}
-        onClose={() => setVerificationTask(null)}
-        task={verificationTask}
-        activeCompanyId={activeCompany?.id}
-        onSuccess={(updatedTask) => {
-          setTasks(prev => prev.map(t => t.id === updatedTask.id ? { ...t, ...updatedTask } : t));
-          reload();
-        }}
-      />
+      {verificationTask && <SendWork task={verificationTask} before={verificationTask.before} companyId={companyId} onClose={() => setVerificationTask(null)} onSuccess={() => reload()} />}
     </div>
   );
 }

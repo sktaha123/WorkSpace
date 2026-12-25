@@ -19,6 +19,7 @@ const getNotificationIcon = (type) => {
       return <FileText className="h-4 w-4 shrink-0 text-fg-3" />;
     case 'TASK_COMPLETED':
     case 'PROJECT_COMPLETED':
+    case 'CUSTOMER_GOOD':
       return <CheckCircle2 className="h-4 w-4 shrink-0 text-fg-3" />;
     case 'TASK_DUE':
     case 'TASK_LATE':
@@ -32,6 +33,7 @@ const getNotificationIcon = (type) => {
       return <MessageSquare className="h-4 w-4 shrink-0 text-fg-3" />;
     case 'COMPANY_VERIFICATION_APPROVED':
       return <ShieldCheck className="h-4 w-4 shrink-0 text-fg-3" />;
+    case 'CUSTOMER_WRONG':
     case 'COMPANY_VERIFICATION_REJECTED':
       return <AlertCircle className="h-4 w-4 shrink-0 text-fg-3" />;
     case 'COMPANY_INVITATION':

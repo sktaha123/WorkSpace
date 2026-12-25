@@ -6,6 +6,8 @@ const { clock } = require('../utils/clock');
 const { plan, readSchedule } = require('../utils/repeats');
 const { addProjectMembers, visibleProjectIds } = require('../utils/projects');
 const { pushNotification } = require('../utils/push');
+const { photosOf, isStale } = require('../utils/photos');
+const { sentForReview } = require('../utils/due');
 const { readGoalLink, withGoals } = require('../utils/goals');
 const { manages, departmentManagerOf } = require('../utils/departments');
 const { privatePath, signPath, signMany, signTaskProofs, stripProof } = require('../utils/storage');
@@ -41,7 +43,7 @@ exports.getTasks = async (req, res) => {
 
     let query = supabaseAdmin
       .from('tasks')
-      .select('*, projects(id, name, status, priority, objective_id), subtasks(*), repeat:task_repeats(frequency, weekdays, month_day, paused)')
+      .select('*, projects(id, name, status, priority, objective_id), subtasks(*), photos:task_photos(kind), repeat:task_repeats(frequency, weekdays, month_day, paused)')
       .eq('company_id', req.company.id)
       .order('updated_at', { ascending: false });
 
@@ -350,12 +352,7 @@ exports.updateTaskStatus = async (req, res) => {
 
     // Workflow timestamps
     if (finalStatus === 'REVIEW' && existingTask.status !== 'REVIEW') {
-      updates.submitted_at = now;
-      // Auto-calculate is_late
-      const dueTs = existingTask.due_date || existingTask.deadline;
-      if (dueTs && new Date(now) > new Date(dueTs)) {
-        updates.is_late = true;
-      }
+      Object.assign(updates, sentForReview(existingTask, new Date(now)));
     }
     if (finalStatus === 'COMPLETED' && existingTask.status !== 'COMPLETED') {
       updates.reviewed_at = now;
@@ -600,7 +597,11 @@ exports.updateSubtask = async (req, res) => {
 
         if (allCompleted && !proofStillRequired
             && parentTask?.status !== targetStatus && parentTask?.status !== 'COMPLETED') {
-          await supabaseAdmin.from('tasks').update({ status: targetStatus, updated_at: new Date().toISOString() }).eq('id', parentTask.id);
+          await supabaseAdmin.from('tasks').update({
+            status: targetStatus,
+            updated_at: new Date().toISOString(),
+            ...(targetStatus === 'REVIEW' ? sentForReview(parent) : {}),
+          }).eq('id', parentTask.id);
           req.io?.to(`company_${req.company.id}`).emit('task_updated', { ...parentTask, status: targetStatus });
 
           if (targetStatus === 'REVIEW') {
@@ -760,28 +761,34 @@ exports.submitTaskVerification = async (req, res) => {
     const { taskId } = req.params;
     const { note } = req.body;
 
-    if (!req.file) {
-      return res.status(400).json({ success: false, message: 'Please upload an image proof of completion.' });
-    }
-
-    // Enforce 5MB limit
-    const MAX_SIZE = 5 * 1024 * 1024;
-    if (req.file.size > MAX_SIZE) {
-      return res.status(400).json({ success: false, message: 'Image size must be less than 5 MB.' });
-    }
-
-    // Verify mimetype is image
-    if (!req.file.mimetype.startsWith('image/')) {
-      return res.status(400).json({ success: false, message: 'Only image files (JPG, PNG, WebP, etc.) are allowed for proof of work.' });
-    }
-
     const existingTask = await requireTask(req, res, taskId);
     if (!existingTask) return;
+    if (!['TODO', 'IN_PROGRESS'].includes(existingTask.status)) {
+      return res.status(409).json({ success: false, message: 'This task is already finished or with your manager.' });
+    }
 
-    // Upload to the PRIVATE bucket. The database stores the path; readers get a
-    // short-lived signed URL after the usual access checks.
-    const imageUrl = privatePath('proof', req.company.id, taskId, req.file.originalname);
-    await storeFiles(req.company, [{ path: imageUrl, buffer: req.file.buffer, type: req.file.mimetype }]);
+    // The photos were saved one by one as they were taken (photo.controller.js). Apps from before that send the
+    // file here; it becomes a photo like the others. The type and size were checked by the upload middleware.
+    let imageUrl;
+    if (req.file) {
+      imageUrl = privatePath('proof', req.company.id, taskId, req.file.originalname);
+      await storeFiles(req.company, [{ path: imageUrl, buffer: req.file.buffer, type: req.file.mimetype }]);
+      const { error: photoError } = await supabaseAdmin.from('task_photos').insert({
+        company_id: req.company.id, task_id: taskId, kind: 'AFTER', path: imageUrl, taken_at: new Date().toISOString(), taken_by: req.user.id,
+      });
+      if (photoError) {
+        await dropFiles([imageUrl]);
+        throw photoError;
+      }
+    } else {
+      const { data: last, error: lastError } = await supabaseAdmin.from('task_photos')
+        .select('path, created_at').eq('task_id', taskId).eq('kind', 'AFTER').order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (lastError) throw lastError;
+      if (!last || isStale(existingTask, last)) {
+        return res.status(400).json({ success: false, message: last ? 'Take a new photo of the finished work.' : 'Take a photo of the finished work first.' });
+      }
+      imageUrl = last.path;
+    }
 
     // Update task status to REVIEW and record verification info
     const { data: updatedTask, error: updateErr } = await supabaseAdmin
@@ -792,28 +799,14 @@ exports.submitTaskVerification = async (req, res) => {
         verification_note: note?.trim() || null,
         verification_status: 'PENDING',
         updated_at: new Date().toISOString(),
+        ...sentForReview(existingTask),
       })
       .eq('id', taskId)
       .eq('company_id', req.company.id)
       .select('*, projects(id, name)')
       .single();
 
-    if (updateErr) {
-      await dropFiles([imageUrl]);
-      throw updateErr;
-    }
-
-    // Also record the file in task_files. The task already moved to REVIEW and the
-    // proof is on the task row, so a failure here is logged, not fatal.
-    const { error: fileErr } = await supabaseAdmin.from('task_files').insert({
-      task_id: taskId,
-      file_name: String(req.file.originalname).slice(0, 255),
-      file_path: imageUrl,
-      file_type: req.file.mimetype,
-      file_size: req.file.size,
-      uploaded_by: req.user.id,
-    });
-    if (fileErr) console.error('Record proof file error:', fileErr.message);
+    if (updateErr) throw updateErr;
 
     // Notify managers, admins, owners
     const managerIds = await reviewerIds(req.company.id, updatedTask.assigned_to);
@@ -977,6 +970,7 @@ exports.getPendingVerifications = async (req, res) => {
 
     if (error) throw error;
 
+    const photos = await photosOf((tasks || []).map((t) => t.id));
     const userIds = Array.from(new Set([
       ...(tasks || []).map(t => t.assigned_to),
       ...(tasks || []).map(t => t.created_by),
@@ -993,6 +987,7 @@ exports.getPendingVerifications = async (req, res) => {
 
     const result = (tasks || []).map(t => ({
       ...t,
+      photos: photos[t.id] || [],
       assignee: profilesMap[t.assigned_to] || null,
       creator: profilesMap[t.created_by] || null,
     }));

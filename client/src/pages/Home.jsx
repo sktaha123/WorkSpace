@@ -16,6 +16,7 @@ import { GoalsIcon } from '../components/Icons';
 import PhoneHome from '../components/phone/PhoneHome';
 import DayStrand from '../components/home/DayStrand';
 import DoNext from '../components/home/DoNext';
+import CustomerAnswers from '../components/home/CustomerAnswers';
 import StuckList from '../components/home/StuckList';
 import YourDay from '../components/home/YourDay';
 import { dayKey, dayNote, doNext, doneToday, loadHome, myProjects, plural, stuckTasks, timeOf, mergeHome, HOME_AREAS } from '../components/home/homeData';
@@ -60,7 +61,7 @@ function ManagerHome() {
 
   const items = doNext(data, user?.id, canManage, today);
   const stuck = stuckTasks(data, user?.id);
-  const urgent = items.filter((i) => i.urgent).length + stuck.length;
+  const urgent = items.filter((i) => i.urgent).length + stuck.length + (data.customers?.wrong.length || 0);
   const companyGoals = (data.objectives || []).filter((o) => o.level === 'COMPANY' && o.status !== 'ARCHIVED');
 
   const todayLogs = (data.attendance || []).filter((l) => l.date === today || l.date === utcToday);
@@ -112,7 +113,7 @@ function ManagerHome() {
       />
     </section>
   );
-  const stuckList = stuck.length > 0 && <StuckList companyId={companyId} tasks={stuck} onChanged={refresh} />;
+  const stuckList = <><CustomerAnswers companyId={companyId} answers={data.customers} onChanged={refresh} />{stuck.length > 0 && <StuckList companyId={companyId} tasks={stuck} onChanged={refresh} />}</>;
   const checkin = <CheckinModal isOpen={Boolean(checkinFor)} onClose={() => setCheckinFor(null)} companyId={companyId} keyResult={checkinFor} onSaved={refresh} />;
 
   if (isPhone) {

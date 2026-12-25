@@ -5,6 +5,8 @@ const SHORT_SIDE = 720; // keeps long screenshots readable
 const TARGET = 450 * 1024;
 const QUALITIES = [0.82, 0.72, 0.6];
 const SMALL_ENOUGH = 300 * 1024;
+/** Photos of finished work: enough to see the detail, about 150 KB, because a company collects many. */
+export const WORK_PIXELS = 1_230_000; // 1280 x 960
 const PREVIEW_PIXELS = 480 * 360;
 
 export class PhotoError extends Error {}
@@ -24,7 +26,8 @@ const decode = async (file) => {
 };
 
 const draw = (image, pixels, shortSide = 0) => {
-  const { naturalWidth: w, naturalHeight: h } = image;
+  const w = image.naturalWidth || image.videoWidth;
+  const h = image.naturalHeight || image.videoHeight;
   const scale = Math.min(1, Math.max(Math.sqrt(pixels / (w * h)), shortSide / Math.min(w, h)));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(w * scale));
@@ -58,6 +61,12 @@ export const shrinkPhoto = async (file, pixels = PIXELS) => {
     if (small.size <= TARGET) break;
   }
   return { image, file: small, width: canvas.width, height: canvas.height };
+};
+
+/** What the camera shows right now, as a photo. */
+export const frameToPhoto = (video) => {
+  if (!video?.videoWidth) throw new PhotoError('The camera is not ready yet.');
+  return toJpeg(draw(video, WORK_PIXELS), 0.78, 'Photo.jpg');
 };
 
 /** For chat: the photo, and a small preview of it so that a conversation loads fast. */

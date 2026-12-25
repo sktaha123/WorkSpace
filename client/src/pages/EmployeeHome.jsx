@@ -13,6 +13,7 @@ import StaffHome from '../components/phone/StaffHome';
 import MyProjects from '../components/home/MyProjects';
 import DayStrand from '../components/home/DayStrand';
 import DoNext from '../components/home/DoNext';
+import CustomerAnswers from '../components/home/CustomerAnswers';
 import StuckList from '../components/home/StuckList';
 import YourDay from '../components/home/YourDay';
 import { dayKey, dayNote, doNext, doneToday, loadHome, stuckTasks, mergeHome, HOME_AREAS } from '../components/home/homeData';
@@ -55,7 +56,7 @@ export default function EmployeeHome() {
 
   const items = doNext(data, user?.id, leadsDepartment, today);
   const stuck = leadsDepartment ? stuckTasks(data, user?.id) : [];
-  const urgent = items.filter((i) => i.urgent).length + stuck.length;
+  const urgent = items.filter((i) => i.urgent).length + stuck.length + (data.customers?.wrong.length || 0);
   const mine = data.tasks && data.tasks.filter((t) => t.assigned_to === user?.id);
   const open = mine && mine.filter((t) => t.status !== 'COMPLETED' && t.status !== 'REVIEW');
   const overdue = open && open.filter((t) => t.deadline && String(t.deadline).slice(0, 10) < today).length;
@@ -67,7 +68,7 @@ export default function EmployeeHome() {
   const finished = doneToday(data.tasks, user?.id, today);
   const strand = { done: finished, total: finished + urgent };
   const note = dayNote(finished, urgent);
-  const stuckList = stuck.length > 0 && <StuckList companyId={companyId} tasks={stuck} onChanged={refresh} />;
+  const stuckList = leadsDepartment && <><CustomerAnswers companyId={companyId} answers={data.customers} onChanged={refresh} />{stuck.length > 0 && <StuckList companyId={companyId} tasks={stuck} onChanged={refresh} />}</>;
   const checkin = <CheckinModal isOpen={Boolean(checkinFor)} onClose={() => setCheckinFor(null)} companyId={companyId} keyResult={checkinFor} onSaved={refresh} />;
 
   const day = { companyId, failed: data.attendance === null, log: myLog, onMarked: refresh };

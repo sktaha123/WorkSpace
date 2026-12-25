@@ -12,14 +12,21 @@ import useLoad from '../hooks/useLoad';
 import LoadFailed from '../components/LoadFailed';
 import API from '../services/api';
 import {
-  Check, ChevronRight, X, RefreshCw, Download
+  Check, ChevronRight, X, RefreshCw
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { SkeletonBody } from '../components/SkeletonLoader';
 import AccessRestricted from '../components/AccessRestricted';
 import Modal from '../components/Modal';
 import { Spinner } from '../components/Brand';
+import { PhotoGrid } from '../components/photos/WorkPhotos';
+import SendReceipt from '../components/receipts/SendReceipt';
 import { usePermissions } from '../hooks/usePermissions';
+
+// Work sent before photos were kept one by one has a single picture and no time.
+const photosOf = (task) => (task.photos?.length ? task.photos : task.verification_image_url ? [{ id: task.id, kind: 'AFTER', url: task.verification_image_url }] : []);
+
+const photoText = (task) => (photosOf(task).length === 1 ? '1 photo' : `${photosOf(task).length} photos`);
 
 export default function TaskVerifications() {
   const confirm = useConfirm();
@@ -27,7 +34,7 @@ export default function TaskVerifications() {
   const companyId = activeCompany?.id;
   const [verifications, setVerifications] = useState([]);
   const [reviewingId, setReviewingId] = useState(null);
-  const [selectedImage, setSelectedImage] = useState(null);
+  const [forCustomer, setForCustomer] = useState(null); // approved just now, to send on
   const [rejectTarget, setRejectTarget] = useState(null);
   const [rejectReason, setRejectReason] = useState('');
   const isPhone = useIsPhone();
@@ -44,27 +51,7 @@ export default function TaskVerifications() {
   }, [companyId, canReview]);
   const { loading, failed, refreshing, reload } = useLoad(load, ['tasks']);
 
-  // Image Downloader Helper
-  const handleDownloadImage = async (imageUrl, fileName = 'task-verification-proof.jpg') => {
-    try {
-      const response = await fetch(imageUrl);
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
-      toast.success('Image downloaded');
-    } catch (err) {
-      console.error('Download failed:', err);
-      window.open(imageUrl, '_blank');
-    }
-  };
-
-  const handleReview = async (taskId, action, reason) => {
+  const handleReview = async (taskId, action, { reason, customer = false } = {}) => {
     setReviewingId(taskId);
     try {
       const res = await API.post(
@@ -73,6 +60,7 @@ export default function TaskVerifications() {
       );
       if (res.data.success) {
         toast.success(action === 'APPROVE' ? 'Task approved' : 'Sent back to the assignee');
+        if (customer) setForCustomer(verifications.find((t) => t.id === taskId));
         setVerifications(prev => prev.filter(t => t.id !== taskId));
         setRejectTarget(null);
         setRejectReason('');
@@ -87,7 +75,7 @@ export default function TaskVerifications() {
 
   // From a swipe, so without having opened the work: say what is about to happen.
   const approveFromList = async (task) => {
-    const proof = task.verification_image_url ? 'Proof is attached. Open the task to look at it first.' : 'No proof was attached.';
+    const proof = photosOf(task).length ? 'Open the task to see the photos first.' : 'No photo was sent.';
     if (await confirm({ title: 'Approve this work?', message: `"${task.title}" will be marked done. ${proof}`, confirmLabel: 'Approve' })) handleReview(task.id, 'APPROVE');
   };
 
@@ -131,13 +119,11 @@ export default function TaskVerifications() {
                 </div>
               )}
               <div>
-                <h3 className="text-xs font-medium text-fg-3">Proof</h3>
-                {selected.verification_image_url ? (
-                  <button type="button" onClick={() => setSelectedImage(selected.verification_image_url)} className="mt-1 block w-full overflow-hidden rounded-lg border border-line bg-surface-2" aria-label="View the image full size">
-                    <img src={selected.verification_image_url} alt="Proof of work" className="max-h-[360px] w-full object-contain" />
-                  </button>
+                <h3 className="text-xs font-medium text-fg-3">Photos</h3>
+                {photosOf(selected).length ? (
+                  <div className="mt-2"><PhotoGrid key={selected.id} photos={photosOf(selected)} /></div>
                 ) : (
-                  <p className="mt-1 rounded-lg border border-dashed border-line px-3 py-4 text-sm text-fg-3">No image was attached.</p>
+                  <p className="mt-1 rounded-lg border border-dashed border-line px-3 py-4 text-sm text-fg-3">No photo was sent.</p>
                 )}
               </div>
             </div>
@@ -150,8 +136,11 @@ export default function TaskVerifications() {
                   <button type="button" onClick={() => { setRejectReason(''); setRejectTarget(selected); }} disabled={busy} className="ws-btn-secondary">
                     <X className="h-4 w-4" /> Send back
                   </button>
-                  <button type="button" onClick={() => handleReview(selected.id, 'APPROVE')} disabled={busy} className="ws-btn-primary">
-                    {busy ? <Spinner className="w-4" /> : <Check className="h-4 w-4" />} {busy ? 'Saving…' : 'Approve'}
+                  <button type="button" onClick={() => handleReview(selected.id, 'APPROVE')} disabled={busy} className="ws-btn-secondary">
+                    <Check className="h-4 w-4" /> Approve
+                  </button>
+                  <button type="button" onClick={() => handleReview(selected.id, 'APPROVE', { customer: true })} disabled={busy} className="ws-btn-primary max-lg:min-h-12 max-lg:basis-full">
+                    {busy && <Spinner className="w-4" />} Approve and send to customer
                   </button>
                 </>
               )}
@@ -206,7 +195,7 @@ export default function TaskVerifications() {
                       <span className="block truncate text-xs text-fg-3">{who(task)}{task.projects?.name ? ` · ${task.projects.name}` : ''}</span>
                       <span className="mt-0.5 block text-xs text-fg-3 lg:hidden">
                         <span className={waited.key === 'LATE' ? 'text-bad' : waited.key === 'DAY' ? 'text-warn' : ''}>{waited.text}</span>
-                        {` · ${task.verification_image_url ? 'Proof attached' : 'No proof'}`}
+                        {` · ${photosOf(task).length ? photoText(task) : 'No photo'}`}
                       </span>
                     </span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-fg-3 lg:hidden" aria-hidden="true" />
@@ -233,7 +222,7 @@ export default function TaskVerifications() {
             <textarea data-autofocus value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} maxLength={500} rows={4} aria-label="Reason" placeholder="What to change" className="ws-input w-full resize-none" />
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setRejectTarget(null)} disabled={Boolean(reviewingId)} className="ws-btn-secondary">Cancel</button>
-              <button type="button" onClick={() => handleReview(rejectTarget.id, 'REJECT', rejectReason.trim())} disabled={Boolean(reviewingId) || rejectReason.trim().length < 3} className="ws-btn-primary">
+              <button type="button" onClick={() => handleReview(rejectTarget.id, 'REJECT', { reason: rejectReason.trim() })} disabled={Boolean(reviewingId) || rejectReason.trim().length < 3} className="ws-btn-primary">
                 {reviewingId ? <><Spinner className="w-4" /> Sending…</> : 'Send back'}
               </button>
             </div>
@@ -241,18 +230,7 @@ export default function TaskVerifications() {
         )}
       </Modal>
 
-      <Modal isOpen={Boolean(selectedImage)} onClose={() => setSelectedImage(null)} title="Proof of work" maxWidth="max-w-4xl">
-        {selectedImage && (
-          <div className="space-y-3">
-            <img src={selectedImage} alt="Proof of work, full size" className="mx-auto max-h-[65vh] w-auto max-w-full object-contain" />
-            <div className="flex justify-end">
-              <button type="button" onClick={() => handleDownloadImage(selectedImage, `task-proof-${Date.now()}.jpg`)} className="ws-btn-secondary">
-                <Download className="h-4 w-4" /> Download
-              </button>
-            </div>
-          </div>
-        )}
-      </Modal>
+      {forCustomer && <SendReceipt company={activeCompany} task={forCustomer} onClose={() => setForCustomer(null)} />}
     </div>
   );
 }
