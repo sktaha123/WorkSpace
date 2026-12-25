@@ -29,11 +29,24 @@ export function Section({ id, title, note, to, link = 'See all', children }) {
 
 const Quiet = ({ children, ...rest }) => <p className="px-4 sm:px-5 py-4 text-sm text-fg-3" {...rest}>{children}</p>;
 
-/** Where you stand today, on one line. */
-export function Day({ companyId, failed, log, onMarked }) {
+/** Where you stand today, on one line. `closed`: see closedDays. On a holiday nobody has to mark anything. */
+export function Day({ companyId, failed, log, closed, onMarked }) {
   const { marking, markPresent } = useMarkPresent(companyId, onMarked);
+  const tomorrow = closed?.tomorrow && <p className="text-sm text-fg-3">Closed tomorrow: {closed.tomorrow}</p>;
+  if (closed?.today && !log && !failed) {
+    return (
+      <section aria-label="Your day">
+        <div className="flex min-h-11 items-center justify-between gap-3">
+          <p className="min-w-0 break-words text-sm text-fg">Closed today: {closed.today}</p>
+          <button type="button" className="ws-btn-secondary shrink-0" onClick={markPresent} disabled={marking}>{marking ? <><Spinner className="w-4" /> Saving…</> : 'I am working'}</button>
+        </div>
+        {tomorrow}
+      </section>
+    );
+  }
   return (
-    <section aria-label="Your day" className="flex min-h-11 items-center justify-between gap-3">
+    <section aria-label="Your day">
+      <div className="flex min-h-11 items-center justify-between gap-3">
         {failed ? <p className="text-sm text-fg-3" role="alert">Attendance did not load.</p> : log ? (
           <p className="flex min-w-0 items-center gap-2 text-sm text-fg">
             <Check className="h-4 w-4 shrink-0 text-ok" strokeWidth={2.5} />
@@ -45,6 +58,8 @@ export function Day({ companyId, failed, log, onMarked }) {
           </button>
         )}
         <Link to="/leaves" className="shrink-0 py-3 text-xs font-medium text-fg-3 active:opacity-60">Request leave</Link>
+      </div>
+      {tomorrow}
     </section>
   );
 }
@@ -132,8 +147,8 @@ const TEAM = {
   OUT: { order: 2, ring: 'ring-transparent', text: 'text-fg-3' },
 };
 
-/** The team's faces: who is in comes first, with the time under the name. */
-export function Team({ people, title = 'Team today' }) {
+/** The team's faces: who is in comes first, with the time under the name. `closed`: the company was closed that day. */
+export function Team({ people, closed = false, title = 'Team today' }) {
   const sorted = [...people].sort((a, b) => TEAM[a.state].order - TEAM[b.state].order || String(a.at || '').localeCompare(String(b.at || '')));
   return (
     <section aria-labelledby="team-today" className="border-t border-line pt-4">
@@ -146,7 +161,7 @@ export function Team({ people, title = 'Team today' }) {
           <li key={p.id} className="w-[4.75rem] shrink-0 text-center">
             <Avatar name={p.name} src={p.avatar} size="lg" className={`ring-2 ring-offset-2 ring-offset-canvas ${TEAM[p.state].ring} ${p.state === 'OUT' ? 'opacity-45' : ''}`} />
             <span className="mt-1.5 block truncate text-xs text-fg-2">{p.name.split(' ')[0]}</span>
-            <span className={`block truncate text-2xs ${TEAM[p.state].text}`}>{p.state === 'IN' ? clock(p.at) || 'In' : p.state === 'LEAVE' ? 'On leave' : 'Not marked'}</span>
+            <span className={`block truncate text-2xs ${TEAM[p.state].text}`}>{p.state === 'IN' ? clock(p.at) || 'In' : p.state === 'LEAVE' ? 'On leave' : closed ? 'Day off' : 'Not marked'}</span>
           </li>
         ))}
       </ul>
@@ -193,7 +208,7 @@ export default function PhoneHome({ title, note, strand, evening, setup, counts,
 
       <div className="space-y-3">
         <Day {...day} />
-        {team && <Team people={team} />}
+        {team && <Team people={team} closed={Boolean(day.closed?.today)} />}
         {counts && <ul aria-label="At a glance" className="grid auto-cols-fr grid-flow-col gap-x-3 border-y border-line">
           {counts.map(({ label, value, to, tone = 'text-fg' }) => (
             <li key={label}>

@@ -75,7 +75,7 @@ test.beforeEach(() => {
     company_members: [['own', 'OWNER'], ['adm', 'ADMIN'], ['man', 'MANAGER'], ['ana', 'EMPLOYEE'], ['left', 'EMPLOYEE', 'REMOVED']]
       .map(([user_id, role, status = 'ACTIVE']) => ({ company_id: 'c', user_id, role, status })),
     profiles: ['own', 'adm', 'man', 'ana'].map((id) => ({ id, name: id })),
-    tasks: [], notifications: [], attendance: [], leaves: [], receipts: [], task_photos: [], subtasks: [],
+    tasks: [], notifications: [], attendance: [], leaves: [], holidays: [], receipts: [], task_photos: [], subtasks: [],
   });
 });
 
@@ -154,4 +154,13 @@ test('employees may not open it, and only the last 30 days can be chosen', async
   assert.equal(await open('MANAGER'), 200);
   assert.equal(await open('OWNER', addDays(today, -30)), 200);
   for (const day of [addDays(today, -31), addDays(today, 1), 'yesterday', ['2026-12-01']]) assert.equal(await open('OWNER', day), 400);
+});
+
+test('a closed day is named, and stays quiet when nobody came', async () => {
+  db.holidays = [{ company_id: 'c', day: '2026-12-28', name: 'Diwali' }, { company_id: 'c', day: '2026-12-29', name: 'New Year' }, { company_id: 'x', day: '2026-12-28', name: 'Other' }];
+  db.attendance = []; db.tasks = [];
+  const quiet = await daySummary('c', EVENING);
+  assert.deepEqual([quiet.holiday, quiet.tomorrow.holiday, inShort(quiet)], ['Diwali', 'New Year', null]);
+  db.attendance = [{ company_id: 'c', user_id: 'ana', date: '2026-12-28', clock_in: null }];
+  assert.match(inShort(await daySummary('c', EVENING)), /Closed for Diwali, 1 in\.$/);
 });

@@ -14,8 +14,11 @@ import { RouteSkeleton } from '../components/SkeletonLoader';
 import { usePermissions } from '../hooks/usePermissions';
 import { Spinner } from '../components/Brand';
 import useMyTeam from '../hooks/useMyTeam';
+import { holidayOn } from '../utils/holidays';
 
 const dateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+// A closed day: a line through the middle, so it does not read as a missing one.
+const CLOSED = 'bg-[linear-gradient(var(--ws-line-strong),var(--ws-line-strong))] bg-[length:100%_2px] bg-center bg-no-repeat';
 
 export default function AttendancePage() {
   const { activeCompany, user } = useAuth();
@@ -30,6 +33,7 @@ export default function AttendancePage() {
   const [missedId, setMissedId] = useState('');
 
   const [members, setMembers] = useState([]);
+  const [holidays, setHolidays] = useState([]);
   const sheetRef = useRef(null);
   const isPhone = useIsPhone();
   const [searchEmployee, setSearchEmployee] = useState('');
@@ -46,12 +50,13 @@ export default function AttendancePage() {
   const load = useCallback(async () => {
     // Without dates the server returns only the newest records, so the month on screen is asked for as well.
     const last = new Date(month.y, month.m + 1, 0);
-    const [recent, shown] = await Promise.all([
+    const [recent, shown, closed] = await Promise.all([
       API.get(`/companies/${companyId}/attendance`),
       API.get(`/companies/${companyId}/attendance`, { params: { dateFrom: dateKey(new Date(month.y, month.m, 1)), dateTo: dateKey(last) } }),
+      API.get(`/companies/${companyId}/attendance/holidays`).catch((err) => { console.error('Could not load the holidays:', err); return null; }),
     ]);
     const all = new Map([...(recent.data.attendances || []), ...(shown.data.attendances || [])].map((log) => [log.id, log]));
-    return () => setLogs([...all.values()]);
+    return () => { setLogs([...all.values()]); setHolidays(closed?.data.holidays || []); };
   }, [companyId, month]);
   const { loading, failed, refreshing, reload } = useLoad(load, ['attendance']);
 
@@ -155,6 +160,9 @@ export default function AttendancePage() {
     .filter(([, p]) => !q || nameOf(p).toLowerCase().includes(q) || p?.username?.toLowerCase().includes(q))
     .sort(([, a], [, b]) => nameOf(a).localeCompare(nameOf(b)));
 
+  const closedFor = (key) => holidayOn(holidays, key);
+  const closedToday = closedFor(localToday);
+  const myToday = isMarkedPresent ? 'You are marked present' : closedToday ? `Closed today: ${closedToday}` : 'You have not marked today yet';
   const dayLogs = selectedDate === localToday ? todayLogs : logs.filter((log) => log.date === selectedDate);
   const longDate = (key) => {
     const [y, m, day] = key.split('-').map(Number);
@@ -202,8 +210,8 @@ export default function AttendancePage() {
               <Download className="h-4 w-4" /> Export CSV
             </button>
             {!isMarkedPresent && (
-              <button type="button" onClick={handleMarkPresent} disabled={marking} className="ws-btn-primary">
-                {marking ? <Spinner className="w-4" /> : <CheckCircle2 className="h-4 w-4" />} {marking ? 'Saving…' : 'Mark present'}
+              <button type="button" onClick={handleMarkPresent} disabled={marking} className={closedToday ? 'ws-btn-secondary' : 'ws-btn-primary'}>
+                {marking ? <Spinner className="w-4" /> : <CheckCircle2 className="h-4 w-4" />} {marking ? 'Saving…' : closedToday ? 'I am working' : 'Mark present'}
               </button>
             )}
           </>
@@ -211,15 +219,15 @@ export default function AttendancePage() {
       />
 
       <Overview
-        headline={seesOthers ? `${inToday} of ${people.size} present today` : isMarkedPresent ? 'You are marked present today' : 'You have not marked today yet'}
-        note={seesOthers ? (isMarkedPresent ? 'You are marked present.' : 'You have not marked today yet.') : null}
+        headline={seesOthers ? `${inToday} of ${people.size} present today` : isMarkedPresent ? 'You are marked present today' : myToday}
+        note={seesOthers ? `${myToday}.` : null}
       />
 
       {isPhone ? (
         <PhoneAttendance
           month={month} days={days} rows={rows} present={phonePresent} today={localToday} selected={selectedDate} isThisMonth={isThisMonth}
           seesOthers={seesOthers} userId={user?.id} dateKey={dateKey} longDate={longDate} nameOf={nameOf}
-          onSelect={setSelectedDate} onShift={shiftMonth} search={search}
+          closedFor={closedFor} onSelect={setSelectedDate} onShift={shiftMonth} search={search}
           canAdd={canAdd} canCorrect={canCorrect} addedLog={addedLog} correcting={correcting} busy={busy}
           onAdd={(id) => addMissedDay(id, recordDate)} onRemove={removeMissedDay}
         />
@@ -234,12 +242,12 @@ export default function AttendancePage() {
           </h2>
           {selectedDate === localToday && (
             <p className={`text-xs ${isMarkedPresent ? 'text-ok' : 'text-fg-3'}`}>
-              {isMarkedPresent ? "You're marked present" : 'You have not marked today yet'}
+              {myToday}
             </p>
           )}
         </div>
         {dayLogs.length === 0 ? (
-          <p className="mt-2 text-sm text-fg-3">No one marked attendance{selectedDate === localToday ? ' yet today' : ' that day'}.</p>
+          <p className="mt-2 text-sm text-fg-3">No one marked attendance{selectedDate === localToday ? ' yet today' : ' that day'}.{selectedDate !== localToday && closedFor(selectedDate) && ` The company was closed for ${closedFor(selectedDate)}.`}</p>
         ) : (
           <ul className="mt-3 flex flex-wrap gap-2">
             {dayLogs.map((log) => {
@@ -308,7 +316,8 @@ export default function AttendancePage() {
                         onClick={() => { setSelectedDate(key); setMissedId(''); }}
                         disabled={key > localToday}
                         aria-pressed={key === selectedDate}
-                        aria-label={longDate(key)}
+                        aria-label={`${longDate(key)}${closedFor(key) ? `, closed for ${closedFor(key)}` : ''}`}
+                        title={closedFor(key)}
                         className={`flex w-6 flex-col items-center rounded-md py-1 transition-colors disabled:opacity-40 ${key === selectedDate ? 'bg-surface-3 text-fg' : 'hover:bg-surface-2'}`}
                       >
                         <span aria-hidden="true">{day.toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
@@ -334,14 +343,15 @@ export default function AttendancePage() {
                     {days.map((day) => {
                       const key = dateKey(day);
                       const here = present.has(`${id}|${key}`);
+                      const holiday = !here && closedFor(key);
                       return (
                         <td key={key} className="relative px-0.5 py-2 text-center">
                           {key === localToday && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-accent-text" />}
                           <span
-                            className={`mx-auto block h-4 w-4 rounded-[3px] ${here ? 'bg-ok' : key > localToday ? 'border border-dashed border-line' : 'bg-surface-3'}`}
-                            title={`${nameOf(person)}, ${longDate(key)}: ${here ? 'present' : key > localToday ? 'not yet' : 'not marked'}`}
+                            className={`mx-auto block h-4 w-4 rounded-[3px] ${here ? 'bg-ok' : holiday ? CLOSED : key > localToday ? 'border border-dashed border-line' : 'bg-surface-3'}`}
+                            title={`${nameOf(person)}, ${longDate(key)}: ${here ? 'present' : holiday ? `closed for ${holiday}` : key > localToday ? 'not yet' : 'not marked'}`}
                           >
-                            <span className="sr-only">{here ? 'Present' : 'Not marked'}</span>
+                            <span className="sr-only">{here ? 'Present' : holiday ? 'Closed' : 'Not marked'}</span>
                           </span>
                         </td>
                       );
@@ -359,6 +369,7 @@ export default function AttendancePage() {
         <p className="flex flex-wrap items-center gap-4 border-t border-line px-4 py-2.5 text-xs text-fg-3">
           <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-[3px] bg-ok" /> Present</span>
           <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded-[3px] bg-surface-3" /> Not marked</span>
+          {days.some((day) => closedFor(dateKey(day))) && <span className="flex items-center gap-1.5"><span className={`h-3 w-3 rounded-[3px] ${CLOSED}`} /> Closed</span>}
           {seesOthers && <span>Choose a date to see who was in.</span>}
         </p>
       </section>

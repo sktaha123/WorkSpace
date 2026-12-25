@@ -391,7 +391,7 @@ exports.getLeaves = async (req, res) => {
     if (error) throw error;
 
     // Who decides on a request sees what it leaves the person with.
-    const rules = await loadRules(req.company.id);
+    const { rules, holidays } = await loadRules(req.company.id);
     const waiting = rules ? (leaves || []).filter((l) => l.status === 'PENDING') : [];
     const days = waiting.flatMap((l) => [l.start_date, l.end_date]).sort();
     const { balanceOf } = waiting.length
@@ -410,7 +410,7 @@ exports.getLeaves = async (req, res) => {
 
     const result = leaves?.map(l => ({
       ...l,
-      days: countDays(l.start_date, l.end_date, rules),
+      days: countDays(l.start_date, l.end_date, rules, holidays),
       balance: waiting.includes(l) ? effectOf(l, rules, balanceOf) : null,
       profiles: profilesMap[l.user_id] || { id: l.user_id, name: 'User', username: 'user' }
     })) || [];

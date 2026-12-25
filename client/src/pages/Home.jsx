@@ -21,7 +21,7 @@ import CustomerAnswers from '../components/home/CustomerAnswers';
 import StuckList from '../components/home/StuckList';
 import { SuggestionList } from '../components/home/Suggestions';
 import YourDay from '../components/home/YourDay';
-import { dayKey, dayNote, doNext, doneToday, loadHome, myProjects, plural, stuckTasks, timeOf, mergeHome, HOME_AREAS } from '../components/home/homeData';
+import { dayKey, dayNote, doNext, doneToday, closedDays, loadHome, myProjects, plural, stuckTasks, timeOf, mergeHome, HOME_AREAS } from '../components/home/homeData';
 import EmployeeHome from './EmployeeHome';
 
 const EVENING = 17; // from this hour Home offers the day at a glance
@@ -72,6 +72,7 @@ function ManagerHome() {
 
   const todayLogs = (data.attendance || []).filter((l) => l.date === today || l.date === utcToday);
   const myLog = todayLogs.find((l) => l.user_id === user?.id);
+  const closed = closedDays(data.holidays, today);
   const members = (data.members || []).filter((m) => !m.status || m.status === 'ACTIVE');
   const onLeave = new Set((data.leaves || [])
     .filter((l) => l.status === 'APPROVED' && l.start_date <= today && today <= l.end_date)
@@ -139,7 +140,7 @@ function ManagerHome() {
           setup={setup}
           strand={strand}
           evening={evening}
-          day={{ companyId, failed: data.attendance === null, log: myLog, onMarked: refresh }}
+          day={{ companyId, failed: data.attendance === null, log: myLog, closed, onMarked: refresh }}
           stuck={stuckList}
           items={items}
           tasksFailed={data.tasks === null}
@@ -195,7 +196,7 @@ function ManagerHome() {
         </div>
 
         <div className="space-y-8">
-          <YourDay companyId={companyId} failed={data.attendance === null} log={myLog} onMarked={refresh} />
+          <YourDay companyId={companyId} failed={data.attendance === null} log={myLog} closed={closed} onMarked={refresh} />
 
           {canManage && data.members !== null && data.attendance !== null && (
             <section className="ws-section p-4" aria-labelledby="team-today">
@@ -212,7 +213,7 @@ function ManagerHome() {
                       <Avatar name={name} src={member.profiles?.avatar_url} size="sm" />
                       <span className="min-w-0 flex-1 truncate text-sm text-fg-2">{name}</span>
                       <span className={`ws-badge shrink-0 ${log ? 'ws-badge-green' : onLeave.has(member.user_id) ? 'ws-badge-amber' : 'ws-badge-gray'}`}>
-                        {log ? `In ${timeOf(log.clock_in)}`.trim() : onLeave.has(member.user_id) ? 'On leave' : 'Not marked'}
+                        {log ? `In ${timeOf(log.clock_in)}`.trim() : onLeave.has(member.user_id) ? 'On leave' : closed.today ? 'Day off' : 'Not marked'}
                       </span>
                     </li>
                   );

@@ -1,6 +1,7 @@
 # Calendar
 
-`/calendar` shows one month: tasks and projects on their due day, and approved leave. Choosing a day lists what is on it.
+`/calendar` shows one month: tasks and projects on their due day, approved leave, and
+holidays (docs/holidays.md). Choosing a day lists what is on it.
 
 It shows nothing a person could not open elsewhere. Company managers see everyone's. An employee sees their own tasks,
 projects and leave, and a department manager also those of their people. For leave it gives the name and the days, not

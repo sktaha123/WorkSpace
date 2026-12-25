@@ -2,6 +2,7 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { addDays } = require('./clock');
 const { LEAVE_TYPES } = require('./enums');
+const { loadHolidays } = require('./holidays');
 
 const DAY_MS = 86400000;
 const PAGE = 1000; // the most rows the database gives at once
@@ -16,10 +17,16 @@ const weekdays = (start, end, weekday) => {
   return upTo(dayNumber(end)) - upTo(dayNumber(start) - 1);
 };
 
-/** Days of leave from `start` to `end`, both included. Without rules every calendar day counts. */
-const countDays = (start, end, rules) => {
+/**
+ * Days of leave from `start` to `end`, both included. Days the company is closed (`holidays`) never count. Without
+ * rules every other calendar day does.
+ */
+const countDays = (start, end, rules, holidays = rules?.holidays || []) => {
   if (end < start) return 0;
-  const all = dayNumber(end) - dayNumber(start) + 1;
+  const isOff = (weekday) => Boolean(rules) && (weekday === 0 || (weekday === 6 && rules.saturday_off));
+  // A holiday on a day off is not taken away twice.
+  const closed = holidays.filter((day) => start <= day && day <= end && !isOff(new Date(`${day}T00:00:00Z`).getUTCDay())).length;
+  const all = dayNumber(end) - dayNumber(start) + 1 - closed;
   if (!rules) return all;
   return all - weekdays(start, end, 0) - (rules.saturday_off ? weekdays(start, end, 6) : 0);
 };
@@ -48,7 +55,15 @@ const read = async (query) => {
   return data;
 };
 
-const loadRules = (companyId) => read(supabaseAdmin.from('leave_rules').select('*').eq('company_id', companyId).maybeSingle());
+/** What decides how many days a leave takes: { rules, holidays }. `rules` is null until the Owner sets them. */
+const loadRules = async (companyId) => {
+  const [row, named] = await Promise.all([
+    read(supabaseAdmin.from('leave_rules').select('*').eq('company_id', companyId).maybeSingle()),
+    loadHolidays(companyId),
+  ]);
+  const holidays = named.map((h) => h.day);
+  return { rules: row && { ...row, holidays }, holidays, named };
+};
 
 /** Approved and waiting leave of these people that touches the time from `from` to `to`. */
 const loadLeaves = async (companyId, userIds, from, to) => {

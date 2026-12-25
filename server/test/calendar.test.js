@@ -66,3 +66,8 @@ test('an employee sees their own, a department manager also their people', async
 test('a month must be a month', async () => {
   for (const bad of [undefined, '', '2026-13', '2026-1', '2026-12-01', ['2026-12', 'x']]) assert.equal((await ask(bad)).code, 400);
 });
+
+test('a month names the days the company is closed', async () => {
+  db.holidays = [['2026-12-25', 'Christmas'], ['2027-01-26', 'Republic Day']].map(([day, name]) => ({ company_id: 'c', day, name })).concat({ company_id: 'x', day: '2026-12-26', name: 'Other' });
+  assert.deepEqual((await ask('2026-12', { user: 'ana', role: 'EMPLOYEE' })).body.holidays.map((h) => h.name), ['Christmas']);
+});

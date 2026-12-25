@@ -2,6 +2,7 @@ const { supabaseAdmin } = require('../config/supabase');
 const { pushNotification } = require('../utils/push');
 const logger = require('../utils/logger');
 const { clock, dayOf, addDays } = require('../utils/clock');
+const { closedOn } = require('../utils/holidays');
 
 const FROM_HOUR = 9;
 const UNTIL_HOUR = 20; // a server that wakes at night does not alert anyone
@@ -56,14 +57,17 @@ const findDue = async (today) => {
   if (due.length === 0) return [];
 
   const companyIds = [...new Set(due.map((t) => t.company_id))];
-  const [members, companies] = await Promise.all([
+  const [members, companies, closed] = await Promise.all([
     read(supabaseAdmin.from('company_members').select('company_id, user_id').eq('status', 'ACTIVE')
       .in('company_id', companyIds).in('user_id', [...new Set(due.map((t) => t.assigned_to))])),
     read(supabaseAdmin.from('companies').select('id, status').in('id', companyIds)),
+    closedOn(companyIds, [today]),
   ]);
   const active = new Set(members.map((m) => `${m.company_id}|${m.user_id}`));
   const suspended = new Set(companies.filter((c) => c.status === 'SUSPENDED').map((c) => c.id));
-  return due.filter((t) => active.has(`${t.company_id}|${t.assigned_to}`) && !suspended.has(t.company_id));
+  // On a closed day nobody hears that a task is late, as long as another day is left to say it.
+  const canWait = (t) => t.kind === 'LATE' && t.dueOn > addDays(today, -LATE_DAYS) && closed(t.company_id, today);
+  return due.filter((t) => !canWait(t) && active.has(`${t.company_id}|${t.assigned_to}`) && !suspended.has(t.company_id));
 };
 
 let running = false;

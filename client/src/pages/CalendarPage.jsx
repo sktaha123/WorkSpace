@@ -13,6 +13,7 @@ import PageHeader from '../components/PageHeader';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 import Avatar from '../components/ui/Avatar';
 import Segmented from '../components/ui/Segmented';
+import { holidayOn } from '../utils/holidays';
 import { STAGES } from '../components/tasks/taskMeta';
 
 const AREAS = ['tasks', 'projects', 'attendance', 'company'];
@@ -23,29 +24,33 @@ const dateOf = (day) => new Date(`${day}T00:00:00`);
 const longDate = (day) => dateOf(day).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 const shortDate = (day) => dateOf(day).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
 const stageName = (status) => STAGES.find((s) => s.id === status)?.title || status;
-const EMPTY = { away: [], projects: [], tasks: [] };
+const EMPTY = { holiday: null, away: [], projects: [], tasks: [], holidays: [] };
 
-/** { day: { away, projects, tasks } } for the days of one month. */
-const byDay = (days, { tasks, projects, away }, today) => Object.fromEntries(days.map((day) => [day, {
+/** { day: { holiday, away, projects, tasks } } for the days of one month. */
+const byDay = (days, { tasks, projects, away, holidays = [] }, today) => Object.fromEntries(days.map((day) => [day, {
+  holiday: holidayOn(holidays, day) || null,
   away: away.filter((l) => l.start <= day && day <= l.end),
   projects: projects.filter((p) => p.due === day),
   tasks: tasks.filter((t) => t.due === day).map((t) => ({ ...t, late: t.status !== 'COMPLETED' && day < today })),
 }]));
 
-const summary = ({ away, projects, tasks }) => [
+const summary = ({ holiday, away, projects, tasks }) => [
+  holiday && `closed for ${holiday}`,
   tasks.length && `${tasks.length} ${tasks.length === 1 ? 'task' : 'tasks'} due`,
   projects.length && `${projects.length} ${projects.length === 1 ? 'project' : 'projects'} due`,
   away.length && `${away.length} away`,
 ].filter(Boolean).join(', ') || 'nothing';
 
-// The same three marks in the grid and in the legend.
+// The same marks in the grid and in the legend.
 const TaskMark = ({ late }) => <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${late ? 'bg-bad' : 'bg-fg-2'}`} />;
 const ProjectMark = () => <span aria-hidden="true" className="h-1 w-3 shrink-0 rounded-[1px] bg-accent-text" />;
 const AwayMark = () => <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full border border-fg-2" />;
+const HolidayMark = () => <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rotate-45 bg-fg-2" />;
 
 function Marks({ entries }) {
   return (
     <span className="flex h-1.5 items-center justify-center gap-1">
+      {entries.holiday && <HolidayMark />}
       {entries.tasks.length > 0 && <TaskMark late={entries.tasks.some((t) => t.late)} />}
       {entries.projects.length > 0 && <ProjectMark />}
       {entries.away.length > 0 && <AwayMark />}
@@ -55,6 +60,7 @@ function Marks({ entries }) {
 
 function CellEntries({ entries }) {
   const all = [
+    ...(entries.holiday ? [{ key: 'holiday', mark: <HolidayMark />, text: entries.holiday }] : []),
     ...entries.projects.map((p) => ({ key: p.id, mark: <ProjectMark />, text: p.name })),
     ...entries.away.map((l) => ({ key: l.id, mark: <AwayMark />, text: `${l.person?.name || 'Someone'} away` })),
     ...entries.tasks.map((t) => ({ key: t.id, mark: <TaskMark late={t.late} />, text: t.title, done: t.status === 'COMPLETED' })),
@@ -74,14 +80,23 @@ const ROW = 'flex min-h-14 items-center gap-3 px-4 py-2.5 sm:px-5';
 const LINK = `${ROW} transition-colors active:bg-surface-2 lg:hover:bg-surface-2`;
 
 function Day({ day, today, entries }) {
-  const { away, projects, tasks } = entries;
+  const { holiday, away, projects, tasks } = entries;
   return (
     <section className="ws-section overflow-hidden" aria-live="polite" aria-label={longDate(day)}>
       <h2 className="border-b border-line px-4 py-3.5 text-sm font-semibold text-fg sm:px-5">{day === today ? `Today, ${longDate(day)}` : longDate(day)}</h2>
-      {!away.length && !projects.length && !tasks.length ? (
+      {!holiday && !away.length && !projects.length && !tasks.length ? (
         <EmptyState small scene="calendar" title="Nothing is due, and nobody is away." />
       ) : (
         <ul className="divide-y divide-line">
+          {holiday && (
+            <li className={ROW}>
+              <span className="flex w-6 justify-center"><HolidayMark /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block break-words text-sm text-fg">{holiday}</span>
+                <span className="block text-xs text-fg-3">The company is closed</span>
+              </span>
+            </li>
+          )}
           {away.map((leave) => (
             <li key={leave.id} className={ROW}>
               <Avatar name={leave.person?.name || '?'} src={leave.person?.avatar_url} size="sm" />
@@ -146,7 +161,7 @@ export default function CalendarPage() {
   const days = useMemo(() => Array.from({ length: new Date(year, number, 0).getDate() }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`), [month, year, number]);
   const entries = useMemo(() => {
     const own = (person) => scope === 'ALL' || person?.id === user?.id;
-    return byDay(days, { projects: showProjects ? data.projects : [], tasks: data.tasks.filter((t) => own(t.person)), away: data.away.filter((l) => own(l.person)) }, today);
+    return byDay(days, { projects: showProjects ? data.projects : [], tasks: data.tasks.filter((t) => own(t.person)), away: data.away.filter((l) => own(l.person)), holidays: data.holidays }, today);
   }, [days, data, scope, user?.id, today, showProjects]);
 
   if (loading) return <RouteSkeleton />;
@@ -165,7 +180,7 @@ export default function CalendarPage() {
     <div className="space-y-3 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Calendar"
-        description="What is due and who is away."
+        description="What is due, who is away, and when you are closed."
         actions={seesOthers && <Segmented label="Whose work" value={scope} onChange={setScope} options={[{ value: 'MINE', label: 'Mine' }, { value: 'ALL', label: leadsDepartment ? 'My team' : 'Everyone' }]} />}
       />
       <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-10">
@@ -203,6 +218,7 @@ export default function CalendarPage() {
             <span className="flex items-center gap-1.5"><TaskMark late /> Late</span>
             {showProjects && <span className="flex items-center gap-1.5"><ProjectMark /> Project</span>}
             <span className="flex items-center gap-1.5"><AwayMark /> {seesOthers ? 'Someone away' : 'You are away'}</span>
+            <span className="flex items-center gap-1.5"><HolidayMark /> Holiday</span>
           </p>
         </section>
         <Day day={selected} today={today} entries={entries[selected] || EMPTY} />

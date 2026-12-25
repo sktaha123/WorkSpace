@@ -3,6 +3,8 @@ import API from '../../services/api';
 import { okrApi } from '../../services/okrApi';
 import { formatDate, needsUpdate, checkinAgeLabel, pickDefaultCycle } from '../../utils/okr';
 import { projectPace } from '../../utils/project';
+import { addDays } from '../../utils/days';
+import { holidayOn } from '../../utils/holidays';
 import { placeOf } from '../tasks/taskMeta';
 import { GoalsIcon, LeaveIcon, ReviewIcon, TasksIcon } from '../Icons';
 
@@ -16,7 +18,7 @@ export const plural = (count, one, many) => `${count} ${count === 1 ? one : many
 /** Everything Home shows, from the same endpoints the other screens use. A failed part is null, not empty. Without `goals` those are not read. */
 export async function loadHome(companyId, canReview, goals = true) {
   const part = (promise) => promise.catch((err) => { console.error('Home:', err); return null; });
-  const [tasks, mine, verifications, leaves, attendance, company, cycles, projects, customers, suggestions] = await Promise.all([
+  const [tasks, mine, verifications, leaves, attendance, company, cycles, projects, customers, suggestions, holidays] = await Promise.all([
     part(API.get(`/companies/${companyId}/tasks`).then((r) => r.data.tasks || [])),
     goals ? part(okrApi.getMine(companyId).then((r) => r.keyResults || [])) : [],
     canReview ? part(API.get(`/companies/${companyId}/tasks/verifications/pending`).then((r) => r.data.verifications || [])) : [],
@@ -27,6 +29,7 @@ export async function loadHome(companyId, canReview, goals = true) {
     part(API.get(`/companies/${companyId}/projects`).then((r) => r.data.projects || [])),
     canReview ? part(API.get(`/companies/${companyId}/tasks/receipts`).then((r) => r.data)) : { wrong: [], good: [] },
     part(API.get(`/companies/${companyId}/tasks/suggestions`).then((r) => r.data)),
+    part(API.get(`/companies/${companyId}/attendance/holidays`).then((r) => r.data.holidays || [])),
   ]);
 
   const cycleId = pickDefaultCycle(cycles);
@@ -35,7 +38,7 @@ export async function loadHome(companyId, canReview, goals = true) {
       : [];
 
   const cycle = (cycles || []).find((c) => c.id === cycleId) || null;
-  return { tasks, keyResults: mine, verifications, leaves, attendance, members: company, objectives, cycle, projects, customers, suggestions };
+  return { tasks, keyResults: mine, verifications, leaves, attendance, members: company, objectives, cycle, projects, customers, suggestions, holidays };
 }
 
 /** A refresh in which one part failed keeps that part as it was. */
@@ -99,6 +102,9 @@ export const doneToday = (tasks, userId, today) => (tasks || []).filter((t) => {
   const at = t.submitted_at || t.reviewed_at || t.updated_at;
   return Boolean(at) && dayKey(new Date(at)) === today;
 }).length;
+
+/** { today, tomorrow }: the names of the holidays, when the company is closed then. */
+export const closedDays = (holidays, today) => ({ today: holidayOn(holidays, today), tomorrow: holidayOn(holidays, addDays(today, 1)) });
 
 /** Today in one sentence. `left` is what still needs this person today. */
 export const dayNote = (done, left) => {

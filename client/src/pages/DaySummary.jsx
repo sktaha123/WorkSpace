@@ -38,7 +38,7 @@ const messageOf = (company, summary) => {
     ...(tasks.length > SHARED ? [`and ${tasks.length - SHARED} more`] : [])] : []);
   return [
     `*${company}, ${longDay(summary.day)}*`,
-    `${plural(summary.finished.length, 'task', 'tasks')} finished. ${summary.inCount} of ${summary.people.length} in.`,
+    `${plural(summary.finished.length, 'task', 'tasks')} finished. ${summary.holiday ? `Closed for ${summary.holiday}, ${summary.inCount} in.` : `${summary.inCount} of ${summary.people.length} in.`}`,
     ...list('Finished', summary.finished),
     ...list('Not finished', summary.left),
   ].join('\n');
@@ -169,12 +169,12 @@ function Customers({ answers }) {
   );
 }
 
-function Tomorrow({ due, away }) {
+function Tomorrow({ due, away, holiday }) {
   const names = away.length > 3 ? `${away.slice(0, 3).join(', ')} and ${away.length - 3} more are` : `${away.join(' and ')} ${away.length === 1 ? 'is' : 'are'}`;
   return (
     <Section id="tomorrow" title="Tomorrow" to="/calendar" link="Calendar">
       <p className="px-4 py-4 text-sm text-fg-2 sm:px-5">
-        {due ? `${plural(due, 'task is', 'tasks are')} due.` : 'Nothing is due yet.'}{away.length > 0 && ` ${names} on leave.`}
+        {holiday && `Closed: ${holiday}. `}{due ? `${plural(due, 'task is', 'tasks are')} due.` : 'Nothing is due yet.'}{away.length > 0 && ` ${names} on leave.`}
       </p>
     </Section>
   );
@@ -219,6 +219,7 @@ function Summary() {
               <p className="min-w-0 font-display text-3xl font-medium leading-tight tracking-tight text-fg">{headline(summary, isToday)}</p>
               {arrows}
             </div>
+            {summary.holiday && <p className="mt-1 text-sm text-fg-2">{isToday ? 'Closed today' : 'Closed'}: {summary.holiday}</p>}
             {/* What was left on an earlier day is not known, so only today has its threads. */}
             {isToday && total > 0 && <DayStrand done={summary.finished.length} total={total} className="mt-1" />}
             <a href={`https://wa.me/?text=${encodeURIComponent(messageOf(activeCompany.name, summary))}`} target="_blank" rel="noreferrer" className="ws-btn-secondary mt-3 max-lg:min-h-12 max-lg:w-full"><Share className="h-4 w-4" /> Share on WhatsApp</a>
@@ -231,7 +232,7 @@ function Summary() {
             </div>
             <div className="min-w-0 space-y-8">
               {isToday && <Left tasks={summary.left} today={summary.today} companyId={companyId} onMoved={() => reload({ quiet: true })} />}
-              <Team people={summary.people} title="Who was in" />
+              <Team people={summary.people} title="Who was in" closed={Boolean(summary.holiday)} />
               {summary.tomorrow && <Tomorrow {...summary.tomorrow} />}
             </div>
           </div>

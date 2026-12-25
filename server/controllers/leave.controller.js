@@ -35,7 +35,7 @@ const rulesFor = (row) => row && {
 exports.getBalances = async (req, res) => {
   try {
     const companyId = req.company.id;
-    const rules = await loadRules(companyId);
+    const { rules } = await loadRules(companyId);
     if (!rules) return res.status(200).json({ success: true, rules: null, year: null, me: null, people: [] });
 
     const members = await supabaseAdmin.from('company_members')
@@ -67,19 +67,20 @@ exports.getBalances = async (req, res) => {
   } catch (error) { fail(res, error, 'Could not load the days left.'); }
 };
 
-/** For the form: how many days a leave would take, and what the caller has left. */
+/** For the form: how many days a leave would take, the holidays in it, and what the caller has left. */
 exports.preview = async (req, res) => {
   const { startDate, endDate } = req.query;
   const type = normalizeEnum(req.query.leaveType, LEAVE_TYPES, upper);
   const wrong = type ? leaveDaysError(startDate, endDate) : 'Choose a type.';
   if (wrong) return res.status(400).json({ success: false, message: wrong });
   try {
-    const rules = await loadRules(req.company.id);
-    const days = countDays(startDate, endDate, rules);
-    if (!rules) return res.status(200).json({ success: true, days, balance: null });
+    const { rules, holidays, named } = await loadRules(req.company.id);
+    const days = countDays(startDate, endDate, rules, holidays);
+    const closed = [...new Set(named.filter((h) => startDate <= h.day && h.day <= endDate).map((h) => h.name))];
+    if (!rules) return res.status(200).json({ success: true, days, closed, balance: null });
     const { balanceOf } = await loadBalances(req.company.id, rules, [req.user.id], startDate, endDate);
     const leave = { user_id: req.user.id, leave_type: type, start_date: startDate, end_date: endDate };
-    res.status(200).json({ success: true, days, balance: effectOf(leave, rules, balanceOf) });
+    res.status(200).json({ success: true, days, closed, balance: effectOf(leave, rules, balanceOf) });
   } catch (error) { fail(res, error, 'Could not count the days.'); }
 };
 

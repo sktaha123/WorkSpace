@@ -18,6 +18,7 @@ import { Spinner } from '../components/Brand';
 import { MyDaysLeft, TeamDaysLeft } from '../components/leave/DaysLeft';
 import { LeaveRules, PersonDays } from '../components/leave/LeaveSettings';
 import LeavePreview from '../components/leave/LeavePreview';
+import Holidays from '../components/leave/Holidays';
 import { LEAVE_TYPES, dayCount, leaveName } from '../utils/leave';
 
 const STATUS_CONFIG = {
@@ -50,15 +51,17 @@ export default function LeavesPage() {
   const [newLeave, setNewLeave] = useState(EMPTY_LEAVE);
   const [filter, setFilter] = useState('ALL');
   const [balances, setBalances] = useState(null); // null when they did not load: requests still work
+  const [holidays, setHolidays] = useState(null); // null when they did not load
   const [showRules, setShowRules] = useState(false);
   const [person, setPerson] = useState(null); // whose numbers are being changed
 
   const load = useCallback(async () => {
-    const [res, left] = await Promise.all([
+    const [res, left, closed] = await Promise.all([
       API.get(`/companies/${companyId}/attendance/leaves`),
       API.get(`/companies/${companyId}/attendance/leave-balances`).catch((err) => { console.error('Could not load the days left:', err); return null; }),
+      API.get(`/companies/${companyId}/attendance/holidays`).catch((err) => { console.error('Could not load the holidays:', err); return null; }),
     ]);
-    return () => { setLeaves(res.data.leaves || []); setBalances(left?.data || null); };
+    return () => { setLeaves(res.data.leaves || []); setBalances(left?.data || null); setHolidays(closed?.data.holidays || null); };
   }, [companyId]);
   const { loading, failed, reload } = useLoad(load, ['attendance']);
 
@@ -233,6 +236,8 @@ export default function LeavesPage() {
       {isOwner && balances && !balances.rules && (
         <p className="px-4 text-sm text-fg-3 sm:px-5">Set your leave rules to see how many days each person has left.</p>
       )}
+
+      {holidays && <Holidays companyId={companyId} holidays={holidays} today={todayKey} isOwner={isOwner} onChanged={() => reload({ quiet: true })} />}
 
       <section className="ws-section overflow-hidden" aria-labelledby="leave-record">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5 sm:px-5">

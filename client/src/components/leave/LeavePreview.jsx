@@ -18,12 +18,12 @@ export default function LeavePreview({ companyId, leaveType, startDate, endDate 
   }, [ready, asked, companyId, leaveType, startDate, endDate]);
 
   const current = ready && answer?.asked === asked ? answer : null;
-  const { days, balance } = current || {};
+  const { days, balance, closed } = current || {};
   const name = leaveName(leaveType).toLowerCase();
   return (
     <div role="status" className="min-h-[2.5rem] text-sm">
-      {current && days === 0 && <p className="text-fg-2">That is a day off already, so it uses no leave.</p>}
-      {current && days > 0 && <p className="text-fg-2">{dayCount(days)}{balance && `. You have ${balance.left} of ${balance.limit} ${name} days left`}.</p>}
+      {current && days === 0 && <p className="text-fg-2">{closed?.length ? `The company is closed then (${closed.join(', ')}), so it uses no leave.` : 'That is a day off already, so it uses no leave.'}</p>}
+      {current && days > 0 && <p className="text-fg-2">{dayCount(days)}{closed?.length > 0 && `, without ${closed.join(' and ')}`}{balance && `. You have ${balance.left} of ${balance.limit} ${name} days left`}.</p>}
       {balance?.over > 0 && <p className="mt-0.5 text-warn">{dayCount(balance.over)} too many. You can still send it, and your manager decides.</p>}
     </div>
   );

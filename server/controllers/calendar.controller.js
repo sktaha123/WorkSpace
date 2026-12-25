@@ -16,7 +16,7 @@ const monthRange = (month) => {
 };
 
 /**
- * One month: tasks and projects by due day, and approved leave. Everyone gets what they may see on the screens of
+ * One month: tasks and projects by due day, approved leave, and the days the company is closed. Everyone gets what they may see on the screens of
  * their own: an employee their tasks, projects and leave, and those of the people they manage.
  */
 exports.getMonth = async (req, res) => {
@@ -36,12 +36,13 @@ exports.getMonth = async (req, res) => {
       taskQuery = taskQuery.in('assigned_to', mine);
       leaveQuery = leaveQuery.in('user_id', mine);
     }
-    const [tasks, projects, leaves, members, visible] = await Promise.all([
+    const [tasks, projects, leaves, members, visible, holidays] = await Promise.all([
       read(taskQuery.order('title', { ascending: true })),
       read(due(supabaseAdmin.from('projects').select('id, name, status, deadline')).order('name', { ascending: true })),
       read(leaveQuery.order('start_date', { ascending: true })),
       read(supabaseAdmin.from('company_members').select('user_id').eq('company_id', companyId).eq('status', 'ACTIVE')),
       employee ? visibleProjectIds(companyId, req.user.id) : null,
+      read(supabaseAdmin.from('holidays').select('day, name').eq('company_id', companyId).gte('day', first).lt('day', next)),
     ]);
 
     const active = new Set(members.map((m) => m.user_id));
@@ -54,6 +55,7 @@ exports.getMonth = async (req, res) => {
       success: true,
       tasks: tasks.map((t) => ({ id: t.id, title: t.title, status: t.status, due: dayOf(t.deadline), project: t.projects?.name || null, person: person(t.assigned_to) })),
       projects: projects.filter((p) => !visible || visible.has(p.id)).map((p) => ({ id: p.id, name: p.name, status: p.status, due: dayOf(p.deadline) })),
+      holidays,
       away: away.map((l) => ({ id: l.id, person: person(l.user_id), start: l.start_date, end: l.end_date })),
     });
   } catch (error) {

@@ -23,7 +23,7 @@ function DayFields({ idPrefix, value, onChange, placeholder }) {
 }
 
 /** A form in a dialog that saves with one request. */
-function SaveModal({ title, onClose, save, onSaved, ready = true, children }) {
+export function SaveModal({ title, onClose, save, onSaved, ready = true, children }) {
   const [saving, setSaving] = useState(false);
   const submit = async (e) => {
     e.preventDefault();

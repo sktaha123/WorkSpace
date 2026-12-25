@@ -8,6 +8,8 @@ the day of the first due date. A month without that day uses its last day.
 - It comes back whether or not the previous one was finished. That one stays, and is late.
 - It takes over the steps of the previous task, not ticked, and the rule that all must be ticked (docs/checklists.md).
 - Days that pass while the server is down, or while the repeat is paused, are skipped, not made up for.
+- A task of several days a week is left out on a day the company is closed (docs/holidays.md). One that comes once a
+  week or once a month still comes, because it would be missed for long.
 - When the person has left the company, the repeat pauses, and whoever set it up is told (else the company's managers).
 - A goal that was archived, or whose cycle has closed, is left out of new tasks.
 

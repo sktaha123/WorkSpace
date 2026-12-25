@@ -291,3 +291,16 @@ test('a department manager reaches only the repeats they made', async () => {
   assert.equal((await call(deleteRepeat, lead)).code, 200);
   assert.equal(db.task_repeats.length, 0);
 });
+
+test('a task of several days a week is left out on a closed day, a weekly or monthly one is not', async () => {
+  db.holidays = [{ company_id: COMPANY, day: '2026-12-25' }];
+  const daily = [1, 2, 3, 4, 5, 6, 7];
+  repeats({ weekdays: daily, next_due: '2026-12-25', next_on: '2026-12-25' });
+  assert.equal(await makeRepeatingTasks(null, at('2026-12-25')), 0);
+  assert.deepEqual([db.task_repeats[0].next_due, db.task_repeats[0].next_on], ['2026-12-26', '2026-12-26']);
+  assert.equal(await makeRepeatingTasks(null, at('2026-12-26')), 1);
+  db.task_repeats = [];
+  repeats({ id: id(8), next_due: '2026-12-25', next_on: '2026-12-25' });
+  repeats({ id: id(9), ...month(25), next_due: '2026-12-25', next_on: '2026-12-25' });
+  assert.equal(await makeRepeatingTasks(null, at('2026-12-25')), 2);
+});
