@@ -82,6 +82,12 @@ export default function TaskPanel({ task: current, company, decides, canDelete, 
               </select>
             </dd>
           </div>
+          {task.customer && (
+            <div className="flex min-h-12 items-center justify-between gap-4">
+              <dt className="shrink-0 text-fg-3">Customer</dt>
+              <dd className="min-w-0 break-words text-right text-fg">{task.customer}</dd>
+            </div>
+          )}
           <div className="flex min-h-12 items-center justify-between gap-4">
             <dt className="text-fg-3">Assigned to</dt>
             <dd className="flex items-center gap-2 text-fg"><Avatar name={task.assignee?.name || 'Unassigned'} src={task.assignee?.avatar_url} size="xs" />{task.assignee?.name || 'Unassigned'}</dd>

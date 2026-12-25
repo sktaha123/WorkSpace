@@ -54,7 +54,7 @@ require.cache[supabasePath] = { id: supabasePath, filename: supabasePath, loaded
 
 const { nextAfter, plan, readSchedule } = require('../utils/repeats');
 const { makeRepeatingTasks } = require('../jobs/repeating-tasks');
-const { createTask } = require('../controllers/task.controller');
+const { createTask, updateTaskStatus } = require('../controllers/task.controller');
 const { getRepeats, updateRepeat, deleteRepeat } = require('../controllers/repeat.controller');
 const { clock, addDays } = require('../utils/clock');
 
@@ -130,6 +130,27 @@ test('creating a repeating task makes the first one and plans the next', async (
   failOn = 'insert tasks';
   assert.equal((await call(createTask, { body })).code, 500);
   assert.equal(db.task_repeats.length, 1); // no repeat without its first task
+});
+
+test('a task can be for a customer and without a project, also when it repeats', async () => {
+  const { today } = clock();
+  const body = { assignedTo: ANA, title: 'Clean the filters', deadline: today, customer: ' Sharma Clinic ', repeat: { frequency: 'WEEK', weekdays: [1, 2, 3, 4, 5, 6, 7] } };
+  assert.equal((await call(createTask, { body })).code, 201);
+  assert.deepEqual([db.tasks[0].customer, db.tasks[0].project_id], ['Sharma Clinic', null]);
+  assert.match(db.notifications[0].message, /for Sharma Clinic$/);
+  await makeRepeatingTasks(null, at(addDays(today, 1)));
+  assert.deepEqual(db.tasks.map((t) => [t.customer, t.project_id]), [['Sharma Clinic', null], ['Sharma Clinic', null]]);
+  assert.equal(db.project_members.length, 0);
+  assert.equal((await call(createTask, { body: { ...body, customer: 'x'.repeat(81) } })).code, 400);
+  assert.equal((await call(createTask, { body: { ...body, projectId: GOAL } })).code, 404, 'a project that is not there');
+});
+
+test('whoever does a task cannot rewrite it, unless allowed', async () => {
+  const make = async (permissions) => (await call(createTask, { body: { assignedTo: ANA, title: 'Clean 10', permissions } })).body.task;
+  const rename = async (task) => (await call(updateTaskStatus, { user: ANA, role: 'EMPLOYEE', params: { taskId: task.id }, body: { title: 'Clean 5' } })).code;
+  assert.equal(await rename(await make()), 403);
+  assert.equal(db.tasks[0].title, 'Clean 10');
+  assert.equal(await rename(await make({ can_edit_task: true })), 200);
 });
 
 test('the next task is made once, in time, with the steps of the last one', async () => {

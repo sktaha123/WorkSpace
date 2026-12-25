@@ -13,7 +13,7 @@ export default function SendReceipt({ company, task, onClose, onMade }) {
   const path = `/companies/${company.id}/tasks/${task.id}`;
   const [photos, setPhotos] = useState([]);
   const [picked, setPicked] = useState([]);
-  const [customer, setCustomer] = useState('');
+  const [customer, setCustomer] = useState(task.customer || '');
   const [title, setTitle] = useState(task.title.slice(0, 120));
   const [message, setMessage] = useState('');
   const [made, setMade] = useState(null);

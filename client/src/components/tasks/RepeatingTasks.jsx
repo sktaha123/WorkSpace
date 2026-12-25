@@ -25,7 +25,7 @@ function List({ repeats, onOpen }) {
           <button type="button" onClick={() => onOpen(repeat.id)} className="flex w-full items-center gap-3 px-1 py-3.5 text-left active:bg-surface-2 lg:hover:bg-surface-2">
             <span className="min-w-0 flex-1">
               <span className="block break-words text-sm font-medium text-fg">{repeat.title}</span>
-              <span className="mt-0.5 block text-xs text-fg-3">{repeatText(repeat)}, {repeat.assignee?.name || 'nobody'}</span>
+              <span className="mt-0.5 block text-xs text-fg-3">{repeatText(repeat)}, {repeat.assignee?.name || 'nobody'}{repeat.customer ? `, for ${repeat.customer}` : ''}</span>
               <span className={`mt-0.5 block text-xs ${repeat.paused ? 'text-warn' : 'text-fg-3'}`}>{repeat.paused ? 'Paused' : `Next one due ${shortDate(repeat.next_due)}`}</span>
             </span>
             <ChevronRight className="h-4 w-4 shrink-0 text-fg-3" aria-hidden="true" />
@@ -63,7 +63,7 @@ function Editor({ repeat, people, saving, onSave, onStop }) {
   return (
     <form onSubmit={save} className="space-y-5">
       <p className="text-sm text-fg-3">
-        {repeat.paused ? `Paused.${repeat.assignee && known ? '' : ' Choose someone to do it.'} ` : ''}Changes count for the tasks still to come, in {repeat.projects?.name || 'this project'}.
+        {repeat.paused ? `Paused.${repeat.assignee && known ? '' : ' Choose someone to do it.'} ` : ''}Changes count for the tasks still to come{repeat.projects?.name ? `, in ${repeat.projects.name}` : ''}.
       </p>
       <div className="space-y-1.5">
         <label htmlFor="repeat-title" className="text-xs font-medium text-fg-2">Task title</label>

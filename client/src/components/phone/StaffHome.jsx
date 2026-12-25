@@ -26,6 +26,7 @@ function NowTask({ task, busy, onDone, onPhoto, onStuck }) {
     <div className="px-4 pt-4 sm:px-5">
       <h3 className="break-words text-xl font-medium leading-snug text-fg">{task.title}</h3>
       {task.description && <p className="mt-1.5 line-clamp-3 whitespace-pre-line break-words text-sm text-fg-2">{task.description}</p>}
+      {task.customer && <p className="mt-2 break-words text-sm text-fg-2">For {task.customer}</p>}
       <p className={`mt-2 text-sm ${toneOf(due)}`}>{due?.text || 'No date'}</p>
       {task.verification_status === 'REJECTED' && (
         <p className="mt-1 text-sm text-bad">Your manager sent this back. <Link to="/notifications" className="underline underline-offset-4">Read why</Link></p>

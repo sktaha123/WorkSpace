@@ -96,6 +96,8 @@ test('a department manager creates tasks only for their people, in their project
   assert.equal((await call(tasks.createTask, newTask(OTHER))).code, 403);
   assert.equal((await call(tasks.createTask, newTask(LEAD))).code, 403, 'not for themself');
   assert.equal((await call(tasks.createTask, newTask(MINE, HIDDEN))).code, 403);
+  assert.equal((await call(tasks.createTask, newTask(MINE, ''))).code, 201, 'a task needs no project');
+  assert.equal((await call(tasks.createTask, newTask(OTHER, ''))).code, 403);
 });
 
 test('an employee who manages nothing is refused', () => {
