@@ -19,5 +19,8 @@ router.post('/messages/:messageId/reactions', authenticateToken, checkCompanyAcc
 router.patch('/messages/:messageId', authenticateToken, checkCompanyAccess, messageController.editMessage);
 router.delete('/messages/:messageId', authenticateToken, checkCompanyAccess, messageController.deleteMessage);
 router.post('/messages/:messageId/hide', authenticateToken, checkCompanyAccess, messageController.hideMessage);
+router.get('/chats/:chatId/pins', authenticateToken, checkCompanyAccess, messageController.getPins);
+router.put('/messages/:messageId/pin', authenticateToken, checkCompanyAccess, messageController.pinMessage);
+router.delete('/messages/:messageId/pin', authenticateToken, checkCompanyAccess, messageController.unpinMessage);
 
 module.exports = router;

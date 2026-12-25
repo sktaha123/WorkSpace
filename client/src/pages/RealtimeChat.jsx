@@ -24,6 +24,8 @@ import SearchInput from '../components/SearchInput';
 import MessageResults from '../components/chat/MessageResults';
 import ConversationList from '../components/chat/ConversationList';
 import Thread from '../components/chat/Thread';
+import usePins from '../hooks/usePins';
+import Pinned from '../components/chat/Pinned';
 import MakeTask from '../components/chat/MakeTask';
 import { usePermissions } from '../hooks/usePermissions';
 import MessageMenu from '../components/chat/MessageMenu';
@@ -90,6 +92,7 @@ export default function RealtimeChat() {
   const companyId = activeCompany?.id;
   const search = useMessageSearch(companyId, query);
   const { typing, type, stop: stopTyping } = useTyping(socket, activeId);
+  const { pins, pinnedIds, setPin, reload: reloadPins } = usePins(companyId, activeId, socket);
   const files = useAttachments(activeId);
   const lost = useLostConnection(socket);
   const queued = useUnsent(user);
@@ -283,10 +286,10 @@ export default function RealtimeChat() {
   // Messages sent while the connection was down are fetched when it returns.
   useEffect(() => {
     if (!socket) return undefined;
-    const catchUp = () => { if (activeChat) fetchMessages(activeChat.id, { returning: true }); fetchChatsAndMembers(); };
+    const catchUp = () => { if (activeChat) fetchMessages(activeChat.id, { returning: true }); fetchChatsAndMembers(); reloadPins(); };
     socket.io.on('reconnect', catchUp);
     return () => socket.io.off('reconnect', catchUp);
-  }, [socket, activeChat, fetchMessages, fetchChatsAndMembers]);
+  }, [socket, activeChat, fetchMessages, fetchChatsAndMembers, reloadPins]);
 
   // While the live connection is down, ask every few seconds instead.
   useEffect(() => {
@@ -305,7 +308,7 @@ export default function RealtimeChat() {
   }, [activeId, fetchMessages]);
 
   // The same after coming back to the app, or when data kept on the phone was shown first.
-  useLive(() => { fetchChatsAndMembers(); if (activeId) fetchMessages(activeId, { returning: true }); }, ['messages']);
+  useLive(() => { fetchChatsAndMembers(); reloadPins(); if (activeId) fetchMessages(activeId, { returning: true }); }, ['messages']);
 
   // Messages from here that reached the server, also when the live connection is down.
   useEffect(() => listenSent((item, message) => {
@@ -410,6 +413,7 @@ export default function RealtimeChat() {
     const url = `/companies/${companyId}/communication/messages/${message.id}`;
     setMenuId(null);
     if (action === 'reply' || action === 'edit') { startDraft(action, message); return; }
+    if (action === 'pin' || action === 'unpin') { setPin(message.id, action === 'pin'); return; }
     if (action === 'task') { setTaskFrom(message); return; }
     if (action === 'openTask') { openTask(message.task_id); return; }
     if (action === 'retry') { retry(message.id); return; }
@@ -536,6 +540,7 @@ export default function RealtimeChat() {
   const mark = <span aria-hidden="true" className="absolute bottom-1.5 left-0 top-1.5 w-0.5 bg-accent-text" />;
   const isDirect = activeChat?.type === 'DIRECT';
   const seen = reads[activeId];
+  const mayPin = isDirect || canManage;
   const menuMessage = messages.find((m) => m.id === menuId);
   const nameOf = (id) => teamMembers.find((m) => m.user_id === id)?.profiles?.name || 'Team member';
 
@@ -621,11 +626,21 @@ export default function RealtimeChat() {
           </div>
         </header>
 
+        <Pinned
+          key={activeId}
+          pins={pins}
+          me={userId}
+          mayPin={mayPin}
+          onGo={(message) => setTarget({ chatId: activeId, id: message.id, at: message.created_at })}
+          onUnpin={(message) => setPin(message.id, false)}
+        />
+
         <Thread
           chatId={activeId}
           messages={messages}
           me={userId}
           seen={seen}
+          pinned={pinnedIds}
           newFrom={line && line.chatId === activeId ? line.id : null}
           loading={loadingThread}
           failed={threadFailed}
@@ -693,6 +708,7 @@ export default function RealtimeChat() {
         viewers={menuMessage ? seenBy(seen, menuMessage).map(nameOf) : []}
         members={seen?.members || 0}
         makesTasks={canManage}
+        pin={!mayPin ? null : pinnedIds.has(menuId) ? 'unpin' : 'pin'}
         onReact={(emoji) => { setMenuId(null); handleToggleReaction(menuId, emoji); }}
         onAction={(action) => act(action, menuMessage)}
         onClose={() => setMenuId(null)}
