@@ -2,7 +2,6 @@ import axios from 'axios';
 import { currentSession, supabase } from '../lib/supabase';
 import { withSavedData } from './savedData';
 import { shareRequests } from './shareRequests';
-import { trServer } from '../utils/language';
 
 const backendUrl = import.meta.env.VITE_BACKEND_URL;
 const API = axios.create({
@@ -57,13 +56,6 @@ API.interceptors.response.use(
 
     return Promise.reject(error);
   }
-);
-
-// What the server says is shown as it is, so it is put in the person's language here.
-const translate = (data) => { if (data && typeof data === 'object' && typeof data.message === 'string') data.message = trServer(data.message); };
-API.interceptors.response.use(
-  (response) => { translate(response.data); return response; },
-  (error) => { translate(error.response?.data); return Promise.reject(error); },
 );
 
 export default API;

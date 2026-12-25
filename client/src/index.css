@@ -571,6 +571,3 @@ html, body {
 /* Background effects switched off (Profile, Appearance): no aurora, every panel solid. */
 :root[data-effects="off"] { --ws-card-mix: 100%; }
 :root[data-effects="off"] .ws-auth-aside { background: var(--ws-surface-2); }
-
-/* Hindi letters reach above and below the line and join along the top: titles need more room and no tightening. */
-html:lang(hi) :is(h1, h2, h3, .font-display) { line-height: 1.35; letter-spacing: 0; }

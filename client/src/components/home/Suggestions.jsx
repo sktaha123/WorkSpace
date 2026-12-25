@@ -8,7 +8,6 @@ import Modal from '../Modal';
 import { Spinner } from '../Brand';
 import { WriteIcon } from '../Icons';
 import SuggestTask from '../tasks/SuggestTask';
-import { tr } from '../../utils/language';
 
 const TITLE = 'border-b border-line px-4 pb-3 text-sm font-semibold text-fg sm:px-5';
 const nameOf = (person) => person?.name || person?.username || 'Member';
@@ -41,7 +40,7 @@ function SayNo({ companyId, suggestion, onSaved, onClose }) {
     >
       <form id="say-no" onSubmit={save}>
         <label className="block">
-          <span className="mb-1.5 block text-sm text-fg-2">Why not? {nameOf(suggestion.person).split(' ')[0]} will read this. <span className="text-fg-3">{tr('(optional)')}</span></span>
+          <span className="mb-1.5 block text-sm text-fg-2">Why not? {nameOf(suggestion.person).split(' ')[0]} will read this. <span className="text-fg-3">(optional)</span></span>
           <textarea rows={2} maxLength={200} value={answer} onChange={(e) => setAnswer(e.target.value)} className="ws-input w-full resize-none" data-autofocus />
         </label>
       </form>
@@ -93,9 +92,9 @@ export function SuggestionList({ companyId, suggestions, onChanged }) {
 }
 
 const STATE = {
-  PENDING: { text: tr('Waiting for an answer'), tone: 'text-fg-3' },
-  ACCEPTED: { text: tr('Accepted'), tone: 'text-ok' },
-  DECLINED: { text: tr('Not now'), tone: 'text-fg-2' },
+  PENDING: { text: 'Waiting for an answer', tone: 'text-fg-3' },
+  ACCEPTED: { text: 'Accepted', tone: 'text-ok' },
+  DECLINED: { text: 'Not now', tone: 'text-fg-2' },
 };
 
 /** For employees: suggest a task, and what became of the ones they suggested. */
@@ -107,16 +106,16 @@ export function MySuggestions({ companyId, suggestions, onChanged }) {
     setBusy(s.id);
     try {
       await API.delete(`/companies/${companyId}/tasks/suggestions/${s.id}`);
-      toast.success(tr('Taken back'));
+      toast.success('Taken back');
     } catch (err) {
-      toast.error(err.response?.data?.message || tr('Could not take that back.'));
+      toast.error(err.response?.data?.message || 'Could not take that back.');
     }
     await onChanged();
     setBusy(null);
   };
   return (
     <section className="ws-section" aria-labelledby="my-suggestions">
-      <h2 id="my-suggestions" className={TITLE}>{tr('Seen something that needs doing?')}</h2>
+      <h2 id="my-suggestions" className={TITLE}>Seen something that needs doing?</h2>
       {mine.length > 0 && (
         <ul className="divide-y divide-line border-b border-line">
           {mine.map((s) => (
@@ -125,13 +124,13 @@ export function MySuggestions({ companyId, suggestions, onChanged }) {
                 <span className="block truncate text-sm text-fg">{s.title}</span>
                 <span className={`block break-words text-xs ${STATE[s.status].tone}`}>{STATE[s.status].text}{s.answer ? `: ${s.answer}` : ''}</span>
               </span>
-              {s.status === 'PENDING' && <button type="button" disabled={busy === s.id} onClick={() => takeBack(s)} aria-label={tr('Take back {title}', { title: s.title })} className="min-h-11 shrink-0 text-xs font-medium text-fg-3 hover:text-fg">{tr('Take back')}</button>}
+              {s.status === 'PENDING' && <button type="button" disabled={busy === s.id} onClick={() => takeBack(s)} aria-label={`Take back ${s.title}`} className="min-h-11 shrink-0 text-xs font-medium text-fg-3 hover:text-fg">Take back</button>}
             </li>
           ))}
         </ul>
       )}
       <div className="px-4 pt-4 sm:px-5">
-        <button type="button" onClick={() => setOpen(true)} className="ws-btn-secondary max-lg:min-h-12 max-lg:w-full"><WriteIcon className="h-5 w-5" /> {tr('Suggest a task')}</button>
+        <button type="button" onClick={() => setOpen(true)} className="ws-btn-secondary max-lg:min-h-12 max-lg:w-full"><WriteIcon className="h-5 w-5" /> Suggest a task</button>
       </div>
       {open && <SuggestTask companyId={companyId} onClose={() => setOpen(false)} onSent={onChanged} />}
     </section>

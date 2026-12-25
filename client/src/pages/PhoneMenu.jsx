@@ -7,13 +7,11 @@ import useFeatures from '../hooks/useFeatures';
 import usePhoneTabs from '../hooks/usePhoneTabs';
 import AlertsRow from '../components/phone/AlertsRow';
 import SoundRow from '../components/phone/SoundRow';
-import LanguageRow from '../components/phone/LanguageRow';
 import Avatar from '../components/ui/Avatar';
 import { EffectsSwitch, ThemeSwitch } from '../components/ui/AppearancePanel';
 import { AttendanceIcon, CalendarIcon, ChatIcon, GoalsIcon, LeaveIcon, PeopleIcon, ProjectsIcon, ReportsIcon, ReviewIcon, TasksIcon } from '../components/Icons';
-import { tr } from '../utils/language';
 
-const roleLabel = (role) => tr(String(role || 'member').toLowerCase().replace(/^./, (c) => c.toUpperCase()));
+const roleLabel = (role) => String(role || 'member').toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
 const Count = ({ n, className = '' }) => (n > 0 ? <span className={`font-mono text-xs text-accent-text ${className}`}>{n > 99 ? '99+' : n}</span> : null);
 
@@ -54,45 +52,44 @@ export default function PhoneMenu() {
 
   return (
     <div className="space-y-6 pb-8 pt-1">
-      <h1 className="sr-only">{tr('Menu')}</h1>
+      <h1 className="sr-only">Menu</h1>
 
       <Link to="/profile" className="flex items-center gap-3.5 px-4 py-2 active:opacity-60 sm:px-6">
         <Avatar name={name} src={user?.avatar_url} size="lg" />
         <span className="min-w-0 flex-1">
           <span className="block truncate font-display text-2xl font-medium leading-tight text-fg">{name}</span>
-          <span className="block truncate text-xs text-fg-3">{activeCompany ? roleLabel(userRole) : tr('View profile')}</span>
+          <span className="block truncate text-xs text-fg-3">{activeCompany ? roleLabel(userRole) : 'View profile'}</span>
         </span>
       </Link>
 
       {activeCompany && (
         <ul aria-label="Go to" className="grid grid-cols-4 gap-y-2 border-y border-line px-2 py-3">
-          {canReviewWork && <Place to="/verifications" icon={ReviewIcon} label={tr('Reviews')} count={reviews} />}
-          {!hasTab('/tasks') && <Place to="/tasks" icon={TasksIcon} label={tr('My work')} />}
-          {!hasTab('/chat') && <Place to="/chat" icon={ChatIcon} label={tr('Chat')} count={chat} />}
-          <Place to="/calendar" icon={CalendarIcon} label={tr('Calendar')} />
-          {has('PROJECTS') && <Place to="/projects" icon={ProjectsIcon} label={tr('Projects')} />}
-          {has('GOALS') && !hasTab('/okrs') && <Place to="/okrs" icon={GoalsIcon} label={tr('Goals')} />}
-          <Place to="/members" icon={PeopleIcon} label={tr('People')} />
-          <Place to="/attendance" icon={AttendanceIcon} label={tr('Attendance')} />
-          <Place to="/leaves" icon={LeaveIcon} label={tr('Leave')} />
-          {canManage && (has('REPORTS') ? <Place to="/dashboard/reports" icon={ReportsIcon} label={tr('Reports')} /> : <Place to="/dashboard/day" icon={ReportsIcon} label={tr('Today')} />)}
+          {canReviewWork && <Place to="/verifications" icon={ReviewIcon} label="Reviews" count={reviews} />}
+          {!hasTab('/tasks') && <Place to="/tasks" icon={TasksIcon} label="My work" />}
+          {!hasTab('/chat') && <Place to="/chat" icon={ChatIcon} label="Chat" count={chat} />}
+          <Place to="/calendar" icon={CalendarIcon} label="Calendar" />
+          {has('PROJECTS') && <Place to="/projects" icon={ProjectsIcon} label="Projects" />}
+          {has('GOALS') && !hasTab('/okrs') && <Place to="/okrs" icon={GoalsIcon} label="Goals" />}
+          <Place to="/members" icon={PeopleIcon} label="People" />
+          <Place to="/attendance" icon={AttendanceIcon} label="Attendance" />
+          <Place to="/leaves" icon={LeaveIcon} label="Leave" />
+          {canManage && (has('REPORTS') ? <Place to="/dashboard/reports" icon={ReportsIcon} label="Reports" /> : <Place to="/dashboard/day" icon={ReportsIcon} label="Today" />)}
         </ul>
       )}
 
       <ul>
-        <Item to="/notifications" label={tr('Inbox and invitations')} count={inbox} />
-        {activeCompany && <Item to="/company-profile" label={tr('Company settings')} />}
-        <Item to="/companies/new" label={tr('Create a company')} />
+        <Item to="/notifications" label="Inbox and invitations" count={inbox} />
+        {activeCompany && <Item to="/company-profile" label="Company settings" />}
+        <Item to="/companies/new" label="Create a company" />
         {isSuperAdmin && <Item to="/superadmin" label="Admin console" tone="text-warn" />}
       </ul>
 
       <ul aria-label="This phone" className="border-t border-line pt-3">
-        <LanguageRow />
         <AlertsRow />
         <SoundRow />
-        <li className="flex min-h-[52px] items-center justify-between gap-4 px-4 text-sm text-fg sm:px-6">{tr('Theme')} <ThemeSwitch /></li>
-        <li className="flex min-h-[52px] items-center justify-between gap-4 px-4 text-sm text-fg sm:px-6">{tr('Background effects')} <EffectsSwitch /></li>
-        <li><button type="button" onClick={logout} className="block min-h-12 w-full px-4 text-left text-sm text-bad sm:px-6">{tr('Sign out')}</button></li>
+        <li className="flex min-h-[52px] items-center justify-between gap-4 px-4 text-sm text-fg sm:px-6">Theme <ThemeSwitch /></li>
+        <li className="flex min-h-[52px] items-center justify-between gap-4 px-4 text-sm text-fg sm:px-6">Background effects <EffectsSwitch /></li>
+        <li><button type="button" onClick={logout} className="block min-h-12 w-full px-4 text-left text-sm text-bad sm:px-6">Sign out</button></li>
       </ul>
     </div>
   );

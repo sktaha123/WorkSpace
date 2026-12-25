@@ -10,7 +10,6 @@ import { Spinner } from '../Brand';
 import { CameraIcon } from '../Icons';
 import Camera from './Camera';
 import ProofPhoto from './ProofPhoto';
-import { tr } from '../../utils/language';
 
 let serial = 0;
 
@@ -61,7 +60,7 @@ export default function SendWork({ task, companyId, before = false, onClose, onS
       setSaved((all) => [...all, { ...data.photo, url: item.url }]);
       setMoving((all) => all.filter((m) => m.key !== item.key));
     } catch (err) {
-      const problem = err.response?.data?.message || tr('No connection. Try again.');
+      const problem = err.response?.data?.message || 'No connection. Try again.';
       setMoving((all) => all.map((m) => (m.key === item.key ? { ...m, problem } : m)));
     }
   };
@@ -82,7 +81,7 @@ export default function SendWork({ task, companyId, before = false, onClose, onS
       await API.delete(`${path}/photos/${photo.id}`);
     } catch (err) {
       setSaved((all) => [...all, photo]);
-      toast.error(err.response?.data?.message || tr('Could not remove the photo.'));
+      toast.error(err.response?.data?.message || 'Could not remove the photo.');
     }
   };
 
@@ -92,11 +91,11 @@ export default function SendWork({ task, companyId, before = false, onClose, onS
     try {
       const { data } = await API.post(`${path}/verify`, { note: note.trim() });
       navigator.vibrate?.(12);
-      toast.success(tr('Sent to your manager to check'));
+      toast.success('Sent to your manager to check');
       onSuccess?.(data.task);
       onClose();
     } catch (err) {
-      toast.error(err.response?.data?.message || tr('Could not send this. Please try again.'));
+      toast.error(err.response?.data?.message || 'Could not send this. Please try again.');
       setSending(false);
     }
   };
@@ -114,23 +113,23 @@ export default function SendWork({ task, companyId, before = false, onClose, onS
 
   return (
     <>
-      <Modal isOpen onClose={close} title={before ? tr('Photos of this work') : tr('Send your work')} maxWidth="max-w-lg">
+      <Modal isOpen onClose={close} title={before ? 'Photos of this work' : 'Send your work'} maxWidth="max-w-lg">
         <form onSubmit={send} className="space-y-5">
           <p className="text-base font-medium text-fg" tabIndex={-1} data-autofocus style={{ outline: 'none' }}>{task.title}</p>
 
           {loading ? <div className="skeleton-shimmer aspect-[8/3] w-full" aria-label="Loading" /> : failed ? (
-            <button type="button" onClick={() => reload()} className="ws-btn-secondary w-full">{tr('The photos did not load. Try again')}</button>
+            <button type="button" onClick={() => reload()} className="ws-btn-secondary w-full">The photos did not load. Try again</button>
           ) : count > 0 && (
             <ul className="grid grid-cols-2 gap-3">
               {own.map((p) => (
-                <li key={p.id}><ProofPhoto url={p.url} kind={p.kind} takenAt={p.taken_at}>{remover(tr('Remove this photo'), () => remove(p))}</ProofPhoto></li>
+                <li key={p.id}><ProofPhoto url={p.url} kind={p.kind} takenAt={p.taken_at}>{remover('Remove this photo', () => remove(p))}</ProofPhoto></li>
               ))}
               {moving.map((m) => (
                 <li key={m.key}>
                   <ProofPhoto url={m.url} kind={m.kind}>
-                    {m.problem ? remover(tr('Remove this photo'), () => setMoving((all) => all.filter((x) => x.key !== m.key))) : null}
+                    {m.problem ? remover('Remove this photo', () => setMoving((all) => all.filter((x) => x.key !== m.key))) : null}
                     <span className="flex min-h-8 items-center gap-2 bg-[#16181c] px-2.5 py-1.5 text-xs text-white">
-                      {m.problem ? <button type="button" onClick={() => upload(m)} className="flex min-h-8 items-center gap-1.5 text-left"><RotateCcw className="h-3.5 w-3.5 shrink-0" />{m.problem}</button> : <><Spinner className="w-4" />{tr('Saving')}</>}
+                      {m.problem ? <button type="button" onClick={() => upload(m)} className="flex min-h-8 items-center gap-1.5 text-left"><RotateCcw className="h-3.5 w-3.5 shrink-0" />{m.problem}</button> : <><Spinner className="w-4" />Saving</>}
                     </span>
                   </ProofPhoto>
                 </li>
@@ -138,8 +137,8 @@ export default function SendWork({ task, companyId, before = false, onClose, onS
             </ul>
           )}
 
-          {!loading && !failed && (count >= max ? <p className="text-sm text-fg-3">{tr('{n} photos is the most for one task.', { n: max })}</p> : isPhone ? (
-            <button type="button" onClick={() => setCamera(before ? 'BEFORE' : 'AFTER')} className="ws-btn-secondary min-h-12 w-full"><CameraIcon className="h-5 w-5" /> {count ? tr('Take another photo') : tr('Take a photo')}</button>
+          {!loading && !failed && (count >= max ? <p className="text-sm text-fg-3">{max} photos is the most for one task.</p> : isPhone ? (
+            <button type="button" onClick={() => setCamera(before ? 'BEFORE' : 'AFTER')} className="ws-btn-secondary min-h-12 w-full"><CameraIcon className="h-5 w-5" /> {count ? 'Take another photo' : 'Take a photo'}</button>
           ) : (
             <div>
               <div className="grid grid-cols-2 gap-3">{chooser('BEFORE', 'Before photo')}{chooser('AFTER', 'After photo')}</div>
@@ -148,17 +147,17 @@ export default function SendWork({ task, companyId, before = false, onClose, onS
           ))}
 
           {before ? (
-            <button type="button" onClick={close} disabled={moving.some((m) => !m.problem)} className="ws-btn-primary min-h-12 w-full">{tr('Done for now')}</button>
+            <button type="button" onClick={close} disabled={moving.some((m) => !m.problem)} className="ws-btn-primary min-h-12 w-full">Done for now</button>
           ) : (
             <>
               <label className="block">
-                <span className="mb-1.5 block text-xs font-medium text-fg-2">{tr('Note for your manager (optional)')}</span>
+                <span className="mb-1.5 block text-xs font-medium text-fg-2">Note for your manager (optional)</span>
                 <textarea rows={2} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} className="ws-input w-full resize-none" />
               </label>
               <button type="submit" disabled={sending || !finished || moving.length > 0} className="ws-btn-primary min-h-12 w-full">
-                {sending ? <><Spinner className="w-4" /> {tr('Sending')}</> : tr('Send to my manager')}
+                {sending ? <><Spinner className="w-4" /> Sending</> : 'Send to my manager'}
               </button>
-              <p className="text-center text-xs text-fg-3">{!finished && !moving.length ? saved.some((p) => p.stale) ? tr('Add a new photo first. The old ones were sent back.') : tr('Add a photo of the finished work first.') : tr('Only your manager sees this for now.')}</p>
+              <p className="text-center text-xs text-fg-3">{!finished && !moving.length ? saved.some((p) => p.stale) ? 'Add a new photo first. The old ones were sent back.' : 'Add a photo of the finished work first.' : 'Only your manager sees this for now.'}</p>
             </>
           )}
         </form>
