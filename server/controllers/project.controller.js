@@ -1,11 +1,13 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { actorRole, isManager } = require('../utils/roles');
-const { areActiveMembers, findInCompany } = require('../utils/access');
+const { areActiveMembers, findInCompany, isChatParticipant } = require('../utils/access');
 const { isUuid, isDay } = require('../utils/input');
 const { addProjectMembers, visibleProjectIds, membersByProject } = require('../utils/projects');
 const { readGoalLink, goalsById } = require('../utils/goals');
 const { signTaskProofs } = require('../utils/storage');
 const { taskFiles, dropFiles } = require('../utils/company-files');
+const { clearChat, projectChat, openProjectChat, projectChatChanged, tellApps } = require('../utils/chat-people');
+const { presentChats } = require('./chat.controller');
 const { PROJECT_PRIORITIES, normalizeEnum, upper } = require('../utils/enums');
 
 exports.getProjects = async (req, res) => {
@@ -222,6 +224,7 @@ exports.updateProject = async (req, res) => {
       .select()
       .single();
     if (error) throw error;
+    if (updates.name) projectChatChanged(req.io, project.id);
 
     res.status(200).json({ success: true, message: 'Project saved.', project: updated });
   } catch (error) {
@@ -230,12 +233,15 @@ exports.updateProject = async (req, res) => {
   }
 };
 
-/** The database deletes the project's tasks, their comments and files, and its member list with it. */
+/** The database deletes the project's tasks, their comments and files, its member list and its chat with it. */
 exports.deleteProject = async (req, res) => {
   try {
     if (!isUuid(req.params.projectId)) return res.status(404).json({ success: false, message: 'Project not found.' });
     // Its tasks go with it, and their files too.
     const files = await taskFiles(req.company.id, 'project_id', req.params.projectId);
+    const project = await findInCompany('projects', req.params.projectId, req.company.id, 'id');
+    const chat = project && await projectChat(project.id);
+    if (chat) await clearChat(req.company.id, chat.id);
     const { data: deleted, error } = await supabaseAdmin
       .from('projects')
       .delete()
@@ -245,6 +251,7 @@ exports.deleteProject = async (req, res) => {
     if (error) throw error;
     if (deleted.length === 0) return res.status(404).json({ success: false, message: 'Project not found.' });
     await dropFiles(files);
+    if (chat) tellApps(req.io, chat.id, chat.chat_members.map((m) => m.user_id), true);
 
     res.status(200).json({ success: true, message: 'Project deleted.' });
   } catch (error) {
@@ -267,6 +274,7 @@ exports.addMembers = async (req, res) => {
     }
 
     await addProjectMembers(project.id, userIds);
+    projectChatChanged(req.io, project.id);
     const members = (await membersByProject([project.id])).get(project.id);
     res.status(200).json({ success: true, message: 'People added.', members });
   } catch (error) {
@@ -317,10 +325,28 @@ exports.removeMember = async (req, res) => {
       .select('user_id');
     if (error) throw error;
     if (removed.length === 0) return res.status(404).json({ success: false, message: 'Not on this project.' });
+    projectChatChanged(req.io, project.id, { gone: [userId] });
 
     res.status(200).json({ success: true, message: 'Removed from the project.' });
   } catch (error) {
     console.error('Remove Project Member Error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to remove the person.' });
+  }
+};
+
+/** The chat of the project, for the people on it. Made the first time one of them opens it. */
+exports.openChat = async (req, res) => {
+  try {
+    const project = await findInCompany('projects', req.params.projectId, req.company.id, 'id, company_id, name');
+    const members = project && (await membersByProject([project.id])).get(project.id);
+    // Same answer as a missing project, so ids cannot be probed.
+    if (!members?.some((m) => m.user_id === req.user.id)) return res.status(404).json({ success: false, message: 'Only the people on a project have its chat.' });
+    const chat = await openProjectChat(project);
+    if (!isChatParticipant(chat, req.user.id)) return res.status(404).json({ success: false, message: 'Only the people on a project have its chat.' });
+    const [presented] = await presentChats([chat], req.user.id);
+    return res.status(200).json({ success: true, chat: presented });
+  } catch (error) {
+    console.error('Open Project Chat Error:', error.message);
+    return res.status(500).json({ success: false, message: 'Could not open the chat. Try again.' });
   }
 };

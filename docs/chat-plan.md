@@ -17,7 +17,8 @@ Agreed order (2026-12-24). Each step is built, tested and released on its own.
 | 3e. Pins | Pinned messages at the top of a chat | Live 2026-12-25 |
 | 3f. Mute | No alerts from a busy chat for a while | Live 2026-12-25 |
 | 3g. Groups | A chat that only the people in it can see | Live 2026-12-25 |
-| 3b. Team | A chat per project, share a task or goal | After 2 |
+| 3h. Project chat | A chat for each project | Live 2026-12-25 |
+| 3b. Team | Share a task or goal | Next |
 | Later | announcements channel, voice messages, last seen, link previews, polls, calls | When asked for |
 
 Keeping the server awake needs a paid Render plan, so it is the owner's decision.
@@ -108,6 +109,12 @@ The owner's rules (2026-12-24). The server enforces them (`server/controllers/me
 - Someone added later can read what was written before. It does not count as unread for them.
 - `chats.type = 'GROUP'` and the table `chat_members` (migration 41). A database trigger takes people out of the groups of a company they leave. `chatMemberIds` in `server/utils/access.js` is the one place that knows who is in a chat. A chat read without its `chat_members` is closed to everyone, so use `findChat`, `WHOLE_CHAT` or `CHAT_PEOPLE`.
 - Never put a server from before migration 41 back while there are groups: it shows them to the whole company.
+
+## Project chat
+
+- **Chat** on the page of a project opens its chat, for the people on the project. It is made the first time one of them opens it, so projects that do not need one add nothing to the list. The header of the chat leads back to the project.
+- The people are always those of the project, active in the company. Database triggers keep `chat_members` and the name the same (migration 42), so nobody has to be added twice. An owner or manager who is not on the project does not have its chat.
+- `chats.type = 'PROJECT'` with `project_id`. Deleting the project deletes its chat and files.
 
 ## Mute
 

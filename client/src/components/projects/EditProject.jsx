@@ -40,7 +40,7 @@ export default function EditProject({ companyId, project, canDelete, onClose, on
 
   const remove = async () => {
     const tasks = count === 0 ? 'It has no tasks.' : count === 1 ? 'Its 1 task is deleted with it, including comments and files.' : `Its ${count} tasks are deleted with it, including their comments and files.`;
-    if (!(await confirm({ title: `Delete ${project.name}?`, message: `${tasks} This cannot be undone.`, confirmLabel: 'Delete project', tone: 'danger' }))) return;
+    if (!(await confirm({ title: `Delete ${project.name}?`, message: `${tasks} Its chat is deleted too. This cannot be undone.`, confirmLabel: 'Delete project', tone: 'danger' }))) return;
     setBusy('delete');
     try {
       await API.delete(url);

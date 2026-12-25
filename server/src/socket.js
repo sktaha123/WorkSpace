@@ -45,17 +45,17 @@ const tokenExpiry = (token) => {
 
 /**
  * Who hears about a new message, whether or not they have that conversation open:
- * a channel reaches everyone connected to the company, a direct message its two people and a group those in it.
+ * a channel reaches everyone connected to the company, a direct message its two people, a group or project those in it.
  */
 const messageRooms = (chat) => [`chat_${chat.id}`, ...(chatMemberIds(chat)?.map((id) => `user_${id}`) || [`company_${chat.company_id}`])];
 
 /**
  * Who sees that someone is typing: a channel reaches the company, a direct chat the other person's connections in
- * this company (onlineUsers), so someone who was removed from it hears nothing. In a group it is those who have it
- * open: `chat` is from when this person entered, and people may have left since.
+ * this company (onlineUsers), so someone who was removed from it hears nothing. In a group or project it is those
+ * who have it open: `chat` is from when this person entered, and people may have left since.
  */
 const typingRooms = (chat, userId) => {
-  if (chat.type === 'GROUP') return [`chat_${chat.id}`];
+  if (['GROUP', 'PROJECT'].includes(chat.type)) return [`chat_${chat.id}`];
   if (chat.type !== 'DIRECT') return [`chat_${chat.id}`, `company_${chat.company_id}`];
   const other = chat.initiator_user_id === userId ? chat.recipient_user_id : chat.initiator_user_id;
   const theirs = [...onlineUsers].filter(([, u]) => u.userId === other && u.companyId === chat.company_id);
