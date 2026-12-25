@@ -12,8 +12,9 @@ Agreed order (2026-12-24). Each step is built, tested and released on its own.
 | 2d. Unsent messages | Kept on the device and sent by themselves when the connection returns | Live 2026-12-24 |
 | 2e. Basics | older messages, "new messages" line, jump to latest | Live 2026-12-24 |
 | 3a. Mentions | @name in channels, with an alert and a mark in the list | Live 2026-12-24 |
+| 3c. Search | Messages, photos and files by their words | Live 2026-12-25 |
 | 3b. Team | A chat per project, message to task, share a task or goal | After 2 |
-| Later | Own groups, search, pins, mute, announcements channel, voice messages, last seen, link previews, polls, calls | When asked for |
+| Later | Own groups, pins, mute, announcements channel, voice messages, last seen, link previews, polls, calls | When asked for |
 
 Keeping the server awake needs a paid Render plan, so it is the owner's decision.
 
@@ -74,6 +75,13 @@ The owner's rules (2026-12-24). The server enforces them (`server/controllers/me
 - Only in channels, and only active members of the company. A direct chat has nobody else to call.
 - The app sends who it thinks is mentioned; `server/utils/mentions.js` keeps those who belong there and whose "@name" is in the text, and stores them with the message (`messages.mentions`, migration 23) with the name as it was written.
 - A mentioned person gets an alert of their own ("Priya Nair mentioned you in #general") in place of the ordinary one, and an @ in the chat list until they open the channel. An edit changes who is mentioned but sends no second alert.
+
+## Search
+
+- One field finds people, channels and messages. `GET /communication/search?q=&before=` (`server/controllers/chat-search.controller.js`) gives 30 messages at a time, newest first, only from conversations the person is in, without deleted ones or those they deleted for themselves.
+- Every word must be in the text, in the file's name or be the start of the sender's name, and at least one in the text or file name. So "ravi photo" finds photos Ravi sent (every photo is named "Photo"), and "ravi" alone finds where Ravi is mentioned.
+- A tap opens the conversation at that message. The app asks for everything back to it in one go (`?before=<time>&from=<time>`, 1000 messages per request).
+- There is no index for the words. It reads the messages of the person's conversations, which is fine for tens of thousands. Beyond that, add a trigram index on `messages.content` and `file_name`.
 
 ## Where the API runs
 

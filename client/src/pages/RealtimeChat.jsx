@@ -19,6 +19,9 @@ import { amend, merge, prepend, recall, receive, remember, remove, setReadingCha
 import { clearChatAlert } from '../services/push';
 import { useConfirm } from '../context/confirmStore';
 import { firstNew, mergeReads, messageText, seenBy, withRead, withUnsent } from '../utils/chat';
+import useMessageSearch from '../hooks/useMessageSearch';
+import SearchInput from '../components/SearchInput';
+import MessageResults from '../components/chat/MessageResults';
 import ConversationList from '../components/chat/ConversationList';
 import Thread from '../components/chat/Thread';
 import MessageMenu from '../components/chat/MessageMenu';
@@ -68,6 +71,9 @@ export default function RealtimeChat() {
   const [draftFor, setDraftFor] = useState(null); // { chatId, kind: 'reply' | 'edit', message, kept }: what the message field is for
   const [older, setOlder] = useState({}); // { chatId: { before, loading, failed } }: the messages before those shown
   const [line, setLine] = useState(null); // { chatId, id }: the first message since this person last looked
+  const [query, setQuery] = useState(''); // what is searched for: people, channels and messages
+  const [target, setTarget] = useState(null); // { chatId, id, at }: a message found by searching, to go to
+  const [caughtUp, setCaughtUp] = useState(null); // the conversation whose newest page is here
   const ask = useConfirm();
 
   const inputRef = useRef(null);
@@ -77,6 +83,7 @@ export default function RealtimeChat() {
   const activeId = activeChat?.id;
   const userId = user?.id;
   const companyId = activeCompany?.id;
+  const search = useMessageSearch(companyId, query);
   const { typing, type, stop: stopTyping } = useTyping(socket, activeId);
   const files = useAttachments(activeId);
   const lost = useLostConnection(socket);
@@ -215,9 +222,10 @@ export default function RealtimeChat() {
     }
   }, [companyId, userId]);
 
+  const arrived = useCallback(() => setTarget(null), []);
   const loadingOlder = useRef(null);
-  /** Fetches the page before what is shown. Resolves to whether there may be more. */
-  const loadOlder = useCallback(() => {
+  /** Fetches the page before what is shown, or everything back to the time `from`. Resolves to whether there may be more. */
+  const loadOlder = useCallback((from) => {
     const chatId = shownId.current;
     const { before } = olderNow.current[chatId] || {};
     if (!before) return Promise.resolve(false);
@@ -227,7 +235,7 @@ export default function RealtimeChat() {
     const fits = () => recall(userId, chatId)?.[0]?.id === top;
     const mark = (state) => setOlder((prev) => ({ ...prev, [chatId]: state }));
     mark({ before, loading: true });
-    const request = API.get(`/companies/${companyId}/communication/chats/${chatId}/messages`, { params: { before }, noSaved: true }).then(({ data }) => {
+    const request = API.get(`/companies/${companyId}/communication/chats/${chatId}/messages`, { params: { before, from }, noSaved: true }).then(({ data }) => {
       if (!fits()) return true;
       change(chatId, (shown) => prepend(shown, data.messages));
       mark({ before: data.before });
@@ -248,7 +256,8 @@ export default function RealtimeChat() {
     if (!activeId) return;
     setThread({ chatId: activeId, messages: recall(userId, activeId) });
     setLine(null);
-    fetchMessages(activeId, { opening: true }).then(() => { if (shownId.current === activeId) markRead(activeId); });
+    setCaughtUp(null);
+    fetchMessages(activeId, { opening: true }).then(() => { if (shownId.current === activeId) { setCaughtUp(activeId); markRead(activeId); } });
   }, [activeId, userId, fetchMessages, markRead]);
 
   // While the live connection is down, messages come by asking, and are read then.
@@ -498,7 +507,17 @@ export default function RealtimeChat() {
     retry: () => latest.current.retry(),
   }), []);
 
-  const channelChats = chats.filter(c => c.type !== 'DIRECT');
+  const openFound = (message) => {
+    const chat = chats.find((c) => c.id === message.chat_id);
+    if (!chat) { fetchChatsAndMembers(); return; }
+    setTarget({ chatId: chat.id, id: message.id, at: message.created_at });
+    openChat(chat);
+  };
+  const found = <MessageResults search={search} chats={chats} me={userId} onOpen={openFound} />;
+
+  const matches = (name) => String(name || '').toLowerCase().includes(query.trim().toLowerCase());
+  const channelChats = chats.filter(c => c.type !== 'DIRECT' && matches(c.name || 'general'));
+  const colleagues = teamMembers.filter((m) => m.user_id !== userId && matches(m.profiles?.name));
   const dmChats = chats.filter(c => c.type === 'DIRECT');
   const onlineCount = teamMembers.filter(m => onlineUserIds.has(m.user_id)).length;
 
@@ -520,6 +539,9 @@ export default function RealtimeChat() {
           me={user?.id}
           online={onlineUserIds}
           typing={typing}
+          query={query}
+          onQuery={setQuery}
+          results={found}
           onOpen={openChat}
           onOpenPerson={handleOpenDM}
           onRetry={() => { setListState('loading'); fetchChatsAndMembers(); }}
@@ -534,6 +556,7 @@ export default function RealtimeChat() {
           </div>
         </div>
 
+        <div className="px-2 pt-2"><SearchInput value={query} onChange={setQuery} label="Search chat" placeholder="Search chat" /></div>
         <div className="scrollbar-thin flex-1 overflow-y-auto p-2" data-lenis-prevent>
           {channelChats.length > 0 && (
             <>
@@ -550,8 +573,8 @@ export default function RealtimeChat() {
             </>
           )}
 
-          <p className="px-2.5 pb-1 pt-3 text-2xs text-fg-3">People</p>
-          {teamMembers.filter((m) => m.user_id !== user?.id).map((m) => {
+          {colleagues.length > 0 && <p className="px-2.5 pb-1 pt-3 text-2xs text-fg-3">People</p>}
+          {colleagues.map((m) => {
             const prof = m.profiles || {};
             const isOnline = onlineUserIds.has(m.user_id);
             const dmChat = dmChats.find((c) => c.recipient_user_id === m.user_id);
@@ -569,6 +592,7 @@ export default function RealtimeChat() {
               </button>
             );
           })}
+          {found}
         </div>
       </aside>}
 
@@ -595,6 +619,8 @@ export default function RealtimeChat() {
           loading={loadingThread}
           failed={threadFailed}
           older={olderHere}
+          target={target?.chatId === activeId && caughtUp === activeId ? target : null}
+          onArrived={arrived}
           onOlder={loadOlder}
           onRetry={actions.retry}
           onMenu={actions.menu}

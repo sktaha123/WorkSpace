@@ -39,9 +39,10 @@ const Skeleton = () => (
  *
  * `newFrom`: the first message that arrived since the person last looked; a line is drawn above it.
  * `older`: { more, loading, failed } for the messages before the first one here. `onOlder` fetches them and resolves to
- * whether there may be even more. `onMenu`, `onReact`, `onOpenPhoto`, `onOlder` and `onRetry` must not change between renders.
+ * whether there may be even more. `target`: { id, at }, a message to go to, however far back; `onArrived` is called once
+ * it was tried. `onMenu`, `onReact`, `onOpenPhoto`, `onOlder`, `onArrived` and `onRetry` must not change between renders.
  */
-function Thread({ chatId, messages, me, seen, newFrom, loading, failed, older, onOlder, onRetry, onMenu, onReact, onOpenPhoto }) {
+function Thread({ chatId, messages, me, seen, newFrom, loading, failed, older, target, onArrived, onOlder, onRetry, onMenu, onReact, onOpenPhoto }) {
   const area = useRef(null);
   const line = useRef(null);
   const [away, setAway] = useState(false); // far enough from the end to offer a way back
@@ -110,22 +111,34 @@ function Thread({ chatId, messages, me, seen, newFrom, loading, failed, older, o
   // Whoever takes hold of the page decides where it goes.
   const release = () => { at.current.gliding = false; };
 
-  const openQuote = async (id) => {
+  /** Goes to a message, fetching older ones until it is here. `from`: when it was sent, if known, to fetch them in one go. */
+  const goTo = async (id, from) => {
     const find = () => document.getElementById(`message-${id}`);
     const near = Boolean(find());
     let more = older.more;
     for (let page = 0; !find() && more && page < QUOTE_PAGES; page += 1) {
-      more = await onOlder();
+      more = await onOlder(from);
       await new Promise((resolve) => { requestAnimationFrame(() => setTimeout(resolve, 0)); });
     }
     const el = find();
-    if (!el) { toast('That message is further back.'); return; }
+    if (!el) { toast(from ? 'That message did not load.' : 'That message is further back.'); return; }
     release();
+    at.current.end = false;
     // A long glide would be cut short by the next older page.
-    el.scrollIntoView({ behavior: near ? 'smooth' : 'auto', block: 'center' });
+    el.scrollIntoView({ behavior: near && !from ? 'smooth' : 'auto', block: 'center' });
     el.classList.add('bg-surface-2');
     setTimeout(() => el.classList.remove('bg-surface-2'), 1400);
   };
+
+  const latestGoTo = useRef(goTo);
+  useEffect(() => { latestGoTo.current = goTo; });
+  const { id: targetId, at: targetAt } = target || {};
+  useEffect(() => {
+    if (!targetId) return undefined;
+    // After the conversation has found its own place.
+    const timer = setTimeout(() => latestGoTo.current(targetId, targetAt).finally(onArrived), 60);
+    return () => clearTimeout(timer);
+  }, [targetId, targetAt, onArrived]);
 
   return (
     <div className="relative min-h-0 flex-1">
@@ -140,7 +153,7 @@ function Thread({ chatId, messages, me, seen, newFrom, loading, failed, older, o
         {older.more && messages.length > 0 && (
           <div className="flex h-11 items-center justify-center">
             {older.failed
-              ? <button type="button" onClick={onOlder} className="px-4 py-2 text-xs font-medium text-accent-text">Older messages did not load. Try again</button>
+              ? <button type="button" onClick={() => onOlder()} className="px-4 py-2 text-xs font-medium text-accent-text">Older messages did not load. Try again</button>
               : <span role="status" aria-label="Loading older messages"><Spinner className="w-4" /></span>}
           </div>
         )}
@@ -171,7 +184,7 @@ function Thread({ chatId, messages, me, seen, newFrom, loading, failed, older, o
                 seen={msg.sender_id === me && seenBy(seen, msg).length > 0}
                 onMenu={onMenu}
                 onReact={onReact}
-                onOpenQuote={openQuote}
+                onOpenQuote={goTo}
                 onOpenPhoto={onOpenPhoto}
               />
             </Fragment>

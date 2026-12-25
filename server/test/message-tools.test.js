@@ -23,6 +23,7 @@ const query = (table) => {
   const b = {
     select: () => b,
     limit: (n) => { max = n; return b; },
+    gte: (k, v) => { filters.push((r) => new Date(r[k]) >= new Date(v)); return b; },
     lte: (k, v) => { filters.push((r) => new Date(r[k]) <= new Date(v)); return b; },
     order: (key) => { db[table].sort((x, y) => new Date(y[key]) - new Date(x[key])); return b; },
     eq: (k, v) => { filters.push((r) => r[k] === v); return b; },
@@ -274,4 +275,13 @@ test('names with signs and other alphabets are found, and an edit changes who is
   await call(messages.editMessage, ANA, { messageId: message.id }, { content: 'see @Zoë Şahin', mentions: `${BEN},${CARL}` });
   const [, , changed] = sent.findLast(([event]) => event === 'message_changed');
   assert.deepEqual(changed.mentions, [{ id: CARL, name: 'Zoë Şahin' }]);
+});
+
+test('a message far back comes with everything after it in one go', async () => {
+  db.messages = Array.from({ length: 250 }, (_, i) => ({ id: id(1000 + i), chat_id: DIRECT, sender_id: ANA, content: `m${i}`, created_at: at(i), reactions: [] }));
+  const page = async (query) => (await call(chats.getChatMessages, BEN, { chatId: DIRECT }, {}, undefined, query));
+  const { before } = (await page()).body;
+  const { body } = await page({ before, from: at(20) });
+  assert.deepEqual([body.messages[0].content, body.messages.at(-1).content, body.before], ['m20', 'm150', at(20)]);
+  assert.equal((await page({ before, from: 'soon' })).code, 400);
 });

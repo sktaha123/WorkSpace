@@ -47,3 +47,12 @@ export const firstNew = (messages, me, seen, known) => {
 export const messageText = (m) => (m.deleted_at ? 'This message was deleted' : m.content || m.file_name || 'Attachment');
 
 export const messageTime = (m) => (m.created_at ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '');
+
+/** When something was sent, as short as it can be. */
+export const shortTime = (value) => {
+  const date = new Date(value);
+  const now = new Date();
+  if (date.toDateString() === now.toDateString()) return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const days = (now - date) / 86400000;
+  return date.toLocaleDateString(undefined, days < 6 ? { weekday: 'short' } : { day: 'numeric', month: 'short' });
+};

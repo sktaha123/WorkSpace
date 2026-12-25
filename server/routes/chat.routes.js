@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router({ mergeParams: true });
 const chatController = require('../controllers/chat.controller');
+const chatSearchController = require('../controllers/chat-search.controller');
 const messageController = require('../controllers/message.controller');
 const { authenticateToken } = require('../middleware/auth.middleware');
 const { checkCompanyAccess } = require('../middleware/tenant.middleware');
@@ -9,6 +10,7 @@ const { uploadLimiter } = require('../middleware/rate-limit.middleware');
 
 router.get('/chats', authenticateToken, checkCompanyAccess, chatController.getCompanyChats);
 router.get('/unread', authenticateToken, checkCompanyAccess, chatController.getUnread);
+router.get('/search', authenticateToken, checkCompanyAccess, chatSearchController.searchMessages);
 router.post('/dm', authenticateToken, checkCompanyAccess, chatController.getOrCreateDMChat);
 router.get('/chats/:chatId/messages', authenticateToken, checkCompanyAccess, chatController.getChatMessages);
 router.post('/chats/:chatId/messages', authenticateToken, checkCompanyAccess, uploadLimiter, chatUpload, chatController.sendMessage);

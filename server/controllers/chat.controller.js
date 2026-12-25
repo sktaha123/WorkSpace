@@ -1,6 +1,6 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { requireChat, isChatParticipant, areActiveMembers } = require('../utils/access');
-const { isUuid } = require('../utils/input');
+const { isUuid, isTime } = require('../utils/input');
 const { privatePath, signMessageFiles } = require('../utils/storage');
 const { storeFiles, dropFiles, answerRefusal } = require('../utils/company-files');
 const { lastMessages, unreadCounts, unreadChats, markRead, messageAudience, hiddenMessages, chatReads } = require('../utils/chats');
@@ -153,25 +153,29 @@ const quote = (target, names) => (!target || target.deleted_at
 const QUOTED = 'id, chat_id, sender_id, content, file_name, deleted_at';
 
 const PAGE = 100;
-const TIME = /^\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:\d{2})$/;
+const JUMP = 1000; // the most rows the database gives at once
 
-/** The newest messages, or with ?before=<time of a message> those up to that time. `before` in the answer: where the page before it ends, or null at the start of the conversation. */
+/** The newest messages, or with ?before=<time of a message> those up to that time. `before` in the answer: where the page before it ends, or null at the start of the conversation.
+ * With ?from=<time> as well, everything between the two, to get to a message far back in one go. */
 exports.getChatMessages = async (req, res) => {
   try {
     const { chatId } = req.params;
-    const { before } = req.query || {};
-    if (before !== undefined && (!TIME.test(before) || Number.isNaN(Date.parse(before)))) {
+    const { before, from } = req.query || {};
+    if ([before, from].some((time) => time !== undefined && !isTime(time))) {
       return res.status(400).json({ success: false, message: 'Not a valid time.' });
     }
     let page = supabaseAdmin.from('messages').select('*').eq('chat_id', chatId);
     // Up to and including: another message may have the very same time. The app has the one it asked from already.
     if (before) page = page.lte('created_at', before);
+    const far = Boolean(before && from);
+    if (far) page = page.gte('created_at', from);
+    const size = far ? JUMP : PAGE;
 
     // One page, shown oldest first. Read while access is checked, and used only once that passed.
     const [chat, hidden, { data: newest, error }] = await Promise.all([
       requireChat(req, res, chatId),
       isUuid(chatId) ? hiddenMessages(req.user.id, [chatId]) : null,
-      page.order('created_at', { ascending: false }).limit(PAGE),
+      page.order('created_at', { ascending: false }).limit(size),
     ]);
     if (!chat) return;
 
@@ -206,7 +210,7 @@ exports.getChatMessages = async (req, res) => {
       reply: m.reply_to ? quote(answered(m), profilesMap) : null,
     })));
 
-    res.status(200).json({ success: true, messages: result, seen, before: newest.length === PAGE ? newest.at(-1).created_at : null });
+    res.status(200).json({ success: true, messages: result, seen, before: newest.length === size || (far && newest.length) ? newest.at(-1).created_at : null });
   } catch (error) {
     console.error('Get Messages Error:', error.message);
     res.status(500).json({ success: false, message: 'Error fetching messages.' });
