@@ -5,7 +5,8 @@ import toast from 'react-hot-toast';
 import API from '../../services/api';
 import useStuck from '../../hooks/useStuck';
 import { stuckText } from '../../utils/stuck';
-import { plural } from '../home/homeData';
+import DayStrand from '../home/DayStrand';
+import EmptyState from '../EmptyState';
 import { dueOf, subtaskCount } from '../tasks/taskMeta';
 import StuckSheet from '../tasks/StuckSheet';
 import TaskVerificationModal from '../TaskVerificationModal';
@@ -72,7 +73,7 @@ function TaskRows({ tasks, onPick }) {
  * Home on a phone for people who only do the work (docs/staff-screen.md): one task with its buttons, then the rest of
  * today. `items` is the ordered list of homeData.js. Work without a hurry, projects and goals are a tap away.
  */
-export default function StaffHome({ title, companyId, items, inReview, tasksFailed, day, onChanged, onCheckin }) {
+export default function StaffHome({ title, note, strand, companyId, items, inReview, tasksFailed, day, onChanged, onCheckin }) {
   const [picked, setPicked] = useState(null);
   const [sending, setSending] = useState(null); // { task, photo }
   const [stuckTask, setStuckTask] = useState(null);
@@ -86,7 +87,6 @@ export default function StaffHome({ title, companyId, items, inReview, tasksFail
   const rest = free.filter((i) => i.task !== now);
   const today = rest.filter((i) => i.urgent).map((i) => i.task);
   const later = rest.length - today.length;
-  const dueCount = open.filter((i) => i.urgent).length;
   const nowIsDue = free.some((i) => i.task === now && i.urgent);
   const checkins = items.filter((i) => i.keyResult).map((i) => ({ keyResult: i.keyResult, note: i.meta }));
 
@@ -103,6 +103,7 @@ export default function StaffHome({ title, companyId, items, inReview, tasksFail
     setFinishing(true);
     try {
       await setStatus(task, 'COMPLETED'); // the server sends it to the manager first
+      navigator.vibrate?.(12);
       toast.success((t) => (
         <span className="flex items-center gap-3">
           Sent to your manager to check
@@ -125,7 +126,12 @@ export default function StaffHome({ title, companyId, items, inReview, tasksFail
     <div className="space-y-8 px-4 py-4 sm:px-6">
       <header>
         <h1 className="font-display text-4xl font-medium leading-[1.1] tracking-[-0.025em] text-fg">{title}</h1>
-        {!tasksFailed && <p className="mb-2 mt-1 text-sm text-fg-3">{dueCount ? `${plural(dueCount, 'task', 'tasks')} for today.` : 'Nothing is due today.'}</p>}
+        {!tasksFailed && (
+          <>
+            <p className="mt-1 text-sm text-fg-3">{note}</p>
+            <DayStrand {...strand} className="mb-3 mt-2" />
+          </>
+        )}
         <Day {...day} />
       </header>
 
@@ -135,7 +141,7 @@ export default function StaffHome({ title, companyId, items, inReview, tasksFail
             <Section id="now" title={now.id === picked ? 'Your task' : nowIsDue ? 'Do this first' : 'Next'}>
               <NowTask key={now.id} task={now} busy={finishing} onDone={finish} onPhoto={(task, photo) => setSending({ task, photo })} onStuck={setStuckTask} />
             </Section>
-          ) : !stuck.length && <p className="text-sm text-fg-3">You have no open tasks. New ones appear here.</p>}
+          ) : !stuck.length && <EmptyState scene="rest" title="You have no open tasks" description="New ones appear here." />}
 
           {today.length > 0 && <Section id="after" title={nowIsDue && now.id !== picked ? 'After that' : 'Also today'}><TaskRows tasks={today} onPick={pick} /></Section>}
 

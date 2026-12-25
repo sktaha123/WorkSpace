@@ -8,6 +8,7 @@ import { Toaster } from 'react-hot-toast';
 import { useIsPhone } from './hooks/useIsPhone';
 import useAppUpdate from './hooks/useAppUpdate';
 import { Loader } from './components/Brand';
+import ThreadCheck from './components/ui/ThreadCheck';
 
 import AuthLayout from './layouts/AuthLayout';
 import MainLayout from './layouts/MainLayout';
@@ -85,7 +86,7 @@ function Screens() {
               boxShadow: 'var(--ws-shadow-pop)',
             },
             success: {
-              iconTheme: { primary: 'var(--ws-ok)', secondary: 'var(--ws-surface-2)' },
+              icon: <ThreadCheck className="h-5 w-[30px]" />,
             },
             error: {
               iconTheme: { primary: 'var(--ws-bad)', secondary: 'var(--ws-surface-2)' },

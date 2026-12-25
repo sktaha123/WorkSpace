@@ -7,6 +7,7 @@ Short on purpose. The source of truth is `client/src/index.css`. If this page an
 WorkSphere is about **progress against time**, and the interface is built around showing it.
 
 - **The pace bar** is the signature: a bar (how much is done) with a marker (today, the share of time that has passed). Goals, key results, projects and the top bar all use it. A bar that reaches the mark is keeping pace.
+- **The threads** are the brand's second sign. Home opens with today as a bundle of threads (`components/home/DayStrand.jsx`): loose for what is still open, straight for what is done. Empty screens show a small drawing finished by one red thread (`components/ui/Scene.jsx`), and a success message carries a thread that ties itself into a tick (`components/ui/ThreadCheck.jsx`). Their colours are `--ws-strand-a` to `-d`, for threads only.
 - Flat neutral surfaces, hairline borders, tight corners taken from the angular logo mark.
 - One accent, deep red, for actions, selection and "today". Ordinary progress and stages are neutral, delete buttons are outlined, and slow, soft aurora curtains (red, amber, rose, violet, teal) (`components/Aurora.jsx`) drift behind the app; they hold still for reduced motion, and people can turn them and the see-through panels off (account menu, or Profile, Appearance). Green, amber and red only ever mean status.
 - Read `docs/redesign/anti-slop.md` before adding visuals or copy.
@@ -40,6 +41,8 @@ Radius: cards 10px (`rounded-2xl`), controls 7 to 8px (`rounded-xl`), badges 5px
 | Switching views or filters | `components/ui/Segmented.jsx` |
 | A number with a label | `components/ui/Stat.jsx` |
 | Cards, buttons, badges, inputs | `ws-card`, `ws-btn-primary` / `-secondary` / `-dark` / `-danger` (destructive confirmations only), `ws-badge` + colour, `ws-input` |
+| Nothing here yet | `components/EmptyState.jsx` with a `scene`. `small` inside a section. Add a drawing to `Scene.jsx`: one grey outline, one red thread |
+| Counts per day or month | `components/ui/ColumnChart.jsx`. Never a smooth line: nothing happens between two days |
 | Loading | `components/Brand.jsx` (`Loader`, `Spinner`), `skeleton-shimmer` |
 | Icons | `components/Icons.jsx` for navigation: one smooth open line and one short "thread" that finishes it, like the logo's G. The thread is red only on the open tab. `lucide-react` elsewhere until redrawn |
 | Dialogs and side panels | `components/Modal.jsx` |
@@ -49,6 +52,8 @@ Radius: cards 10px (`rounded-2xl`), controls 7 to 8px (`rounded-xl`), badges 5px
 
 - **Say what is going on first.** List screens open with `components/phone/Overview.jsx`: one sentence, then the whole list as one bar with a count per part. Pressing a part filters the list. My work splits by stage, Goals by health, Projects by pace (`utils/project.js`), Members by who is in, Departments by who has one, Reviews by how long work has waited (`utils/review.js`). Projects and Goals leave the sentence out, because it would only repeat the counts. Reports separates what is true now from what happened in the chosen period.
 - No boxed cards here either: flat, full-width rows and hairlines.
+- On a manager's Home the team is a row of faces, who is in first, with a ring for present or on leave.
+- A choice that staff make in a hurry has a picture beside its words (`StuckSheet.jsx`).
 - On Home (`components/phone/PhoneHome.jsx`) a row says each thing once: a name, the pace bar, one line on how that is going. The Projects page uses the same row (`components/phone/ProgressRow.jsx`) with the people added. Description, budget and task counts are on the project's own page.
 - Wide tables get a phone shape. Attendance is a month calendar with the chosen day's people under it (`components/phone/PhoneAttendance.jsx`).
 - A row shows information and one action. Rarer actions, such as a member's role, open in a sheet.
@@ -105,7 +110,7 @@ The user reads **goal** and **key result**. "Objective" stays in code and the da
 ## Motion rules
 
 1. Motion shows a change: a bar filling, "today" landing on it, a list arriving, a highlight sliding.
-2. Under 350 ms. Only the loader loops.
+2. Under 350 ms. Only the loader loops. Threads take longer because they are the picture, not a delay: up to a second in a drawing, 2.6 seconds on Home, then they rest.
 3. No bounce, glow, confetti or hover lift.
 4. `prefers-reduced-motion: reduce` turns animation off.
 

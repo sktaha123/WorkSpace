@@ -11,10 +11,11 @@ import { RouteSkeleton } from '../components/SkeletonLoader';
 import PhoneHome from '../components/phone/PhoneHome';
 import StaffHome from '../components/phone/StaffHome';
 import MyProjects from '../components/home/MyProjects';
+import DayStrand from '../components/home/DayStrand';
 import DoNext from '../components/home/DoNext';
 import StuckList from '../components/home/StuckList';
 import YourDay from '../components/home/YourDay';
-import { dayKey, doNext, loadHome, plural, stuckTasks, mergeHome, HOME_AREAS } from '../components/home/homeData';
+import { dayKey, dayNote, doNext, doneToday, loadHome, stuckTasks, mergeHome, HOME_AREAS } from '../components/home/homeData';
 
 function Tile({ label, value, tone = 'text-fg', to }) {
   return (
@@ -63,7 +64,9 @@ export default function EmployeeHome() {
   const keyResults = data.keyResults || [];
 
   const title = `${greeting}${firstName ? `, ${firstName}` : ''}`;
-  const note = urgent ? `${plural(urgent, 'thing needs', 'things need')} you today.` : 'Nothing is urgent today.';
+  const finished = doneToday(data.tasks, user?.id, today);
+  const strand = { done: finished, total: finished + urgent };
+  const note = dayNote(finished, urgent);
   const stuckList = stuck.length > 0 && <StuckList companyId={companyId} tasks={stuck} onChanged={refresh} />;
   const checkin = <CheckinModal isOpen={Boolean(checkinFor)} onClose={() => setCheckinFor(null)} companyId={companyId} keyResult={checkinFor} onSaved={refresh} />;
 
@@ -71,7 +74,7 @@ export default function EmployeeHome() {
   if (isPhone && !leadsDepartment) {
     return (
       <>
-        <StaffHome title={title} companyId={companyId} items={items} inReview={inReview || 0} tasksFailed={data.tasks === null} day={day} onChanged={refresh} onCheckin={setCheckinFor} />
+        <StaffHome title={title} note={note} strand={strand} companyId={companyId} items={items} inReview={inReview || 0} tasksFailed={data.tasks === null} day={day} onChanged={refresh} onCheckin={setCheckinFor} />
         {checkin}
       </>
     );
@@ -82,6 +85,7 @@ export default function EmployeeHome() {
         <PhoneHome
           title={title}
           note={note}
+          strand={strand}
           counts={[
             { label: 'Open tasks', value: open && open.length, to: '/tasks' },
             { label: 'Overdue', value: overdue, to: '/tasks', tone: 'text-bad' },
@@ -106,6 +110,8 @@ export default function EmployeeHome() {
         title={title}
         description={note}
       />
+
+      <DayStrand {...strand} className="!mt-3" />
 
       <div className="grid grid-cols-3 gap-x-4 border-y border-line py-4 lg:gap-x-8 lg:py-6">
         <Tile label="Open tasks" value={open?.length} to="/tasks" />

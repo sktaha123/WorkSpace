@@ -10,7 +10,7 @@ import { STAGES } from '../components/tasks/taskMeta';
 import ProgressBar from '../components/okr/ProgressBar';
 import PageHeader from '../components/PageHeader';
 import Stat, { StatRow } from '../components/ui/Stat';
-import AreaChart from '../components/ui/AreaChart';
+import ColumnChart from '../components/ui/ColumnChart';
 import Avatar from '../components/ui/Avatar';
 import StageBar from '../components/StageBar';
 import OkrSummaryCard from '../components/okr/OkrSummaryCard';
@@ -262,10 +262,10 @@ export default function Dashboard() {
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-sm font-semibold text-fg">Tasks created, completed and sent back</h2>
               <div className="flex gap-4 text-xs text-fg-3">
-                {SERIES.map((s) => <span key={s.key} className="flex items-center gap-1.5"><span className="h-2 w-2 rounded-[2px]" style={{ background: s.color }} />{s.label}</span>)}
+                {SERIES.map((s) => <span key={s.key} className="flex items-center gap-1.5"><span className={s.key === 'created' ? 'h-0.5 w-3 rounded-full' : 'h-2 w-2 rounded-[2px]'} style={{ background: s.color }} />{s.label}</span>)}
               </div>
             </div>
-            <AreaChart key={`${range}-${project}`} data={points} series={SERIES} height={isPhone ? 200 : 260} />
+            <ColumnChart key={`${range}-${project}`} data={points} up={SERIES[0]} mark={SERIES[1]} down={SERIES[2]} height={isPhone ? 200 : 260} />
           </section>
 
           {/* On phones the overview already shows the stages. */}

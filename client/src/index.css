@@ -41,6 +41,12 @@
   --ws-accent-fg: #ffffff;
   --ws-accent-text: #d9808a;
 
+  /* The brand's four threads (DayStrand, Scene). */
+  --ws-strand-a: #d23a50;
+  --ws-strand-b: #ec6842;
+  --ws-strand-c: #a32739;
+  --ws-strand-d: #f0aaa0;
+
   /* Aurora behind the app: red, amber and gold, softened with rose, violet and teal. */
   --ws-glow-a: rgb(170 30 50 / 0.42);
   --ws-glow-b: rgb(196 76 28 / 0.30);
@@ -73,6 +79,10 @@
   --ws-accent-hover: #731322;
   --ws-accent-fg: #ffffff;
   --ws-accent-text: #8b1a2b;
+  --ws-strand-a: #c4283e;
+  --ws-strand-b: #e2673c;
+  --ws-strand-c: #8b1a2b;
+  --ws-strand-d: #dc8f86;
   --ws-glow-a: rgb(175 32 52 / 0.20);
   --ws-glow-b: rgb(226 104 40 / 0.20);
   --ws-glow-c: rgb(238 176 48 / 0.24);
@@ -385,6 +395,11 @@ html, body {
 /* Charts draw themselves once. pathLength="1" on the path makes the dash maths trivial. */
 @keyframes drawLine { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 .ws-draw { stroke-dasharray: 1; animation: drawLine 0.35s var(--ease-ws) both; }
+/* The thread in a drawing (Scene), and the tick when something worked (ThreadCheck), draw themselves once. */
+.ws-scene-thread { stroke: var(--ws-strand-a); stroke-dasharray: 1; animation: drawLine 0.9s var(--ease-ws) both; }
+.ws-scene-dot { fill: var(--ws-strand-a); animation: popIn 0.2s var(--ease-ws) 0.7s both; transform-box: fill-box; transform-origin: center; }
+.ws-check { stroke: var(--ws-ok); stroke-dasharray: 1; animation: drawLine 0.5s var(--ease-ws) both; }
+@media (prefers-reduced-motion: reduce) { .ws-scene-thread, .ws-scene-dot, .ws-check { animation: none; } }
 @keyframes growBar { from { transform: scaleY(0); } to { transform: none; } }
 .ws-grow { transform-origin: bottom; transform-box: fill-box; animation: growBar 0.35s var(--ease-ws) both; }
 

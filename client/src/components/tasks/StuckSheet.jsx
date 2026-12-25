@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import Modal from '../Modal';
+import { WriteIcon } from '../Icons';
 import { STUCK_REASONS } from '../../utils/stuck';
 
-const ROW = 'flex min-h-[54px] w-full items-center justify-between gap-3 px-5 text-left text-base text-fg transition-colors hover:bg-surface-2 active:bg-surface-2 disabled:opacity-50';
+const ROW = 'flex min-h-[60px] w-full items-center gap-4 px-5 text-left text-base text-fg transition-colors hover:bg-surface-2 active:bg-surface-2 disabled:opacity-50';
+
+const PICTURE = 'h-7 w-7 shrink-0 text-fg-2 [--ws-ic-thread:var(--ws-strand-a)]';
 
 /** "What is stopping you?" One tap sends it; only "Something else" asks for words. */
 export default function StuckSheet({ task, busy, onSend, onClose }) {
@@ -24,10 +27,10 @@ export default function StuckSheet({ task, busy, onSend, onClose }) {
       ) : (
         <>
           <ul className="-mx-5 -mt-3 divide-y divide-line border-b border-line">
-            {STUCK_REASONS.map(({ id, label }) => (
-              <li key={id}><button type="button" disabled={busy} onClick={() => send(id)} className={ROW}>{label}</button></li>
+            {STUCK_REASONS.map(({ id, label, icon: Icon }) => (
+              <li key={id}><button type="button" disabled={busy} onClick={() => send(id)} className={ROW}><Icon className={PICTURE} />{label}</button></li>
             ))}
-            <li><button type="button" disabled={busy} onClick={() => setWriting(true)} className={ROW}>Something else <ChevronRight className="h-4 w-4 shrink-0 text-fg-3" aria-hidden="true" /></button></li>
+            <li><button type="button" disabled={busy} onClick={() => setWriting(true)} className={ROW}><WriteIcon className={PICTURE} />Something else <ChevronRight className="ml-auto h-4 w-4 shrink-0 text-fg-3" aria-hidden="true" /></button></li>
           </ul>
           <p className="mt-4 text-sm text-fg-3">Your manager is told straight away. The task stays yours.</p>
         </>

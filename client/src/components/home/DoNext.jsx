@@ -1,3 +1,4 @@
+import EmptyState from '../EmptyState';
 import { Link } from 'react-router-dom';
 import { DO_NEXT_LIMIT } from './homeData';
 
@@ -35,7 +36,7 @@ export default function DoNext({ items, failed, onCheckin }) {
         {urgent > 0 && <span className="ws-badge ws-badge-neon">{urgent} today</span>}
       </div>
       {failed ? <p className="px-5 py-4 text-sm text-fg-3" role="alert">Your tasks did not load.</p> : items.length === 0 ? (
-        <p className="px-5 py-8 text-center text-sm text-fg-3">Nothing is assigned to you right now.</p>
+        <EmptyState small scene="rest" title="Nothing is assigned to you right now." />
       ) : (
         <ul className="ws-stagger divide-y divide-line">
           {items.slice(0, DO_NEXT_LIMIT).map((item) => (

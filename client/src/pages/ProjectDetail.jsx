@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
+import EmptyState from '../components/EmptyState';
 import PageHeader from '../components/PageHeader';
 import ProgressBar from '../components/okr/ProgressBar';
 import Avatar from '../components/ui/Avatar';
@@ -134,7 +135,7 @@ export default function ProjectDetail() {
       <section className="ws-section overflow-hidden" aria-labelledby="project-tasks">
         <h2 id="project-tasks" className="border-b border-line px-4 py-3.5 text-sm font-semibold text-fg sm:px-5">Tasks in this project</h2>
         {tasks.length === 0 ? (
-          <p className="px-5 py-8 text-center text-sm text-fg-3">No tasks yet. Add one from My work and choose this project.</p>
+          <EmptyState small scene="tasks" title="No tasks yet. Add one from My work and choose this project." />
         ) : (
           <ul className="divide-y divide-line">
             {tasks.map((t) => {

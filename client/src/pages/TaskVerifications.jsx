@@ -4,6 +4,7 @@ import SwipeRow from '../components/phone/SwipeRow';
 import { useConfirm } from '../context/confirmStore';
 import Overview from '../components/phone/Overview';
 import { WAIT, sentAt, waitOf } from '../utils/review';
+import EmptyState from '../components/EmptyState';
 import PageHeader from '../components/PageHeader';
 import React, { useState, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
@@ -175,10 +176,7 @@ export default function TaskVerifications() {
       ) : failed ? (
         <LoadFailed onRetry={reload} />
       ) : verifications.length === 0 ? (
-        <div className="ws-section px-6 py-12 text-center">
-          <p className="text-sm font-semibold text-fg">Nothing to review</p>
-          <p className="mx-auto mt-1 max-w-sm text-sm text-fg-3">When someone sends finished work for approval, it waits here.</p>
-        </div>
+        <EmptyState scene="reviews" title="Nothing to review" description="When someone sends finished work for approval, it waits here." />
       ) : (
         <>
         <Overview

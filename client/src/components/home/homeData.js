@@ -90,6 +90,20 @@ export function doNext(data, userId, canReview, today) {
   return items.sort((a, b) => a.rank - b.rank || a.sort.localeCompare(b.sort));
 }
 
+/** What this person finished or sent for review today: their part of the day that is done. */
+export const doneToday = (tasks, userId, today) => (tasks || []).filter((t) => {
+  if (t.assigned_to !== userId || (t.status !== 'COMPLETED' && t.status !== 'REVIEW')) return false;
+  const at = t.submitted_at || t.reviewed_at || t.updated_at;
+  return Boolean(at) && dayKey(new Date(at)) === today;
+}).length;
+
+/** Today in one sentence. `left` is what still needs this person today. */
+export const dayNote = (done, left) => {
+  if (done && left) return `${done} done today, ${left} to go.`;
+  if (done) return `${done} done today. Nothing else is due.`;
+  return left ? `${plural(left, 'thing needs', 'things need')} you today.` : 'Nothing is urgent today.';
+};
+
 /** Tasks of other people who cannot go on, longest first. */
 export const stuckTasks = (data, userId) => (data.tasks || [])
   .filter((t) => t.stuck_reason && t.assigned_to !== userId)

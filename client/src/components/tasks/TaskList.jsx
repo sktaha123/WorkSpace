@@ -1,3 +1,4 @@
+import EmptyState from '../EmptyState';
 import Avatar from '../ui/Avatar';
 import SwipeRow from '../phone/SwipeRow';
 import { stuckText } from '../../utils/stuck';
@@ -57,10 +58,7 @@ export default function TaskList({ tasks, showPerson, decides, onOpen, onMove })
 
   if (!tasks.length) {
     return (
-      <div className="py-16 text-center">
-        <p className="text-sm font-medium text-fg">No tasks here</p>
-        <p className="mx-auto mt-1 max-w-xs text-sm text-fg-3">Work given to you shows up in this list, most urgent first.</p>
-      </div>
+      <EmptyState scene="tasks" title="No tasks here" description="Work given to you shows up in this list, most urgent first." />
     );
   }
 

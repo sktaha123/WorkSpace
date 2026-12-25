@@ -1,3 +1,4 @@
+import EmptyState from '../components/EmptyState';
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -206,12 +207,7 @@ export default function ObjectiveDetail() {
         </div>
 
         {objective.keyResults.length === 0 ? (
-          <div className="ws-section p-8 text-center border-dashed">
-            <p className="text-sm font-bold text-fg mb-1">No key results yet</p>
-            <p className="text-xs text-fg-3">
-              {canEditStructure ? 'Add the measurable results that show this goal is achieved.' : 'Key results will appear here once they are added.'}
-            </p>
-          </div>
+          <EmptyState scene="goals" title="No key results yet" description={canEditStructure ? 'Add the measurable results that show this goal is achieved.' : 'Key results will appear here once they are added.'} />
         ) : (
           <div className="ws-section divide-y divide-line">
             {objective.keyResults.map((k) => {
