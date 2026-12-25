@@ -87,6 +87,9 @@ export default function NotificationsPage() {
   const getNotificationIcon = (type) => {
     switch (type) {
       case 'TASK_REPEAT_PAUSED':
+      case 'TASK_SUGGESTED':
+      case 'SUGGESTION_ACCEPTED':
+      case 'SUGGESTION_DECLINED':
       case 'TASK_ASSIGNED':
       case 'SUBTASK_ASSIGNED':
         return <FileText className="h-4 w-4" />;

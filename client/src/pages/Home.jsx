@@ -18,6 +18,7 @@ import DayStrand from '../components/home/DayStrand';
 import DoNext from '../components/home/DoNext';
 import CustomerAnswers from '../components/home/CustomerAnswers';
 import StuckList from '../components/home/StuckList';
+import { SuggestionList } from '../components/home/Suggestions';
 import YourDay from '../components/home/YourDay';
 import { dayKey, dayNote, doNext, doneToday, loadHome, myProjects, plural, stuckTasks, timeOf, mergeHome, HOME_AREAS } from '../components/home/homeData';
 import EmployeeHome from './EmployeeHome';
@@ -115,7 +116,7 @@ function ManagerHome() {
       />
     </section>
   );
-  const stuckList = <><CustomerAnswers companyId={companyId} answers={data.customers} onChanged={refresh} />{stuck.length > 0 && <StuckList companyId={companyId} tasks={stuck} onChanged={refresh} />}</>;
+  const stuckList = <><CustomerAnswers companyId={companyId} answers={data.customers} onChanged={refresh} />{stuck.length > 0 && <StuckList companyId={companyId} tasks={stuck} onChanged={refresh} />}<SuggestionList companyId={companyId} suggestions={data.suggestions} onChanged={refresh} /></>;
   const evening = now.getHours() >= EVENING && <Link to="/dashboard/day" className="ws-btn-secondary mt-3 max-lg:min-h-12 max-lg:w-full"><ReportsIcon className="h-5 w-5" /> See how today went</Link>;
   const checkin = <CheckinModal isOpen={Boolean(checkinFor)} onClose={() => setCheckinFor(null)} companyId={companyId} keyResult={checkinFor} onSaved={refresh} />;
 

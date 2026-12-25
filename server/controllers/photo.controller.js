@@ -4,13 +4,10 @@ const { requireTask } = require('../utils/access');
 const { isUuid } = require('../utils/input');
 const { privatePath, signPath } = require('../utils/storage');
 const { storeFiles, dropFiles, answerRefusal } = require('../utils/company-files');
-const { MAX_PHOTOS, FIELDS, photosOf, shownPhotos, isStale } = require('../utils/photos');
+const { MAX_PHOTOS, FIELDS, photosOf, shownPhotos, isStale, photoTime } = require('../utils/photos');
 
 const KINDS = ['BEFORE', 'AFTER'];
 const OPEN = ['TODO', 'IN_PROGRESS'];
-// A photo that arrives this soon after it was taken gets our server's time. Later, only the phone knows.
-const FRESH_MS = 2 * 60 * 1000;
-const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 const failed = (res, what, message, error) => {
   console.error(`${what} error:`, error.message);
@@ -53,9 +50,6 @@ exports.addPhoto = async (req, res) => {
       return res.status(409).json({ success: false, message: `A task can have ${MAX_PHOTOS} photos. Remove one first.` });
     }
 
-    const inApp = req.body.inApp === 'true';
-    const said = Number(req.body.age);
-    const age = Number.isFinite(said) ? Math.min(Math.max(0, said), MAX_AGE_MS) : 0;
     const path = privatePath('proof', req.company.id, task.id, req.file.originalname);
     await storeFiles(req.company, [{ path, buffer: req.file.buffer, type: req.file.mimetype }]);
     const { data: photo, error } = await supabaseAdmin.from('task_photos').insert({
@@ -63,9 +57,7 @@ exports.addPhoto = async (req, res) => {
       task_id: task.id,
       kind,
       path,
-      taken_at: new Date(received - age).toISOString(),
-      time_known: inApp && age <= FRESH_MS, // a chosen file can be of any age
-      in_app: inApp,
+      ...photoTime(req.body, received),
       taken_by: req.user.id,
     }).select(FIELDS).single();
     if (error) {

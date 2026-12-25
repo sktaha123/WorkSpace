@@ -4,6 +4,7 @@ const taskController = require('../controllers/task.controller');
 const repeatController = require('../controllers/repeat.controller');
 const photoController = require('../controllers/photo.controller');
 const receiptController = require('../controllers/receipt.controller');
+const suggestionController = require('../controllers/suggestion.controller');
 const stuckController = require('../controllers/stuck.controller');
 const { authenticateToken } = require('../middleware/auth.middleware');
 const { checkCompanyAccess } = require('../middleware/tenant.middleware');
@@ -22,6 +23,12 @@ router.delete('/:taskId', authenticateToken, checkCompanyAccess, withTeam, requi
 router.get('/repeats', authenticateToken, checkCompanyAccess, withTeam, requireLead, repeatController.getRepeats);
 router.patch('/repeats/:repeatId', authenticateToken, checkCompanyAccess, withTeam, requireLead, repeatController.updateRepeat);
 router.delete('/repeats/:repeatId', authenticateToken, checkCompanyAccess, withTeam, requireLead, repeatController.deleteRepeat);
+
+// Suggestions from employees. Accepting one is creating the task, with its suggestionId.
+router.get('/suggestions', authenticateToken, checkCompanyAccess, withTeam, suggestionController.getSuggestions);
+router.post('/suggestions', authenticateToken, checkCompanyAccess, withTeam, uploadLimiter, proofUpload.single('file'), suggestionController.suggest);
+router.delete('/suggestions/:suggestionId', authenticateToken, checkCompanyAccess, withTeam, suggestionController.withdraw);
+router.post('/suggestions/:suggestionId/decline', authenticateToken, checkCompanyAccess, withTeam, requireLead, suggestionController.decline);
 
 // "I'm stuck"
 router.put('/:taskId/stuck', authenticateToken, checkCompanyAccess, withTeam, stuckController.setStuck);

@@ -98,8 +98,15 @@ export default function Tasks() {
   const [stuckTask, setStuckTask] = useState(null);
   const { busy: savingStuck, setStuck, goOn } = useStuck(companyId, () => reload({ quiet: true }));
 
-  const handleOpenCreateModal = () => {
-    setNewTask({ ...EMPTY_TASK, projectId: selectedProjectId || '' });
+  const [suggestion, setSuggestion] = useState(null); // the one this new task comes from
+
+  const handleOpenCreateModal = (from = null) => {
+    setSuggestion(from);
+    setNewTask({
+      ...EMPTY_TASK,
+      projectId: selectedProjectId || '',
+      ...(from && { title: from.title, customer: from.customer || '', description: from.note || '', assignedTo: from.created_by }),
+    });
     setIsCreateOpen(true);
   };
 
@@ -123,7 +130,7 @@ export default function Tasks() {
 
     setSubmitting(true);
     try {
-      const res = await API.post(`/companies/${activeCompany.id}/tasks`, newTask);
+      const res = await API.post(`/companies/${activeCompany.id}/tasks`, { ...newTask, suggestionId: suggestion?.id });
       if (res.data.success) {
         toast.success(newTask.repeat ? 'Repeating task created' : 'Task created');
         setIsCreateOpen(false);
@@ -288,7 +295,7 @@ export default function Tasks() {
   // "Create a task" from the top bar, Home or the command menu lands here.
   useEffect(() => {
     if (!location.state?.create || loading) return;
-    if (canCreateTask) handleOpenCreateModal();
+    if (canCreateTask) handleOpenCreateModal(location.state.suggestion);
     navigate(location.pathname, { replace: true, state: null });
   }, [location.state, loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -356,7 +363,7 @@ export default function Tasks() {
                   </button>
                 )}
                 {canCreateTask && (
-                  <button onClick={handleOpenCreateModal} className="ws-btn-primary shrink-0 max-lg:hidden">
+                  <button onClick={() => handleOpenCreateModal()} className="ws-btn-primary shrink-0 max-lg:hidden">
                     <Plus className="w-4 h-4" />
                     <span>New task</span>
                   </button>
@@ -398,6 +405,12 @@ export default function Tasks() {
 
       <Modal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} title="New task" variant="sheet">
             <form onSubmit={handleCreateTask} className="space-y-6">
+              {suggestion && (
+                <div className="flex items-center gap-3">
+                  {suggestion.photo_url && <img src={suggestion.photo_url} alt="What it is about" className="h-16 w-20 shrink-0 rounded-lg bg-surface-2 object-cover" />}
+                  <p className="min-w-0 text-sm text-fg-2">Suggested by {suggestion.person?.name || suggestion.person?.username || 'a member'}. Check who does it and when.{suggestion.photo_url && ' The photo goes with the task.'}</p>
+                </div>
+              )}
               <TaskFields value={newTask} onChange={setNewTask} people={assignable} projects={projects} companyId={companyId} />
 
               {/* --- Footer Action Buttons --- */}

@@ -15,6 +15,7 @@ import DayStrand from '../components/home/DayStrand';
 import DoNext from '../components/home/DoNext';
 import CustomerAnswers from '../components/home/CustomerAnswers';
 import StuckList from '../components/home/StuckList';
+import { MySuggestions, SuggestionList } from '../components/home/Suggestions';
 import YourDay from '../components/home/YourDay';
 import { dayKey, dayNote, doNext, doneToday, loadHome, stuckTasks, mergeHome, HOME_AREAS } from '../components/home/homeData';
 
@@ -68,14 +69,15 @@ export default function EmployeeHome() {
   const finished = doneToday(data.tasks, user?.id, today);
   const strand = { done: finished, total: finished + urgent };
   const note = dayNote(finished, urgent);
-  const stuckList = leadsDepartment && <><CustomerAnswers companyId={companyId} answers={data.customers} onChanged={refresh} />{stuck.length > 0 && <StuckList companyId={companyId} tasks={stuck} onChanged={refresh} />}</>;
+  const stuckList = leadsDepartment && <><CustomerAnswers companyId={companyId} answers={data.customers} onChanged={refresh} />{stuck.length > 0 && <StuckList companyId={companyId} tasks={stuck} onChanged={refresh} />}<SuggestionList companyId={companyId} suggestions={data.suggestions} onChanged={refresh} /></>;
+  const suggest = !leadsDepartment && <MySuggestions companyId={companyId} suggestions={data.suggestions} onChanged={refresh} />;
   const checkin = <CheckinModal isOpen={Boolean(checkinFor)} onClose={() => setCheckinFor(null)} companyId={companyId} keyResult={checkinFor} onSaved={refresh} />;
 
   const day = { companyId, failed: data.attendance === null, log: myLog, onMarked: refresh };
   if (isPhone && !leadsDepartment) {
     return (
       <>
-        <StaffHome title={title} note={note} strand={strand} companyId={companyId} items={items} inReview={inReview || 0} tasksFailed={data.tasks === null} day={day} onChanged={refresh} onCheckin={setCheckinFor} />
+        <StaffHome title={title} note={note} strand={strand} companyId={companyId} items={items} inReview={inReview || 0} tasksFailed={data.tasks === null} day={day} suggest={suggest} onChanged={refresh} onCheckin={setCheckinFor} />
         {checkin}
       </>
     );
@@ -126,6 +128,7 @@ export default function EmployeeHome() {
           <DoNext items={items} failed={data.tasks === null} onCheckin={setCheckinFor} />
 
           <MyProjects projects={data.projects} />
+          {suggest}
         </div>
 
         <div className="space-y-8">

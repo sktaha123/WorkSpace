@@ -8,6 +8,7 @@ const { addProjectMembers, visibleProjectIds } = require('../utils/projects');
 const { pushNotification } = require('../utils/push');
 const { tell } = require('../utils/notify');
 const { photosOf, isStale } = require('../utils/photos');
+const { decide, reopen, becameTask } = require('../utils/suggestions');
 const { sentForReview } = require('../utils/due');
 const { readGoalLink, withGoals } = require('../utils/goals');
 const { manages, departmentManagerOf } = require('../utils/departments');
@@ -91,6 +92,7 @@ exports.getTasks = async (req, res) => {
 };
 
 exports.createTask = async (req, res) => {
+  let suggestion = null; // accepted, but not a task yet
   try {
     const {
       projectId,
@@ -165,11 +167,22 @@ exports.createTask = async (req, res) => {
     };
 
     // A repeating task: the schedule is kept apart, and this is its first task (docs/repeating-tasks.md).
-    let repeat = null;
+    let schedule = null;
     if (sentRepeat) {
       if (!isDay(deadline)) return res.status(400).json({ success: false, message: 'Choose the first due date of the repeating task.' });
-      const schedule = readSchedule(sentRepeat, deadline);
+      schedule = readSchedule(sentRepeat, deadline);
       if (schedule.error) return res.status(400).json({ success: false, message: schedule.error });
+    }
+
+    // Accepting what an employee suggested (docs/suggest-a-task.md). From here on it is decided, unless this fails.
+    if (req.body.suggestionId) {
+      const decision = await decide(req, req.body.suggestionId, 'ACCEPTED');
+      if (!decision.suggestion) return res.status(decision.code).json({ success: false, message: decision.message });
+      suggestion = decision.suggestion;
+    }
+
+    let repeat = null;
+    if (schedule) {
       const { data, error: repeatError } = await supabaseAdmin
         .from('task_repeats')
         .insert({
@@ -221,6 +234,12 @@ exports.createTask = async (req, res) => {
       throw error;
     }
 
+    if (suggestion) {
+      const accepted = suggestion;
+      suggestion = null;
+      await becameTask(req, accepted, task);
+    }
+
     // Whoever gets a task is part of its project. The task stands even if this fails.
     if (projectId) await addProjectMembers(projectId, [assignedTo]).catch((e) => console.error('Add assignee to project:', e.message));
 
@@ -247,6 +266,7 @@ exports.createTask = async (req, res) => {
 
     res.status(201).json({ success: true, message: 'Task created successfully!', task });
   } catch (error) {
+    if (suggestion) await reopen(suggestion);
     console.error('Create Task Error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to create task.' });
   }

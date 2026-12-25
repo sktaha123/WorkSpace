@@ -74,7 +74,7 @@ function TaskRows({ tasks, onPick }) {
  * Home on a phone for people who only do the work (docs/staff-screen.md): one task with its buttons, then the rest of
  * today. `items` is the ordered list of homeData.js. Work without a hurry, projects and goals are a tap away.
  */
-export default function StaffHome({ title, note, strand, companyId, items, inReview, tasksFailed, day, onChanged, onCheckin }) {
+export default function StaffHome({ title, note, strand, companyId, items, inReview, tasksFailed, day, suggest, onChanged, onCheckin }) {
   const [picked, setPicked] = useState(null);
   const [sending, setSending] = useState(null); // { task, before }
   const [stuckTask, setStuckTask] = useState(null);
@@ -171,6 +171,7 @@ export default function StaffHome({ title, note, strand, companyId, items, inRev
         </>
       )}
 
+      {suggest}
       {checkins.length > 0 && <KeyResults list={checkins} onCheckin={onCheckin} />}
 
       {stuckTask && <StuckSheet task={stuckTask} busy={busy} onSend={setStuck} onClose={() => setStuckTask(null)} />}

@@ -14,6 +14,9 @@ import toast from 'react-hot-toast';
 const getNotificationIcon = (type) => {
   switch (type) {
     case 'TASK_REPEAT_PAUSED':
+    case 'TASK_SUGGESTED':
+    case 'SUGGESTION_ACCEPTED':
+    case 'SUGGESTION_DECLINED':
     case 'TASK_ASSIGNED':
     case 'SUBTASK_ASSIGNED':
       return <FileText className="h-4 w-4 shrink-0 text-fg-3" />;

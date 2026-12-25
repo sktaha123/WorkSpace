@@ -1,7 +1,7 @@
 # Creating a task
 
 Owners, admins and managers give tasks to anyone. A department manager gives them to their own people. Employees
-cannot create tasks, only steps inside a task they have. The server checks this (`requireLead`), and the database
+cannot create tasks, only steps inside a task they have, but they can suggest one (docs/suggest-a-task.md). The server checks this (`requireLead`), and the database
 refuses tasks written from outside it.
 
 The form asks what someone says when they hand out work: **what, who, when, for which customer, and with a photo or
