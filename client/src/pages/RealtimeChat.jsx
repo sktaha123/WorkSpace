@@ -2,7 +2,7 @@ import Avatar from '../components/ui/Avatar';
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
-import { AtSign, Send, Hash, ChevronLeft, X, Check, Paperclip } from 'lucide-react';
+import { AtSign, BellOff, Send, Hash, ChevronLeft, X, Check, Paperclip } from 'lucide-react';
 import { openSocket } from '../services/socket';
 import toast from 'react-hot-toast';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -26,6 +26,8 @@ import ConversationList from '../components/chat/ConversationList';
 import Thread from '../components/chat/Thread';
 import usePins from '../hooks/usePins';
 import Pinned from '../components/chat/Pinned';
+import MuteButton from '../components/chat/MuteButton';
+import { useMuted } from '../services/chatMutes';
 import MakeTask from '../components/chat/MakeTask';
 import { usePermissions } from '../hooks/usePermissions';
 import MessageMenu from '../components/chat/MessageMenu';
@@ -93,6 +95,7 @@ export default function RealtimeChat() {
   const search = useMessageSearch(companyId, query);
   const { typing, type, stop: stopTyping } = useTyping(socket, activeId);
   const { pins, pinnedIds, setPin, reload: reloadPins } = usePins(companyId, activeId, socket);
+  const muted = useMuted();
   const files = useAttachments(activeId);
   const lost = useLostConnection(socket);
   const queued = useUnsent(user);
@@ -555,6 +558,7 @@ export default function RealtimeChat() {
           me={user?.id}
           online={onlineUserIds}
           typing={typing}
+          muted={muted}
           query={query}
           onQuery={setQuery}
           results={found}
@@ -582,6 +586,7 @@ export default function RealtimeChat() {
                   {activeChat?.id === c.id && mark}
                   <Hash className="h-4 w-4 shrink-0 text-fg-3" />
                   <span className={`min-w-0 flex-1 truncate ${c.unread > 0 ? 'font-semibold text-fg' : ''}`}>{c.name || 'general'}</span>
+                  {muted(c.id) && <BellOff className="h-3.5 w-3.5 shrink-0 text-fg-3" role="img" aria-label="Muted" />}
                   {typing[c.id]?.length > 0 && activeChat?.id !== c.id && <TypingDots />}
                   {c.unread > 0 && c.mentioned ? <AtSign className="h-4 w-4 shrink-0 text-accent-text" role="img" aria-label="You were mentioned" /> : c.unread > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-accent-text" aria-label="New messages" />}
                 </button>
@@ -603,6 +608,7 @@ export default function RealtimeChat() {
                   {isOnline && <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full bg-ok ring-2 ring-surface" title="Online" />}
                 </span>
                 <span className={`min-w-0 flex-1 truncate ${dmChat?.unread > 0 ? 'font-semibold text-fg' : ''}`}>{prof.name || 'Team member'}</span>
+                {muted(dmChat?.id) && <BellOff className="h-3.5 w-3.5 shrink-0 text-fg-3" role="img" aria-label="Muted" />}
                 {typing[dmChat?.id]?.length > 0 && !active && <TypingDots />}
                 {dmChat?.unread > 0 && <span className="h-2 w-2 shrink-0 rounded-full bg-accent-text" aria-label="New messages" />}
               </button>
@@ -620,10 +626,11 @@ export default function RealtimeChat() {
           </button>
           {activeChat && !isDirect && <Hash className="h-4 w-4 text-fg-3" />}
           {activeChat && isDirect && <Avatar name={activeChat.name} size="xs" />}
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <h1 className="truncate text-sm font-semibold leading-tight text-fg">{activeChat?.name || 'Chat'}</h1>
             <p className="text-2xs leading-tight text-fg-3">{!activeChat ? 'Choose a conversation' : lost ? 'Connecting. Messages may take a few seconds.' : isDirect ? 'Only the two of you' : 'Channel'}</p>
           </div>
+          {activeChat && <MuteButton key={activeId} companyId={companyId} chatId={activeId} direct={isDirect} until={muted(activeId)} />}
         </header>
 
         <Pinned

@@ -18,11 +18,11 @@ const DIRECT = { id: 'd1', type: 'DIRECT', company_id: 'co', initiator_user_id: 
 const ANA = { id: ANA_ID, name: 'Ana', avatar_url: 'https://x.test/ana.png' };
 
 /** Runs one alert against a small database. Returns { user: payload } and the options of the sends. */
-const run = async (t, chat, { members = [ANA_ID, BEN, CARL], reads = [], message = { content: 'Hello' } } = {}) => {
+const run = async (t, chat, { members = [ANA_ID, BEN, CARL], reads = [], muted = {}, message = { content: 'Hello' } } = {}) => {
   const db = {
     company_members: members.map((user_id) => ({ user_id, company_id: 'co', status: 'ACTIVE' })),
     messages: message ? [{ id: 'm1', content: null, file_name: null, deleted_at: null, ...message }] : [],
-    chat_reads: reads.map(([user_id, last_read_at]) => ({ chat_id: chat.id, user_id, last_read_at })),
+    chat_reads: reads.map(([user_id, last_read_at]) => ({ chat_id: chat.id, user_id, last_read_at, muted_until: muted[user_id] || null })),
     push_subscriptions: [ANA_ID, BEN, CARL].map((user_id) => ({ id: user_id, user_id, endpoint: user_id })),
   };
   t.mock.method(supabaseAdmin, 'from', (table) => {
@@ -84,4 +84,15 @@ test('someone who is mentioned gets an alert that says so, in place of the ordin
   assert.equal(options.length, 2);
   assert.deepEqual([sent[BEN].title, sent[BEN].body, sent[BEN].tag], ['Ana mentioned you in #general', 'Hi @Ben', 'mention-c1']);
   assert.deepEqual([sent[CARL].title, sent[CARL].tag], ['#general', 'chat-c1']);
+});
+
+test('a muted chat is quiet until its time is over, except for a mention', async (t) => {
+  const EARLIER = '2026-01-01T08:00:00.000Z';
+  const reads = [[BEN, EARLIER], [CARL, EARLIER]];
+  const soon = new Date(Date.now() + 60000).toISOString();
+  assert.deepEqual(Object.keys((await run(t, CHANNEL, { reads, muted: { [BEN]: soon } })).sent), [CARL]);
+  assert.deepEqual(Object.keys((await run(t, CHANNEL, { reads, muted: { [BEN]: new Date(Date.now() - 1000).toISOString() } })).sent), [BEN, CARL]);
+  assert.deepEqual((await run(t, DIRECT, { reads, muted: { [BEN]: '9999-01-01T00:00:00Z' } })).sent, {});
+  const message = { content: 'Hi @Ben', mentions: [{ id: BEN, name: 'Ben' }] };
+  assert.equal((await run(t, CHANNEL, { reads, message, muted: { [BEN]: soon, [CARL]: soon } })).sent[BEN].title, 'Ana mentioned you in #general');
 });
