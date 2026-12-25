@@ -18,8 +18,10 @@ Agreed order (2026-12-24). Each step is built, tested and released on its own.
 | 3f. Mute | No alerts from a busy chat for a while | Live 2026-12-25 |
 | 3g. Groups | A chat that only the people in it can see | Live 2026-12-25 |
 | 3h. Project chat | A chat for each project | Live 2026-12-25 |
-| 3b. Team | Share a task or goal | Next |
-| Later | announcements channel, voice messages, last seen, link previews, polls, calls | When asked for |
+| 3i. Links | Tap a link to open it, an email address to write, a phone number to call | Live 2026-12-26 |
+| 3j. Voice | A spoken message of up to 2 minutes | Live 2026-12-26 |
+| 3b. Team | Share a task, announcements, polls | Next |
+| Later | last seen, link previews, calls | When asked for |
 
 Keeping the server awake needs a paid Render plan, so it is the owner's decision.
 
@@ -115,6 +117,16 @@ The owner's rules (2026-12-24). The server enforces them (`server/controllers/me
 - **Chat** on the page of a project opens its chat, for the people on the project. It is made the first time one of them opens it, so projects that do not need one add nothing to the list. The header of the chat leads back to the project.
 - The people are always those of the project, active in the company. Database triggers keep `chat_members` and the name the same (migration 42), so nobody has to be added twice. An owner or manager who is not on the project does not have its chat.
 - `chats.type = 'PROJECT'` with `project_id`. Deleting the project deletes its chat and files.
+
+## Voice messages
+
+The microphone takes the place of the send button while nothing is written. Tap, speak, send, or throw it away. `client/src/hooks/useVoice.js` records at 24 kbit/s in what the browser offers (WebM, on iPhones MP4) and stops at 2 minutes, keeping what was said. Leaving the conversation throws the recording away.
+
+It is a file like any other: it goes through the outbox, so it waits for a connection, and counts towards the space of the company. `file_meta` also has `duration` in seconds and `levels`, one digit from 0 to 9 for each bar. The server refuses more than 2 minutes or 2.5 MB. Migration 43 lets the private bucket take sound, and `vercel.json` allows this site the microphone.
+
+Measured in Chromium with a test tone: 5 seconds took 14 to 15 KB, so a minute is about 0.18 MB.
+
+An iPhone too old to play WebM says the message could not be played.
 
 ## Mute
 

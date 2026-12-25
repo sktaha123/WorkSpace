@@ -7,7 +7,7 @@ import API from './api';
  * Each has its final id from the start, so sending one again never makes a second copy.
  *
  * An item: { id, seq, userId, companyId, chatId, content, reply, file, createdAt, failed, reason, tried }.
- * `file`: { file, preview, photo, width, height }.
+ * `file`: { file, preview, photo, width, height }, or for a voice message { file, duration, levels }.
  */
 const DB = 'goalstrand-outbox';
 const STORE = 'messages';
@@ -82,7 +82,7 @@ const send = async ({ id, companyId, chatId, content, reply, mentions, file }) =
   let body = fields;
   if (file) {
     body = new FormData();
-    Object.entries({ ...fields, width: file.width, height: file.height, file: file.file, preview: file.preview })
+    Object.entries({ ...fields, width: file.width, height: file.height, duration: file.duration, levels: file.levels, file: file.file, preview: file.preview })
       .forEach(([key, value]) => { if (value) body.append(key, value); });
   }
   const url = `/companies/${companyId}/communication/chats/${chatId}/messages`;

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
-import { Send, ChevronLeft, X, Check, Paperclip } from 'lucide-react';
+import { Mic, Send, ChevronLeft, X, Check, Paperclip } from 'lucide-react';
 import { openSocket } from '../services/socket';
 import toast from 'react-hot-toast';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
@@ -10,6 +10,8 @@ import useLostConnection from '../hooks/useLostConnection';
 import useLive, { announceChange } from '../hooks/useLive';
 import useTyping from '../hooks/useTyping';
 import useAttachments from '../hooks/useAttachments';
+import useVoice, { canRecord } from '../hooks/useVoice';
+import { VoiceRecorder } from '../components/chat/Voice';
 import useMentions from '../hooks/useMentions';
 import useUnsent from '../hooks/useUnsent';
 import { drop, listenSent, post, retry } from '../services/outbox';
@@ -464,7 +466,7 @@ export default function RealtimeChat() {
     content,
     mentions: mention.read(content),
     reply: answered ? { id: answered.id, sender_id: answered.sender_id, name: answered.sender?.name || 'Team member', text: messageText(answered) } : null,
-    file: file && { file: file.file, preview: file.preview, photo: file.photo, width: file.width, height: file.height },
+    file: file && { file: file.file, preview: file.preview, photo: file.photo, width: file.width, height: file.height, duration: file.duration, levels: file.levels },
   });
 
   const handleSendMessage = (e) => {
@@ -493,6 +495,19 @@ export default function RealtimeChat() {
     if (!pasted.length || draft?.kind === 'edit') return;
     e.preventDefault();
     files.add(pasted);
+  };
+
+  /* ── Voice ── */
+  const voice = useVoice((problem) => toast.error(problem));
+  const cancelVoice = voice.cancel;
+  useEffect(() => cancelVoice, [activeId, cancelVoice]); // it belongs to the conversation it was started in
+  const sendVoice = async () => {
+    const answered = draft?.message;
+    const recorded = await voice.finish();
+    if (!recorded) { toast('That was too short. Tap the microphone, speak, then send.'); return; }
+    setDraftFor(null);
+    send('', answered, recorded);
+    setLine(null);
   };
 
   const canSend = Boolean(activeChat) && (draft?.kind === 'edit' ? Boolean(inputText.trim()) : !files.waiting && Boolean(inputText.trim() || files.items.length));
@@ -650,6 +665,7 @@ export default function RealtimeChat() {
             </div>
           )}
           {draft?.kind !== 'edit' && <ChosenFiles items={files.items} onDrop={files.drop} />}
+          {voice.state !== 'idle' ? <VoiceRecorder voice={voice} onSend={sendVoice} /> : (
           <div className="relative flex items-end gap-1 rounded-3xl border border-line-strong bg-surface p-1 transition-colors focus-within:border-fg-3">
             <MentionList people={mention.list} active={mention.active} onPick={mention.pick} />
             {draft?.kind !== 'edit' && (
@@ -673,10 +689,17 @@ export default function RealtimeChat() {
               placeholder={activeChat ? `Message ${activeChat.type !== 'COMPANY' ? activeChat.name || 'member' : `#${activeChat.name || 'chat'}`}` : 'Choose a conversation first'}
               className="scrollbar-thin max-h-32 min-h-10 flex-1 resize-none bg-transparent px-1.5 py-2.5 text-sm leading-relaxed text-fg placeholder:text-fg-3 focus:outline-none focus-visible:!outline-none"
             />
+            {activeChat && !inputText.trim() && !files.items.length && draft?.kind !== 'edit' && canRecord() ? (
+              <button type="button" onClick={voice.start} aria-label="Record a voice message" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-fg-2 hover:bg-surface-2 hover:text-fg">
+                <Mic className="h-5 w-5" aria-hidden="true" />
+              </button>
+            ) : (
             <button type="submit" aria-label={draft?.kind === 'edit' ? 'Save changes' : 'Send message'} disabled={!canSend} className="ws-btn-primary !h-10 !w-10 shrink-0 !rounded-xl !p-0">
               {draft?.kind === 'edit' ? <Check className="h-4 w-4" aria-hidden="true" /> : <Send className="h-4 w-4" aria-hidden="true" />}
             </button>
+            )}
           </div>
+          )}
           <p className="mt-1.5 hidden px-1 text-2xs text-fg-3 sm:block">Enter sends. Shift and Enter starts a new line.</p>
         </form>
       </section>}

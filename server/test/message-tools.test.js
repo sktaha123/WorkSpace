@@ -335,3 +335,13 @@ test('muting is for one person and one chat, keeps what was read, and can be und
   assert.deepEqual(await muted(ANA), {});
   assert.deepEqual([await mute(CARL, DIRECT, 'DAY'), await mute(ANA, CHANNEL, 'toString'), await mute(ANA, CHANNEL, 'YEAR')], [404, 400, 400]);
 });
+
+test('a voice message keeps its length and its bars, and is refused when longer than two minutes', async () => {
+  const send = (body, mimetype = 'audio/webm', size = 40000) => call(chats.sendMessage, ANA, { chatId: CHANNEL }, body, { file: [{ originalname: 'voice.webm', mimetype, size, buffer: Buffer.from('x') }] });
+  const { code, body } = await send({ duration: '12', levels: '0193' });
+  assert.deepEqual([code, body.message.file_name, body.message.file_meta], [201, 'Voice message', { type: 'audio/webm', size: 40000, duration: 12, levels: '0193' }]);
+  assert.equal((await send({ duration: '12', levels: '<b>' })).body.message.file_meta.levels, undefined);
+  const count = db.messages.length;
+  assert.deepEqual([(await send({ duration: '121' })).code, (await send({})).code, (await send({ duration: '100' }, 'audio/mp4', 3e6)).code], [413, 413, 413]);
+  assert.equal(db.messages.length, count);
+});

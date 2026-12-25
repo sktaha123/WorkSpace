@@ -252,12 +252,23 @@ const MAX_PREVIEW = 200 * 1024;
 const side = (value) => (Number(value) >= 1 && Number(value) <= 20000 ? Math.round(Number(value)) : null);
 
 /** What a message's row and the storage need for the uploaded file, or null when there is none. */
+const MAX_SECONDS = 120;
+const MAX_VOICE = 2.5 * 1024 * 1024; // some phones record two minutes larger than asked
+const refuseVoice = (message) => Object.assign(new Error(message), { status: 413, code: 'VOICE' });
+/** How long it is and how loud it was, as the app measured it: 0 to 9 for each bar it draws. */
+const voiceOf = ({ duration, levels }, { size }) => {
+  const seconds = Math.round(Number(duration));
+  if (!(seconds >= 1 && seconds <= MAX_SECONDS) || size > MAX_VOICE) throw refuseVoice('Voice messages can be up to 2 minutes.');
+  return { duration: seconds, ...(/^\d{1,60}$/.test(levels) && { levels }) };
+};
+
 const attachment = (req, chatId) => {
   const file = req.files?.file?.[0];
   if (!file) return null;
   const image = file.mimetype.startsWith('image/');
+  const voice = file.mimetype.startsWith('audio/') ? voiceOf(req.body, file) : null;
   // Browsers send the name as UTF-8, multer reads it as Latin-1.
-  const name = image ? 'Photo' : Buffer.from(file.originalname, 'latin1').toString('utf8').slice(0, 255);
+  const name = image ? 'Photo' : voice ? 'Voice message' : Buffer.from(file.originalname, 'latin1').toString('utf8').slice(0, 255);
   const stored = ({ buffer, mimetype }, as) => ({ path: privatePath('chat', req.company.id, chatId, as), buffer, type: mimetype });
   const files = [stored(file, file.originalname)];
   const small = req.files.preview?.[0];
@@ -268,7 +279,7 @@ const attachment = (req, chatId) => {
     row: {
       file_url: files[0].path,
       file_name: name,
-      file_meta: { type: file.mimetype, size: file.size, ...(image && width && height && { width, height }), ...(files[1] && { preview: files[1].path }) },
+      file_meta: { type: file.mimetype, size: file.size, ...voice, ...(image && width && height && { width, height }), ...(files[1] && { preview: files[1].path }) },
     },
   };
 };

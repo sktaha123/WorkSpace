@@ -10,6 +10,7 @@ const DOCUMENT = [
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   'application/vnd.openxmlformats-officedocument.presentationml.presentation',
 ];
+const VOICE = ['audio/webm', 'audio/mp4', 'audio/ogg'];
 
 // SVG and HTML are deliberately excluded: they can carry script and are
 // served from the storage domain.
@@ -26,6 +27,6 @@ module.exports = {
   logoUpload: make(IMAGE, 500 * 1024),
   proofUpload: make(IMAGE, 5 * 1024 * 1024),
   fileUpload: make(DOCUMENT, 10 * 1024 * 1024),
-  // A file, and for a photo the small preview the app made of it.
-  chatUpload: make(DOCUMENT, 5 * 1024 * 1024, 2).fields([{ name: 'file', maxCount: 1 }, { name: 'preview', maxCount: 1 }]),
+  // A file or a voice message, and for a photo the small preview the app made of it.
+  chatUpload: make([...DOCUMENT, ...VOICE], 5 * 1024 * 1024, 2).fields([{ name: 'file', maxCount: 1 }, { name: 'preview', maxCount: 1 }]),
 };
