@@ -1,0 +1,213 @@
+import { useCallback, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Check, ChevronLeft, ChevronRight, Share } from 'lucide-react';
+import toast from 'react-hot-toast';
+import API from '../services/api';
+import { useAuth } from '../context/AuthContext';
+import useLoad from '../hooks/useLoad';
+import { usePermissions } from '../hooks/usePermissions';
+import { stuckText } from '../utils/stuck';
+import AccessRestricted from '../components/AccessRestricted';
+import EmptyState from '../components/EmptyState';
+import LoadFailed from '../components/LoadFailed';
+import PageHeader from '../components/PageHeader';
+import { SkeletonBody } from '../components/SkeletonLoader';
+import DayStrand from '../components/home/DayStrand';
+import { plural } from '../components/home/homeData';
+import { Section, Team } from '../components/phone/PhoneHome';
+import { takenText } from '../components/photos/ProofPhoto';
+import Avatar from '../components/ui/Avatar';
+import ThreadCheck from '../components/ui/ThreadCheck';
+
+const AREAS = ['tasks', 'attendance', 'company'];
+const LOOK_BACK_DAYS = 30; // as the server allows
+const SHARED = 10;
+
+const add = (day, count) => new Date(Date.parse(`${day}T00:00:00Z`) + count * 86400000).toISOString().slice(0, 10);
+const dayText = (day, options) => new Date(`${day}T00:00:00`).toLocaleDateString(undefined, options);
+const longDay = (day) => dayText(day, { weekday: 'long', day: 'numeric', month: 'long' });
+const firstName = (person) => person?.name?.split(' ')[0];
+const about = (task) => [task.person?.name || 'Assigned to nobody', task.customer && `for ${task.customer}`].filter(Boolean).join(', ');
+const headline = ({ finished, left }, isToday) => {
+  if (!finished.length && !left.length) return isToday ? 'Nothing finished yet' : 'Nothing finished';
+  return [`${finished.length} finished`, left.length && `${left.length} left`].filter(Boolean).join(', ');
+};
+
+/** The day as a WhatsApp message. */
+const messageOf = (company, summary) => {
+  const list = (title, tasks) => (tasks.length ? ['', `*${title}*`,
+    ...tasks.slice(0, SHARED).map((t) => `- ${t.title}${t.person ? ` (${firstName(t.person)})` : ''}`),
+    ...(tasks.length > SHARED ? [`and ${tasks.length - SHARED} more`] : [])] : []);
+  return [
+    `*${company}, ${longDay(summary.day)}*`,
+    `${plural(summary.finished.length, 'task', 'tasks')} finished. ${summary.inCount} of ${summary.people.length} in.`,
+    ...list('Finished', summary.finished),
+    ...list('Not finished', summary.left),
+  ].join('\n');
+};
+
+function Finished({ tasks, isToday }) {
+  const photos = tasks.filter((t) => t.photo);
+  return (
+    <Section id="finished" title="Finished" to="/verifications" link={tasks.some((t) => t.waiting) ? 'Approve' : 'Reviews'}>
+      {tasks.length === 0 ? <EmptyState small scene="tasks" title={isToday ? 'Finished work shows up here during the day.' : 'No task was finished on this day.'} /> : (
+        <>
+          {photos.length > 0 && (
+            <ul aria-label="Photos of the work" className="flex gap-3 overflow-x-auto px-4 pt-4 [scrollbar-width:none] sm:px-5">
+              {photos.map((t) => (
+                <li key={t.id} className="w-40 shrink-0">
+                  <Link to="/tasks" state={{ openTask: t.id }} className="block active:opacity-70">
+                    <img src={t.photo.url} alt={`Finished: ${t.title}`} className="aspect-[4/3] w-full rounded-xl bg-surface-2 object-cover" />
+                    <span className="mt-1.5 block truncate text-xs text-fg-2">{firstName(t.person)}, <span className="font-mono">{takenText(t.photo.taken_at)}</span></span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          <ul className="divide-y divide-line">
+            {tasks.map((t) => (
+              <li key={t.id}>
+                <Link to="/tasks" state={{ openTask: t.id }} className="flex items-center gap-3 px-4 py-3 active:bg-surface-2 sm:px-5 lg:hover:bg-surface-2">
+                  <Avatar name={t.person?.name || '?'} src={t.person?.avatar_url} size="sm" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm text-fg">{t.title}</span>
+                    <span className="block truncate text-xs text-fg-3">{about(t)}</span>
+                  </span>
+                  {t.waiting ? <span className="shrink-0 text-xs text-warn">To approve</span> : <Check className="h-4 w-4 shrink-0 text-ok" strokeWidth={2.5} aria-label="Approved" />}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </Section>
+  );
+}
+
+function Left({ tasks, today, companyId, onMoved }) {
+  const [moving, setMoving] = useState(null);
+  const move = async (task) => {
+    setMoving(task.id);
+    try {
+      await API.patch(`/companies/${companyId}/tasks/${task.id}/status`, { deadline: add(today, 1) });
+      toast.success(task.person ? `Moved. ${firstName(task.person)} will see it.` : 'Moved to tomorrow');
+      await onMoved();
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Could not move the task.');
+    }
+    setMoving(null);
+  };
+  const when = (due) => (due === today ? 'Due today' : due < today ? `Late since ${dayText(due, { day: 'numeric', month: 'short' })}` : null);
+  return (
+    <Section id="left" title="Not finished" to="/tasks" link="My work">
+      {tasks.length === 0 ? <EmptyState small scene="rest" title="Nothing is left over from today." /> : (
+        <ul className="divide-y divide-line">
+          {tasks.map((t) => (
+            <li key={t.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+              <Link to="/tasks" state={{ openTask: t.id }} className="flex min-w-0 flex-1 items-center gap-3 active:opacity-60">
+                <Avatar name={t.person?.name || '?'} src={t.person?.avatar_url} size="sm" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm text-fg">{t.title}</span>
+                  <span className="block truncate text-xs text-fg-3">{about(t)}</span>
+                  {t.stuck_reason && <span className="block break-words text-xs text-warn">Stuck: {stuckText(t)}</span>}
+                  {t.due && when(t.due) && <span className={`block text-xs ${t.due < today ? 'text-bad' : 'text-fg-3'}`}>{when(t.due)}</span>}
+                </span>
+              </Link>
+              {t.due && t.due <= today && (
+                <button type="button" disabled={moving === t.id} onClick={() => move(t)} className="ws-btn-secondary shrink-0 !px-3 !text-xs" aria-label={`Move ${t.title} to tomorrow`}>To tomorrow</button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
+function Customers({ answers }) {
+  if (!answers.length) return null;
+  return (
+    <Section id="customers-today" title="Customers">
+      <ul className="divide-y divide-line">
+        {answers.map((a) => (
+          <li key={a.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+            {a.answer === 'GOOD' && <ThreadCheck className="h-5 w-8 shrink-0" />}
+            <span className="min-w-0">
+              <span className={`block text-sm ${a.answer === 'GOOD' ? 'text-fg' : 'text-bad'}`}>{a.customer} {a.answer === 'GOOD' ? 'is happy' : 'says something is wrong'}</span>
+              <span className="block truncate text-xs text-fg-3">{a.title}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </Section>
+  );
+}
+
+function Tomorrow({ due, away }) {
+  const names = away.length > 3 ? `${away.slice(0, 3).join(', ')} and ${away.length - 3} more are` : `${away.join(' and ')} ${away.length === 1 ? 'is' : 'are'}`;
+  return (
+    <Section id="tomorrow" title="Tomorrow" to="/calendar" link="Calendar">
+      <p className="px-4 py-4 text-sm text-fg-2 sm:px-5">
+        {due ? `${plural(due, 'task is', 'tasks are')} due.` : 'Nothing is due yet.'}{away.length > 0 && ` ${names} on leave.`}
+      </p>
+    </Section>
+  );
+}
+
+/** One day on one screen, for owners, admins and managers (docs/day-summary.md). The evening alert opens it. */
+export default function DaySummary() {
+  const { canManage } = usePermissions();
+  return canManage ? <Summary /> : <AccessRestricted message="This page is for owners, admins and managers." />;
+}
+
+function Summary() {
+  const { activeCompany } = useAuth();
+  const companyId = activeCompany?.id;
+  const [day, setDay] = useState(null); // null: today, as the server knows it
+  const [summary, setSummary] = useState(null);
+  const load = useCallback(async () => {
+    const { data } = await API.get(`/companies/${companyId}/dashboard/day${day ? `?day=${day}` : ''}`);
+    return () => setSummary(data.summary);
+  }, [companyId, day]);
+  const { loading, failed, refreshing, reload } = useLoad(load, AREAS);
+
+  const total = summary ? summary.finished.length + summary.left.length : 0;
+  const isToday = !summary || summary.day === summary.today;
+  const go = (count) => { const next = add(summary.day, count); setDay(next === summary.today ? null : next); };
+  const arrows = summary && (
+    <div className="flex shrink-0 gap-2">
+      <button type="button" onClick={() => go(-1)} disabled={refreshing || summary.day <= add(summary.today, -LOOK_BACK_DAYS)} aria-label="The day before" className="ws-btn-secondary !px-3"><ChevronLeft className="h-4 w-4" /></button>
+      <button type="button" onClick={() => go(1)} disabled={refreshing || isToday} aria-label="The next day" className="ws-btn-secondary !px-3"><ChevronRight className="h-4 w-4" /></button>
+    </div>
+  );
+
+  return (
+    <div className="space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+      <PageHeader title={isToday ? 'Today' : dayText(summary.day, { weekday: 'long' })} description={summary ? (isToday ? longDay(summary.day) : dayText(summary.day, { day: 'numeric', month: 'long' })) : ''} keepDescription />
+      {failed ? <LoadFailed onRetry={reload} /> : loading || !summary ? <SkeletonBody shape="cards" /> : (
+        <div aria-busy={refreshing} className={`space-y-8 transition-opacity delay-150 ${refreshing ? 'opacity-50' : ''}`}>
+          <div>
+            <div className="flex items-center justify-between gap-4">
+              <p className="min-w-0 font-display text-3xl font-medium leading-tight tracking-tight text-fg">{headline(summary, isToday)}</p>
+              {arrows}
+            </div>
+            {/* What was left on an earlier day is not known, so only today has its threads. */}
+            {isToday && total > 0 && <DayStrand done={summary.finished.length} total={total} className="mt-1" />}
+            <a href={`https://wa.me/?text=${encodeURIComponent(messageOf(activeCompany.name, summary))}`} target="_blank" rel="noreferrer" className="ws-btn-secondary mt-3 max-lg:min-h-12 max-lg:w-full"><Share className="h-4 w-4" /> Share on WhatsApp</a>
+          </div>
+          <div className="grid grid-cols-1 items-start gap-y-8 lg:grid-cols-2 lg:gap-x-14">
+            <div className="min-w-0 space-y-8">
+              <Finished tasks={summary.finished} isToday={isToday} />
+              <Customers answers={summary.customers} />
+            </div>
+            <div className="min-w-0 space-y-8">
+              {isToday && <Left tasks={summary.left} today={summary.today} companyId={companyId} onMoved={() => reload({ quiet: true })} />}
+              <Team people={summary.people} title="Who was in" />
+              {summary.tomorrow && <Tomorrow {...summary.tomorrow} />}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

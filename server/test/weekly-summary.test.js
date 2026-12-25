@@ -55,7 +55,7 @@ const supabasePath = require.resolve('../config/supabase');
 require.cache[supabasePath] = { id: supabasePath, filename: supabasePath, loaded: true, exports: { supabaseAdmin: { from: query } } };
 
 const { weeklySummary, inShort } = require('../utils/weekly-summary');
-const { sendWeeklySummaries } = require('../jobs/weekly-summary');
+const { sendWeeklySummaries } = require('../jobs/company-alerts');
 const { getWeeklySummary } = require('../controllers/dashboard.controller');
 const { mondayOf } = require('../utils/clock');
 

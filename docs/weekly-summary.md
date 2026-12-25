@@ -16,7 +16,7 @@ Days are India days (`server/utils/clock.js`). "Late" and the goals are always a
 ## How it runs
 
 1. The timer that wakes the server for the deadline reminders (docs/deadline-reminders.md) serves this too.
-2. `server/jobs/weekly-summary.js` runs at the same moments and sends between 9:00 and 20:00 on Mondays.
+2. `server/jobs/company-alerts.js` runs at the same moments and sends between 9:00 and 20:00 on Mondays.
 3. `companies.weekly_summary_on` (migration 24) remembers the Monday, so a company is told once.
 
 Suspended companies, and companies without goals or tasks to tell about, get nothing.

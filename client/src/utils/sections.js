@@ -7,6 +7,7 @@ export const SECTIONS = {
   ],
   reports: [
     { label: 'Reports', path: '/dashboard/reports', roles: ['OWNER', 'ADMIN', 'MANAGER'] },
+    { label: 'Today', path: '/dashboard/day', roles: ['OWNER', 'ADMIN', 'MANAGER'] },
     { label: 'Weekly summary', path: '/dashboard/week', roles: ['OWNER', 'ADMIN', 'MANAGER'] },
   ],
   people: [
