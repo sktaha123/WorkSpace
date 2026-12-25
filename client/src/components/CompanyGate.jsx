@@ -33,7 +33,7 @@ function NoCompany() {
     <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
       <PageHeader
         title="Welcome to Goalstrand"
-        description="Four small steps and your team can start."
+        description="A few small steps and your team can start."
         actions={<Link to="/invites" className="ws-btn-secondary">I have an invitation</Link>}
       />
       <SetupSteps />

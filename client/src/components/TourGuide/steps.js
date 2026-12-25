@@ -15,12 +15,14 @@ const TOUR_STEPS = [
   },
   {
     target: '.tour-okrs',
+    feature: 'GOALS',
     title: 'Set goals',
     body: 'Set goals with measurable key results for the company, departments and individuals, then check in on progress each cycle.',
     side: 'right',
   },
   {
     target: '.tour-projects',
+    feature: 'PROJECTS',
     title: 'Organize With Projects',
     body: 'Create projects to group related tasks under one deadline and see how many are finished.',
     side: 'right',

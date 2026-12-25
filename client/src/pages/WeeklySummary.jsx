@@ -4,6 +4,7 @@ import API from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import useLoad from '../hooks/useLoad';
 import { usePermissions } from '../hooks/usePermissions';
+import useFeatures from '../hooks/useFeatures';
 import AccessRestricted from '../components/AccessRestricted';
 import PageHeader from '../components/PageHeader';
 import LoadFailed from '../components/LoadFailed';
@@ -141,6 +142,7 @@ function Summary() {
     return () => setSummary(data.summary);
   }, [companyId]);
   const { loading, failed, reload } = useLoad(load, AREAS);
+  const goals = useFeatures()('GOALS');
 
   return (
     <div className="space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
@@ -148,13 +150,13 @@ function Summary() {
       {failed ? <LoadFailed onRetry={reload} /> : loading || !summary ? <SkeletonBody shape="cards" /> : (
         <>
           <StatRow>
-            <Stat label="Goals behind" value={summary.behindCount} tone={summary.behindCount ? 'warn' : 'default'} sub={summary.goalCount ? `of ${plural(summary.goalCount, 'goal', 'goals')} with results` : 'No goals with results yet'} />
+            {goals && <Stat label="Goals behind" value={summary.behindCount} tone={summary.behindCount ? 'warn' : 'default'} sub={summary.goalCount ? `of ${plural(summary.goalCount, 'goal', 'goals')} with results` : 'No goals with results yet'} />}
             <Stat label="Late tasks" value={summary.lateCount} tone={summary.lateCount ? 'bad' : 'default'} sub={lateSub(summary)} />
             <Stat label="Finished last week" value={summary.doneCount} sub={`${summary.doneBefore} the week before`} />
             <Stat label="Due this week" value={summary.dueCount} sub="Still open, until Sunday" />
           </StatRow>
-          <div className="grid grid-cols-1 items-start gap-y-8 lg:grid-cols-2 lg:gap-x-14">
-            <Goals summary={summary} />
+          <div className={`grid grid-cols-1 items-start gap-y-8 lg:gap-x-14 ${goals ? 'lg:grid-cols-2' : ''}`}>
+            {goals && <Goals summary={summary} />}
             <div className="min-w-0 space-y-8">
               <Late groups={summary.late} />
               <Finished summary={summary} />

@@ -4,6 +4,7 @@ import { Building2, User } from 'lucide-react';
 import API from '../services/api';
 import { okrApi } from '../services/okrApi';
 import { usePermissions } from '../hooks/usePermissions';
+import useFeatures from '../hooks/useFeatures';
 import { useAuth } from '../context/AuthContext';
 import {
   AttendanceIcon, ChatIcon, DepartmentsIcon, GoalsIcon, HomeIcon, LeaveIcon, PeopleIcon,
@@ -14,16 +15,16 @@ import {
 const PAGES = [
   { label: 'Go to Home', path: '/dashboard', icon: HomeIcon },
   { label: 'Go to Today', path: '/dashboard/day', icon: ReportsIcon, roles: ['OWNER', 'ADMIN', 'MANAGER'] },
-  { label: 'Go to Weekly summary', path: '/dashboard/week', icon: ReportsIcon, roles: ['OWNER', 'ADMIN', 'MANAGER'] },
-  { label: 'Go to Reports', path: '/dashboard/reports', icon: ReportsIcon, roles: ['OWNER', 'ADMIN', 'MANAGER'] },
+  { label: 'Go to Weekly summary', path: '/dashboard/week', feature: 'REPORTS', icon: ReportsIcon, roles: ['OWNER', 'ADMIN', 'MANAGER'] },
+  { label: 'Go to Reports', path: '/dashboard/reports', feature: 'REPORTS', icon: ReportsIcon, roles: ['OWNER', 'ADMIN', 'MANAGER'] },
   { label: 'Go to My work', path: '/tasks', icon: TasksIcon },
   { label: 'Go to Calendar', path: '/calendar', icon: CalendarIcon },
-  { label: 'Go to Goals', path: '/okrs', icon: GoalsIcon },
-  { label: 'Go to Projects', path: '/projects', icon: ProjectsIcon },
+  { label: 'Go to Goals', path: '/okrs', feature: 'GOALS', icon: GoalsIcon },
+  { label: 'Go to Projects', path: '/projects', feature: 'PROJECTS', icon: ProjectsIcon },
   { label: 'Go to Inbox', path: '/notifications', icon: ReviewIcon },
   { label: 'Go to Reviews', path: '/verifications', icon: ReviewIcon, reviewers: true },
   { label: 'Go to Members', path: '/members', icon: PeopleIcon },
-  { label: 'Go to Departments', path: '/departments', icon: DepartmentsIcon },
+  { label: 'Go to Departments', path: '/departments', feature: 'DEPARTMENTS', icon: DepartmentsIcon },
   { label: 'Go to Attendance', path: '/attendance', icon: AttendanceIcon },
   { label: 'Go to Leave', path: '/leaves', icon: LeaveIcon },
   { label: 'Go to Chat', path: '/chat', icon: ChatIcon },
@@ -33,12 +34,12 @@ const PAGES = [
 const WORK_LIMIT = 6; // of each kind
 
 // The company's own work, matched here by name. The lists are the ones this person may see anyway.
-async function loadWork(companyId) {
+async function loadWork(companyId, has) {
   const part = (promise) => promise.catch((err) => { console.error('Search:', err); return []; });
   const [tasks, projects, goals] = await Promise.all([
     part(API.get(`/companies/${companyId}/tasks`).then((r) => r.data.tasks || [])),
-    part(API.get(`/companies/${companyId}/projects`).then((r) => r.data.projects || [])),
-    part(okrApi.listObjectives(companyId).then((r) => r.objectives || [])),
+    has('PROJECTS') ? part(API.get(`/companies/${companyId}/projects`).then((r) => r.data.projects || [])) : [],
+    has('GOALS') ? part(okrApi.listObjectives(companyId).then((r) => r.objectives || [])) : [],
   ]);
   return [
     ...tasks.map((t) => ({ kind: 'task', label: t.title, hint: t.projects?.name || 'Task', path: '/tasks', state: { openTask: t.id }, icon: TasksIcon, id: t.id })),
@@ -57,6 +58,7 @@ function Palette({ onClose }) {
   const navigate = useNavigate();
   const { role, isSuperAdmin, canCreateTask, canManageProjects, canCreateGoals, canReviewWork } = usePermissions();
   const { activeCompany } = useAuth();
+  const has = useFeatures();
   const [query, setQuery] = useState('');
   const [found, setFound] = useState({ users: [], companies: [] });
   const [work, setWork] = useState(null); // null until loaded
@@ -69,9 +71,9 @@ function Palette({ onClose }) {
   useEffect(() => {
     if (!typing || !companyId) return undefined;
     let cancelled = false;
-    loadWork(companyId).then((next) => { if (!cancelled) setWork(next); });
+    loadWork(companyId, has).then((next) => { if (!cancelled) setWork(next); });
     return () => { cancelled = true; };
-  }, [typing, companyId]);
+  }, [typing, companyId, has]);
 
   // People and companies are searched on the server, a moment after typing stops.
   useEffect(() => {
@@ -96,11 +98,11 @@ function Palette({ onClose }) {
     const q = query.trim().toLowerCase();
     const create = !activeCompany ? [] : [
       canCreateTask && { label: 'Create a task', path: '/tasks', state: { create: true }, icon: PlusIcon },
-      canManageProjects && { label: 'Create a project', path: '/projects', state: { create: true }, icon: PlusIcon },
-      canCreateGoals && { label: 'Create a goal', path: '/okrs', state: { create: true }, icon: PlusIcon },
+      canManageProjects && has('PROJECTS') && { label: 'Create a project', path: '/projects', state: { create: true }, icon: PlusIcon },
+      canCreateGoals && has('GOALS') && { label: 'Create a goal', path: '/okrs', state: { create: true }, icon: PlusIcon },
     ].filter(Boolean);
     const pages = PAGES.filter((p) => (activeCompany || p.path === '/dashboard' || p.path === '/notifications')
-      && (!p.roles || isSuperAdmin || p.roles.includes(role))
+      && has(p.feature) && (!p.roles || isSuperAdmin || p.roles.includes(role))
       && (!p.reviewers || canReviewWork));
     const commands = [...pages, ...create].filter((c) => c.label.toLowerCase().includes(q));
     if (!q) return commands;
@@ -110,7 +112,7 @@ function Palette({ onClose }) {
       ...found.users.map((u) => ({ label: u.name || u.username, hint: `@${u.username}`, path: `/users/${u.username}`, icon: User })),
       ...found.companies.map((c) => ({ label: c.name, hint: c.industry || 'Company', path: `/companies/${c.id}`, icon: Building2 })),
     ];
-  }, [query, found, work, canCreateTask, canManageProjects, canCreateGoals, canReviewWork, activeCompany, role, isSuperAdmin]);
+  }, [query, found, work, canCreateTask, canManageProjects, canCreateGoals, canReviewWork, activeCompany, role, isSuperAdmin, has]);
 
   const index = Math.min(selected, Math.max(items.length - 1, 0));
   const run = (item) => {

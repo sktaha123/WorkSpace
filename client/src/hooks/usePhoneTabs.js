@@ -1,5 +1,6 @@
 import { useAuth } from '../context/AuthContext';
 import useCreateItems from './useCreateItems';
+import useFeatures from './useFeatures';
 import { ChatIcon, GoalsIcon, HomeIcon, MenuIcon, TasksIcon } from '../components/Icons';
 
 const HOME = { path: '/dashboard', label: 'Home', icon: HomeIcon, exact: true };
@@ -13,6 +14,7 @@ const MENU = { path: '/menu', label: 'Menu', icon: MenuIcon };
 export default function usePhoneTabs() {
   const { activeCompany } = useAuth();
   const create = useCreateItems();
+  const has = useFeatures();
   if (!activeCompany) return { tabs: [HOME, MENU], create };
-  return create.length ? { tabs: [HOME, WORK, GOALS, MENU], create } : { tabs: [TODAY, CHAT, MENU], create, named: true };
+  return create.length ? { tabs: [HOME, WORK, has('GOALS') ? GOALS : CHAT, MENU], create } : { tabs: [TODAY, CHAT, MENU], create, named: true };
 }

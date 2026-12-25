@@ -1,3 +1,4 @@
+import useFeatures from '../../hooks/useFeatures';
 import { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -13,6 +14,7 @@ import { STAGES, dueOf, nextStep, priorityOf, subtaskCount } from './taskMeta';
 
 /** One task: what it is, where it stands and its steps. A side panel on desktop, a bottom sheet on phones. */
 export default function TaskPanel({ task: current, company, decides, canDelete, isMine, onEdit, onStuck, onGoOn, onPhoto, onClose, onGoal, onMove, onAddSubtask, onToggleSubtask, onDeleteSubtask, onDelete }) {
+  const has = useFeatures();
   const [title, setTitle] = useState('');
   const [adding, setAdding] = useState(false);
   const inputRef = useRef(null);
@@ -65,7 +67,7 @@ export default function TaskPanel({ task: current, company, decides, canDelete, 
             )}
           </div>
           {task.description && <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-fg-2">{task.description}</p>}
-          {task.goal && (
+          {task.goal && has('GOALS') && (
             <Link to={`/okrs/${task.goal.id}`} className="mt-3 block text-sm text-fg-3 hover:text-fg">Helps the goal <span className="font-medium text-fg-2">{task.goal.title}</span></Link>
           )}
         </div>

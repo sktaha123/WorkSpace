@@ -9,6 +9,7 @@ const {
 } = require('../utils/input');
 const { departmentInCompany, redactCompany, redactMemberships } = require('../utils/access');
 const { COMPANY_TYPES, normalizeEnum, upper } = require('../utils/enums');
+const { setupColumns } = require('../config/levels');
 const { evictFromCompany } = require('../src/socket');
 
 const generateCode = (prefix = 'WS') =>
@@ -30,6 +31,9 @@ exports.createCompany = async (req, res) => {
     if (!type) {
       return res.status(400).json({ success: false, message: `Company type must be one of: ${COMPANY_TYPES.join(', ')}.` });
     }
+
+    const setup = setupColumns(req.body); // what the sign-up questions chose
+    if (setup.error) return res.status(400).json({ success: false, message: setup.error });
 
     let logoUrl = null;
     if (req.file) {
@@ -57,6 +61,7 @@ exports.createCompany = async (req, res) => {
         industry,
         logo: logoUrl,
         company_type: type,
+        ...setup.columns,
         email,
         phone,
         address,
@@ -97,6 +102,26 @@ exports.createCompany = async (req, res) => {
   } catch (error) {
     console.error('Create Company Error:', error.message);
     res.status(500).json({ success: false, message: error.message || 'Failed to create company.' });
+  }
+};
+
+// PATCH /api/companies/:companyId/setup  { level, workplace, extraFeatures }: how much of the app the company sees.
+exports.updateSetup = async (req, res) => {
+  try {
+    const { error: invalid, columns } = setupColumns(req.body);
+    if (invalid) return res.status(400).json({ success: false, message: invalid });
+    if (!Object.keys(columns).length) return res.status(400).json({ success: false, message: 'Nothing to change.' });
+    const { data: company, error } = await supabaseAdmin
+      .from('companies')
+      .update({ ...columns, updated_at: new Date().toISOString() })
+      .eq('id', req.company.id)
+      .select('id, level, workplace, extra_features')
+      .single();
+    if (error) throw error;
+    res.status(200).json({ success: true, company });
+  } catch (error) {
+    console.error('Update Company Setup Error:', error.message);
+    res.status(500).json({ success: false, message: 'Could not save this. Try again.' });
   }
 };
 

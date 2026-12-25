@@ -11,6 +11,7 @@ import { roleLabel } from '../utils/roles';
 import SettingsLayout, { SettingsSection, SettingsRow } from '../components/settings/SettingsLayout';
 import toast from 'react-hot-toast';
 import useUnsaved from '../hooks/useUnsaved';
+import SetupSection from '../components/settings/SetupSection';
 import StorageSection from '../components/settings/StorageSection';
 import LoadFailed from '../components/LoadFailed';
 import { PageSkeleton } from '../components/SkeletonLoader';
@@ -38,7 +39,7 @@ export default function CompanyProfile() {
   const { activeCompany, user, updateActiveCompany, refreshProfile } = useAuth();
   const companyId = activeCompany?.id;
   // Owners and Admins edit the profile; the server enforces the same rule. Everyone else sees it read-only.
-  const { canEditCompanyProfile: canManage } = usePermissions();
+  const { canEditCompanyProfile: canManage, isOwner, isSuperAdmin } = usePermissions();
 
   const [companyDetails, setCompanyDetails] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -222,6 +223,7 @@ export default function CompanyProfile() {
 
       <SettingsLayout
         sections={[
+          { id: 'setup', label: 'How you use it' },
           { id: 'general', label: 'General' },
           { id: 'contact', label: 'Contact' },
           { id: 'location', label: 'Location' },
@@ -230,6 +232,8 @@ export default function CompanyProfile() {
           { id: 'directory', label: 'Directory' },
         ]}
       >
+        <SetupSection canChange={isOwner || isSuperAdmin} />
+
         <form onSubmit={handleSubmit} id="company-profile-form" className="space-y-4">
           <SettingsSection id="general" title="General">
             <SettingsRow label="Logo" description="A square image, up to 500 KB.">

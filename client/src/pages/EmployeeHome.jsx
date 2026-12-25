@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import useLive from '../hooks/useLive';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
+import useFeatures from '../hooks/useFeatures';
 import { checkinAgeLabel } from '../utils/okr';
 import { useIsPhone } from '../hooks/useIsPhone';
 import PageHeader from '../components/PageHeader';
@@ -34,17 +35,19 @@ export default function EmployeeHome() {
   const companyId = activeCompany?.id;
   // A department manager also has their people's work and leave waiting for them.
   const { leadsDepartment } = usePermissions();
+  const has = useFeatures();
+  const goals = has('GOALS');
 
   const isPhone = useIsPhone();
   const [data, setData] = useState(null);
   const [checkinFor, setCheckinFor] = useState(null);
-  const refresh = useCallback(() => loadHome(companyId, leadsDepartment).then((next) => setData(mergeHome(next))), [companyId, leadsDepartment]);
+  const refresh = useCallback(() => loadHome(companyId, leadsDepartment, goals).then((next) => setData(mergeHome(next))), [companyId, leadsDepartment, goals]);
 
   useEffect(() => {
     let cancelled = false;
-    loadHome(companyId, leadsDepartment).then((result) => { if (!cancelled) setData(result); });
+    loadHome(companyId, leadsDepartment, goals).then((result) => { if (!cancelled) setData(result); });
     return () => { cancelled = true; };
-  }, [companyId, leadsDepartment]);
+  }, [companyId, leadsDepartment, goals]);
   useLive(refresh, HOME_AREAS);
 
   if (!data) return <RouteSkeleton />;
@@ -99,7 +102,7 @@ export default function EmployeeHome() {
           items={items}
           tasksFailed={data.tasks === null}
           onCheckin={setCheckinFor}
-          projects={data.projects}
+          projects={has('PROJECTS') ? data.projects : undefined}
           keyResults={keyResults.slice(0, 5).map((kr) => ({ keyResult: kr, note: checkinAgeLabel(kr) }))}
         />
         {checkin}
@@ -127,7 +130,7 @@ export default function EmployeeHome() {
           {stuckList}
           <DoNext items={items} failed={data.tasks === null} onCheckin={setCheckinFor} />
 
-          <MyProjects projects={data.projects} />
+          {has('PROJECTS') && <MyProjects projects={data.projects} />}
           {suggest}
         </div>
 

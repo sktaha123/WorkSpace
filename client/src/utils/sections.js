@@ -1,18 +1,18 @@
 // Screens that belong together, shown as tabs. The sidebar highlights a section on any of its tabs.
-// `roles` only hides a tab; the server still enforces access.
+// `roles` only hides a tab; the server still enforces access. `feature` hides it in companies that turned it off (utils/levels.js).
 export const SECTIONS = {
   inbox: [
     { label: 'Notifications', path: '/notifications' },
     { label: 'Invitations', path: '/invites' },
   ],
   reports: [
-    { label: 'Reports', path: '/dashboard/reports', roles: ['OWNER', 'ADMIN', 'MANAGER'] },
+    { label: 'Reports', path: '/dashboard/reports', feature: 'REPORTS', roles: ['OWNER', 'ADMIN', 'MANAGER'] },
     { label: 'Today', path: '/dashboard/day', roles: ['OWNER', 'ADMIN', 'MANAGER'] },
-    { label: 'Weekly summary', path: '/dashboard/week', roles: ['OWNER', 'ADMIN', 'MANAGER'] },
+    { label: 'Weekly summary', path: '/dashboard/week', feature: 'REPORTS', roles: ['OWNER', 'ADMIN', 'MANAGER'] },
   ],
   people: [
     { label: 'Members', path: '/members' },
-    { label: 'Departments', path: '/departments' },
+    { label: 'Departments', path: '/departments', feature: 'DEPARTMENTS' },
   ],
   time: [
     { label: 'Attendance', path: '/attendance' },

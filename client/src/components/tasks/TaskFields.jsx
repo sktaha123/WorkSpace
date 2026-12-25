@@ -2,6 +2,9 @@ import { followDay } from '../../utils/repeat';
 import { CameraIcon } from '../Icons';
 import GoalSelect from '../okr/GoalSelect';
 import RepeatFields from './RepeatFields';
+import useFeatures from '../../hooks/useFeatures';
+import { useAuth } from '../../context/AuthContext';
+import { WORKPLACES, workplaceOf } from '../../utils/levels';
 
 const MAY = [
   { key: 'can_create_subtasks', label: 'Add steps' },
@@ -19,6 +22,9 @@ const nameOf = (m) => `${m.profiles?.name || m.profiles?.username} (${String(m.r
  * and its photo rule until it is decided.
  */
 export default function TaskFields({ value, onChange, people, projects, companyId, editing = false, sent = false }) {
+  const has = useFeatures();
+  const { activeCompany } = useAuth();
+  const examples = workplaceOf(activeCompany) || WORKPLACES[0];
   const id = editing ? 'edit-task' : 'new-task';
   const set = (more) => onChange({ ...value, ...more });
   const allow = (key, on) => set({ permissions: { ...value.permissions, [key]: on } });
@@ -46,7 +52,7 @@ export default function TaskFields({ value, onChange, people, projects, companyI
       <div className="space-y-4">
         <div className="space-y-1.5">
           <label htmlFor={`${id}-title`} className={LABEL}>What needs to be done</label>
-          <input id={`${id}-title`} value={value.title} onChange={(e) => set({ title: e.target.value })} placeholder="Repair the air conditioner" className="ws-input" required data-autofocus />
+          <input id={`${id}-title`} value={value.title} onChange={(e) => set({ title: e.target.value })} placeholder={examples.example} className="ws-input" required data-autofocus />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -66,7 +72,7 @@ export default function TaskFields({ value, onChange, people, projects, companyI
         </div>
         <div className="space-y-1.5">
           <label htmlFor={`${id}-customer`} className={LABEL}>Customer <span className="font-normal text-fg-3">(optional)</span></label>
-          <input id={`${id}-customer`} value={value.customer} onChange={(e) => set({ customer: e.target.value })} placeholder="Sharma Clinic" maxLength={80} autoComplete="off" className="ws-input" />
+          <input id={`${id}-customer`} value={value.customer} onChange={(e) => set({ customer: e.target.value })} placeholder={examples.customer} maxLength={80} autoComplete="off" className="ws-input" />
         </div>
         {!sent && (
           <label className="flex min-h-14 cursor-pointer items-center gap-3 border-y border-line py-3">
@@ -81,7 +87,7 @@ export default function TaskFields({ value, onChange, people, projects, companyI
         {editing && description}
         {editing && priority}
         {!editing && <RepeatFields id={`${id}-repeat`} value={value.repeat} onChange={(repeat) => set({ repeat })} day={value.deadline} />}
-        {projects.length > 0 && (
+        {has('PROJECTS') && projects.length > 0 && (
           <div className="space-y-1.5">
             <label htmlFor={`${id}-project`} className={LABEL}>Project</label>
             <select id={`${id}-project`} value={value.projectId} onChange={(e) => set({ projectId: e.target.value })} className="ws-input">

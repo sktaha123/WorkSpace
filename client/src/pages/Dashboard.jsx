@@ -6,6 +6,7 @@ import Overview from '../components/phone/Overview';
 import useLoad from '../hooks/useLoad';
 import LoadFailed from '../components/LoadFailed';
 import { useIsPhone } from '../hooks/useIsPhone';
+import useFeatures from '../hooks/useFeatures';
 import { STAGES } from '../components/tasks/taskMeta';
 import ProgressBar from '../components/okr/ProgressBar';
 import PageHeader from '../components/PageHeader';
@@ -174,6 +175,7 @@ function HealthList({ title, rows, empty }) {
 export default function Dashboard() {
   const { activeCompany } = useAuth();
   const isPhone = useIsPhone();
+  const has = useFeatures();
   const [data, setData] = useState(null);
   const [range, setRange] = useState('this_month');
   const [from, setFrom] = useState('');
@@ -217,7 +219,7 @@ export default function Dashboard() {
             <select aria-label="Time range" className="ws-input max-lg:min-w-0 max-lg:flex-1 lg:!w-auto" value={range} onChange={(e) => setRange(e.target.value)}>
               {RANGES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
-            {isManager && data?.projects?.length > 0 && (
+            {isManager && has('PROJECTS') && data?.projects?.length > 0 && (
               <select aria-label="Project" className="ws-input max-lg:min-w-0 max-lg:flex-1 lg:!w-auto lg:max-w-[200px]" value={project} onChange={(e) => setProject(e.target.value)}>
                 <option value="all">All projects</option>
                 {data.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
@@ -270,7 +272,7 @@ export default function Dashboard() {
 
           {/* On phones the overview already shows the stages. */}
           {!isPhone && <StageBar distribution={chart.taskDistribution || []} />}
-          <OkrSummaryCard />
+          {has('GOALS') && <OkrSummaryCard />}
 
           {isManager && (
             <section className="ws-section overflow-hidden">
@@ -281,8 +283,8 @@ export default function Dashboard() {
 
           {isManager && (
             <div className="grid items-start gap-y-8 lg:grid-cols-2 lg:gap-x-14">
-              <HealthList title="Department health" rows={chart.deptHealth || []} empty="No department has tasks yet." />
-              <HealthList title="Project health" rows={chart.projectHealth || []} empty="No project has tasks yet." />
+              {has('DEPARTMENTS') && <HealthList title="Department health" rows={chart.deptHealth || []} empty="No department has tasks yet." />}
+              {has('PROJECTS') && <HealthList title="Project health" rows={chart.projectHealth || []} empty="No project has tasks yet." />}
             </div>
           )}
         </div>

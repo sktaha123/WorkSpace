@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { BadgeCheck, Check, ChevronsUpDown, LogOut, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
+import useFeatures from '../hooks/useFeatures';
 import { useCounts } from '../context/liveStore';
 import useSwitchCompany from '../hooks/useSwitchCompany';
 import { SECTIONS } from '../utils/sections';
@@ -20,16 +21,17 @@ const GROUPS = [
   {
     title: 'Plan',
     items: [
-      { label: 'Goals', path: '/okrs', icon: GoalsIcon, tourClass: 'tour-okrs' },
-      { label: 'Reports', path: '/dashboard/reports', icon: ReportsIcon, section: 'reports', roles: ['OWNER', 'ADMIN', 'MANAGER'] },
+      { label: 'Goals', path: '/okrs', icon: GoalsIcon, tourClass: 'tour-okrs', feature: 'GOALS' },
+      { label: 'Reports', path: '/dashboard/reports', icon: ReportsIcon, section: 'reports', roles: ['OWNER', 'ADMIN', 'MANAGER'], feature: 'REPORTS' },
     ],
   },
   {
     title: 'Work',
     items: [
+      { label: 'Today', path: '/dashboard/day', icon: ReportsIcon, roles: ['OWNER', 'ADMIN', 'MANAGER'], without: 'REPORTS' }, // otherwise a tab of Reports
       { label: 'My work', path: '/tasks', icon: TasksIcon, tourClass: 'tour-tasks' },
       { label: 'Calendar', path: '/calendar', icon: CalendarIcon },
-      { label: 'Projects', employeeLabel: 'My projects', path: '/projects', icon: ProjectsIcon, tourClass: 'tour-projects' },
+      { label: 'Projects', employeeLabel: 'My projects', path: '/projects', icon: ProjectsIcon, tourClass: 'tour-projects', feature: 'PROJECTS' },
       { label: 'Reviews', path: '/verifications', icon: ReviewIcon, badge: 'reviews', reviewers: true },
     ],
   },
@@ -185,6 +187,7 @@ function NavItem({ item, active, count }) {
 function SidebarBody({ counts, onSearch }) {
   const { pathname } = useLocation();
   const { role, isSuperAdmin, canReviewWork } = usePermissions();
+  const has = useFeatures();
 
   const item = (entry) => (
     <NavItem key={entry.path} item={entry} active={isActive(entry, pathname)} count={entry.badge ? counts[entry.badge] : 0} />
@@ -209,6 +212,7 @@ function SidebarBody({ counts, onSearch }) {
         {GROUPS.map((group) => {
           // Without a company only Home and Inbox lead anywhere.
           const items = group.items.filter((entry) => (activeCompany || entry.path === '/dashboard')
+            && has(entry.feature) && !(entry.without && has(entry.without))
             && (!entry.roles || isSuperAdmin || entry.roles.includes(role))
             && (!entry.reviewers || canReviewWork))
             .map((entry) => (role === 'EMPLOYEE' && !isSuperAdmin && entry.employeeLabel ? { ...entry, label: entry.employeeLabel } : entry));

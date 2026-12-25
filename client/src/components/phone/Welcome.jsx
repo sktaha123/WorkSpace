@@ -29,7 +29,7 @@ export default function Welcome() {
       text: 'The bar at the bottom takes you everywhere.',
       items: [
         ...tabs.map((tab) => ({ key: tab.path, icon: tab.icon, label: tab.label, text: TAB_TEXT[tab.path] })),
-        ...(create.length ? [{ key: 'create', icon: PlusIcon, label: 'Create', text: 'The button in the middle: a new task, project or goal.' }] : []),
+        ...(create.length ? [{ key: 'create', icon: PlusIcon, label: 'Create', text: `The button in the middle: a new ${create.map((item) => item.label.toLowerCase()).join(', ').replace(/, ([^,]*)$/, ' or $1')}.` }] : []),
       ],
     },
     {

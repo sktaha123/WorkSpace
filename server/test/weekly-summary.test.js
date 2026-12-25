@@ -150,6 +150,16 @@ test('suspended and empty companies hear nothing, and a failed one is tried agai
   assert.equal(await sendWeeklySummaries(null, MONDAY), 3);
 });
 
+test('a company without reports hears nothing, and one without goals hears only of work', async () => {
+  db.tasks = [due('a', '2026-12-20')];
+  Object.assign(db.companies[0], { level: 'SIMPLE', extra_features: [] });
+  assert.equal(await sendWeeklySummaries(null, MONDAY), 0);
+  assert.equal(db.companies[0].weekly_summary_on, null);
+  db.companies[0].extra_features = ['REPORTS'];
+  assert.equal(await sendWeeklySummaries(null, MONDAY), 3);
+  assert.equal(db.notifications[0].message, '1 task late. 0 tasks finished.');
+});
+
 test('employees may not open it', async () => {
   const res = { status(c) { this.code = c; return this; }, json(b) { this.body = b; } };
   await getWeeklySummary({ user: { id: 'ana' }, membership: { role: 'EMPLOYEE' }, company: { id: 'c' } }, res);
