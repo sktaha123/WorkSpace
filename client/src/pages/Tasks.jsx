@@ -16,9 +16,9 @@ import TaskList from '../components/tasks/TaskList';
 import TaskPanel from '../components/tasks/TaskPanel';
 import StuckSheet from '../components/tasks/StuckSheet';
 import useStuck from '../hooks/useStuck';
-import RepeatFields from '../components/tasks/RepeatFields';
+import EditTask from '../components/tasks/EditTask';
+import TaskFields from '../components/tasks/TaskFields';
 import RepeatingTasks from '../components/tasks/RepeatingTasks';
-import GoalSelect from '../components/okr/GoalSelect';
 import { dueOf, STAGES } from '../components/tasks/taskMeta';
 import { useConfirm } from '../context/confirmStore';
 import { useIsPhone } from '../hooks/useIsPhone';
@@ -26,16 +26,6 @@ import Modal from '../components/Modal';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Spinner } from '../components/Brand';
 import useMyTeam from '../hooks/useMyTeam';
-import { followDay } from '../utils/repeat';
-import { CameraIcon } from '../components/Icons';
-
-const TASK_PERMISSION_OPTIONS = [
-  { key: 'can_create_subtasks', label: 'Add steps' },
-  { key: 'can_edit_task', label: 'Change the title and details' },
-  { key: 'can_reassign_task', label: 'Give it to someone else' },
-  { key: 'can_mark_complete', label: 'Mark it done' },
-  { key: 'can_invite_collaborators', label: 'Invite others to help' },
-];
 
 const EMPTY_TASK = {
   projectId: '',
@@ -104,6 +94,7 @@ export default function Tasks() {
   }, [companyId, selectedProjectId]);
   const { loading, failed, refreshing, reload } = useLoad(load, ['tasks', 'projects', 'company', 'okrs']);
 
+  const [editing, setEditing] = useState(false); // the open task
   const [stuckTask, setStuckTask] = useState(null);
   const { busy: savingStuck, setStuck, goOn } = useStuck(companyId, () => reload({ quiet: true }));
 
@@ -333,160 +324,6 @@ export default function Tasks() {
   const listed = isPhone && stage ? boardTasks.filter(task => task.status === stage) : boardTasks;
   const View = layout === 'BOARD' && !isPhone ? TaskBoard : TaskList;
 
-  // The fields of a new task (docs/creating-tasks.md): what someone says when they hand out work, then the rest.
-  const projectField = (
-    <div className="space-y-1.5">
-      <label htmlFor="new-task-project" className="text-xs font-medium text-fg-2">Project</label>
-      <select
-        id="new-task-project"
-        value={newTask.projectId}
-        onChange={e => setNewTask({ ...newTask, projectId: e.target.value })}
-        className="ws-input"
-      >
-        <option value="">No project</option>
-        {projects.map(p => (
-          <option key={p.id} value={p.id}>{p.name}</option>
-        ))}
-      </select>
-    </div>
-  );
-  const titleField = (
-    <div className="space-y-1.5">
-      <label htmlFor="new-task-title" className="text-xs font-medium text-fg-2">What needs to be done</label>
-      <input
-        id="new-task-title"
-        type="text"
-        value={newTask.title}
-        onChange={e => setNewTask({ ...newTask, title: e.target.value })}
-        placeholder="Repair the air conditioner"
-        className="ws-input"
-        required
-        data-autofocus
-      />
-    </div>
-  );
-  const descriptionField = (
-    <div className="space-y-1.5">
-      <label htmlFor="new-task-description" className="text-xs font-medium text-fg-2">Description</label>
-      <textarea
-        id="new-task-description"
-        rows={3}
-        value={newTask.description}
-        onChange={e => setNewTask({ ...newTask, description: e.target.value })}
-        placeholder="What a finished job looks like"
-        className="ws-input resize-none"
-      />
-    </div>
-  );
-  const assigneeField = (
-    <div className="space-y-1.5">
-      <label htmlFor="new-task-person" className="text-xs font-medium text-fg-2">Who does it</label>
-      <select
-        id="new-task-person"
-        value={newTask.assignedTo}
-        onChange={e => setNewTask({ ...newTask, assignedTo: e.target.value })}
-        className="ws-input"
-        required
-      >
-        <option value="" disabled>Select...</option>
-        {assignable.map(m => {
-          const p = m.profiles || {};
-          return (
-            <option key={m.user_id} value={m.user_id}>
-              {p.name || p.username} ({m.role})
-            </option>
-          );
-        })}
-      </select>
-    </div>
-  );
-  const priorityField = (
-    <div className="space-y-1.5">
-      <label htmlFor="new-task-priority" className="text-xs font-medium text-fg-2">Priority</label>
-      <select
-        id="new-task-priority"
-        value={newTask.priority}
-        onChange={e => setNewTask({ ...newTask, priority: e.target.value })}
-        className="ws-input"
-      >
-        <option value="LOW">Low</option>
-        <option value="MEDIUM">Medium</option>
-        <option value="HIGH">High</option>
-        <option value="CRITICAL">Critical</option>
-      </select>
-    </div>
-  );
-  const dueField = (
-    <div className="space-y-1.5">
-      <label htmlFor="new-task-due" className="text-xs font-medium text-fg-2">{newTask.repeat ? 'First due date' : 'Due date'}</label>
-      <input
-        id="new-task-due"
-        type="date"
-        required={Boolean(newTask.repeat)}
-        value={newTask.deadline}
-        onChange={e => setNewTask({ ...newTask, deadline: e.target.value, repeat: followDay(newTask.repeat, newTask.deadline, e.target.value) })}
-        className="ws-input"
-      />
-    </div>
-  );
-  const customerField = (
-    <div className="space-y-1.5">
-      <label htmlFor="new-task-customer" className="text-xs font-medium text-fg-2">Customer <span className="font-normal text-fg-3">(optional)</span></label>
-      <input
-        id="new-task-customer"
-        value={newTask.customer}
-        onChange={e => setNewTask({ ...newTask, customer: e.target.value })}
-        placeholder="Sharma Clinic"
-        maxLength={80}
-        autoComplete="off"
-        className="ws-input"
-      />
-    </div>
-  );
-  const photoField = (
-    <label className="flex min-h-14 cursor-pointer items-center gap-3 border-y border-line py-3">
-      <CameraIcon className="h-6 w-6 shrink-0 text-fg-2" />
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium text-fg">Ask for a photo</span>
-        <span className="block text-xs text-fg-3">They send one when the work is finished.</span>
-      </span>
-      <input
-        type="checkbox"
-        checked={newTask.permissions.requires_proof_of_work}
-        onChange={e => setNewTask({ ...newTask, permissions: { ...newTask.permissions, requires_proof_of_work: e.target.checked } })}
-        className="h-5 w-5 shrink-0 accent-accent"
-      />
-    </label>
-  );
-  const repeatField = <RepeatFields id="new-task-repeat" value={newTask.repeat} onChange={repeat => setNewTask({ ...newTask, repeat })} day={newTask.deadline} />;
-  const goalField = (
-    <GoalSelect
-      id="new-task-goal" companyId={companyId} value={newTask.objectiveId} inherited={projects.find(p => p.id === newTask.projectId)?.objective_id}
-      onChange={objectiveId => setNewTask({ ...newTask, objectiveId })}
-    />
-  );
-  const permissionFields = (
-    <div className="grid grid-cols-1 gap-3">
-      {TASK_PERMISSION_OPTIONS.map(opt => (
-        <label 
-          key={opt.key} 
-          className="flex items-center gap-2.5 text-xs text-fg-2 cursor-pointer select-none hover:text-fg transition-colors"
-        >
-          <input
-            type="checkbox"
-            checked={newTask.permissions[opt.key]}
-            onChange={e => setNewTask({
-              ...newTask,
-              permissions: { ...newTask.permissions, [opt.key]: e.target.checked }
-            })}
-            className="h-4 w-4 rounded accent-accent"
-          />
-          <span className="font-medium">{opt.label}</span>
-        </label>
-      ))}
-    </div>
-  );
-
   return (
     <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
       
@@ -541,7 +378,8 @@ export default function Tasks() {
         </div>
 
       <TaskPanel
-        task={openTask}
+        task={editing ? null : openTask}
+        onEdit={() => setEditing(true)}
         company={activeCompany}
         onPhoto={(task) => setVerificationTask({ ...task, before: true })}
         onGoal={handleGoal}
@@ -560,27 +398,7 @@ export default function Tasks() {
 
       <Modal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} title="New task" variant="sheet">
             <form onSubmit={handleCreateTask} className="space-y-6">
-              <div className="space-y-4">
-                {titleField}
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {assigneeField}
-                  {dueField}
-                </div>
-                {customerField}
-                {photoField}
-                {repeatField}
-                {projects.length > 0 && projectField}
-              </div>
-              <details>
-                <summary className="cursor-pointer text-sm font-medium text-fg-2 hover:text-fg">More details</summary>
-                <div className="mt-4 space-y-4">
-                  {descriptionField}
-                  {priorityField}
-                  {goalField}
-                  <p className="text-xs font-medium text-fg-2">What the person who does it may do</p>
-                  {permissionFields}
-                </div>
-              </details>
+              <TaskFields value={newTask} onChange={setNewTask} people={assignable} projects={projects} companyId={companyId} />
 
               {/* --- Footer Action Buttons --- */}
               <div className="flex flex-col-reverse sm:flex-row justify-end gap-2 pt-2 border-t border-line">
@@ -601,6 +419,8 @@ export default function Tasks() {
               </div>
             </form>
       </Modal>
+
+      {editing && openTask && <EditTask companyId={companyId} task={openTask} people={assignable} projects={projects} onClose={() => setEditing(false)} onSaved={() => reload({ quiet: true })} />}
 
       {showRepeats && <RepeatingTasks companyId={companyId} people={assignable} onClose={() => setShowRepeats(false)} />}
 

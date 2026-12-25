@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { WriteIcon } from '../Icons';
 import Modal from '../Modal';
 import GoalSelect from '../okr/GoalSelect';
 import Avatar from '../ui/Avatar';
@@ -11,7 +12,7 @@ import { stuckText } from '../../utils/stuck';
 import { STAGES, dueOf, nextStep, priorityOf, subtaskCount } from './taskMeta';
 
 /** One task: what it is, where it stands and its steps. A side panel on desktop, a bottom sheet on phones. */
-export default function TaskPanel({ task: current, company, decides, canDelete, isMine, onStuck, onGoOn, onPhoto, onClose, onGoal, onMove, onAddSubtask, onToggleSubtask, onDeleteSubtask, onDelete }) {
+export default function TaskPanel({ task: current, company, decides, canDelete, isMine, onEdit, onStuck, onGoOn, onPhoto, onClose, onGoal, onMove, onAddSubtask, onToggleSubtask, onDeleteSubtask, onDelete }) {
   const [title, setTitle] = useState('');
   const [adding, setAdding] = useState(false);
   const inputRef = useRef(null);
@@ -57,7 +58,12 @@ export default function TaskPanel({ task: current, company, decides, canDelete, 
     >
       <div className="space-y-6">
         <div>
-          <h3 className="font-display text-2xl font-medium leading-[1.12] tracking-[-0.02em] text-fg">{task.title}</h3>
+          <div className="flex items-start justify-between gap-4">
+            <h3 className="min-w-0 break-words font-display text-2xl font-medium leading-[1.12] tracking-[-0.02em] text-fg">{task.title}</h3>
+            {decides && task.status !== 'COMPLETED' && (
+              <button type="button" onClick={onEdit} className="ws-btn-secondary shrink-0"><WriteIcon className="h-4 w-4" /> Edit</button>
+            )}
+          </div>
           {task.description && <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-fg-2">{task.description}</p>}
           {task.goal && (
             <Link to={`/okrs/${task.goal.id}`} className="mt-3 block text-sm text-fg-3 hover:text-fg">Helps the goal <span className="font-medium text-fg-2">{task.goal.title}</span></Link>
