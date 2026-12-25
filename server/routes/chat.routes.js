@@ -15,6 +15,7 @@ router.post('/dm', authenticateToken, checkCompanyAccess, chatController.getOrCr
 router.get('/chats/:chatId/messages', authenticateToken, checkCompanyAccess, chatController.getChatMessages);
 router.post('/chats/:chatId/messages', authenticateToken, checkCompanyAccess, uploadLimiter, chatUpload, chatController.sendMessage);
 router.post('/chats/:chatId/read', authenticateToken, checkCompanyAccess, chatController.markChatRead);
+router.put('/chats/:chatId/mute', authenticateToken, checkCompanyAccess, chatController.muteChat);
 router.post('/messages/:messageId/reactions', authenticateToken, checkCompanyAccess, chatController.toggleMessageReaction);
 router.patch('/messages/:messageId', authenticateToken, checkCompanyAccess, messageController.editMessage);
 router.delete('/messages/:messageId', authenticateToken, checkCompanyAccess, messageController.deleteMessage);

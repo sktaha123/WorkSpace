@@ -3,7 +3,7 @@ const { requireChat, isChatParticipant, areActiveMembers } = require('../utils/a
 const { isUuid, isTime } = require('../utils/input');
 const { privatePath, signMessageFiles } = require('../utils/storage');
 const { storeFiles, dropFiles, answerRefusal } = require('../utils/company-files');
-const { lastMessages, unreadCounts, unreadChats, markRead, messageAudience, hiddenMessages, chatReads } = require('../utils/chats');
+const { lastMessages, unreadCounts, unreadChats, mutedChats, markRead, messageAudience, hiddenMessages, chatReads } = require('../utils/chats');
 const { alertChat } = require('../utils/chat-alerts');
 const { readMentions } = require('../utils/mentions');
 
@@ -56,7 +56,7 @@ exports.getCompanyChats = async (req, res) => {
   }
 };
 
-// How many messages wait for this person in this company. Null when that cannot be stored yet.
+// How many messages wait for this person in this company, null when that cannot be stored yet, and the chats they muted.
 exports.getUnread = async (req, res) => {
   try {
     const { data, error } = await supabaseAdmin
@@ -65,8 +65,11 @@ exports.getUnread = async (req, res) => {
       .eq('company_id', req.company.id);
     if (error) throw error;
     const ids = data.filter((c) => isChatParticipant(c, req.user.id)).map((c) => c.id);
-    const counts = await unreadCounts(req.user.id, ids, req.membership.joined_at);
-    res.status(200).json({ success: true, unread: counts && Object.values(counts).reduce((sum, n) => sum + n, 0) });
+    const [counts, muted] = await Promise.all([
+      unreadCounts(req.user.id, ids, req.membership.joined_at),
+      mutedChats(req.user.id, ids).catch((e) => { console.error('Muted chats:', e.message); return {}; }),
+    ]);
+    res.status(200).json({ success: true, muted, unread: counts && Object.values(counts).reduce((sum, n) => sum + n, 0) });
   } catch (error) {
     console.error('Get Unread Error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to count messages.' });
@@ -83,6 +86,30 @@ exports.markChatRead = async (req, res) => {
   } catch (error) {
     console.error('Mark Chat Read Error:', error.message);
     res.status(500).json({ success: false, message: 'Failed to mark the chat as read.' });
+  }
+};
+
+const HOUR = 60 * 60 * 1000;
+// "Until I turn it back on" is a day nobody will see, so that one comparison covers every case.
+const MUTE = { HOURS: () => new Date(Date.now() + 4 * HOUR), DAY: () => new Date(Date.now() + 24 * HOUR), ALWAYS: () => new Date('9999-01-01T00:00:00Z') };
+
+/** Body: { for: 'HOURS' | 'DAY' | 'ALWAYS' | null }. For this person only; null turns alerts back on. */
+exports.muteChat = async (req, res) => {
+  try {
+    const { chatId } = req.params;
+    const length = req.body.for ?? null;
+    if (length !== null && !Object.hasOwn(MUTE, length)) return res.status(400).json({ success: false, message: 'Choose for how long.' });
+    if (!(await requireChat(req, res, chatId))) return;
+    const until = length && MUTE[length]().toISOString();
+    // A chat never opened has no row yet. A new one counts as read now, and muting is done from inside the chat.
+    const { error } = await supabaseAdmin.from('chat_reads')
+      .upsert({ user_id: req.user.id, chat_id: chatId, muted_until: until }, { onConflict: 'user_id,chat_id' });
+    if (error) throw error;
+    req.io?.to(`user_${req.user.id}`).emit('chat_muted', { chatId, until });
+    res.status(200).json({ success: true, until });
+  } catch (error) {
+    console.error('Mute Chat Error:', error.message);
+    res.status(500).json({ success: false, message: 'Could not change the alerts. Try again.' });
   }
 };
 

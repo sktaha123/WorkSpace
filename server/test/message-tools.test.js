@@ -15,7 +15,11 @@ const query = (table) => {
     const rows = db[table].filter((r) => filters.every((f) => f(r))).slice(0, max);
     if (action === 'insert' && payload.id && db[table].some((r) => r.id === payload.id)) return { data: null, error: { code: '23505', message: 'duplicate key' } };
     if (action === 'insert') { const row = { id: id(80 + db[table].length), created_at: new Date().toISOString(), ...payload }; db[table].push(row); return { data: row, error: null }; }
-    if (action === 'upsert') { db[table].push(payload); return { error: null }; }
+    if (action === 'upsert') {
+      const known = db[table].find((r) => r.user_id === payload.user_id && r.chat_id === payload.chat_id && r.message_id === payload.message_id);
+      if (known) Object.assign(known, payload); else db[table].push(payload);
+      return { error: null };
+    }
     if (action === 'update') rows.forEach((r) => Object.assign(r, payload));
     if (action === 'delete') db[table] = db[table].filter((r) => !rows.includes(r));
     return { data: one ? rows[0] || null : [...rows], count: rows.length, error: null };
@@ -47,7 +51,7 @@ require.cache[supabasePath] = { id: supabasePath, filename: supabasePath, loaded
 
 const chats = require('../controllers/chat.controller');
 const messages = require('../controllers/message.controller');
-const { canEdit, canDeleteForAll } = require('../utils/chats');
+const { canEdit, canDeleteForAll, mutedChats } = require('../utils/chats');
 
 const id = (n) => `${String(n).padStart(8, '0')}-0000-4000-8000-000000000000`;
 const [COMPANY, CHANNEL, DIRECT, FIRST, OTHER] = [1, 2, 3, 4, 5].map(id);
@@ -316,4 +320,18 @@ test('a pin goes with its message, and a chat holds ten', async () => {
   for (const m of [...db.messages]) codes.push((await call(messages.pinMessage, ANA, { messageId: m.id })).code);
   assert.deepEqual(codes, [...Array(10).fill(200), 409]);
   assert.equal((await call(messages.pinMessage, ANA, { messageId: id(100) })).code, 200); // it is already
+});
+
+test('muting is for one person and one chat, keeps what was read, and can be undone', async () => {
+  const mute = async (user, chatId, length) => (await call(chats.muteChat, user, { chatId }, { for: length })).code;
+  const muted = async (user) => mutedChats(user, [CHANNEL, DIRECT]);
+  assert.equal(await mute(ANA, CHANNEL, 'HOURS'), 200);
+  const until = (await muted(ANA))[CHANNEL];
+  assert.ok(Math.abs(new Date(until) - Date.now() - 4 * 3600000) < 5000);
+  assert.deepEqual(sent.at(-1), ['chat_muted', [`user_${ANA}`], { chatId: CHANNEL, until }]);
+  assert.deepEqual([Object.keys(await muted(ANA)), await muted(BEN)], [[CHANNEL], {}]);
+  assert.equal(db.chat_reads.find((r) => r.user_id === ANA && r.chat_id === CHANNEL).last_read_at, at(30));
+  assert.equal(await mute(ANA, CHANNEL, null), 200);
+  assert.deepEqual(await muted(ANA), {});
+  assert.deepEqual([await mute(CARL, DIRECT, 'DAY'), await mute(ANA, CHANNEL, 'toString'), await mute(ANA, CHANNEL, 'YEAR')], [404, 400, 400]);
 });

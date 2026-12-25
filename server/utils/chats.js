@@ -119,6 +119,17 @@ const markRead = async (userId, chatId) => {
   return at;
 };
 
+const isMuted = (read, now = new Date()) => Boolean(read.muted_until) && new Date(read.muted_until) > now;
+
+/** The chats this person muted: { chatId: until }. */
+const mutedChats = async (userId, chatIds) => {
+  if (!chatIds.length) return {};
+  const { data, error } = await supabaseAdmin
+    .from('chat_reads').select('chat_id, muted_until').eq('user_id', userId).in('chat_id', chatIds);
+  if (error) throw error;
+  return Object.fromEntries(data.filter((r) => isMuted(r)).map((r) => [r.chat_id, r.muted_until]));
+};
+
 /** The rooms that hear about a message. Someone removed from the company must not keep receiving its direct messages. */
 const messageAudience = async (chat) => {
   const bothActive = chat.type !== 'DIRECT'
@@ -128,5 +139,5 @@ const messageAudience = async (chat) => {
 };
 
 module.exports = {
-  tally, unreadChats, unreadCounts, lastMessages, hiddenMessages, markRead, isMissingTable, messageAudience, chatPeople, chatReads, seenBy, canEdit, canDeleteForAll,
+  tally, unreadChats, unreadCounts, lastMessages, hiddenMessages, markRead, isMuted, mutedChats, isMissingTable, messageAudience, chatPeople, chatReads, seenBy, canEdit, canDeleteForAll,
 };

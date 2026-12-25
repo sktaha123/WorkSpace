@@ -30,6 +30,7 @@ On iPhone, alerts work only after the app is added to the Home Screen.
 `server/utils/chat-alerts.js` sends them, two seconds after the message. Anyone who has the chat open has read it by then, on any device, and gets no alert. A message deleted within that time sends nothing.
 
 - Messages of one chat are one alert with the last five lines (`client/src/sw.js`). Reading the chat on that phone removes it.
+- Someone who muted the chat gets none, unless they are mentioned (docs/chat-plan.md).
 - Tapping it opens the chat, in the right company.
 - Deleting a message for everyone does not take back an alert a phone already shows.
 - The alert shows the words of the message. People who do not want that on the lock screen can hide it in their phone's settings.

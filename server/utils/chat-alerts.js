@@ -1,6 +1,6 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { areActiveMembers } = require('./access');
-const { chatPeople } = require('./chats');
+const { chatPeople, isMuted } = require('./chats');
 const { isMentioned } = require('./mentions');
 const { publicKey, pushTo } = require('./push');
 
@@ -24,12 +24,14 @@ const alertChat = async (chat, message, sender, wait = WAIT_MS) => {
     await new Promise((resolve) => { setTimeout(resolve, wait); });
     const [{ data: current, error }, { data: reads, error: readsError }, people] = await Promise.all([
       supabaseAdmin.from('messages').select('content, file_name, deleted_at, mentions').eq('id', message.id).maybeSingle(),
-      supabaseAdmin.from('chat_reads').select('user_id, last_read_at').eq('chat_id', chat.id),
+      supabaseAdmin.from('chat_reads').select('user_id, last_read_at, muted_until').eq('chat_id', chat.id),
       receivers(chat, message.sender_id),
     ]);
     if (error || readsError) throw error || readsError;
     if (!current || current.deleted_at) return;
     const seen = new Set(reads.filter((r) => new Date(r.last_read_at) >= new Date(message.created_at)).map((r) => r.user_id));
+
+    const muted = new Set(reads.filter((r) => isMuted(r)).map((r) => r.user_id));
 
     const text = current.content || current.file_name || 'Attachment';
     const direct = chat.type === 'DIRECT';
@@ -45,8 +47,8 @@ const alertChat = async (chat, message, sender, wait = WAIT_MS) => {
       urgency: 'high',
     };
     await Promise.all([
-      pushTo(waiting.filter((id) => !isMentioned(current, id)), alert),
-      // An alert of its own: later messages of the channel do not take its place.
+      pushTo(waiting.filter((id) => !isMentioned(current, id) && !muted.has(id)), alert),
+      // An alert of its own: later messages of the channel do not take its place. It also comes when the chat is muted.
       pushTo(waiting.filter((id) => isMentioned(current, id)), { ...alert, title: `${sender.name} mentioned you in ${channel}`, message: text, tag: `mention-${chat.id}` }),
     ]);
   } catch (err) {

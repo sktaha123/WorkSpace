@@ -1,4 +1,4 @@
-import { AtSign, Hash } from 'lucide-react';
+import { AtSign, BellOff, Hash } from 'lucide-react';
 import Avatar from '../ui/Avatar';
 import LoadFailed from '../LoadFailed';
 import AlertsPrompt from './AlertsPrompt';
@@ -7,7 +7,7 @@ import { messageText, shortTime } from '../../utils/chat';
 
 const sentAt = (chat) => chat.last_message?.created_at || '';
 
-function Row({ icon, name, message, unread = 0, mentioned = false, onClick }) {
+function Row({ icon, name, message, unread = 0, mentioned = false, muted = false, onClick }) {
   return (
     <li>
       <button type="button" onClick={onClick} className="flex min-h-[68px] w-full items-center gap-3.5 px-4 py-2.5 text-left active:bg-surface-2 sm:px-6">
@@ -15,13 +15,14 @@ function Row({ icon, name, message, unread = 0, mentioned = false, onClick }) {
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-3">
             <span className={`min-w-0 flex-1 truncate text-sm text-fg ${unread ? 'font-semibold' : 'font-medium'}`}>{name}</span>
-            {message?.at && <span className={`shrink-0 font-mono text-2xs ${unread ? 'text-accent-text' : 'text-fg-3'}`}>{shortTime(message.at)}</span>}
+            {muted && <BellOff className="h-3.5 w-3.5 shrink-0 self-center text-fg-3" role="img" aria-label="Muted" />}
+            {message?.at && <span className={`shrink-0 font-mono text-2xs ${unread && !muted ? 'text-accent-text' : 'text-fg-3'}`}>{shortTime(message.at)}</span>}
           </span>
           <span className="mt-0.5 flex items-center gap-3">
             <span className={`min-w-0 flex-1 truncate text-sm ${unread ? 'text-fg-2' : 'text-fg-3'}`}>{message?.text}</span>
             {mentioned && <AtSign className="-mr-1.5 h-4 w-4 shrink-0 text-accent-text" role="img" aria-label="You were mentioned" />}
             {unread > 0 && (
-              <span className="flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-accent px-1.5 font-mono text-2xs text-accent-fg">
+              <span className={`flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full px-1.5 font-mono text-2xs ${muted ? 'bg-surface-2 text-fg-2' : 'bg-accent text-accent-fg'}`}>
                 {unread > 99 ? '99+' : unread}<span className="sr-only"> unread</span>
               </span>
             )}
@@ -33,7 +34,7 @@ function Row({ icon, name, message, unread = 0, mentioned = false, onClick }) {
 }
 
 /** Phones: every conversation, newest first, with its last message. People without one yet come after, and `results`: messages with the words searched for. */
-export default function ConversationList({ state, chats, members, me, online, typing, query, onQuery, results, onOpen, onOpenPerson, onRetry }) {
+export default function ConversationList({ state, chats, members, me, online, typing, muted, query, onQuery, results, onOpen, onOpenPerson, onRetry }) {
   const matches = (name) => String(name || '').toLowerCase().includes(query.trim().toLowerCase());
   const personOf = (id) => members.find((m) => m.user_id === id)?.profiles;
 
@@ -88,6 +89,7 @@ export default function ConversationList({ state, chats, members, me, online, ty
                   message={last(chat)}
                   unread={chat.unread}
                   mentioned={chat.unread > 0 && chat.mentioned}
+                  muted={muted(chat.id)}
                   onClick={() => onOpen(chat)}
                 />
               ))}

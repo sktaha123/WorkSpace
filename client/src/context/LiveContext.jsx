@@ -5,6 +5,8 @@ import { useAuth } from './AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import { alertsAreOn } from '../services/push';
 import { playSound, readySound } from '../services/sound';
+import { isMuted, setMute, setMutes } from '../services/chatMutes';
+import { isMentioned } from '../utils/mentions';
 import { readingChat } from '../services/chatMemory';
 import { flush, startOutbox } from '../services/outbox';
 import useLive, { announceChange } from '../hooks/useLive';
@@ -47,8 +49,11 @@ export function LiveProvider({ children }) {
     socket.on('new_message', (message) => {
       changed('chat');
       const reading = !document.hidden && readingChat() === message?.chat_id;
-      if (message?.sender_id !== userId && !reading) sound();
+      if (message?.sender_id === userId || reading) return;
+      if (!isMuted(message?.chat_id) || isMentioned(message, userId)) sound();
     });
+    // Muted or not on another device of this person.
+    socket.on('chat_muted', ({ chatId, until }) => setMute(chatId, until));
 
     let hiddenAt = 0;
     const onVisibility = () => {
@@ -91,6 +96,7 @@ export function LiveProvider({ children }) {
   const countChat = useCallback(async () => {
     if (!companyId) return 0;
     const res = await API.get(`/companies/${companyId}/communication/unread`);
+    setMutes(res.data.muted);
     return res.data.unread || 0;
   }, [companyId]);
   useEffect(() => {
