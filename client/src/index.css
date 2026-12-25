@@ -20,6 +20,8 @@
   --ws-surface-3: #262a32;
   --ws-line: #23272e;
   --ws-line-strong: #363b45;
+  --ws-mine: #3b1a22;   /* chat: my messages, and those of others */
+  --ws-theirs: #1b1e24;
   --ws-fg: #f3f4f6;
   --ws-fg-2: #c0c4cc;
   --ws-fg-3: #868d99;
@@ -65,6 +67,8 @@
   --ws-surface-3: #e5e7ec;
   --ws-line: #e3e5ea;
   --ws-line-strong: #cbced6;
+  --ws-mine: #f5dfe0;
+  --ws-theirs: #ffffff;
   --ws-fg: #14161a;
   --ws-fg-2: #464b55;
   --ws-fg-3: #6a707c;
@@ -103,6 +107,8 @@
   --color-surface: var(--ws-surface);
   --color-surface-2: var(--ws-surface-2);
   --color-surface-3: var(--ws-surface-3);
+  --color-mine: var(--ws-mine);
+  --color-theirs: var(--ws-theirs);
   --color-line: var(--ws-line);
   --color-line-strong: var(--ws-line-strong);
   --color-fg: var(--ws-fg);

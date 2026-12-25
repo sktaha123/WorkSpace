@@ -64,6 +64,7 @@ Radius: cards 10px (`rounded-2xl`), controls 7 to 8px (`rounded-xl`), badges 5px
 - **Gestures repeat what a button already does.** Swiping a row right runs its one action (`components/phone/SwipeRow.jsx`), dragging a sheet's header down closes it (`Modal.jsx`), pulling a page down loads it again (`PullToRefresh.jsx`). A swipe that approves work asks first. Swipes that start at the screen edge belong to the phone.
 - Marking a task done offers Undo for six seconds. It restores the stage and the steps that were open.
 - Forms ask for the essentials first; the rest sits under "More details". Leaving a page with unsaved typing asks first (`hooks/useUnsaved.js`), and so does closing a sheet.
+- Chat: messages are bubbles, mine on the right in `bg-mine` (a soft tint of the accent, the one place it colours content) and others on the left in `bg-theirs`, with the time inside. People have round pictures, chats of many square ones. Computers show the same list of conversations beside the open one.
 - Chat opens on the list of conversations. The open one is in the address (`/chat?chat=<id>`), so the phone's back button returns to the list.
 - New people see three short steps once (`Welcome.jsx`).
 - Chat has its own header, so the app's top bar is hidden there. Goal and project screens slide in. Toasts appear at the top centre.
