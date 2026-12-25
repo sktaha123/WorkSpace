@@ -10,6 +10,9 @@ const { chatUpload } = require('../middleware/upload.middleware');
 const { withTeam } = require('../utils/departments');
 const { uploadLimiter } = require('../middleware/rate-limit.middleware');
 
+// Only for a shared task does it matter whose work this person sees. Other messages go out without asking.
+const teamForTask = (req, res, next) => (req.body.shared_task_id ? withTeam(req, res, next) : next());
+
 router.get('/chats', authenticateToken, checkCompanyAccess, chatController.getCompanyChats);
 router.get('/unread', authenticateToken, checkCompanyAccess, chatController.getUnread);
 router.get('/search', authenticateToken, checkCompanyAccess, chatSearchController.searchMessages);
@@ -19,7 +22,7 @@ router.patch('/groups/:chatId', authenticateToken, checkCompanyAccess, chatGroup
 router.post('/groups/:chatId/leave', authenticateToken, checkCompanyAccess, chatGroupController.leaveGroup);
 router.delete('/groups/:chatId', authenticateToken, checkCompanyAccess, chatGroupController.deleteGroup);
 router.get('/chats/:chatId/messages', authenticateToken, checkCompanyAccess, chatController.getChatMessages);
-router.post('/chats/:chatId/messages', authenticateToken, checkCompanyAccess, withTeam, uploadLimiter, chatUpload, chatController.sendMessage);
+router.post('/chats/:chatId/messages', authenticateToken, checkCompanyAccess, uploadLimiter, chatUpload, teamForTask, chatController.sendMessage);
 router.post('/chats/:chatId/read', authenticateToken, checkCompanyAccess, chatController.markChatRead);
 router.put('/chats/:chatId/mute', authenticateToken, checkCompanyAccess, chatController.muteChat);
 router.post('/messages/:messageId/reactions', authenticateToken, checkCompanyAccess, chatController.toggleMessageReaction);
