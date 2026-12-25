@@ -34,4 +34,3 @@ Department managers, and everyone on a computer, keep the usual Home.
 | Reasons | `client/src/utils/stuck.js`, the controller and the CHECK in the migration must match |
 
 What someone wrote is private: other employees do not get it with a project, and it is left out of live updates.
-- It can be read in Hindi (docs/languages.md).

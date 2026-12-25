@@ -8,10 +8,9 @@ import Modal from '../Modal';
 import { Spinner } from '../Brand';
 import { CameraIcon } from '../Icons';
 import Camera from '../photos/Camera';
-import { tr } from '../../utils/language';
 
 const LABEL = 'mb-1.5 block text-xs font-medium text-fg-2';
-const Optional = () => <span className="font-normal text-fg-3">{tr('(optional)')}</span>;
+const Optional = () => <span className="font-normal text-fg-3">(optional)</span>;
 
 /** An employee says what needs doing, with a photo if that helps. A manager decides (docs/suggest-a-task.md). */
 export default function SuggestTask({ companyId, onClose, onSent }) {
@@ -45,46 +44,46 @@ export default function SuggestTask({ companyId, onClose, onSent }) {
     try {
       await API.post(`/companies/${companyId}/tasks/suggestions`, body, { headers: { 'Content-Type': 'multipart/form-data' } });
       navigator.vibrate?.(12);
-      toast.success(tr('Sent to your manager'));
+      toast.success('Sent to your manager');
       onSent();
       onClose();
     } catch (err) {
-      toast.error(err.response?.data?.message || tr('Could not send that. Please try again.'));
+      toast.error(err.response?.data?.message || 'Could not send that. Please try again.');
       setSending(false);
     }
   };
 
   return (
     <>
-      <Modal isOpen onClose={onClose} title={tr('Suggest a task')}>
+      <Modal isOpen onClose={onClose} title="Suggest a task">
         <form onSubmit={send} className="space-y-4">
           <label className="block">
-            <span className={LABEL}>{tr('What needs to be done')}</span>
-            <input value={form.title} onChange={set('title')} placeholder={tr('The pump in room 4 is leaking')} maxLength={120} required autoComplete="off" className="ws-input" data-autofocus />
+            <span className={LABEL}>What needs to be done</span>
+            <input value={form.title} onChange={set('title')} placeholder="The pump in room 4 is leaking" maxLength={120} required autoComplete="off" className="ws-input" data-autofocus />
           </label>
           {photo ? (
             <div className="relative overflow-hidden rounded-xl bg-surface-2">
-              <img src={photo.url} alt={tr('What needs to be done')} className="aspect-[4/3] w-full object-cover" />
-              <button type="button" onClick={() => setPhoto(null)} aria-label={tr('Remove the photo')} className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-white"><span className="rounded-full bg-black/70 p-1"><X className="h-4 w-4" /></span></button>
+              <img src={photo.url} alt="What needs to be done" className="aspect-[4/3] w-full object-cover" />
+              <button type="button" onClick={() => setPhoto(null)} aria-label="Remove the photo" className="absolute right-0 top-0 flex h-11 w-11 items-center justify-center text-white"><span className="rounded-full bg-black/70 p-1"><X className="h-4 w-4" /></span></button>
             </div>
           ) : isPhone ? (
-            <button type="button" onClick={() => setCamera(true)} className="ws-btn-secondary min-h-12 w-full"><CameraIcon className="h-5 w-5" /> {tr('Add a photo')}</button>
+            <button type="button" onClick={() => setCamera(true)} className="ws-btn-secondary min-h-12 w-full"><CameraIcon className="h-5 w-5" /> Add a photo</button>
           ) : (
             <label className="ws-btn-secondary w-full cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-fg">
-              <CameraIcon className="h-5 w-5" /> {tr('Add a photo')}
+              <CameraIcon className="h-5 w-5" /> Add a photo
               <input type="file" accept="image/*" className="sr-only" onChange={(e) => { const [file] = e.target.files; if (file) add({ file, takenAt: performance.now(), inApp: false }); e.target.value = ''; }} />
             </label>
           )}
           <label className="block">
-            <span className={LABEL}>{tr('Customer')} <Optional /></span>
+            <span className={LABEL}>Customer <Optional /></span>
             <input value={form.customer} onChange={set('customer')} placeholder="Sharma Clinic" maxLength={80} autoComplete="off" className="ws-input" />
           </label>
           <label className="block">
-            <span className={LABEL}>{tr('Anything else')} <Optional /></span>
+            <span className={LABEL}>Anything else <Optional /></span>
             <textarea rows={2} value={form.note} onChange={set('note')} maxLength={500} className="ws-input resize-none" />
           </label>
-          <button type="submit" disabled={sending || !form.title.trim()} className="ws-btn-primary min-h-12 w-full">{sending ? <><Spinner className="w-4" /> {tr('Sending')}</> : tr('Send to my manager')}</button>
-          <p className="text-center text-xs text-fg-3">{tr('It becomes a task when your manager accepts it.')}</p>
+          <button type="submit" disabled={sending || !form.title.trim()} className="ws-btn-primary min-h-12 w-full">{sending ? <><Spinner className="w-4" /> Sending</> : 'Send to my manager'}</button>
+          <p className="text-center text-xs text-fg-3">It becomes a task when your manager accepts it.</p>
         </form>
       </Modal>
       {camera && <Camera startWith="BEFORE" single onPhoto={add} onClose={() => setCamera(false)} />}
