@@ -91,8 +91,10 @@ const taskFiles = async (companyId, column, value) => {
   if (!tasks.length) return [];
   const { data: files, error: filesError } = await supabaseAdmin
     .from('task_files').select('file_path').in('task_id', tasks.map((t) => t.id));
-  if (filesError) throw filesError;
-  return [...tasks.map((t) => t.verification_image_url), ...files.map((f) => f.file_path)];
+  const { data: photos, error: photosError } = await supabaseAdmin
+    .from('task_photos').select('path').in('task_id', tasks.map((t) => t.id));
+  if (filesError || photosError) throw filesError || photosError;
+  return [...tasks.map((t) => t.verification_image_url), ...files.map((f) => f.file_path), ...photos.map((p) => p.path)];
 };
 
 const BATCH = 100;

@@ -9,7 +9,7 @@ import DayStrand from '../home/DayStrand';
 import EmptyState from '../EmptyState';
 import { dueOf, subtaskCount } from '../tasks/taskMeta';
 import StuckSheet from '../tasks/StuckSheet';
-import TaskVerificationModal from '../TaskVerificationModal';
+import SendWork from '../photos/SendWork';
 import { CameraIcon } from '../Icons';
 import { Day, KeyResults, Section } from './PhoneHome';
 
@@ -35,14 +35,14 @@ function NowTask({ task, busy, onDone, onPhoto, onStuck }) {
       </Link>
       <div className="mt-1 space-y-3">
         {!mayFinish ? <p className="text-sm text-fg-3">Your manager marks this one done.</p> : needsPhoto ? (
-          <label className={`ws-btn-primary cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-fg ${BIG}`}>
-            <CameraIcon className="h-[22px] w-[22px]" /> Done, take photo
-            <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => { if (e.target.files[0]) onPhoto(task, e.target.files[0]); e.target.value = ''; }} />
-          </label>
+          <button type="button" onClick={() => onPhoto(task)} className={`ws-btn-primary ${BIG}`}><CameraIcon className="h-[22px] w-[22px]" /> Done, take photo</button>
         ) : (
           <button type="button" disabled={busy} onClick={() => onDone(task)} className={`ws-btn-primary ${BIG}`}>Done</button>
         )}
-        <button type="button" onClick={() => onStuck(task)} className={`ws-btn-secondary ${BIG}`}>I&apos;m stuck</button>
+        <div className="flex gap-3">
+          {needsPhoto && mayFinish && !task.photos?.length && <button type="button" onClick={() => onPhoto(task, true)} className={`ws-btn-secondary !px-2 ${BIG}`}>Photo before</button>}
+          <button type="button" onClick={() => onStuck(task)} className={`ws-btn-secondary !px-2 ${BIG}`}>I&apos;m stuck</button>
+        </div>
       </div>
     </div>
   );
@@ -75,7 +75,7 @@ function TaskRows({ tasks, onPick }) {
  */
 export default function StaffHome({ title, note, strand, companyId, items, inReview, tasksFailed, day, onChanged, onCheckin }) {
   const [picked, setPicked] = useState(null);
-  const [sending, setSending] = useState(null); // { task, photo }
+  const [sending, setSending] = useState(null); // { task, before }
   const [stuckTask, setStuckTask] = useState(null);
   const [finishing, setFinishing] = useState(false);
   const { busy, setStuck, goOn } = useStuck(companyId, onChanged);
@@ -139,7 +139,7 @@ export default function StaffHome({ title, note, strand, companyId, items, inRev
         <>
           {now ? (
             <Section id="now" title={now.id === picked ? 'Your task' : nowIsDue ? 'Do this first' : 'Next'}>
-              <NowTask key={now.id} task={now} busy={finishing} onDone={finish} onPhoto={(task, photo) => setSending({ task, photo })} onStuck={setStuckTask} />
+              <NowTask key={now.id} task={now} busy={finishing} onDone={finish} onPhoto={(task, before = false) => setSending({ task, before })} onStuck={setStuckTask} />
             </Section>
           ) : !stuck.length && <EmptyState scene="rest" title="You have no open tasks" description="New ones appear here." />}
 
@@ -174,7 +174,7 @@ export default function StaffHome({ title, note, strand, companyId, items, inRev
 
       {stuckTask && <StuckSheet task={stuckTask} busy={busy} onSend={setStuck} onClose={() => setStuckTask(null)} />}
       {sending && (
-        <TaskVerificationModal isOpen task={sending.task} photo={sending.photo} activeCompanyId={companyId} onClose={() => setSending(null)} onSuccess={onChanged} />
+        <SendWork task={sending.task} before={sending.before} companyId={companyId} onClose={() => setSending(null)} onSuccess={onChanged} />
       )}
     </div>
   );

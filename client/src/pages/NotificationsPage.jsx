@@ -92,6 +92,7 @@ export default function NotificationsPage() {
         return <FileText className="h-4 w-4" />;
       case 'TASK_COMPLETED':
       case 'PROJECT_COMPLETED':
+      case 'CUSTOMER_GOOD':
         return <CheckCircle2 className="h-4 w-4" />;
       case 'TASK_DUE':
       case 'TASK_LATE':
@@ -105,6 +106,7 @@ export default function NotificationsPage() {
         return <MessageSquare className="h-4 w-4" />;
       case 'COMPANY_VERIFICATION_APPROVED':
         return <ShieldCheck className="h-4 w-4" />;
+      case 'CUSTOMER_WRONG':
       case 'COMPANY_VERIFICATION_REJECTED':
         return <AlertCircle className="h-4 w-4" />;
       case 'COMPANY_INVITATION':
@@ -124,7 +126,7 @@ export default function NotificationsPage() {
 
   const filtered = notifications.filter(n => {
     if (activeTab === 'UNREAD') return !n.is_read;
-    if (activeTab === 'TASKS') return ['TASK_ASSIGNED', 'TASK_REPEAT_PAUSED', 'TASK_COMPLETED', 'SUBTASK_ASSIGNED', 'TASK_COMMENT_ADDED', 'TASK_DUE', 'TASK_LATE'].includes(n.type);
+    if (activeTab === 'TASKS') return ['TASK_ASSIGNED', 'TASK_REPEAT_PAUSED', 'TASK_COMPLETED', 'SUBTASK_ASSIGNED', 'TASK_COMMENT_ADDED', 'TASK_DUE', 'TASK_LATE', 'CUSTOMER_GOOD', 'CUSTOMER_WRONG'].includes(n.type);
     if (activeTab === 'VERIFICATION') return ['COMPANY_VERIFICATION_SUBMITTED', 'COMPANY_VERIFICATION_APPROVED', 'COMPANY_VERIFICATION_REJECTED'].includes(n.type);
     if (activeTab === 'INVITES') return ['COMPANY_INVITATION', 'INVITATION_ACCEPTED', 'INVITATION_REJECTED', 'JOIN_REQUEST', 'JOIN_ACCEPTED', 'JOIN_DECLINED'].includes(n.type);
     return true;

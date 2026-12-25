@@ -133,6 +133,7 @@ test('removing old chat files keeps the messages, newer files, other companies a
 test('the files of a project\'s tasks: attachments and proofs, of this company only', async () => {
   db.tasks = [{ id: 't1', company_id: COMPANY, project_id: 'p', verification_image_url: 'proof/1' }, { id: 't2', company_id: COMPANY, project_id: 'q' }, { id: 't3', company_id: OTHER, project_id: 'p' }];
   db.task_files = [{ task_id: 't1', file_path: 'task/1' }, { task_id: 't2', file_path: 'task/2' }, { task_id: 't3', file_path: 'task/3' }];
-  assert.deepEqual(await taskFiles(COMPANY, 'project_id', 'p'), ['proof/1', 'task/1']);
+  db.task_photos = [{ task_id: 't1', path: 'proof/2' }, { task_id: 't3', path: 'proof/3' }];
+  assert.deepEqual(await taskFiles(COMPANY, 'project_id', 'p'), ['proof/1', 'task/1', 'proof/2']);
   assert.deepEqual(await taskFiles(COMPANY, 'project_id', 'none'), []);
 });

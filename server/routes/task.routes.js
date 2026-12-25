@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router({ mergeParams: true });
 const taskController = require('../controllers/task.controller');
 const repeatController = require('../controllers/repeat.controller');
+const photoController = require('../controllers/photo.controller');
+const receiptController = require('../controllers/receipt.controller');
 const stuckController = require('../controllers/stuck.controller');
 const { authenticateToken } = require('../middleware/auth.middleware');
 const { checkCompanyAccess } = require('../middleware/tenant.middleware');
@@ -24,6 +26,16 @@ router.delete('/repeats/:repeatId', authenticateToken, checkCompanyAccess, withT
 // "I'm stuck"
 router.put('/:taskId/stuck', authenticateToken, checkCompanyAccess, withTeam, stuckController.setStuck);
 router.delete('/:taskId/stuck', authenticateToken, checkCompanyAccess, withTeam, stuckController.clearStuck);
+
+// Photos of the work, and the page the customer gets
+router.get('/:taskId/photos', authenticateToken, checkCompanyAccess, withTeam, photoController.getPhotos);
+router.post('/:taskId/photos', authenticateToken, checkCompanyAccess, withTeam, uploadLimiter, proofUpload.single('file'), photoController.addPhoto);
+router.delete('/:taskId/photos/:photoId', authenticateToken, checkCompanyAccess, withTeam, photoController.removePhoto);
+router.get('/receipts', authenticateToken, checkCompanyAccess, withTeam, requireLead, receiptController.getAnswers);
+router.get('/:taskId/receipt', authenticateToken, checkCompanyAccess, withTeam, requireLead, receiptController.getReceipt);
+router.post('/:taskId/receipt', authenticateToken, checkCompanyAccess, withTeam, requireLead, receiptController.makeReceipt);
+router.delete('/:taskId/receipt', authenticateToken, checkCompanyAccess, withTeam, requireLead, receiptController.turnOffReceipt);
+router.post('/:taskId/receipt/settle', authenticateToken, checkCompanyAccess, withTeam, requireLead, receiptController.settle);
 
 // Subtask endpoints
 router.post('/:taskId/subtasks', authenticateToken, checkCompanyAccess, withTeam, taskController.createSubtask);

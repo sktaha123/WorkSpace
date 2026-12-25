@@ -1,5 +1,6 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { isManager } = require('../utils/roles');
+const { isLate } = require('../utils/due');
 const { weeklySummary } = require('../utils/weekly-summary');
 
 exports.getDashboardStats = async (req, res) => {
@@ -145,7 +146,7 @@ exports.getDashboardStats = async (req, res) => {
     const employeeTaskMap = {}; // userId => { total, completed, firstPass, rejected, late, onTime }
 
     (tasks || []).forEach(t => {
-      const isOverdue = (t.due_date || t.deadline) && new Date(t.due_date || t.deadline) < now && t.status !== 'COMPLETED';
+      const isOverdue = t.status !== 'COMPLETED' && isLate(t, now);
       if (isOverdue) overdueCount++;
       if (t.status === 'TODO') todoCount++;
       else if (t.status === 'IN_PROGRESS') inProgressCount++;
@@ -220,9 +221,7 @@ exports.getDashboardStats = async (req, res) => {
         if (memberWentThroughReview) {
           em.submitted++;
           if (t.submitted_at && (t.due_date || t.deadline)) {
-            const due = new Date(t.due_date || t.deadline);
-            const sub = new Date(t.submitted_at);
-            if (sub <= due) em.onTime++;
+            if (!isLate(t, t.submitted_at)) em.onTime++;
           }
         }
       }
@@ -288,7 +287,7 @@ exports.getDashboardStats = async (req, res) => {
         d.total++;
         d.effortTotal += (t.effort_points || 1);
         if (t.status === 'COMPLETED') d.completed++;
-        const isOverdue = (t.due_date || t.deadline) && new Date(t.due_date || t.deadline) < now && t.status !== 'COMPLETED';
+        const isOverdue = t.status !== 'COMPLETED' && isLate(t, now);
         if (isOverdue) d.overdue++;
       }
     });
@@ -309,7 +308,7 @@ exports.getDashboardStats = async (req, res) => {
       pm.total++;
       pm.effortTotal += (t.effort_points || 1);
       if (t.status === 'COMPLETED') pm.completed++;
-      const isOverdue = (t.due_date || t.deadline) && new Date(t.due_date || t.deadline) < now && t.status !== 'COMPLETED';
+      const isOverdue = t.status !== 'COMPLETED' && isLate(t, now);
       if (isOverdue) pm.overdue++;
     });
 
