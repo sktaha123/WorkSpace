@@ -5,7 +5,7 @@ import API from '../services/api';
 import { AtSign, Send, Hash, ChevronLeft, X, Check, Paperclip } from 'lucide-react';
 import { openSocket } from '../services/socket';
 import toast from 'react-hot-toast';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useIsPhone } from '../hooks/useIsPhone';
 import useLostConnection from '../hooks/useLostConnection';
 import useLive, { announceChange } from '../hooks/useLive';
@@ -24,6 +24,8 @@ import SearchInput from '../components/SearchInput';
 import MessageResults from '../components/chat/MessageResults';
 import ConversationList from '../components/chat/ConversationList';
 import Thread from '../components/chat/Thread';
+import MakeTask from '../components/chat/MakeTask';
+import { usePermissions } from '../hooks/usePermissions';
 import MessageMenu from '../components/chat/MessageMenu';
 import MentionList from '../components/chat/MentionList';
 import ChosenFiles from '../components/chat/ChosenFiles';
@@ -75,6 +77,9 @@ export default function RealtimeChat() {
   const [target, setTarget] = useState(null); // { chatId, id, at }: a message found by searching, to go to
   const [caughtUp, setCaughtUp] = useState(null); // the conversation whose newest page is here
   const ask = useConfirm();
+  const navigate = useNavigate();
+  const { canManage } = usePermissions();
+  const [taskFrom, setTaskFrom] = useState(null); // the message a task is being made from
 
   const inputRef = useRef(null);
   const [photo, setPhoto] = useState(null); // the message whose photo fills the screen
@@ -335,6 +340,7 @@ export default function RealtimeChat() {
     const handlePresence = ({ onlineUserIds: ids }) => setOnlineUserIds(new Set(ids || []));
     const handleReaction = ({ messageId, reactions }) => { if (activeId) change(activeId, (shown) => shown.map(m => (m.id === messageId ? { ...m, reactions } : m))); };
 
+    const handleTask = ({ id, chat_id: chatId, task_id: taskId }) => change(chatId, (shown) => shown.map((m) => (m.id === id ? { ...m, task_id: taskId } : m)));
     const handleChanged = (msg) => {
       change(msg.chat_id, (shown) => amend(shown, msg));
       setChats((prev) => prev.map((c) => (c.last_message?.id === msg.id ? { ...c, last_message: { ...c.last_message, ...msg } } : c)));
@@ -344,6 +350,7 @@ export default function RealtimeChat() {
     const handleRead = ({ chatId, userId: reader, at }) => setReads((prev) => ({ ...prev, [chatId]: withRead(prev[chatId], reader, at) }));
 
     socket.on('new_message', handleNewMsg);
+    socket.on('message_task', handleTask);
     socket.on('message_changed', handleChanged);
     socket.on('message_removed', handleRemoved);
     socket.on('chat_read', handleRead);
@@ -352,6 +359,7 @@ export default function RealtimeChat() {
 
     return () => {
       socket.off('new_message', handleNewMsg);
+      socket.off('message_task', handleTask);
       socket.off('message_changed', handleChanged);
       socket.off('message_removed', handleRemoved);
       socket.off('chat_read', handleRead);
@@ -396,11 +404,14 @@ export default function RealtimeChat() {
     change(chatId, (shown) => amend(shown, { ...message, content: text, mentions, edited_at: new Date().toISOString() }));
     try { await API.patch(`/companies/${companyId}/communication/messages/${message.id}`, { content: text, mentions: mentions.map((m) => m.id).join(',') }); } catch (err) { refused(err, chatId); }
   };
+  const openTask = useCallback((id) => navigate('/tasks', { state: { openTask: id } }), [navigate]);
   const act = async (action, message) => {
     const chatId = activeId;
     const url = `/companies/${companyId}/communication/messages/${message.id}`;
     setMenuId(null);
     if (action === 'reply' || action === 'edit') { startDraft(action, message); return; }
+    if (action === 'task') { setTaskFrom(message); return; }
+    if (action === 'openTask') { openTask(message.task_id); return; }
     if (action === 'retry') { retry(message.id); return; }
     if (action === 'discard') { drop(message.id); return; }
     if (action === 'copy') {
@@ -626,6 +637,7 @@ export default function RealtimeChat() {
           onMenu={actions.menu}
           onReact={actions.react}
           onOpenPhoto={setPhoto}
+          onOpenTask={canManage ? openTask : null}
         />
 
         <div className="h-5 shrink-0 px-5" aria-live="polite">
@@ -680,10 +692,21 @@ export default function RealtimeChat() {
         direct={isDirect}
         viewers={menuMessage ? seenBy(seen, menuMessage).map(nameOf) : []}
         members={seen?.members || 0}
+        makesTasks={canManage}
         onReact={(emoji) => { setMenuId(null); handleToggleReaction(menuId, emoji); }}
         onAction={(action) => act(action, menuMessage)}
         onClose={() => setMenuId(null)}
       />
+      {taskFrom && (
+        <MakeTask
+          message={taskFrom}
+          people={teamMembers.filter((m) => (m.status || 'ACTIVE') === 'ACTIVE')}
+          company={activeCompany}
+          onClose={() => setTaskFrom(null)}
+          onMade={(taskId) => change(taskFrom.chat_id, (shown) => shown.map((m) => (m.id === taskFrom.id ? { ...m, task_id: taskId } : m)))}
+          onTaken={() => fetchMessages(taskFrom.chat_id)}
+        />
+      )}
       <PhotoView msg={photo} me={userId} onClose={closePhoto} />
     </div>
   );

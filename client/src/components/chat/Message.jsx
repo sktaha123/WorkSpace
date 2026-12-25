@@ -1,6 +1,7 @@
 import { Check, CheckCheck, Clock, MoreHorizontal } from 'lucide-react';
 import Avatar from '../ui/Avatar';
 import Attachment from './Attachment';
+import { TasksIcon } from '../Icons';
 import useLongPress from '../../hooks/useLongPress';
 import { useIsPhone } from '../../hooks/useIsPhone';
 import { splitMentions } from '../../utils/mentions';
@@ -34,7 +35,7 @@ function Words({ msg, me }) {
 }
 
 /** One message. Press and hold (phones) or the button that shows on hover opens what can be done with it. */
-export default function Message({ msg, me, grouped, seen, onMenu, onReact, onOpenQuote, onOpenPhoto }) {
+export default function Message({ msg, me, grouped, seen, onMenu, onReact, onOpenQuote, onOpenPhoto, onOpenTask }) {
   const isPhone = useIsPhone();
   const isMe = msg.sender_id === me;
   const sender = msg.sender || {};
@@ -71,6 +72,10 @@ export default function Message({ msg, me, grouped, seen, onMenu, onReact, onOpe
             {isMe && <Tick msg={msg} seen={seen} />}
           </p>
         )}
+
+        {msg.task_id && !msg.deleted_at && (onOpenTask
+          ? <button type="button" onClick={() => onOpenTask(msg.task_id)} className="mt-0.5 flex min-h-8 items-center gap-1.5 text-xs font-medium text-fg-2 hover:text-fg"><TasksIcon className="h-4 w-4 shrink-0" />Open the task</button>
+          : <p className="mt-0.5 flex items-center gap-1.5 text-xs text-fg-3"><TasksIcon className="h-4 w-4 shrink-0" />This is now a task</p>)}
 
         {msg.reactions?.length > 0 && (
           <div className="mt-1 flex flex-wrap gap-1">

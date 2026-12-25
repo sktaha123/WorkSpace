@@ -1,5 +1,6 @@
 import { Copy, EyeOff, Pencil, Reply, RotateCw, Trash2 } from 'lucide-react';
 import Modal from '../Modal';
+import { TasksIcon } from '../Icons';
 import { canDeleteForAll, canEdit, messageText } from '../../utils/chat';
 
 const EMOJI = ['👍', '❤️', '🎉', '🔥', '🚀', '😂'];
@@ -7,10 +8,10 @@ const EMOJI = ['👍', '❤️', '🎉', '🔥', '🚀', '😂'];
 const list = (names) => (names.length > 3 ? `${names.slice(0, 3).join(', ')} and ${names.length - 3} more` : names.join(', ').replace(/, ([^,]*)$/, ' and $1'));
 
 /**
- * What can be done with a message. `viewers`: the names of the others who have seen it. `members`: everyone in the chat.
- * onAction receives 'reply', 'copy', 'edit', 'hide' or 'delete', and for a message that was not sent 'retry' or 'discard'.
+ * What can be done with a message. `viewers`: the names of the others who have seen it. `members`: everyone in the chat. `makesTasks`: this person may turn it into a task.
+ * onAction receives 'reply', 'copy', 'edit', 'task', 'openTask', 'hide' or 'delete', and for a message that was not sent 'retry' or 'discard'.
  */
-export default function MessageMenu({ msg, me, direct, viewers, members, onReact, onAction, onClose }) {
+export default function MessageMenu({ msg, me, direct, viewers, members, makesTasks, onReact, onAction, onClose }) {
   if (!msg) return null;
   const mine = msg.sender_id === me;
   const gone = Boolean(msg.deleted_at);
@@ -28,6 +29,7 @@ export default function MessageMenu({ msg, me, direct, viewers, members, onReact
     ['discard', Trash2, 'Delete'],
   ].filter(Boolean) : [
     !gone && ['reply', Reply, 'Reply'],
+    !gone && makesTasks && (msg.task_id ? ['openTask', TasksIcon, 'Open the task'] : ['task', TasksIcon, 'Make a task']),
     !gone && msg.content && ['copy', Copy, 'Copy text'],
     edit && ['edit', Pencil, 'Edit'],
     ['hide', EyeOff, 'Delete for me'],

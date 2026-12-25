@@ -6,6 +6,16 @@ export const STAGES = [
   { id: 'COMPLETED', title: 'Done', bar: 'bg-ok', empty: 'Approved work ends up here.' },
 ];
 
+/** What the person who gets a new task may do, until someone chooses otherwise. */
+export const NEW_TASK_PERMISSIONS = {
+  can_create_subtasks: true,
+  can_edit_task: false,
+  can_reassign_task: false,
+  can_mark_complete: true,
+  can_invite_collaborators: false,
+  requires_proof_of_work: false,
+};
+
 const PRIORITIES = {
   CRITICAL: { label: 'Critical', dot: 'bg-bad', text: 'text-bad' },
   HIGH: { label: 'High', dot: 'bg-warn', text: 'text-warn' },

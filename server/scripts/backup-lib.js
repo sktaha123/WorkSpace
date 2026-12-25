@@ -80,6 +80,7 @@ const REFERENCES = [
   ['chat_reads', 'user_id', 'profiles'],
   ['chat_reads', 'chat_id', 'chats'],
   ['messages', 'reply_to', 'messages'],
+  ['messages', 'task_id', 'tasks'],
   ['message_hides', 'user_id', 'profiles'],
   ['message_hides', 'message_id', 'messages'],
   ['task_reminders', 'task_id', 'tasks'],

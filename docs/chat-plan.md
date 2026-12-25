@@ -13,7 +13,8 @@ Agreed order (2026-12-24). Each step is built, tested and released on its own.
 | 2e. Basics | older messages, "new messages" line, jump to latest | Live 2026-12-24 |
 | 3a. Mentions | @name in channels, with an alert and a mark in the list | Live 2026-12-24 |
 | 3c. Search | Messages, photos and files by their words | Live 2026-12-25 |
-| 3b. Team | A chat per project, message to task, share a task or goal | After 2 |
+| 3d. Tasks | Make a task from a message | Live 2026-12-25 |
+| 3b. Team | A chat per project, share a task or goal | After 2 |
 | Later | Own groups, pins, mute, announcements channel, voice messages, last seen, link previews, polls, calls | When asked for |
 
 Keeping the server awake needs a paid Render plan, so it is the owner's decision.
@@ -82,6 +83,14 @@ The owner's rules (2026-12-24). The server enforces them (`server/controllers/me
 - Every word must be in the text, in the file's name or be the start of the sender's name, and at least one in the text or file name. So "ravi photo" finds photos Ravi sent (every photo is named "Photo"), and "ravi" alone finds where Ravi is mentioned.
 - A tap opens the conversation at that message. The app asks for everything back to it in one go (`?before=<time>&from=<time>`, 1000 messages per request).
 - There is no index for the words. It reads the messages of the person's conversations, which is fine for tens of thousands. Beyond that, add a trigram index on `messages.content` and `file_name`.
+
+## A task from a message
+
+- The owner's rule (2026-12-25): only Owners, Admins and Managers. No employee, also not one who manages a department; they give out work in My work. The server checks it (`server/utils/message-tasks.js`).
+- "Make a task" in the message's menu opens a short form in the chat (`client/src/components/chat/MakeTask.jsx`). The message is only a start: every word can be changed, and the message stays as it was. A person it mentions is chosen as who does it. A long message goes into the details whole, with its first sentence as the title.
+- A photo can go along as the task's Before photo. It is a copy, because old chat files can be removed.
+- `messages.task_id` (migration 38) ties them together, so one message becomes one task, also when two managers tap at once. Everyone in the chat sees "This is now a task"; those who may make tasks here can open it. When the task is deleted, a new one can be made.
+- Nothing else of the conversation is shared: the person who gets the task sees only what is in the form.
 
 ## Where the API runs
 
