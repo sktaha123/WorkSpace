@@ -6,7 +6,7 @@ import useLoad from '../hooks/useLoad';
 import LoadFailed from '../components/LoadFailed';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
-import { Plus, Check, X } from 'lucide-react';
+import { Plus, Check, X, SlidersHorizontal } from 'lucide-react';
 import Overview from '../components/phone/Overview';
 import Segmented from '../components/ui/Segmented';
 import toast from 'react-hot-toast';
@@ -14,13 +14,10 @@ import { useConfirm } from '../context/confirmStore';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 import Modal from '../components/Modal';
 import { Spinner } from '../components/Brand';
-
-const LEAVE_TYPE_LABELS = {
-  CASUAL: 'Casual Leave',
-  SICK: 'Sick Leave',
-  ANNUAL: 'Annual Leave',
-  MATERNITY: 'Maternity Leave',
-};
+import { MyDaysLeft, TeamDaysLeft } from '../components/leave/DaysLeft';
+import { LeaveRules, PersonDays } from '../components/leave/LeaveSettings';
+import LeavePreview from '../components/leave/LeavePreview';
+import { LEAVE_TYPES, dayCount, leaveName } from '../utils/leave';
 
 const STATUS_CONFIG = {
   APPROVED: { cls: 'ws-badge ws-badge-green', label: 'Approved' },
@@ -51,10 +48,16 @@ export default function LeavesPage() {
   const [reviewingAs, setReviewingAs] = useState(null);
   const [newLeave, setNewLeave] = useState(EMPTY_LEAVE);
   const [filter, setFilter] = useState('ALL');
+  const [balances, setBalances] = useState(null); // null when they did not load: requests still work
+  const [showRules, setShowRules] = useState(false);
+  const [person, setPerson] = useState(null); // whose numbers are being changed
 
   const load = useCallback(async () => {
-    const res = await API.get(`/companies/${companyId}/attendance/leaves`);
-    return () => setLeaves(res.data.leaves || []);
+    const [res, left] = await Promise.all([
+      API.get(`/companies/${companyId}/attendance/leaves`),
+      API.get(`/companies/${companyId}/attendance/leave-balances`).catch((err) => { console.error('Could not load the days left:', err); return null; }),
+    ]);
+    return () => { setLeaves(res.data.leaves || []); setBalances(left?.data || null); };
   }, [companyId]);
   const { loading, failed, reload } = useLoad(load, ['attendance']);
 
@@ -93,6 +96,7 @@ export default function LeavesPage() {
       if (res.data.success) {
         toast.success(`Leave ${status === 'APPROVED' ? 'approved' : 'rejected'}.`);
         setLeaves(prev => prev.map(l => l.id === leaveId ? { ...l, status } : l));
+        reload({ quiet: true });
       }
     } catch (err) {
       console.error('Error reviewing leave:', err);
@@ -109,6 +113,7 @@ export default function LeavesPage() {
       await API.delete(`/companies/${companyId}/attendance/leaves/${leaveId}`);
       toast.success('Leave request cancelled');
       setLeaves((prev) => prev.filter((l) => l.id !== leaveId));
+      reload({ quiet: true });
     } catch (err) {
       console.error('Error cancelling leave:', err);
       toast.error(err.response?.data?.message || 'Could not cancel the request.');
@@ -116,14 +121,6 @@ export default function LeavesPage() {
     } finally {
       setReviewingId(null);
     }
-  };
-
-  const calculateDays = (start, end) => {
-    if (!start || !end) return 1;
-    const s = new Date(start);
-    const e = new Date(end);
-    const diff = Math.ceil((e - s) / (1000 * 60 * 60 * 24)) + 1;
-    return diff > 0 ? diff : 1;
   };
 
   const displayedLeaves = isOwner
@@ -149,7 +146,7 @@ export default function LeavesPage() {
     const type = l.leave_type || l.leaveType || 'CASUAL';
     const start = l.start_date || l.startDate || '';
     const end = l.end_date || l.endDate || '';
-    const total = calculateDays(start, end);
+    const { balance } = l;
     const name = emp.name || emp.username || 'Member';
 
     return (
@@ -159,12 +156,17 @@ export default function LeavesPage() {
           <p className="text-sm text-fg">
             <span className="font-medium">{name}</span>
             {l.user_id === user?.id && <span className="text-fg-3"> (you)</span>}
-            <span className="text-fg-3"> · {LEAVE_TYPE_LABELS[type] || type}</span>
+            <span className="text-fg-3"> · {leaveName(type)} leave</span>
           </p>
           <p className="mt-0.5 text-sm text-fg-2">
             {shortDate(start)}{end && end !== start ? ` to ${shortDate(end)}` : ''}
-            <span className="text-fg-3"> · {total} {total === 1 ? 'day' : 'days'}</span>
+            {Number.isInteger(l.days) && <span className="text-fg-3"> · {dayCount(l.days)}</span>}
           </p>
+          {balance && (
+            <p className={`mt-0.5 text-sm ${balance.over > 0 ? 'text-warn' : 'text-fg-3'}`}>
+              {balance.over > 0 ? `${dayCount(balance.over)} more than the ${balance.left} left` : `${balance.left} of ${balance.limit} left before this`}
+            </p>
+          )}
           {l.reason && <p className="mt-1 break-words text-sm text-fg-3">{l.reason}</p>}
         </div>
         {decide ? (
@@ -195,7 +197,11 @@ export default function LeavesPage() {
       <PageHeader
         title="Leave"
         description={canApproveLeave ? 'Decide what is waiting, and look back at earlier requests.' : 'Ask for time off and see where your requests stand.'}
-        actions={!isOwner && (
+        actions={isOwner ? (
+          <button type="button" onClick={() => setShowRules(true)} className="ws-btn-secondary">
+            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> Leave rules
+          </button>
+        ) : (
           <button type="button" onClick={() => setShowModal(true)} className="ws-btn-primary">
             <Plus className="h-4 w-4" /> Apply for leave
           </button>
@@ -209,6 +215,8 @@ export default function LeavesPage() {
         note={canApproveLeave ? `${awayToday} away on leave today` : null}
       />
 
+      {balances?.me && <MyDaysLeft types={balances.me} year={balances.year} />}
+
       {canApproveLeave && (
         <section className="ws-section overflow-hidden" aria-labelledby="leave-waiting">
           <h2 id="leave-waiting" className="border-b border-line px-4 py-3 text-sm font-semibold text-fg sm:px-5">
@@ -218,6 +226,11 @@ export default function LeavesPage() {
             ? <p className="px-5 py-6 text-sm text-fg-3">Nothing to decide. New requests appear here.</p>
             : <ul className="divide-y divide-line">{waiting.map((l) => row(l, true))}</ul>}
         </section>
+      )}
+
+      {balances?.rules && <TeamDaysLeft people={balances.people} onEdit={isOwner ? setPerson : undefined} />}
+      {isOwner && balances && !balances.rules && (
+        <p className="px-4 text-sm text-fg-3 sm:px-5">Set your leave rules to see how many days each person has left.</p>
       )}
 
       <section className="ws-section overflow-hidden" aria-labelledby="leave-record">
@@ -273,10 +286,7 @@ export default function LeavesPage() {
               onChange={e => setNewLeave({ ...newLeave, leaveType: e.target.value })}
               className="ws-input w-full"
             >
-              <option value="CASUAL">Casual Leave</option>
-              <option value="SICK">Sick Leave</option>
-              <option value="ANNUAL">Annual Leave</option>
-              <option value="MATERNITY">Maternity Leave</option>
+              {LEAVE_TYPES.map(({ id, name }) => <option key={id} value={id}>{name} leave</option>)}
             </select>
           </div>
 
@@ -303,6 +313,8 @@ export default function LeavesPage() {
             </div>
           </div>
 
+          <LeavePreview companyId={companyId} leaveType={newLeave.leaveType} startDate={newLeave.startDate} endDate={newLeave.endDate} />
+
           <div className="space-y-1">
             <label className="mb-1.5 block text-xs font-medium text-fg-2">Reason</label>
             <textarea
@@ -315,6 +327,9 @@ export default function LeavesPage() {
           </div>
         </form>
       </Modal>
+
+      {showRules && <LeaveRules companyId={companyId} onClose={() => setShowRules(false)} onSaved={() => reload({ quiet: true })} />}
+      {person && <PersonDays companyId={companyId} person={person} rules={balances.rules} onClose={() => setPerson(null)} onSaved={() => reload({ quiet: true })} />}
     </div>
   );
 }

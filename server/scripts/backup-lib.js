@@ -10,7 +10,7 @@ const crypto = require('crypto');
 const TABLES = [
   'profiles', 'companies', 'company_verifications', 'departments', 'company_members', 'invitations',
   'okr_cycles', 'objectives', 'projects', 'project_members', 'task_repeats', 'tasks', 'subtasks', 'proof_of_work', 'task_rejections',
-  'task_comments', 'task_files', 'leaves', 'attendance', 'chats', 'messages', 'notifications',
+  'task_comments', 'task_files', 'leaves', 'leave_rules', 'leave_allowances', 'attendance', 'chats', 'messages', 'notifications',
   'activity_logs', 'profile_connections',
   'key_results', 'okr_checkins', 'chat_reads', 'push_subscriptions', 'task_reminders', 'message_hides',
 ];
@@ -46,6 +46,9 @@ const REFERENCES = [
   ['task_files', 'task_id', 'tasks'],
   ['leaves', 'company_id', 'companies'],
   ['leaves', 'user_id', 'profiles'],
+  ['leave_rules', 'company_id', 'companies'],
+  ['leave_allowances', 'company_id', 'companies'],
+  ['leave_allowances', 'user_id', 'profiles'],
   ['attendance', 'company_id', 'companies'],
   ['attendance', 'user_id', 'profiles'],
   ['chats', 'company_id', 'companies'],
