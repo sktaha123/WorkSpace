@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useRef } from 'r
 import { currentSession as readSession, signOut, supabase } from '../lib/supabase';
 import API from '../services/api';
 import { turnOffAlerts } from '../services/push';
-import { clearSaved } from '../services/savedData';
+import { clearSaved, peekSaved } from '../services/savedData';
 import { clearOutbox } from '../services/outbox';
 import { stopJoining } from '../services/joining';
 import { withRetry } from '../utils/retry';
@@ -24,6 +24,18 @@ export const AuthProvider = ({ children }) => {
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const loadedFor = useRef(null); // whose profile is on screen
 
+  const showProfile = ({ user: person, memberships = [] }) => {
+    setUser(keep(person));
+    loadedFor.current = person.id;
+    setCompanies(keep(memberships));
+
+    // The company that was open last, or the first.
+    const savedId = localStorage.getItem('worksphere_active_company_id');
+    const found = memberships.find((m) => m.companies?.id === savedId) || memberships[0];
+    setActiveCompany(keep(found?.companies ?? null));
+    if (found) localStorage.setItem('worksphere_active_company_id', found.companies.id);
+  };
+
   // Fetch profile and memberships from backend
   const fetchProfile = async (accessToken, sessionUser = null) => {
     try {
@@ -31,30 +43,15 @@ export const AuthProvider = ({ children }) => {
         headers: { Authorization: `Bearer ${accessToken}` },
       }));
       if (res.data?.success && res.data.user) {
-        setUser(keep(res.data.user));
-        loadedFor.current = res.data.user.id;
-        const memberships = res.data.memberships || [];
-        setCompanies(keep(memberships));
+        showProfile(res.data);
         setProfileError(false);
 
-        // Restore saved active company or pick first
-        const savedId = localStorage.getItem('worksphere_active_company_id');
-        const found = memberships.find(m => m.companies?.id === savedId);
-        if (found) {
-          setActiveCompany(keep(found.companies));
-        } else if (memberships.length > 0) {
-          setActiveCompany(memberships[0].companies);
-          localStorage.setItem('worksphere_active_company_id', memberships[0].companies.id);
-        } else {
-          setActiveCompany(null);
-        }
-
         // Fetch unread notification count (best-effort) in the background
-        API.get('/notifications?unreadOnly=true', {
+        API.get('/notifications?limit=1', {
           headers: { Authorization: `Bearer ${accessToken}` },
         })
           .then(nr => {
-            const count = nr.data?.notifications?.length ?? 0;
+            const count = nr.data?.unreadCount ?? 0;
             setUnreadNotifications(count);
             window.dispatchEvent(new CustomEvent('ws:notification-counts', { detail: { unread: count } }));
           })
@@ -94,6 +91,12 @@ export const AuthProvider = ({ children }) => {
         if (mounted) {
           setSession(currentSession);
           if (currentSession?.access_token) {
+            // Phones open with the profile they kept, while the current one is on its way.
+            const saved = await peekSaved(currentSession.user.id, '/auth/profile');
+            if (mounted && saved?.user?.id === currentSession.user.id && saved.memberships?.length) {
+              showProfile(saved);
+              setLoading(false);
+            }
             await fetchProfile(currentSession.access_token, currentSession.user);
           }
         }
@@ -179,7 +182,7 @@ export const AuthProvider = ({ children }) => {
       return true;
     } catch (err) {
       console.error('Registration error:', err);
-      toast.error('Registration failed.');
+      toast.error('Could not create your account. Try again.');
       return false;
     }
   };
@@ -221,7 +224,7 @@ export const AuthProvider = ({ children }) => {
       return true;
     } catch (err) {
       console.error('Login error:', err);
-      toast.error('Login failed. Please try again.');
+      toast.error('Could not sign you in. Try again.');
       return false;
     }
   };
@@ -243,7 +246,7 @@ export const AuthProvider = ({ children }) => {
       return true;
     } catch (err) {
       console.error('Google Auth Error:', err);
-      toast.error('Google Sign-In failed.');
+      toast.error('Google sign-in did not work. Try again.');
       return false;
     }
   };
@@ -260,7 +263,7 @@ export const AuthProvider = ({ children }) => {
     setSession(null);
     setCompanies([]);
     setActiveCompany(null);
-    toast.success('Logged out.');
+    toast.success('Signed out');
   };
 
   // Company tenant switching
@@ -307,8 +310,8 @@ export const AuthProvider = ({ children }) => {
   const refreshNotifCount = async () => {
     if (!session?.access_token) return;
     try {
-      const nr = await API.get('/notifications?unreadOnly=true');
-      const count = nr.data?.notifications?.length ?? 0;
+      const nr = await API.get('/notifications?limit=1');
+      const count = nr.data?.unreadCount ?? 0;
       setUnreadNotifications(count);
       window.dispatchEvent(new CustomEvent('ws:notification-counts', { detail: { unread: count } }));
     } catch { /* non-blocking */ }

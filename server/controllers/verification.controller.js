@@ -1,5 +1,6 @@
 const { supabaseAdmin } = require('../config/supabase');
-const { isHttpsUrl } = require('../utils/input');
+const { isHttpsUrl, isUuid } = require('../utils/input');
+const { tell } = require('../utils/notify');
 
 // Identity numbers and ID document links are no longer collected or returned.
 const FIELDS = 'id, company_id, submitted_by, identity_holder_name, business_registration_number, company_document_link, additional_notes, status, rejection_reason, reviewed_by, reviewed_at, created_at, updated_at';
@@ -46,7 +47,7 @@ exports.submitVerification = async (req, res) => {
     if (existing && existing.status === 'APPROVED') {
       return res.status(400).json({
         success: false,
-        message: 'Your company is already verified!',
+        message: 'Your company is already verified.',
       });
     }
 
@@ -72,30 +73,22 @@ exports.submitVerification = async (req, res) => {
       .select('id')
       .eq('system_role', 'SUPER_ADMIN');
 
-    if (superAdmins && superAdmins.length > 0) {
-      const notifications = superAdmins.map((admin) => ({
-        user_id: admin.id,
-        company_id: req.company.id,
-        title: 'New company verification request',
-        message: `${req.company.name} submitted a business verification request.`,
-        type: 'COMPANY_VERIFICATION_SUBMITTED',
-        link: '/superadmin',
-        is_read: false,
-        related_entity_id: verification.id,
-        entity_type: 'COMPANY_VERIFICATION',
-      }));
-
-      await supabaseAdmin.from('notifications').insert(notifications);
-    }
+    await tell(req.io, (superAdmins || []).map((admin) => admin.id), {
+      company_id: req.company.id,
+      title: 'New company verification request',
+      message: `${req.company.name} submitted a business verification request.`,
+      type: 'COMPANY_VERIFICATION_SUBMITTED',
+      link: '/superadmin',
+    }, { related_entity_id: verification.id, entity_type: 'COMPANY_VERIFICATION' });
 
     res.status(201).json({
       success: true,
-      message: 'Company verification request submitted successfully! It is now under review by Super Admin.',
+      message: 'Sent. We will look at it and let you know.',
       verification,
     });
   } catch (error) {
     console.error('Submit Verification Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to submit verification request.' });
+    res.status(500).json({ success: false, message: 'Could not submit verification request. Try again.' });
   }
 };
 
@@ -120,7 +113,7 @@ exports.getCompanyVerificationStatus = async (req, res) => {
     });
   } catch (error) {
     console.error('Get Verification Status Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to fetch verification status.' });
+    res.status(500).json({ success: false, message: 'Could not load verification status. Try again.' });
   }
 };
 
@@ -160,7 +153,7 @@ exports.getAllVerificationRequests = async (req, res) => {
     res.status(200).json({ success: true, verifications: result });
   } catch (error) {
     console.error('Get All Verification Requests Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to fetch verification requests.' });
+    res.status(500).json({ success: false, message: 'Could not load verification requests. Try again.' });
   }
 };
 
@@ -170,6 +163,7 @@ exports.reviewVerification = async (req, res) => {
     const { id } = req.params;
     const { status, rejectionReason } = req.body; // APPROVED or REJECTED
 
+    if (!isUuid(id)) return res.status(404).json({ success: false, message: 'Pending verification application not found.' });
     if (!['APPROVED', 'REJECTED'].includes(status)) {
       return res.status(400).json({ success: false, message: 'Invalid status. Must be APPROVED or REJECTED.' });
     }
@@ -190,35 +184,34 @@ exports.reviewVerification = async (req, res) => {
       .eq('id', id)
       .eq('status', 'PENDING')
       .select(FIELDS)
-      .single();
+      .maybeSingle();
+    if (error) throw error;
 
-    if (error || !verification) {
+    if (!verification) {
       return res.status(404).json({ success: false, message: 'Pending verification application not found.' });
     }
 
     const isApproved = status === 'APPROVED';
     const notifTitle = isApproved ? 'Company verified' : 'Verification request rejected';
     const notifMsg = isApproved
-      ? 'Your company business verification has been approved! Green verified badge activated.'
-      : `Your company verification request was rejected: ${rejectionReason.trim()}`;
+      ? 'Your company is verified. Everyone can see it on its page.'
+      : `Your verification request was not approved: ${rejectionReason.trim()}`;
 
-    await supabaseAdmin.from('notifications').insert({
-      user_id: verification.submitted_by,
+    await tell(req.io, [verification.submitted_by], {
       company_id: verification.company_id,
       title: notifTitle,
       message: notifMsg,
       type: isApproved ? 'COMPANY_VERIFICATION_APPROVED' : 'COMPANY_VERIFICATION_REJECTED',
       link: '/company-verification',
-      is_read: false,
     });
 
     res.status(200).json({
       success: true,
-      message: `Verification request ${status.toLowerCase()} successfully!`,
+      message: isApproved ? 'Company verified.' : 'Request not approved.',
       verification,
     });
   } catch (error) {
     console.error('Review Verification Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to review verification application.' });
+    res.status(500).json({ success: false, message: 'Could not review verification application. Try again.' });
   }
 };

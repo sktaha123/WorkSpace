@@ -140,9 +140,13 @@ exports.settle = async (req, res) => {
         await supabaseAdmin.from('receipts').update({ settled_at: null, settled_by: null }).eq('id', receipt.id);
         throw taskError;
       }
-      const { error: commentError } = await supabaseAdmin.from('task_comments')
-        .insert({ task_id: task.id, user_id: req.user.id, content: `${receipt.customer} says: ${receipt.answer_note}` });
-      if (commentError) console.error('Settle comment error:', commentError.message);
+      // The reason stands on the task, as for work a manager sends back, and in its notes.
+      const reason = `${receipt.customer} says: ${receipt.answer_note}`;
+      const [{ error: reasonError }, { error: commentError }] = await Promise.all([
+        supabaseAdmin.from('task_rejections').insert({ task_id: task.id, rejected_by: req.user.id, reason }),
+        supabaseAdmin.from('task_comments').insert({ task_id: task.id, user_id: req.user.id, content: reason }),
+      ]);
+      if (reasonError || commentError) console.error('Settle reason error:', (reasonError || commentError).message);
       await tell(req.io, [task.assigned_to === req.user.id ? null : task.assigned_to], {
         company_id: req.company.id,
         title: `${receipt.customer} says something is wrong`,

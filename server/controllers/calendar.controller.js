@@ -60,6 +60,6 @@ exports.getMonth = async (req, res) => {
     });
   } catch (error) {
     console.error('Calendar Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to load the calendar.' });
+    res.status(500).json({ success: false, message: 'Could not load the calendar. Try again.' });
   }
 };

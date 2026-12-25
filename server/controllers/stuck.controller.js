@@ -2,7 +2,7 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { requireTask } = require('../utils/access');
 const { departmentManagerOf } = require('../utils/departments');
-const { pushTo } = require('../utils/push');
+const { tell } = require('../utils/notify');
 
 // The same reasons as the CHECK in migration 27 and client/src/utils/stuck.js.
 const REASONS = {
@@ -30,19 +30,14 @@ const tellHelpers = async (req, task, why) => {
   const helpers = await helpersOf(req.company.id, task);
   if (!helpers.length) return;
   const { data: person } = await supabaseAdmin.from('profiles').select('name, username').eq('id', task.assigned_to).maybeSingle();
-  const alert = {
+  await tell(req.io, helpers, {
     company_id: req.company.id,
     title: `${person?.name || person?.username || 'Someone'} is stuck`,
     message: `${task.title}: ${why}`,
     type: 'TASK_STUCK',
     link: '/dashboard',
-  };
-  const { data: sent, error } = await supabaseAdmin.from('notifications')
-    .insert(helpers.map((userId) => ({ ...alert, user_id: userId, is_read: false, related_entity_id: task.id, entity_type: 'TASK' })))
-    .select();
-  if (error) throw error;
-  sent.forEach((notification) => req.io?.to(`user_${notification.user_id}`).emit('notification', notification));
-  pushTo(helpers, { ...alert, urgency: 'high' });
+    urgency: 'high',
+  }, { related_entity_id: task.id, entity_type: 'TASK' });
 };
 
 /** Only the person doing the task says whether they can go on. */

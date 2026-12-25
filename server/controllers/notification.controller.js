@@ -1,29 +1,33 @@
 const { supabaseAdmin } = require('../config/supabase');
+const { isUuid } = require('../utils/input');
 
 // GET /api/notifications
 exports.getNotifications = async (req, res) => {
   try {
-    const { limit = 30, offset = 0, type, unreadOnly } = req.query;
+    const { type, unreadOnly } = req.query;
+    const whole = (value, usual, most) => (/^\d{1,6}$/.test(value) ? Math.min(Number(value), most) : usual);
+    const limit = Math.max(1, whole(req.query.limit, 30, 100));
+    const offset = whole(req.query.offset, 0, 100000);
 
     let query = supabaseAdmin
       .from('notifications')
       .select('*', { count: 'exact' })
       .eq('user_id', req.user.id)
       .order('created_at', { ascending: false })
-      .range(Number(offset), Number(offset) + Number(limit) - 1);
+      .range(offset, offset + limit - 1);
 
     if (type) query = query.eq('type', type);
     if (unreadOnly === 'true') query = query.eq('is_read', false);
 
-    const { data: notifications, count, error } = await query;
-    if (error) throw error;
-
-    // Get unread count
-    const { count: unreadCount } = await supabaseAdmin
-      .from('notifications')
-      .select('*', { count: 'exact', head: true })
-      .eq('user_id', req.user.id)
-      .eq('is_read', false);
+    const [{ data: notifications, count, error }, { count: unreadCount, error: countError }] = await Promise.all([
+      query,
+      supabaseAdmin
+        .from('notifications')
+        .select('id', { count: 'exact', head: true })
+        .eq('user_id', req.user.id)
+        .eq('is_read', false),
+    ]);
+    if (error || countError) throw error || countError;
 
     res.status(200).json({
       success: true,
@@ -33,7 +37,7 @@ exports.getNotifications = async (req, res) => {
     });
   } catch (error) {
     console.error('Get Notifications Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to fetch notifications.' });
+    res.status(500).json({ success: false, message: 'Could not load notifications. Try again.' });
   }
 };
 
@@ -41,6 +45,7 @@ exports.getNotifications = async (req, res) => {
 exports.markAsRead = async (req, res) => {
   try {
     const { id } = req.params;
+    if (!isUuid(id)) return res.status(404).json({ success: false, message: 'Notification not found.' });
 
     const { data: notification, error } = await supabaseAdmin
       .from('notifications')
@@ -48,14 +53,15 @@ exports.markAsRead = async (req, res) => {
       .eq('id', id)
       .eq('user_id', req.user.id)
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
+    if (!notification) return res.status(404).json({ success: false, message: 'Notification not found.' });
 
     res.status(200).json({ success: true, notification });
   } catch (error) {
     console.error('Mark Read Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to update notification.' });
+    res.status(500).json({ success: false, message: 'Could not update notification. Try again.' });
   }
 };
 
@@ -73,7 +79,7 @@ exports.markAllAsRead = async (req, res) => {
     res.status(200).json({ success: true, message: 'All notifications marked as read.' });
   } catch (error) {
     console.error('Mark All Read Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to mark all as read.' });
+    res.status(500).json({ success: false, message: 'Could not mark all as read. Try again.' });
   }
 };
 
@@ -81,6 +87,7 @@ exports.markAllAsRead = async (req, res) => {
 exports.deleteNotification = async (req, res) => {
   try {
     const { id } = req.params;
+    if (!isUuid(id)) return res.status(404).json({ success: false, message: 'Notification not found.' });
 
     const { error } = await supabaseAdmin
       .from('notifications')
@@ -93,6 +100,6 @@ exports.deleteNotification = async (req, res) => {
     res.status(200).json({ success: true, message: 'Notification deleted.' });
   } catch (error) {
     console.error('Delete Notification Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to delete notification.' });
+    res.status(500).json({ success: false, message: 'Could not delete notification. Try again.' });
   }
 };

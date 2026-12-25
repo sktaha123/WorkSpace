@@ -1,14 +1,21 @@
 const { supabaseAdmin } = require('../config/supabase');
+const { isUuid } = require('../utils/input');
 
 // Access is enforced by requireSuperAdmin in superadmin.routes.js.
 
 exports.getAllCompanies = async (req, res) => {
   try {
-    const { data: companies, error } = await supabaseAdmin
-      .from('companies')
-      .select('*, company_members(id)');
-
-    if (error) throw error;
+    const count = (table) => supabaseAdmin.from(table).select('*', { count: 'exact', head: true });
+    const [{ data: companies, error }, ...counts] = await Promise.all([
+      supabaseAdmin.from('companies').select('*, company_members(id)'),
+      count('profiles'),
+      count('projects'),
+      count('company_verifications').eq('status', 'PENDING'),
+      count('companies').eq('is_verified', true),
+    ]);
+    const failed = error || counts.find((c) => c.error)?.error;
+    if (failed) throw failed;
+    const [totalUsers, totalProjects, pendingVerifications, verifiedCompanies] = counts.map((c) => c.count);
 
     // Manually fetch owner profiles for max reliability
     const ownerIds = Array.from(new Set((companies?.map(c => c.owner_id) || []).filter(Boolean)));
@@ -26,24 +33,6 @@ exports.getAllCompanies = async (req, res) => {
       owner: ownersMap[c.owner_id] || { id: c.owner_id, name: 'Owner' }
     })) || [];
 
-    const { count: totalUsers } = await supabaseAdmin
-      .from('profiles')
-      .select('*', { count: 'exact', head: true });
-
-    const { count: totalProjects } = await supabaseAdmin
-      .from('projects')
-      .select('*', { count: 'exact', head: true });
-
-    const { count: pendingVerifications } = await supabaseAdmin
-      .from('company_verifications')
-      .select('*', { count: 'exact', head: true })
-      .eq('status', 'PENDING');
-
-    const { count: verifiedCompanies } = await supabaseAdmin
-      .from('companies')
-      .select('*', { count: 'exact', head: true })
-      .eq('is_verified', true);
-
     res.status(200).json({
       success: true,
       companies: formattedCompanies,
@@ -57,7 +46,7 @@ exports.getAllCompanies = async (req, res) => {
     });
   } catch (error) {
     console.error('Super Admin All Companies Error:', error.message);
-    res.status(500).json({ success: false, message: 'Error fetching companies.' });
+    res.status(500).json({ success: false, message: 'Could not load companies. Try again.' });
   }
 };
 
@@ -69,6 +58,8 @@ exports.toggleCompanyStatus = async (req, res) => {
     if (!['ACTIVE', 'SUSPENDED'].includes(status)) {
       return res.status(400).json({ success: false, message: 'Invalid status.' });
     }
+
+    if (!isUuid(companyId)) return res.status(404).json({ success: false, message: 'Company not found.' });
 
     const { data: company, error } = await supabaseAdmin
       .from('companies')
@@ -82,6 +73,6 @@ exports.toggleCompanyStatus = async (req, res) => {
     res.status(200).json({ success: true, message: `Company status changed to ${status}.`, company });
   } catch (error) {
     console.error('Toggle Company Status Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to update company status.' });
+    res.status(500).json({ success: false, message: 'Could not update company status. Try again.' });
   }
 };

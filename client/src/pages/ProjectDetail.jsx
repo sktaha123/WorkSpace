@@ -13,6 +13,7 @@ const STAGES = {
   COMPLETED: { label: 'Done', dot: 'bg-ok' },
 };
 import { useAuth } from '../context/AuthContext';
+import { dueOf } from '../components/tasks/taskMeta';
 import useLoad from '../hooks/useLoad';
 import LoadFailed from '../components/LoadFailed';
 import { usePermissions } from '../hooks/usePermissions';
@@ -23,6 +24,10 @@ import toast from 'react-hot-toast';
 import API from '../services/api';
 import { ArrowLeft, Pencil } from 'lucide-react';
 import { RouteSkeleton } from '../components/SkeletonLoader';
+
+const ROW = 'flex items-center gap-3 px-4 py-3 sm:px-5';
+/** Opens the task, for whoever may open it. */
+const Row = ({ to, ...props }) => (to ? <Link to={to} {...props} /> : <div {...props} />);
 
 export default function ProjectDetail() {
   const { projectId } = useParams();
@@ -79,7 +84,7 @@ export default function ProjectDetail() {
   const completedTasks = tasks.filter(t => t.status === 'COMPLETED').length;
   const pendingTasks = totalTasks - completedTasks;
   const now = new Date();
-  const overdueTasks = tasks.filter(t => t.deadline && new Date(t.deadline) < now && t.status !== 'COMPLETED').length;
+  const overdueTasks = tasks.filter((t) => dueOf(t)?.late).length;
 
   const completionPercentage = project.calculatedProgress || project.progress || 0;
   const deadline = project.due_date || project.deadline;
@@ -126,7 +131,7 @@ export default function ProjectDetail() {
       <section className="ws-section p-4 sm:p-5" aria-label="Progress">
         <div className="flex items-baseline justify-between gap-3">
           <p className="font-display font-medium text-3xl tabular-nums text-fg">{completionPercentage}%</p>
-          <p className="text-xs text-fg-3">{Number(project.budget) > 0 && <span className="font-mono">${Number(project.budget).toLocaleString()} · </span>}{deadline ? `Due ${shortDate(deadline)}` : 'No deadline'}</p>
+          <p className="text-xs text-fg-3">{Number(project.budget) > 0 && <span>Budget <span className="font-mono">{Number(project.budget).toLocaleString()}</span> · </span>}{deadline ? `Due ${shortDate(deadline)}` : 'No deadline'}</p>
         </div>
         <div className="mt-3"><ProgressBar value={completionPercentage} elapsed={elapsed} tone="bg-fg-2" label="Project progress" /></div>
         {elapsed !== null && <p className="mt-3 text-xs text-fg-3"><span className="lg:hidden">The red mark is today.</span><span className="max-lg:hidden">The marker is today. The bar is how much of the work is done.</span></p>}
@@ -159,16 +164,18 @@ export default function ProjectDetail() {
               const done = subtasks.filter((s) => s.status === 'COMPLETED').length;
               const stage = STAGES[t.status] || STAGES.TODO;
               return (
-                <li key={t.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
+                <li key={t.id}>
+                <Row {...(canManageProjects || t.assigned_to === user?.id ? { to: '/tasks', state: { openTask: t.id }, className: `${ROW} transition-colors hover:bg-surface-2/60 active:bg-surface-2` } : { className: ROW })}>
                   <span className={`h-2 w-2 shrink-0 rounded-[2px] ${stage.dot}`} aria-hidden="true" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm text-fg">{t.title}</span>
-                    <span className={`block truncate text-xs text-fg-3 ${subtasks.length || t.description ? '' : 'max-lg:hidden'}`}>
-                      {subtasks.length ? `${done} of ${subtasks.length} subtasks done` : t.description || 'No description'}
+                    <span className={`block truncate text-xs ${!subtasks.length && dueOf(t)?.late ? 'text-bad' : 'text-fg-3'}`}>
+                      {subtasks.length ? `${done} of ${subtasks.length} steps done` : dueOf(t)?.text || 'No date'}
                     </span>
                   </span>
                   <span className="shrink-0 text-xs text-fg-2">{stage.label}</span>
                   {t.assignee && <Avatar name={t.assignee.name} src={t.assignee.avatar_url} size="sm" />}
+                </Row>
                 </li>
               );
             })}

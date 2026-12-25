@@ -11,6 +11,8 @@ import WorkPhotos from '../photos/WorkPhotos';
 import TaskReceipt from '../receipts/TaskReceipt';
 import { stuckText } from '../../utils/stuck';
 import { useAuth } from '../../context/AuthContext';
+import SentBack from './SentBack';
+import TaskNotes from './TaskNotes';
 import { STAGES, dueOf, nextStep, priorityOf, subtaskCount, tickedAt } from './taskMeta';
 
 /** One task: what it is, where it stands and its steps. A side panel on desktop, a bottom sheet on phones. */
@@ -75,6 +77,8 @@ export default function TaskPanel({ task: current, company, decides, canDelete, 
             <Link to={`/okrs/${task.goal.id}`} className="mt-3 block text-sm text-fg-3 hover:text-fg">Helps the goal <span className="font-medium text-fg-2">{task.goal.title}</span></Link>
           )}
         </div>
+
+        <SentBack task={task} />
 
         {task.stuck_reason ? (
           <div className="flex items-center justify-between gap-4">
@@ -170,6 +174,8 @@ export default function TaskPanel({ task: current, company, decides, canDelete, 
             {title.trim() && <button type="submit" disabled={adding} className="text-sm font-medium text-accent-text">Add</button>}
           </form>}
         </section>
+
+        <TaskNotes key={task.id} companyId={company.id} taskId={task.id} />
       </div>
     </Modal>
   );

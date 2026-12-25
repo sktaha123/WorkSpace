@@ -10,6 +10,7 @@ import {
 import { roleLabel } from '../utils/roles';
 import SettingsLayout, { SettingsSection, SettingsRow } from '../components/settings/SettingsLayout';
 import toast from 'react-hot-toast';
+import { shrinkPhoto } from '../utils/photo';
 import useUnsaved from '../hooks/useUnsaved';
 import SetupSection from '../components/settings/SetupSection';
 import StorageSection from '../components/settings/StorageSection';
@@ -34,6 +35,9 @@ const getHandle = (person, fallback = 'user') => {
   if (!person) return fallback;
   return person.username?.trim() || person.email?.split('@')[0] || fallback;
 };
+
+const MAX_LOGO = 500 * 1024; // the server takes no more
+const LOGO_PIXELS = 512 * 512;
 
 export default function CompanyProfile() {
   const { activeCompany, user, updateActiveCompany, refreshProfile } = useAuth();
@@ -116,24 +120,25 @@ export default function CompanyProfile() {
     if (field?.matches('input, textarea') && window.matchMedia('(max-width: 1023px)').matches) field.scrollIntoView({ block: 'center' });
   }, [changed]);
 
-  const handleLogoSelect = (e) => {
+  const handleLogoSelect = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (file.size > 500 * 1024) {
-      toast.error(`Logo file size exceeds 500 KB limit. (Your file: ${(file.size / 1024).toFixed(1)} KB)`);
-      return;
+    try {
+      // Only a large one is redrawn: that fills see-through parts with white.
+      const logo = file.size > MAX_LOGO ? (await shrinkPhoto(file, LOGO_PIXELS)).file : file;
+      setLogoFile(logo);
+      setLogoPreview(URL.createObjectURL(logo));
+      toast.success('Logo chosen. Save to use it.');
+    } catch (err) {
+      toast.error(err.message);
     }
-
-    setLogoFile(file);
-    setLogoPreview(URL.createObjectURL(file));
-    toast.success('Logo selected. Save changes to upload it.');
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!canManage) {
-      toast.error('Only company owners and admins can update company details.');
+      toast.error('Only owners and admins can change these details.');
       return;
     }
 
@@ -171,7 +176,7 @@ export default function CompanyProfile() {
       }
     } catch (err) {
       console.error('Company update error:', err);
-      toast.error(err.response?.data?.message || 'Failed to update company profile.');
+      toast.error(err.response?.data?.message || 'Could not save. Try again.');
     } finally {
       setSaving(false);
     }
@@ -184,14 +189,14 @@ export default function CompanyProfile() {
       });
 
       if (res.data.success) {
-        toast.success(currentVisible ? 'Member hidden from directory.' : 'Member visible in directory.');
+        toast.success(currentVisible ? 'Hidden from the directory' : 'Listed in the directory');
         setCompanyDetails(prev => ({
           ...prev,
           company_members: prev.company_members.map(m => m.id === memberId ? { ...m, directory_visible: !currentVisible } : m)
         }));
       }
     } catch {
-      toast.error('Failed to update directory visibility.');
+      toast.error('Could not change that. Try again.');
     }
   };
 
@@ -236,7 +241,7 @@ export default function CompanyProfile() {
 
         <form onSubmit={handleSubmit} id="company-profile-form" className="space-y-4">
           <SettingsSection id="general" title="General">
-            <SettingsRow label="Logo" description="A square image, up to 500 KB.">
+            <SettingsRow label="Logo" description="A square image looks best.">
               <div className="flex items-center gap-3">
                 <Avatar name={formData.name || 'Company'} src={logoPreview} size="xl" square />
                 {canManage && (
@@ -261,7 +266,7 @@ export default function CompanyProfile() {
 
           <SettingsSection id="contact" title="Contact">
             {field('email', 'Work email', { type: 'email', placeholder: 'contact@company.com' })}
-            {field('phone', 'Phone', { placeholder: '+1 555 000 0000' })}
+            {field('phone', 'Phone', { type: 'tel', placeholder: '+1 555 000 0000' })}
             {field('website', 'Website', { placeholder: 'https://company.com' })}
           </SettingsSection>
 

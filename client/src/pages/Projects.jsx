@@ -61,7 +61,7 @@ export default function Projects() {
       }
     } catch (err) {
       console.error('Error creating project:', err);
-      toast.error(err.response?.data?.message || 'Failed to create project.');
+      toast.error(err.response?.data?.message || 'Could not create the project. Try again.');
     } finally {
       setSubmitting(false);
     }

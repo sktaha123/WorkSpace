@@ -22,6 +22,7 @@ import StartingUp from '../components/StartingUp';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 import { LiveProvider } from '../context/LiveContext';
 import { joining } from '../services/joining';
+import { fetchPages } from '../pages/main';
 import Aurora from '../components/Aurora';
 
 export default function MainLayout() {
@@ -47,6 +48,9 @@ export default function MainLayout() {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   const mainContentRef = useRef(null);
+
+  // Once, for the screen the app opened with: the others follow by themselves.
+  useEffect(() => { fetchPages(window.location.pathname); }, []);
 
   useLenisSmoothScroll(mainContentRef);
   useAlertLinks();

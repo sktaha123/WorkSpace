@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { announceChange } from '../hooks/useLive';
+import { forgetMemory } from './memory';
 import { forgetAll } from './chatMemory';
 
 /**
@@ -11,6 +12,7 @@ import { forgetAll } from './chatMemory';
 const PREFIX = 'gs-data-';
 const MAX_ENTRIES = 150;
 const AWAKE_MS = 60000; // a server that answered this recently is not asleep
+const OPEN_MS = 3 * 86400000; // a screen that opens may show a copy this old until the current data is there
 const WAIT_AWAKE_MS = 10000;
 const WAIT_MS = 1500;
 const RETRY_MS = 15000;
@@ -71,6 +73,7 @@ export async function clearSaved() {
   signedOut += 1;
   setSince(null);
   forgetAll();
+  forgetMemory();
   if (!('caches' in window)) return;
   try {
     await Promise.all((await caches.keys()).filter((name) => name.startsWith(PREFIX)).map((name) => caches.delete(name)));
@@ -109,6 +112,16 @@ export const withSavedData = (network) => async (config) => {
     const place = placeFor(config);
     if (!place) return await network(config);
 
+    const answer = (body) => ({ data: body, status: 200, statusText: 'OK', headers: {}, config, request: null, saved: true });
+    const question = config.question?.(); // the screen is opening and asks again right after (services/memory.js)
+    if (question && !question.since) {
+      const saved = await read(place);
+      if (saved && Date.now() - saved.time < OPEN_MS) {
+        question.used = true;
+        return answer(saved.body);
+      }
+    }
+
     const session = signedOut;
     const request = network(config).then((response) => {
       answered();
@@ -137,7 +150,7 @@ export const withSavedData = (network) => async (config) => {
     if (!saved || session !== signedOut) return await request;
     request.catch(() => {}); // still running; answered() takes it from here
     setSince(since ? Math.min(since, saved.time) : saved.time);
-    return { data: saved.body, status: 200, statusText: 'OK', headers: {}, config, request: null };
+    return answer(saved.body);
   } finally {
     pending -= 1;
   }

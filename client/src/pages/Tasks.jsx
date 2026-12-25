@@ -92,7 +92,7 @@ export default function Tasks() {
       setMembers(compRes.data.company?.company_members || []);
     };
   }, [companyId, selectedProjectId]);
-  const { loading, failed, refreshing, reload } = useLoad(load, ['tasks', 'projects', 'company', 'okrs']);
+  const { loading, failed, refreshing, checked, reload } = useLoad(load, ['tasks', 'projects', 'company', 'okrs']);
 
   const [editing, setEditing] = useState(false); // the open task
   const [stuckTask, setStuckTask] = useState(null);
@@ -115,12 +115,12 @@ export default function Tasks() {
     e.preventDefault();
 
     if (!newTask.assignedTo) {
-      toast.error('Task creation failed: Please select an assignee.');
+      toast.error('Choose who does it.');
       return;
     }
 
     if (!newTask.title.trim()) {
-      toast.error('Please enter a task title.');
+      toast.error('Give the task a name.');
       return;
     }
 
@@ -147,7 +147,7 @@ export default function Tasks() {
       }
     } catch (err) {
       console.error('Create task error:', err);
-      toast.error(err.response?.data?.message || 'Failed to create task.');
+      toast.error(err.response?.data?.message || 'Could not create the task. Try again.');
     } finally {
       setSubmitting(false);
     }
@@ -194,6 +194,9 @@ export default function Tasks() {
       }
     }
 
+    // Shown at once; put back if the server says no.
+    const show = (status) => setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, status } : t)));
+    if (task) show(newStatus);
     try {
       const res = await API.patch(`/companies/${activeCompany.id}/tasks/${taskId}/status`, { status: newStatus });
       if (res.data.success) {
@@ -213,10 +216,11 @@ export default function Tasks() {
         else toast.success(text);
       }
     } catch (err) {
+      if (task) show(task.status);
       if (err.response?.data?.requiresProof && task) {
         setVerificationTask(task);
       } else {
-        toast.error(err.response?.data?.message || 'Permission denied: Cannot update task status.');
+        toast.error(err.response?.data?.message || 'Could not move the task. Try again.');
       }
     }
   };
@@ -241,8 +245,11 @@ export default function Tasks() {
   };
 
   const handleToggleSubtask = async (subtaskId, currentStatus) => {
+    const nextStatus = currentStatus === 'COMPLETED' ? 'TODO' : 'COMPLETED';
+    const show = (status) => setTasks((prev) => prev.map((t) => (t.subtasks?.some((s) => s.id === subtaskId)
+      ? { ...t, subtasks: t.subtasks.map((s) => (s.id === subtaskId ? { ...s, status } : s)) } : t)));
+    show(nextStatus);
     try {
-      const nextStatus = currentStatus === 'COMPLETED' ? 'TODO' : 'COMPLETED';
       const res = await API.patch(`/companies/${activeCompany.id}/tasks/subtasks/${subtaskId}`, {
         status: nextStatus,
       });
@@ -270,6 +277,7 @@ export default function Tasks() {
         }));
       }
     } catch (err) {
+      show(currentStatus);
       toast.error(err.response?.data?.message || 'Could not update the step.');
     }
   };
@@ -300,7 +308,7 @@ export default function Tasks() {
         toast.success('Task deleted');
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to delete task.');
+      toast.error(err.response?.data?.message || 'Could not delete the task. Try again.');
     }
   };
 
@@ -317,9 +325,10 @@ export default function Tasks() {
     if (!id || loading) return;
     if (tasks.some((task) => task.id === id)) setOpenId(id);
     else if (selectedProjectId) { setSelectedProjectId(''); return; } // hidden by the project filter: look again without it
+    else if (!checked) return; // the list may be from memory: the server's answer decides
     else toast.error('That task is no longer here.');
     navigate(location.pathname, { replace: true, state: null });
-  }, [location.state, loading, tasks]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [location.state, loading, tasks, checked]); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading) return <RouteSkeleton />;
   if (failed) return <LoadFailed onRetry={reload} />;

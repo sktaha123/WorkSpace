@@ -3,15 +3,19 @@ const { actorRole, isManager, canReviewOwn } = require('../utils/roles');
 const { manages, departmentManagerOf } = require('../utils/departments');
 const { LEAVE_TYPES, normalizeEnum, upper } = require('../utils/enums');
 const { pushNotification } = require('../utils/push');
+const { tell } = require('../utils/notify');
 const { areActiveMembers } = require('../utils/access');
 const { isUuid, isDay } = require('../utils/input');
+const { clock, addDays, startOf } = require('../utils/clock');
+const { allRows } = require('../utils/rows');
+const logger = require('../utils/logger');
 const { countDays, loadRules, loadBalances, effectOf } = require('../utils/leave');
 
 // --- ATTENDANCE ---
 
 exports.clockIn = async (req, res) => {
   try {
-    const today = new Date().toISOString().split('T')[0];
+    const { today } = clock();
 
     const { data: existing } = await supabaseAdmin
       .from('attendance')
@@ -22,7 +26,7 @@ exports.clockIn = async (req, res) => {
       .maybeSingle();
 
     if (existing?.status === 'PRESENT' || existing?.clock_in) {
-      return res.status(200).json({ success: true, message: 'Already marked as present today!', attendance: existing });
+      return res.status(200).json({ success: true, message: 'You are already marked present today', attendance: existing });
     }
 
     const clockInTime = new Date().toISOString();
@@ -47,7 +51,7 @@ exports.clockIn = async (req, res) => {
 
     req.io?.to(`company_${req.company.id}`).emit('attendance_updated', { userId: req.user.id, action: 'CLOCK_IN', attendance });
 
-    res.status(200).json({ success: true, message: 'Clocked in successfully!', attendance });
+    res.status(200).json({ success: true, message: 'You are marked present', attendance });
   } catch (error) {
     console.error('Clock In Error:', error.message);
     res.status(500).json({ success: false, message: 'Clock in failed.' });
@@ -56,7 +60,7 @@ exports.clockIn = async (req, res) => {
 
 exports.clockOut = async (req, res) => {
   try {
-    const today = new Date().toISOString().split('T')[0];
+    const { today } = clock();
 
     const { data: attendance } = await supabaseAdmin
       .from('attendance')
@@ -94,7 +98,7 @@ exports.clockOut = async (req, res) => {
 
     req.io?.to(`company_${req.company.id}`).emit('attendance_updated', { userId: req.user.id, action: 'CLOCK_OUT', attendance: updated });
 
-    res.status(200).json({ success: true, message: `Clocked out! ${durationMinutes} mins logged.`, attendance: updated });
+    res.status(200).json({ success: true, message: `Clocked out, ${durationMinutes} minutes logged`, attendance: updated });
   } catch (error) {
     console.error('Clock Out Error:', error.message);
     res.status(500).json({ success: false, message: 'Clock out failed.' });
@@ -104,29 +108,34 @@ exports.clockOut = async (req, res) => {
 exports.getCompanyAttendance = async (req, res) => {
   try {
     const { date, dateFrom, dateTo, search } = req.query;
-    const today = new Date().toISOString().split('T')[0];
 
-    let query = supabaseAdmin
-      .from('attendance')
-      .select('*')
-      .eq('company_id', req.company.id)
-      .order('date', { ascending: false })
-      .order('clock_in', { ascending: false });
-
-    // B7: employees see only their own attendance; a department manager also their people's.
-    if (actorRole(req) === 'EMPLOYEE') query = query.in('user_id', [req.user.id, ...(req.team?.userIds || [])]);
-
-    if (dateFrom && dateTo) {
-      query = query.gte('date', dateFrom).lte('date', dateTo);
-    } else if (date) {
-      query = query.eq('date', date);
-    } else {
-      // Default to recent attendance logs (last 200 records)
-      query = query.limit(200);
+    if ([date, dateFrom, dateTo].some((day) => day && !isDay(day))) {
+      return res.status(400).json({ success: false, message: 'Choose a day.' });
     }
 
-    const { data: attendances, error } = await query;
-    if (error) throw error;
+    const base = () => {
+      const query = supabaseAdmin
+        .from('attendance')
+        .select('*')
+        .eq('company_id', req.company.id)
+        .order('date', { ascending: false })
+        .order('clock_in', { ascending: false })
+        .order('id', { ascending: true });
+      // B7: employees see only their own attendance; a department manager also their people's.
+      return actorRole(req) === 'EMPLOYEE' ? query.in('user_id', [req.user.id, ...(req.team?.userIds || [])]) : query;
+    };
+
+    let attendances;
+    if (dateFrom && dateTo) {
+      attendances = await allRows(() => base().gte('date', dateFrom).lte('date', dateTo));
+    } else if (date) {
+      attendances = await allRows(() => base().eq('date', date));
+    } else {
+      // Without a day: the newest records
+      const { data, error } = await base().limit(200);
+      if (error) throw error;
+      attendances = data;
+    }
 
     const userIds = Array.from(new Set((attendances?.map(a => a.user_id) || []).filter(Boolean)));
     let profilesMap = {};
@@ -155,14 +164,14 @@ exports.getCompanyAttendance = async (req, res) => {
     res.status(200).json({ success: true, attendances: result });
   } catch (error) {
     console.error('Get Company Attendance Error:', error.message);
-    res.status(500).json({ success: false, message: 'Error fetching attendance.' });
+    res.status(500).json({ success: false, message: 'Could not load attendance. Try again.' });
   }
 };
 
 // Only the Owner marks attendance for other people (see the routes), and only for today and the 7 days before it.
 const CORRECTION_DAYS = 7;
 const TOO_OLD = `Attendance can only be changed for the last ${CORRECTION_DAYS} days.`;
-const tooOld = (date) => date < new Date(Date.now() - CORRECTION_DAYS * 86400000).toISOString().split('T')[0];
+const tooOld = (date) => date < addDays(clock().today, -CORRECTION_DAYS);
 
 /**
  * Adds a day someone forgot to mark. The record has no clock_in, which is what tells it apart from a day
@@ -173,7 +182,7 @@ exports.addMissedDay = async (req, res) => {
     const { userId, date } = req.body;
     if (!isUuid(userId)) return res.status(400).json({ success: false, message: 'Choose a person.' });
     if (!isDay(date)) return res.status(400).json({ success: false, message: 'Choose a day.' });
-    if (date > new Date().toISOString().split('T')[0]) {
+    if (date > clock().today) {
       return res.status(400).json({ success: false, message: 'That day has not happened yet.' });
     }
     if (tooOld(date)) return res.status(403).json({ success: false, message: TOO_OLD });
@@ -254,7 +263,7 @@ exports.removeMissedDay = async (req, res) => {
 // Scheduled job function to auto-close open attendance logs for previous days
 exports.autoClosePreviousDayAttendance = async () => {
   try {
-    const today = new Date().toISOString().split('T')[0];
+    const { today } = clock();
 
     // Find all attendance records where clock_out is NULL and date < today.
     // A day added by hand has no clock_in: its hours are unknown, so none are made up for it.
@@ -270,8 +279,8 @@ exports.autoClosePreviousDayAttendance = async () => {
 
     let closedCount = 0;
     for (const log of openLogs) {
-      const endOfDay = new Date(`${log.date}T23:59:59.999Z`);
-      const clockInTime = new Date(log.clock_in || `${log.date}T09:00:00.000Z`);
+      const endOfDay = new Date(startOf(addDays(log.date, 1)).getTime() - 1);
+      const clockInTime = new Date(log.clock_in);
       const durationMinutes = Math.max(1, Math.round((endOfDay.getTime() - clockInTime.getTime()) / 60000));
 
       await supabaseAdmin
@@ -287,7 +296,7 @@ exports.autoClosePreviousDayAttendance = async () => {
       closedCount++;
     }
 
-    console.log(`⏱️ Auto-closed ${closedCount} open attendance records from past days.`);
+    logger.info('attendance_closed', { count: closedCount });
     return closedCount;
   } catch (err) {
     console.error('Auto Close Attendance Error:', err.message);
@@ -297,6 +306,7 @@ exports.autoClosePreviousDayAttendance = async () => {
 // --- LEAVES ---
 
 const LONGEST_LEAVE = 366;
+const MAX_REASON = 1000;
 
 /** What is wrong with the days of a leave, or null. */
 const leaveDaysError = (startDate, endDate) => {
@@ -307,6 +317,8 @@ const leaveDaysError = (startDate, endDate) => {
 };
 exports.leaveDaysError = leaveDaysError;
 
+const shortDay = (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+
 exports.applyLeave = async (req, res) => {
   try {
     const { leaveType, startDate, endDate, reason } = req.body;
@@ -315,7 +327,9 @@ exports.applyLeave = async (req, res) => {
     if (!type) {
       return res.status(400).json({ success: false, message: `Leave type must be one of: ${LEAVE_TYPES.join(', ')}.` });
     }
-    const wrong = leaveDaysError(startDate, endDate) || (typeof reason === 'string' && reason.trim() ? null : 'Say why you need the time off.');
+    const wrong = leaveDaysError(startDate, endDate)
+      || (typeof reason === 'string' && reason.trim() ? null : 'Say why you need the time off.')
+      || (reason.trim().length > MAX_REASON ? `The reason can have up to ${MAX_REASON} letters.` : null);
     if (wrong) return res.status(400).json({ success: false, message: wrong });
 
     const { data: leave, error } = await supabaseAdmin
@@ -326,7 +340,7 @@ exports.applyLeave = async (req, res) => {
         leave_type: type,
         start_date: startDate,
         end_date: endDate,
-        reason,
+        reason: reason.trim(),
         status: 'PENDING',
       })
       .select()
@@ -350,45 +364,35 @@ exports.applyLeave = async (req, res) => {
     ]);
 
     const lead = await departmentManagerOf(req.company.id, req.user.id);
-    const recipients = [...new Set([...(admins || []).map(a => a.user_id), ...(lead ? [lead] : [])])];
+    const recipients = [...(admins || []).map(a => a.user_id), lead].filter((id) => id !== req.user.id);
 
-    if (recipients.length) {
-      const notifications = recipients.map(userId => ({
-        user_id: userId,
-        company_id: req.company.id,
-        title: 'New Leave Request',
-        message: `${applicant?.name || 'An employee'} applied for ${leaveType} leave (${startDate} → ${endDate}).`,
-        type: 'LEAVE_REQUEST',
-        link: '/leaves',
-        is_read: false,
-      }));
-      const { data: inserted } = await supabaseAdmin
-        .from('notifications')
-        .insert(notifications)
-        .select();
-      inserted?.forEach(n => req.io?.to(`user_${n.user_id}`).emit('notification', n));
-    }
+    const days = startDate === endDate ? `on ${shortDay(startDate)}` : `from ${shortDay(startDate)} to ${shortDay(endDate)}`;
+    await tell(req.io, recipients, {
+      company_id: req.company.id,
+      title: 'New leave request',
+      message: `${applicant?.name || 'A team member'} asks for ${type.toLowerCase()} leave ${days}.`,
+      type: 'LEAVE_REQUEST',
+      link: '/leaves',
+    });
 
-    res.status(201).json({ success: true, message: 'Leave application submitted!', leave });
+    res.status(201).json({ success: true, message: 'Leave request sent', leave });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Failed to submit leave.' });
+    console.error('Apply Leave Error:', error.message);
+    res.status(500).json({ success: false, message: 'Could not submit leave. Try again.' });
   }
 };
 
 exports.getLeaves = async (req, res) => {
   try {
-    let query = supabaseAdmin
-      .from('leaves')
-      .select('*')
-      .eq('company_id', req.company.id)
-      .order('created_at', { ascending: false });
-
-    if (actorRole(req) === 'EMPLOYEE') {
-      query = query.in('user_id', [req.user.id, ...(req.team?.userIds || [])]);
-    }
-
-    const { data: leaves, error } = await query;
-    if (error) throw error;
+    const leaves = await allRows(() => {
+      const query = supabaseAdmin
+        .from('leaves')
+        .select('*')
+        .eq('company_id', req.company.id)
+        .order('created_at', { ascending: false })
+        .order('id', { ascending: true });
+      return actorRole(req) === 'EMPLOYEE' ? query.in('user_id', [req.user.id, ...(req.team?.userIds || [])]) : query;
+    });
 
     // Who decides on a request sees what it leaves the person with.
     const { rules, holidays } = await loadRules(req.company.id);
@@ -398,7 +402,7 @@ exports.getLeaves = async (req, res) => {
       ? await loadBalances(req.company.id, rules, [...new Set(waiting.map((l) => l.user_id))], days[0], days.at(-1))
       : {};
 
-    const userIds = leaves?.map(l => l.user_id) || [];
+    const userIds = [...new Set(leaves.map(l => l.user_id))];
     let profilesMap = {};
     if (userIds.length > 0) {
       const { data: profiles } = await supabaseAdmin
@@ -417,7 +421,8 @@ exports.getLeaves = async (req, res) => {
 
     res.status(200).json({ success: true, leaves: result });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Failed to fetch leaves.' });
+    console.error('Get Leaves Error:', error.message);
+    res.status(500).json({ success: false, message: 'Could not load leaves. Try again.' });
   }
 };
 
@@ -489,7 +494,7 @@ exports.reviewLeave = async (req, res) => {
       .update({
         status,
         reviewed_by: req.user.id,
-        reviewer_comment: reviewerComment || null,
+        reviewer_comment: typeof reviewerComment === 'string' ? reviewerComment.trim().slice(0, MAX_REASON) || null : null,
       })
       .eq('id', leaveId)
       .eq('company_id', req.company.id)
@@ -507,8 +512,8 @@ exports.reviewLeave = async (req, res) => {
       .insert({
         user_id: leave.user_id,
         company_id: req.company.id,
-        title: `Leave ${status}`,
-        message: `Your leave request from ${leave.start_date} to ${leave.end_date} was ${status.toLowerCase()}.`,
+        title: status === 'APPROVED' ? 'Leave approved' : 'Leave not approved',
+        message: `Your leave ${leave.start_date === leave.end_date ? `on ${shortDay(leave.start_date)}` : `from ${shortDay(leave.start_date)} to ${shortDay(leave.end_date)}`} was ${status === 'APPROVED' ? 'approved' : 'not approved'}${leave.reviewer_comment ? `: ${leave.reviewer_comment}` : '.'}`,
         type: status === 'APPROVED' ? 'LEAVE_APPROVED' : 'LEAVE_REJECTED',
         link: '/leaves',
         is_read: false,
@@ -521,6 +526,7 @@ exports.reviewLeave = async (req, res) => {
 
     res.status(200).json({ success: true, message: `Leave ${status.toLowerCase()}.`, leave });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error reviewing leave.' });
+    console.error('Review Leave Error:', error.message);
+    res.status(500).json({ success: false, message: 'Could not save your answer. Try again.' });
   }
 };

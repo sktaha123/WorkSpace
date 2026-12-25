@@ -7,6 +7,7 @@ import GoalMap from '../components/okr/GoalMap';
 import useLive from '../hooks/useLive';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
+import { withMemory } from '../services/memory';
 import { okrApi, errorMessage } from '../services/okrApi';
 import { LEVELS, LEVEL_LABELS, formatRange, formatValue, healthMeta, pickDefaultCycle, checkinAgeLabel, needsUpdate } from '../utils/okr';
 import { cycleTiming } from '../utils/cycle';
@@ -104,10 +105,12 @@ export default function Okrs() {
     setCyclesLoaded(false);
     setState({ loading: true, error: null });
     try {
-      await loadCycles();
+      const asked = { used: false };
+      await withMemory(asked, loadCycles);
       setCyclesLoaded(true);
+      if (asked.used) loadCycles().catch(() => {}); // shown from memory: now the current ones
     } catch (err) {
-      setState({ loading: false, error: errorMessage(err, 'Could not load OKR cycles.') });
+      setState({ loading: false, error: errorMessage(err, 'Could not load the goal cycles.') });
     }
   }, [companyId, loadCycles]);
 
@@ -120,9 +123,14 @@ export default function Okrs() {
       return undefined;
     }
     let cancelled = false;
+    const asked = { used: false };
     setState({ loading: true, error: null });
-    loadContent()
-      .then(() => { if (!cancelled) setState({ loading: false, error: null }); })
+    withMemory(asked, loadContent)
+      .then(() => {
+        if (cancelled) return;
+        setState({ loading: false, error: null });
+        if (asked.used) loadContent().catch(() => {});
+      })
       .catch((err) => { if (!cancelled) setState({ loading: false, error: errorMessage(err, 'Could not load goals.') }); });
     return () => { cancelled = true; };
   }, [companyId, cyclesLoaded, cycleId, loadContent]);
@@ -163,7 +171,7 @@ export default function Okrs() {
     if (!canCreateGoals) { /* employees do not create goals */ }
     else if (cycle && (!closed || ownerOverride)) openCreate();
     else if (!cycle && canManageCycles) setShowCycles(true);
-    else toast('An Owner or Admin needs to open a goal cycle first.');
+    else toast('An owner or admin needs to start a goal cycle first.');
     navigate(location.pathname, { replace: true, state: null });
   }, [location.state, cyclesLoaded, state.loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -244,8 +252,8 @@ export default function Okrs() {
         <SkeletonBody overview />
       ) : cycles.length === 0 ? (
         <EmptyState
-          title="No OKR cycle yet"
-          body={canManageCycles ? 'Create a cycle, such as a quarter, to start setting goals.' : 'Your Owner or an Admin needs to create an OKR cycle first.'}
+          title="No goal cycle yet"
+          body={canManageCycles ? 'Create a cycle, such as a quarter, to start setting goals.' : 'An owner or admin needs to create a goal cycle first.'}
         >
           {canManageCycles && (
             <button type="button" className="ws-btn-primary" onClick={() => setShowCycles(true)}>

@@ -1,10 +1,12 @@
 import PageHeader from '../components/PageHeader';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Check, X } from 'lucide-react';
 import Avatar from '../components/ui/Avatar';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
+import useLoad from '../hooks/useLoad';
+import LoadFailed from '../components/LoadFailed';
 import API from '../services/api';
 import { PageSkeleton } from '../components/SkeletonLoader';
 import { Spinner } from '../components/Brand';
@@ -14,7 +16,6 @@ export default function InvitesPage() {
   const navigate = useNavigate();
   const { refreshProfile } = useAuth();
   const [invites, setInvites] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [responding, setResponding] = useState(null);
 
   const selectedToken = useMemo(() => {
@@ -22,23 +23,11 @@ export default function InvitesPage() {
     return params.get('token');
   }, [location.search]);
 
-  const fetchInvites = async () => {
-    try {
-      const res = await API.get('/companies/my-invites');
-      if (res.data.success) {
-        setInvites(res.data.invitations || []);
-      }
-    } catch (err) {
-      console.error('Failed to fetch invites:', err);
-      toast.error('Could not load your pending invites.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchInvites();
+  const load = useCallback(async () => {
+    const { data } = await API.get('/companies/my-invites');
+    return () => setInvites(data.invitations || []);
   }, []);
+  const { loading, failed, reload } = useLoad(load, ['notifications']);
 
   const handleRespond = async (invite, action) => {
     if (!invite?.token) return;
@@ -53,7 +42,7 @@ export default function InvitesPage() {
       if (res.data.success) {
         setInvites(prev => prev.filter(i => i.id !== invite.id));
         if (action === 'ACCEPT') await refreshProfile(); // adds the company to the switcher
-        toast.success(action === 'ACCEPT' ? 'Invite accepted.' : 'Invite declined.');
+        toast.success(action === 'ACCEPT' ? `You are in ${invite.companies?.name || 'the company'}` : 'Invitation declined');
         if (selectedToken === invite.token) {
           navigate('/dashboard', { replace: true });
         }
@@ -70,6 +59,7 @@ export default function InvitesPage() {
       <PageSkeleton rows={2} width="max-w-3xl" />
     );
   }
+  if (failed) return <LoadFailed onRetry={reload} />;
 
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6">

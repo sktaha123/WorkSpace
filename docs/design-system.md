@@ -73,7 +73,7 @@ Radius: cards 10px (`rounded-2xl`), controls 7 to 8px (`rounded-xl`), badges 5px
 ## Loading and staying current
 
 - One placeholder per screen, shaped like that screen, for both its code and its data (`RouteSkeleton`; add new screens to `ROUTES` in `SkeletonLoader.jsx`).
-- Screens load with `hooks/useLoad.js`. A first load that fails shows `LoadFailed` with Try again, **never an empty list**. Later refreshes keep the current data on screen.
+- Screens load with `hooks/useLoad.js`. A first load that fails shows `LoadFailed` with Try again, **never an empty list**. Later refreshes keep the current data on screen. A screen that was open before shows what it had at once (`docs/speed-and-reliability.md`).
 - Every successful change to a company makes the server send `company_changed` with the area only, no data (`server/utils/live.js`). `LiveProvider` passes it on and screens name the areas they show: `useLoad(load, ['tasks'])` or `useLive`. Screens that are forms (Company profile, Profile) do not refresh by themselves, so typing is never lost.
 - Phones keep a copy of what was last loaded (`services/savedData.js`), one store per person, removed at sign-out. It is shown when there is no connection or the server is slow to answer, always with a notice saying when it was saved, and replaced as soon as the server answers. Requests that fill a form pass `{ noSaved: true }`, so old values are never offered for saving. Changes always need a connection. Equal requests share one answer (`services/shareRequests.js`): one runs and one waits, so a sleeping server does not collect a queue.
 - `src/sw.js` keeps the app's own files on the phone and shows phone alerts. Setting up alerts: `docs/phone-alerts.md`.

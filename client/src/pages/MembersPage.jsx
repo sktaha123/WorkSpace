@@ -2,6 +2,7 @@ import Avatar from '../components/ui/Avatar';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import useLive from '../hooks/useLive';
+import { workToday } from '../utils/days';
 import useLoad from '../hooks/useLoad';
 import LoadFailed from '../components/LoadFailed';
 import { usePermissions } from '../hooks/usePermissions';
@@ -68,11 +69,12 @@ export default function MembersPage() {
 
   const [removingId, setRemovingId] = useState(null);
   const debounceTimerRef = useRef(null);
+  const newestSearch = useRef(''); // a slow older answer never replaces a newer one
 
   const load = useCallback(async () => {
     const [compRes, attRes] = await Promise.all([
       API.get(`/companies/${companyId}`),
-      API.get(`/companies/${companyId}/attendance?date=${new Date().toISOString().split('T')[0]}`),
+      API.get(`/companies/${companyId}/attendance?date=${workToday()}`),
     ]);
     return () => {
       setMembers(compRes.data.company?.company_members || []);
@@ -103,21 +105,23 @@ export default function MembersPage() {
     setInviteSearch(query);
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
     const trimmed = query?.trim();
+    newestSearch.current = trimmed;
     if (!trimmed) { setInviteSearchResults([]); setInviteSearching(false); return; }
     setInviteSearching(true);
     debounceTimerRef.current = setTimeout(async () => {
       try {
         const res = await API.get(`/companies/${activeCompany.id}/search-users?query=${encodeURIComponent(trimmed)}`);
-        if (res.data.success) setInviteSearchResults(res.data.users || []);
+        if (newestSearch.current === trimmed) setInviteSearchResults(res.data.users || []);
       } catch (err) {
         console.error('Invite search error:', err);
       } finally {
-        setInviteSearching(false);
+        if (newestSearch.current === trimmed) setInviteSearching(false);
       }
     }, 300);
   };
 
   const addToQueue = (user) => {
+    newestSearch.current = '';
     if (inviteQueue.some(q => q.user.id === user.id)) return;
     setInviteQueue(prev => [...prev, { user, role: 'EMPLOYEE' }]);
     setInviteSearch('');
@@ -144,10 +148,10 @@ export default function MembersPage() {
         });
         if (res.data.success) sent++;
       } catch (err) {
-        toast.error(`Failed to invite ${getDisplayName(u)}: ${err.response?.data?.message || 'Error'}`);
+        toast.error(`${getDisplayName(u)}: ${err.response?.data?.message || 'the invitation was not sent. Try again.'}`);
       }
     }
-    if (sent > 0) toast.success(`${sent} invitation${sent > 1 ? 's' : ''} sent.`);
+    if (sent > 0) toast.success(`${sent} invitation${sent > 1 ? 's' : ''} sent`);
     setInviteQueue([]);
     setShowInvitePanel(false);
     fetchPendingInvites();
@@ -159,11 +163,11 @@ export default function MembersPage() {
     try {
       const res = await API.put(`/companies/${activeCompany.id}/members/${memberId}`, { role: newRole });
       if (res.data.success) {
-        toast.success(`Role changed to ${roleLabel(newRole)}.`);
+        toast.success(`Role changed to ${roleLabel(newRole)}`);
         setMembers(prev => prev.map(m => m.id === memberId ? { ...m, role: newRole } : m));
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to update member role.');
+      toast.error(err.response?.data?.message || 'Could not change the role. Try again.');
     }
   };
 
@@ -177,7 +181,7 @@ export default function MembersPage() {
         setMembers(prev => prev.filter(m => m.id !== memberId));
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to remove member.');
+      toast.error(err.response?.data?.message || 'Could not remove them. Try again.');
     } finally {
       setRemovingId(null);
     }

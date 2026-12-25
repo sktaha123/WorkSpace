@@ -8,6 +8,7 @@ import { stuckText } from '../../utils/stuck';
 import DayStrand from '../home/DayStrand';
 import EmptyState from '../EmptyState';
 import { dueOf, stepsLeftText, stepsToTick, subtaskCount } from '../tasks/taskMeta';
+import SentBack from '../tasks/SentBack';
 import StuckSheet from '../tasks/StuckSheet';
 import SendWork from '../photos/SendWork';
 import { CameraIcon } from '../Icons';
@@ -62,9 +63,7 @@ function NowTask({ task: saved, companyId, busy, onDone, onPhoto, onStuck, onCha
       {task.description && <p className="mt-1.5 line-clamp-3 whitespace-pre-line break-words text-sm text-fg-2">{task.description}</p>}
       {task.customer && <p className="mt-2 break-words text-sm text-fg-2">For {task.customer}</p>}
       <p className={`mt-2 text-sm ${toneOf(due)}`}>{due?.text || 'No date'}</p>
-      {task.verification_status === 'REJECTED' && (
-        <p className="mt-1 text-sm text-bad">Your manager sent this back. <Link to="/notifications" className="underline underline-offset-4">Read why</Link></p>
-      )}
+      <SentBack task={task} className="mt-3" />
       {task.permissions?.requires_steps && steps.total > 0 && <Steps steps={task.subtasks} onTick={tick} />}
       <Link to="/tasks" state={{ openTask: task.id }} className="inline-flex min-h-11 items-center gap-1 text-sm text-fg-3 active:opacity-60">
         {steps.total > 0 ? `${steps.done} of ${steps.total} steps done` : 'Open the task'}<ChevronRight className="h-4 w-4" aria-hidden="true" />

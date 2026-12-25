@@ -560,7 +560,7 @@ export default function RealtimeChat() {
         setChats(prev => prev.some(c => c.id === dmChat.id) ? prev : [...prev, dmChat]);
         openChat(dmChat);
       }
-    } catch { toast.error('Could not start direct message.'); }
+    } catch { toast.error('Could not open that chat. Try again.'); }
   };
 
   /* ── Polls ── */

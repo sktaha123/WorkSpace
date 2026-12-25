@@ -48,7 +48,7 @@ exports.getProjects = async (req, res) => {
     res.status(200).json({ success: true, projects: projectList });
   } catch (error) {
     console.error('Get Projects Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to fetch projects.' });
+    res.status(500).json({ success: false, message: 'Could not load projects. Try again.' });
   }
 };
 
@@ -56,13 +56,18 @@ exports.createProject = async (req, res) => {
   try {
     const { name, description, priority, deadline, due_date, budget, memberIds = [] } = req.body;
 
-    if (!name?.trim()) {
+    if (typeof name !== 'string' || !name.trim()) {
       return res.status(400).json({ success: false, message: 'Project name is required.' });
     }
     const projectPriority = priority ? normalizeEnum(priority, PROJECT_PRIORITIES, upper) : 'MEDIUM';
     if (!projectPriority) {
       return res.status(400).json({ success: false, message: `Priority must be one of: ${PROJECT_PRIORITIES.join(', ')}.` });
     }
+
+    const due = due_date || deadline || null;
+    if (due && !isDay(due)) return res.status(400).json({ success: false, message: 'The deadline is not a valid date.' });
+    const amount = Number(budget || 0);
+    if (!Number.isFinite(amount) || amount < 0) return res.status(400).json({ success: false, message: 'The budget must be a number, 0 or more.' });
 
     const requestedMembers = (Array.isArray(memberIds) ? memberIds : [memberIds]).filter(Boolean);
     if (!(await areActiveMembers(req.company.id, requestedMembers))) {
@@ -80,8 +85,8 @@ exports.createProject = async (req, res) => {
         name: name.trim(),
         description: description || '',
         priority: projectPriority,
-        due_date: due_date || deadline || null,
-        budget: budget !== undefined && budget !== '' ? Number(budget) : 0,
+        due_date: due,
+        budget: amount,
         created_by: req.user.id,
         progress: 0,
         status: 'IN_PROGRESS',
@@ -106,13 +111,13 @@ exports.createProject = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      message: membersSaved ? 'Project created successfully!' : 'Project created, but its people were not saved. Add them from the project page.',
+      message: membersSaved ? 'Project created.' : 'Project created, but its people were not saved. Add them from the project page.',
       membersSaved,
       project,
     });
   } catch (error) {
     console.error('Create Project Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to create project.' });
+    res.status(500).json({ success: false, message: 'Could not create project. Try again.' });
   }
 };
 
@@ -175,7 +180,7 @@ exports.getProjectById = async (req, res) => {
     });
   } catch (error) {
     console.error('Get Project By Id Error:', error.message);
-    res.status(500).json({ success: false, message: 'Error fetching project.' });
+    res.status(500).json({ success: false, message: 'Could not load project. Try again.' });
   }
 };
 
@@ -229,7 +234,7 @@ exports.updateProject = async (req, res) => {
     res.status(200).json({ success: true, message: 'Project saved.', project: updated });
   } catch (error) {
     console.error('Update Project Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to save the project.' });
+    res.status(500).json({ success: false, message: 'Could not save the project. Try again.' });
   }
 };
 
@@ -256,7 +261,7 @@ exports.deleteProject = async (req, res) => {
     res.status(200).json({ success: true, message: 'Project deleted.' });
   } catch (error) {
     console.error('Delete Project Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to delete the project.' });
+    res.status(500).json({ success: false, message: 'Could not delete the project. Try again.' });
   }
 };
 
@@ -279,7 +284,7 @@ exports.addMembers = async (req, res) => {
     res.status(200).json({ success: true, message: 'People added.', members });
   } catch (error) {
     console.error('Add Project Members Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to add people.' });
+    res.status(500).json({ success: false, message: 'Could not add people. Try again.' });
   }
 };
 
@@ -330,7 +335,7 @@ exports.removeMember = async (req, res) => {
     res.status(200).json({ success: true, message: 'Removed from the project.' });
   } catch (error) {
     console.error('Remove Project Member Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to remove the person.' });
+    res.status(500).json({ success: false, message: 'Could not remove the person. Try again.' });
   }
 };
 

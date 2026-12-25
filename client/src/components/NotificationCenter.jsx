@@ -1,68 +1,25 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import useSwitchCompany from '../hooks/useSwitchCompany';
+import NoticeIcon from './noticeIcons';
 import { useIsPhone } from '../hooks/useIsPhone';
 import useLive from '../hooks/useLive';
 import API from '../services/api';
-import {
-  BarChart3, Bell, Clock, CheckCircle2, AlertCircle, UserPlus, Mail,
-  ShieldCheck, FileText, Check, ArrowRight, Search, MessageSquare
-} from 'lucide-react';
+import { Check, ArrowRight } from 'lucide-react';
 import { BellIcon } from './Icons';
 import toast from 'react-hot-toast';
 
-const getNotificationIcon = (type) => {
-  switch (type) {
-    case 'TASK_REPEAT_PAUSED':
-    case 'TASK_SUGGESTED':
-    case 'SUGGESTION_ACCEPTED':
-    case 'SUGGESTION_DECLINED':
-    case 'TASK_ASSIGNED':
-    case 'SUBTASK_ASSIGNED':
-      return <FileText className="h-4 w-4 shrink-0 text-fg-3" />;
-    case 'TASK_COMPLETED':
-    case 'PROJECT_COMPLETED':
-    case 'CUSTOMER_GOOD':
-      return <CheckCircle2 className="h-4 w-4 shrink-0 text-fg-3" />;
-    case 'TASK_DUE':
-    case 'TASK_LATE':
-    case 'TASK_STUCK':
-      return <Clock className="h-4 w-4 shrink-0 text-fg-3" />;
-    case 'DAY_SUMMARY':
-    case 'WEEKLY_SUMMARY':
-      return <BarChart3 className="h-4 w-4 shrink-0 text-fg-3" />;
-    case 'TASK_REVIEW':
-      return <Search className="h-4 w-4 shrink-0 text-fg-3" />;
-    case 'TASK_COMMENT_ADDED':
-      return <MessageSquare className="h-4 w-4 shrink-0 text-fg-3" />;
-    case 'COMPANY_VERIFICATION_APPROVED':
-      return <ShieldCheck className="h-4 w-4 shrink-0 text-fg-3" />;
-    case 'CUSTOMER_WRONG':
-    case 'COMPANY_VERIFICATION_REJECTED':
-      return <AlertCircle className="h-4 w-4 shrink-0 text-fg-3" />;
-    case 'COMPANY_INVITATION':
-    case 'INVITATION_ACCEPTED':
-    case 'INVITATION_REJECTED':
-      return <Mail className="h-4 w-4 shrink-0 text-fg-3" />;
-    case 'JOIN_REQUEST':
-    case 'JOIN_ACCEPTED':
-    case 'JOIN_DECLINED':
-    case 'EMPLOYEE_ADDED':
-    case 'ROLE_CHANGED':
-      return <UserPlus className="h-4 w-4 shrink-0 text-fg-3" />;
-    default:
-      return <Bell className="h-4 w-4 shrink-0 text-fg-3" />;
-  }
-};
+const EVERY_MS = 60000; // in case a live message was missed
 
 export default function NotificationCenter() {
-  const { user, activeCompany, switchCompany, companies } = useAuth();
+  const { companies } = useAuth();
+  const switchCompany = useSwitchCompany();
   const navigate = useNavigate();
   const isPhone = useIsPhone();
   const [isOpen, setIsOpen] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
-  const [loading, setLoading] = useState(false);
   const containerRef = useRef(null);
 
   const fetchNotifications = useCallback(async () => {
@@ -83,7 +40,7 @@ export default function NotificationCenter() {
 
   useEffect(() => {
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 20000);
+    const interval = setInterval(() => { if (!document.hidden) fetchNotifications(); }, EVERY_MS);
     return () => clearInterval(interval);
   }, [fetchNotifications]);
 
@@ -100,27 +57,15 @@ export default function NotificationCenter() {
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const handleMarkAsRead = async (notification) => {
-    try {
-      await API.patch(`/notifications/${notification.id}/read`);
-      setNotifications(prev => prev.map(n => n.id === notification.id ? { ...n, is_read: true } : n));
-      setUnreadCount(prev => Math.max(0, prev - 1));
-
-      // Auto-switch company if notification belongs to a different company
-      if (notification.company_id && notification.company_id !== activeCompany?.id) {
-        const targetMembership = companies.find(c => c.companies?.id === notification.company_id);
-        if (targetMembership?.companies) {
-           switchCompany(targetMembership.companies);
-        }
-      }
-
-      if (notification.link) {
-        setIsOpen(false);
-        navigate(notification.link);
-      }
-    } catch (err) {
-      console.error('Mark read error:', err);
+  // Opens at once; that it was read is saved meanwhile.
+  const openNotice = async (notice) => {
+    setIsOpen(false);
+    if (!notice.is_read) {
+      setNotifications((all) => all.map((n) => (n.id === notice.id ? { ...n, is_read: true } : n)));
+      API.patch(`/notifications/${notice.id}/read`).then(fetchNotifications, (err) => console.error('Mark read error:', err));
     }
+    const entered = await switchCompany(companies.find((c) => c.companies?.id === notice.company_id)?.companies);
+    if (entered && notice.link) navigate(notice.link.startsWith('/') ? notice.link : `/${notice.link}`);
   };
 
   const handleMarkAllRead = async () => {
@@ -129,9 +74,9 @@ export default function NotificationCenter() {
       setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
       setUnreadCount(0);
       window.dispatchEvent(new CustomEvent('ws:notification-counts', { detail: { unread: 0 } }));
-      toast.success('All marked as read.');
+      toast.success('All marked as read');
     } catch {
-      toast.error('Failed to mark all as read.');
+      toast.error('Could not mark them as read. Try again.');
     }
   };
 
@@ -173,9 +118,9 @@ export default function NotificationCenter() {
               <ul className="divide-y divide-line">
                 {notifications.map((n) => (
                   <li key={n.id}>
-                    <button type="button" onClick={() => handleMarkAsRead(n)} className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2/60">
+                    <button type="button" onClick={() => openNotice(n)} className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2/60">
                       <span aria-hidden="true" className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${n.is_read ? '' : 'bg-accent-text'}`} />
-                      <span className="mt-0.5">{getNotificationIcon(n.type)}</span>
+                      <span className="mt-0.5"><NoticeIcon type={n.type} /></span>
                       <span className="min-w-0 flex-1">
                         <span className={`block truncate text-sm ${n.is_read ? 'text-fg-2' : 'font-semibold text-fg'}`}>{n.title}</span>
                         <span className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-3">{n.message}</span>

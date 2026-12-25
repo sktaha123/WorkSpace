@@ -55,6 +55,7 @@ app.use(helmet({ contentSecurityPolicy: false }));
 app.use(cors({
   origin: process.env.CLIENT_URL || 'http://localhost:5173',
   credentials: true,
+  maxAge: 7200, // the browser asks once in two hours whether it may, not before every request
 }));
 // Request bodies are small JSON; files go through multer with its own per-route limits.
 app.use(express.json({ limit: '256kb' }));

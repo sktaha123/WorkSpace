@@ -29,6 +29,7 @@ const { authenticateToken, unverifiedSubject } = require('../middleware/auth.mid
 const { checkCompanyAccess } = require('../middleware/tenant.middleware');
 
 const ID = '11111111-2222-3333-4444-555555555555';
+const COMPANY = '77777777-2222-4333-8444-555555555555';
 const OTHER = '99999999-8888-7777-6666-555555555555';
 const jwt = (sub) => `h.${Buffer.from(JSON.stringify({ sub })).toString('base64url')}.s`;
 const delay = (ms, value) => new Promise((r) => setTimeout(() => r(value), ms));
@@ -94,39 +95,39 @@ test('auth survives a profile read that fails after verification already failed'
   await delay(10); // an unhandled rejection would fail the run here
 });
 
-const tenantReq = (role = 'USER') => ({ params: { companyId: 'c1' }, headers: {}, query: {}, body: {}, user: { id: ID, system_role: role } });
+const tenantReq = (role = 'USER') => ({ params: { companyId: COMPANY }, headers: {}, query: {}, body: {}, user: { id: ID, system_role: role } });
 
 test('tenant reads company and membership together, then admits an active member', async () => {
   events.length = 0;
   fake.rows = (table) => delay(10, table === 'companies'
-    ? { data: { id: 'c1', status: 'ACTIVE' } }
+    ? { data: { id: COMPANY, status: 'ACTIVE' } }
     : { data: { role: 'MANAGER', status: 'ACTIVE' } });
   const req = tenantReq();
   const { nextCalled } = await run(checkCompanyAccess, req);
   assert.equal(nextCalled, true);
-  assert.equal(req.company.id, 'c1');
+  assert.equal(req.company.id, COMPANY);
   assert.equal(req.membership.role, 'MANAGER');
   assert.ok(events.indexOf('start:company_members') < events.indexOf('end:companies'), 'both reads should overlap');
 });
 
 test('tenant answers 404 for an unknown company even though membership was read too', async () => {
-  fake.rows = (table) => (table === 'companies' ? { data: null, error: new Error('none') } : { data: { role: 'OWNER', status: 'ACTIVE' } });
+  fake.rows = (table) => (table === 'companies' ? { data: null, error: null } : { data: { role: 'OWNER', status: 'ACTIVE' } });
   const { res, nextCalled } = await run(checkCompanyAccess, tenantReq());
   assert.equal(res.code, 404);
   assert.equal(nextCalled, false);
 });
 
 test('tenant keeps suspended-company check ahead of membership', async () => {
-  fake.rows = (table) => (table === 'companies' ? { data: { id: 'c1', status: 'SUSPENDED' } } : { data: null, error: new Error('none') });
+  fake.rows = (table) => (table === 'companies' ? { data: { id: COMPANY, status: 'SUSPENDED' } } : { data: null, error: null });
   const { res } = await run(checkCompanyAccess, tenantReq());
   assert.equal(res.code, 403);
   assert.match(res.body.message, /suspended/);
 });
 
 test('tenant refuses a non-member and an inactive member', async () => {
-  fake.rows = (table) => (table === 'companies' ? { data: { id: 'c1', status: 'ACTIVE' } } : { data: null, error: new Error('none') });
+  fake.rows = (table) => (table === 'companies' ? { data: { id: COMPANY, status: 'ACTIVE' } } : { data: null, error: null });
   assert.equal((await run(checkCompanyAccess, tenantReq())).res.code, 403);
-  fake.rows = (table) => (table === 'companies' ? { data: { id: 'c1', status: 'ACTIVE' } } : { data: { role: 'EMPLOYEE', status: 'REMOVED' } });
+  fake.rows = (table) => (table === 'companies' ? { data: { id: COMPANY, status: 'ACTIVE' } } : { data: { role: 'EMPLOYEE', status: 'REMOVED' } });
   const { res, nextCalled } = await run(checkCompanyAccess, tenantReq());
   assert.equal(res.code, 403);
   assert.equal(nextCalled, false);
@@ -134,7 +135,7 @@ test('tenant refuses a non-member and an inactive member', async () => {
 
 test('tenant lets a super admin in without reading membership, even into a suspended company', async () => {
   events.length = 0;
-  fake.rows = (table) => (table === 'companies' ? { data: { id: 'c1', status: 'SUSPENDED' } } : { data: null, error: new Error('should not be read') });
+  fake.rows = (table) => (table === 'companies' ? { data: { id: COMPANY, status: 'SUSPENDED' } } : { data: null, error: new Error('should not be read') });
   const req = tenantReq('SUPER_ADMIN');
   const { nextCalled } = await run(checkCompanyAccess, req);
   assert.equal(nextCalled, true);
@@ -147,4 +148,56 @@ test('tenant requires a company id', async () => {
   req.params = {};
   const { res } = await run(checkCompanyAccess, req);
   assert.equal(res.code, 400);
+});
+
+test('a database that does not answer is a 503, never a missing company or a lost membership', async () => {
+  for (const down of ['companies', 'company_members']) {
+    fake.rows = (table) => (table === down ? { data: null, error: new Error('down') } : { data: { id: COMPANY, role: 'OWNER', status: 'ACTIVE' }, error: null });
+    const { res, nextCalled } = await run(checkCompanyAccess, tenantReq());
+    assert.deepEqual([res.code, nextCalled], [503, false]);
+  }
+});
+
+test('an id that is not one is a missing company, without asking the database', async () => {
+  events.length = 0;
+  const req = tenantReq();
+  req.params.companyId = 'undefined';
+  assert.equal((await run(checkCompanyAccess, req)).res.code, 404);
+  assert.deepEqual(events, []);
+});
+
+const outage = Object.assign(new Error('fetch failed'), { name: 'AuthRetryableFetchError', status: 0 });
+test('when the sign-in service cannot be asked, nobody is told that they are signed out', async () => {
+  fake.getUser = () => ({ data: { user: null }, error: outage });
+  fake.rows = () => ({ data: null, error: null });
+  const { res, nextCalled } = await run(authenticateToken, { headers: { authorization: `Bearer ${jwt(ID)}` } });
+  assert.deepEqual([res.code, nextCalled], [503, false]);
+});
+
+const lasting = (sub, seconds, mark) => `h.${Buffer.from(JSON.stringify({ sub, mark, exp: Math.floor(Date.now() / 1000) + seconds })).toString('base64url')}.s`;
+test('requests sent together ask once who this is, and a changed profile is read again', async () => {
+  const { forgetUser } = require('../utils/signed-in');
+  let asked = 0;
+  let name = 'Ann';
+  fake.getUser = () => { asked += 1; return delay(5, { data: { user: { id: ID } }, error: null }); };
+  fake.rows = () => ({ data: { id: ID, name, system_role: 'USER' }, error: null });
+  const token = lasting(ID, 3600, 1);
+  const enter = async () => { const req = { headers: { authorization: `Bearer ${token}` } }; await run(authenticateToken, req); return req.user?.name; };
+  assert.deepEqual(await Promise.all([enter(), enter(), enter()]), ['Ann', 'Ann', 'Ann']);
+  assert.equal(asked, 1);
+  name = 'Anna';
+  forgetUser(ID);
+  assert.equal(await enter(), 'Anna');
+});
+
+test('a refused token, an ended one and a failed check are never remembered', async () => {
+  let asked = 0;
+  fake.rows = () => ({ data: { id: ID, system_role: 'USER' }, error: null });
+  const twice = async (token) => { asked = 0; const auth = { headers: { authorization: `Bearer ${token}` } }; const codes = []; for (const _ of [1, 2]) codes.push((await run(authenticateToken, { ...auth })).res.code); return [asked, ...codes]; };
+  fake.getUser = () => { asked += 1; return { data: { user: null }, error: Object.assign(new Error('bad'), { status: 403 }) }; };
+  assert.deepEqual(await twice(lasting(ID, 3600, 2)), [2, 401, 401]);
+  fake.getUser = () => { asked += 1; return { data: { user: null }, error: outage }; };
+  assert.deepEqual(await twice(lasting(ID, 3600, 3)), [2, 503, 503]);
+  fake.getUser = () => { asked += 1; return { data: { user: { id: ID } }, error: null }; };
+  assert.deepEqual(await twice(lasting(ID, -5, 4)), [2, 200, 200]);
 });

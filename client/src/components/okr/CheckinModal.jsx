@@ -29,7 +29,7 @@ export default function CheckinModal({ isOpen, onClose, companyId, keyResult, on
     setBusy(true);
     try {
       await okrApi.createCheckin(companyId, keyResult.id, { value: Number(value), note: note || undefined, confidence: confidence || undefined });
-      toast.success('Check-in recorded.');
+      toast.success('Check-in recorded');
       onClose();
       await onSaved();
     } catch (err) {

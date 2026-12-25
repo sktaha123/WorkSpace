@@ -57,7 +57,7 @@ exports.getCompanyChats = async (req, res) => {
     });
   } catch (error) {
     console.error('Get Chats Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to fetch chats.' });
+    res.status(500).json({ success: false, message: 'Could not load chats. Try again.' });
   }
 };
 
@@ -78,7 +78,7 @@ exports.getUnread = async (req, res) => {
     res.status(200).json({ success: true, muted, unread: counts && Object.values(counts).reduce((sum, n) => sum + n, 0) });
   } catch (error) {
     console.error('Get Unread Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to count messages.' });
+    res.status(500).json({ success: false, message: 'Could not count messages. Try again.' });
   }
 };
 
@@ -91,7 +91,7 @@ exports.markChatRead = async (req, res) => {
     res.status(200).json({ success: true, saved: Boolean(at) });
   } catch (error) {
     console.error('Mark Chat Read Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to mark the chat as read.' });
+    res.status(500).json({ success: false, message: 'Could not mark the chat as read. Try again.' });
   }
 };
 
@@ -169,7 +169,7 @@ exports.getOrCreateDMChat = async (req, res) => {
     res.status(status).json({ success: true, chat: presented });
   } catch (error) {
     console.error('Get/Create DM Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to open DM chat.' });
+    res.status(500).json({ success: false, message: 'Could not open DM chat. Try again.' });
   }
 };
 
@@ -246,7 +246,7 @@ exports.getChatMessages = async (req, res) => {
     res.status(200).json({ success: true, messages: result, seen, before: newest.length === size || (far && newest.length) ? newest.at(-1).created_at : null });
   } catch (error) {
     console.error('Get Messages Error:', error.message);
-    res.status(500).json({ success: false, message: 'Error fetching messages.' });
+    res.status(500).json({ success: false, message: 'Could not load messages. Try again.' });
   }
 };
 
@@ -409,7 +409,7 @@ exports.sendMessage = async (req, res) => {
     await dropFiles(stored);
     if (answerRefusal(res, error)) return;
     console.error('Send Message Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to send message.' });
+    res.status(500).json({ success: false, message: 'Could not send message. Try again.' });
   }
 };
 
@@ -466,6 +466,6 @@ exports.toggleMessageReaction = async (req, res) => {
     res.status(200).json({ success: true, messageId, reactions: updatedMsg.reactions });
   } catch (error) {
     console.error('Toggle Reaction Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to update reaction.' });
+    res.status(500).json({ success: false, message: 'Could not update reaction. Try again.' });
   }
 };

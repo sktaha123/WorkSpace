@@ -68,11 +68,11 @@ export default function LeavesPage() {
   const handleApplyLeave = async (e) => {
     e.preventDefault();
     if (!newLeave.startDate || !newLeave.endDate || !newLeave.reason.trim()) {
-      toast.error('Please fill in all required fields.');
+      toast.error('Fill in the dates and the reason.');
       return;
     }
     if (newLeave.endDate < newLeave.startDate) {
-      toast.error('End date cannot be before start date.');
+      toast.error('The last day is before the first day.');
       return;
     }
     setSubmitting(true);
@@ -86,7 +86,7 @@ export default function LeavesPage() {
       }
     } catch (err) {
       console.error('Error submitting leave:', err);
-      toast.error(err.response?.data?.message || 'Failed to submit leave.');
+      toast.error(err.response?.data?.message || 'Could not send the request. Try again.');
     } finally {
       setSubmitting(false);
     }
@@ -98,13 +98,13 @@ export default function LeavesPage() {
     try {
       const res = await API.patch(`/companies/${activeCompany.id}/attendance/leaves/${leaveId}/review`, { status });
       if (res.data.success) {
-        toast.success(`Leave ${status === 'APPROVED' ? 'approved' : 'rejected'}.`);
+        toast.success(`Leave ${status === 'APPROVED' ? 'approved' : 'rejected'}`);
         setLeaves(prev => prev.map(l => l.id === leaveId ? { ...l, status } : l));
         reload({ quiet: true });
       }
     } catch (err) {
       console.error('Error reviewing leave:', err);
-      toast.error('Review failed. Please try again.');
+      toast.error(err.response?.data?.message || 'Could not save your answer. Try again.');
     } finally {
       setReviewingId(null);
     }
@@ -302,7 +302,7 @@ export default function LeavesPage() {
               <input
                 type="date" required
                 value={newLeave.startDate}
-                min={new Date().toISOString().split('T')[0]}
+                min={todayKey}
                 onChange={e => setNewLeave({ ...newLeave, startDate: e.target.value })}
                 className="ws-input w-full"
               />
@@ -312,7 +312,7 @@ export default function LeavesPage() {
               <input
                 type="date" required
                 value={newLeave.endDate}
-                min={newLeave.startDate || new Date().toISOString().split('T')[0]}
+                min={newLeave.startDate || todayKey}
                 onChange={e => setNewLeave({ ...newLeave, endDate: e.target.value })}
                 className="ws-input w-full"
               />

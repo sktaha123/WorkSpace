@@ -1,5 +1,6 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { announceWhenDone } = require('../utils/live');
+const { isUuid } = require('../utils/input');
 
 /**
  * Multi-tenant scoping middleware.
@@ -16,6 +17,10 @@ const checkCompanyAccess = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Company ID is required.' });
     }
 
+    if (!isUuid(companyId)) {
+      return res.status(404).json({ success: false, message: 'Company not found.' });
+    }
+
     const isSuperAdmin = req.user.system_role === 'SUPER_ADMIN';
 
     // The company and the membership do not depend on each other, so read them together.
@@ -24,13 +29,16 @@ const checkCompanyAccess = async (req, res, next) => {
       { data: company, error: companyError },
       { data: membership, error: memberError },
     ] = await Promise.all([
-      supabaseAdmin.from('companies').select('*').eq('id', companyId).single(),
+      supabaseAdmin.from('companies').select('*').eq('id', companyId).maybeSingle(),
       isSuperAdmin
         ? Promise.resolve({})
-        : supabaseAdmin.from('company_members').select('*').eq('company_id', companyId).eq('user_id', req.user.id).single(),
+        : supabaseAdmin.from('company_members').select('*').eq('company_id', companyId).eq('user_id', req.user.id).maybeSingle(),
     ]);
 
-    if (companyError || !company) {
+    // A database that does not answer is not a missing company, and not a person without access.
+    if (companyError || memberError) throw companyError || memberError;
+
+    if (!company) {
       return res.status(404).json({ success: false, message: 'Company not found.' });
     }
 
@@ -47,7 +55,7 @@ const checkCompanyAccess = async (req, res, next) => {
     }
 
     // Check active membership
-    if (memberError || !membership || membership.status !== 'ACTIVE') {
+    if (!membership || membership.status !== 'ACTIVE') {
       return res.status(403).json({
         success: false,
         message: 'Access denied. You are not an active member of this company.',
@@ -60,7 +68,7 @@ const checkCompanyAccess = async (req, res, next) => {
     next();
   } catch (error) {
     console.error('Tenant middleware error:', error.message);
-    res.status(500).json({ success: false, message: 'Tenant validation error.' });
+    res.status(503).json({ success: false, message: 'Could not open this company just now. Try again in a moment.' });
   }
 };
 
