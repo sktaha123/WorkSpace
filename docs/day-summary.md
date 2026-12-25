@@ -7,7 +7,8 @@
 | Finished | Tasks approved that day, and tasks sent that day that still wait for approval. With the newest After photo |
 | Not finished | Not completed and not sent, and due by today, or stuck. "Move to tomorrow" changes the due date, and the person is told |
 | Who was in | Active members: marked present, on approved leave, or not marked |
-| Customers | What customers answered that day (docs/work-receipts.md) |
+| Work for customers | One line for each customer. A tap opens their day (docs/site-diary.md) |
+| What customers said | Their answers that day (docs/work-receipts.md) |
 | Tomorrow | Open tasks due tomorrow, and who is on leave |
 
 You can look back 30 days. An earlier day shows what was finished, who was in and what customers said. What was still

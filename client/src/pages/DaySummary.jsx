@@ -1,11 +1,12 @@
 import { useCallback, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Check, ChevronLeft, ChevronRight, Share } from 'lucide-react';
 import toast from 'react-hot-toast';
 import API from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import useLoad from '../hooks/useLoad';
 import { usePermissions } from '../hooks/usePermissions';
+import { addDays as add, dayText, longDay } from '../utils/days';
 import { stuckText } from '../utils/stuck';
 import AccessRestricted from '../components/AccessRestricted';
 import EmptyState from '../components/EmptyState';
@@ -23,9 +24,6 @@ const AREAS = ['tasks', 'attendance', 'company'];
 const LOOK_BACK_DAYS = 30; // as the server allows
 const SHARED = 10;
 
-const add = (day, count) => new Date(Date.parse(`${day}T00:00:00Z`) + count * 86400000).toISOString().slice(0, 10);
-const dayText = (day, options) => new Date(`${day}T00:00:00`).toLocaleDateString(undefined, options);
-const longDay = (day) => dayText(day, { weekday: 'long', day: 'numeric', month: 'long' });
 const firstName = (person) => person?.name?.split(' ')[0];
 const about = (task) => [task.person?.name || 'Assigned to nobody', task.customer && `for ${task.customer}`].filter(Boolean).join(', ');
 const headline = ({ finished, left }, isToday) => {
@@ -124,10 +122,38 @@ function Left({ tasks, today, companyId, onMoved }) {
   );
 }
 
+/** What was done for each customer. A tap opens their day (docs/site-diary.md). */
+function WorkFor({ customers, day, hint }) {
+  if (!customers.length && !hint) return null;
+  const line = (c) => [
+    c.done && `${c.done} finished`, c.waiting && `${c.waiting} to approve`, c.stuck && `${c.stuck} stuck`, c.open && `${c.open} not finished`,
+    c.photos && plural(c.photos, 'photo', 'photos'),
+  ].filter(Boolean).join(', ');
+  return (
+    <Section id="work-for" title="Work for customers">
+      {customers.length === 0 ? <p className="px-4 py-4 text-sm text-fg-3 sm:px-5">Write the customer on a task, and everything done for them shows here.</p> : (
+        <ul className="divide-y divide-line">
+          {customers.map((c) => (
+            <li key={c.customer}>
+              <Link to={`/dashboard/day/customer?${new URLSearchParams({ day, customer: c.customer })}`} className="flex items-center gap-3 px-4 py-3 active:bg-surface-2 sm:px-5 lg:hover:bg-surface-2">
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm text-fg">{c.customer}</span>
+                  <span className={`block truncate text-xs ${c.stuck ? 'text-warn' : 'text-fg-3'}`}>{line(c)}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-fg-3" aria-hidden="true" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Section>
+  );
+}
+
 function Customers({ answers }) {
   if (!answers.length) return null;
   return (
-    <Section id="customers-today" title="Customers">
+    <Section id="customers-today" title="What customers said">
       <ul className="divide-y divide-line">
         {answers.map((a) => (
           <li key={a.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
@@ -163,7 +189,9 @@ export default function DaySummary() {
 function Summary() {
   const { activeCompany } = useAuth();
   const companyId = activeCompany?.id;
-  const [day, setDay] = useState(null); // null: today, as the server knows it
+  // In the address, so coming back from a customer opens the same day. None: today, as the server knows it.
+  const [search, setSearch] = useSearchParams();
+  const day = search.get('day');
   const [summary, setSummary] = useState(null);
   const load = useCallback(async () => {
     const { data } = await API.get(`/companies/${companyId}/dashboard/day${day ? `?day=${day}` : ''}`);
@@ -173,7 +201,7 @@ function Summary() {
 
   const total = summary ? summary.finished.length + summary.left.length : 0;
   const isToday = !summary || summary.day === summary.today;
-  const go = (count) => { const next = add(summary.day, count); setDay(next === summary.today ? null : next); };
+  const go = (count) => { const next = add(summary.day, count); setSearch(next === summary.today ? {} : { day: next }, { replace: true }); };
   const arrows = summary && (
     <div className="flex shrink-0 gap-2">
       <button type="button" onClick={() => go(-1)} disabled={refreshing || summary.day <= add(summary.today, -LOOK_BACK_DAYS)} aria-label="The day before" className="ws-btn-secondary !px-3"><ChevronLeft className="h-4 w-4" /></button>
@@ -198,6 +226,7 @@ function Summary() {
           <div className="grid grid-cols-1 items-start gap-y-8 lg:grid-cols-2 lg:gap-x-14">
             <div className="min-w-0 space-y-8">
               <Finished tasks={summary.finished} isToday={isToday} />
+              <WorkFor customers={summary.workFor || []} day={summary.day} hint={isToday && total > 0} />
               <Customers answers={summary.customers} />
             </div>
             <div className="min-w-0 space-y-8">

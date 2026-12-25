@@ -5,16 +5,15 @@ const assert = require('node:assert/strict');
 const db = {};
 let failInsert = false;
 const time = (v) => (/^\d{4}-/.test(v) ? Date.parse(v) : v);
-// Understands "a.op.x,and(b.is.null,c.op.y)", the two forms used.
+// Understands "a.op.x,and(b.op.y,c.op.z)".
 const orFilter = (text) => {
   const one = (part) => {
-    const [, key, op, value] = part.match(/^(\w+)\.(is|gte|lt)\."?([^"]+)"?$/);
-    return (r) => (op === 'is' ? r[key] == null : r[key] != null && (op === 'gte' ? time(r[key]) >= time(value) : time(r[key]) < time(value)));
+    if (part.startsWith('and(')) { const all = part.slice(4, -1).split(',').map(one); return (r) => all.every((f) => f(r)); }
+    const [, key, op, value] = part.match(/^(\w+)\.(is|not\.is|gte|lt)\."?([^"]+)"?$/);
+    return (r) => (op === 'is' ? r[key] == null : r[key] != null && (op === 'not.is' || (op === 'gte' ? time(r[key]) >= time(value) : time(r[key]) < time(value))));
   };
-  const and = text.match(/and\((.+)\)$/);
-  const all = and && and[1].split(',').map(one);
-  const any = (and ? text.slice(0, and.index - 1) : text).split(',').map(one);
-  return (r) => any.some((f) => f(r)) || Boolean(all?.every((f) => f(r)));
+  const any = text.match(/and\([^)]*\)|[^,]+/g).map(one);
+  return (r) => any.some((f) => f(r));
 };
 const query = (table) => {
   const filters = [];
@@ -40,6 +39,7 @@ const query = (table) => {
     limit: (n) => { max = n; return b; },
     eq: (k, v) => filter((r) => r[k] === v),
     is: (k, v) => filter((r) => (r[k] ?? null) === v),
+    not: (k) => filter((r) => r[k] != null),
     neq: (k, v) => filter((r) => r[k] !== v),
     in: (k, v) => filter((r) => v.includes(r[k])),
     gte: (k, v) => filter((r) => r[k] && time(r[k]) >= time(v)),
@@ -75,7 +75,7 @@ test.beforeEach(() => {
     company_members: [['own', 'OWNER'], ['adm', 'ADMIN'], ['man', 'MANAGER'], ['ana', 'EMPLOYEE'], ['left', 'EMPLOYEE', 'REMOVED']]
       .map(([user_id, role, status = 'ACTIVE']) => ({ company_id: 'c', user_id, role, status })),
     profiles: ['own', 'adm', 'man', 'ana'].map((id) => ({ id, name: id })),
-    tasks: [], notifications: [], attendance: [], leaves: [], receipts: [], task_photos: [],
+    tasks: [], notifications: [], attendance: [], leaves: [], receipts: [], task_photos: [], subtasks: [],
   });
 });
 

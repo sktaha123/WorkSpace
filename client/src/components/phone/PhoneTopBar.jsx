@@ -30,7 +30,7 @@ export default function PhoneTopBar({ scrollRef, onSearch }) {
   // Opened from a link, there is nothing to go back to: go up a level instead.
   const back = () => {
     if (key !== 'default') navigate(-1);
-    else navigate(['/projects', '/okrs'].find((root) => pathname.startsWith(`${root}/`)) || '/menu');
+    else navigate(['/projects', '/okrs', '/dashboard/day'].find((root) => pathname.startsWith(`${root}/`)) || '/menu');
   };
 
   return (

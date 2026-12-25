@@ -12,6 +12,7 @@ const query = (table) => {
     eq: (k, v) => { filters.push((r) => r[k] === v); return b; },
     is: (k, v) => { filters.push((r) => (r[k] ?? null) === v); return b; },
     not: (k) => { filters.push((r) => r[k] != null); return b; },
+    contains: (k, v) => { filters.push((r) => v.every((x) => r[k].includes(x))); return b; },
     in: (k, v) => { filters.push((r) => v.includes(r[k])); return b; },
     or: (text) => {
       const week = text.match(/answered_at\.gte\.([^,]+)/)[1];
@@ -72,7 +73,7 @@ test.beforeEach(() => {
     company_members: [[OWN, 'OWNER'], [MAN, 'MANAGER'], [RAVI, 'EMPLOYEE']].map(([user_id, role]) => ({ company_id: 'c', user_id, role, status: 'ACTIVE' })),
     profiles: [{ id: OWN, name: 'Meera' }, { id: MAN, name: 'Arjun' }, { id: RAVI, name: 'Ravi' }], departments: [],
     tasks: [{ id: T, company_id: 'c', title: 'Repair the AC', status: 'TODO', assigned_to: RAVI, created_by: OWN, permissions: { requires_proof_of_work: true }, verification_status: 'NONE' }],
-    task_photos: [], receipts: [], notifications: [], task_comments: [], task_rejections: [], subtasks: [],
+    task_photos: [], receipts: [], day_pages: [], notifications: [], task_comments: [], task_rejections: [], subtasks: [],
   });
 });
 

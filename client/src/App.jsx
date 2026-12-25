@@ -48,6 +48,8 @@ const TaskVerifications = lazy(() => import('./pages/TaskVerifications'));
 const PhoneMenu = lazy(() => import('./pages/PhoneMenu'));
 const JoinPage = lazy(() => import('./pages/JoinPage'));
 const ReceiptPage = lazy(() => import('./pages/ReceiptPage'));
+const DayPage = lazy(() => import('./pages/DayPage'));
+const CustomerDay = lazy(() => import('./pages/CustomerDay'));
 const LegalPage = lazy(() => import('./pages/LegalPage'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
@@ -119,6 +121,7 @@ function Screens() {
 
             {/* Finished work, as its customer sees it. */}
             <Route path="/r/:token" element={<ReceiptPage />} />
+            <Route path="/d/:token" element={<DayPage />} />
             <Route path="/privacy" element={<LegalPage page="privacy" />} />
             <Route path="/terms" element={<LegalPage page="terms" />} />
 
@@ -130,6 +133,7 @@ function Screens() {
                 <Route path="/dashboard/week" element={<WeeklySummary />} />
               </Route>
               <Route path="/dashboard/day" element={<DaySummary />} />
+              <Route path="/dashboard/day/customer" element={<CustomerDay />} />
               <Route path="/calendar" element={<CalendarPage />} />
               <Route element={<FeatureGate feature="PROJECTS" />}>
                 <Route path="/projects" element={<Projects />} />
