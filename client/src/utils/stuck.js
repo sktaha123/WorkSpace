@@ -1,9 +1,11 @@
+import { AttendanceIcon, AwayIcon, BoxIcon, HelpIcon } from '../components/Icons';
+
 // Why someone cannot go on with a task. The ids match server/controllers/stuck.controller.js.
 export const STUCK_REASONS = [
-  { id: 'MATERIAL', label: 'Material or tool is missing' },
-  { id: 'CUSTOMER', label: 'The customer is not there' },
-  { id: 'HELP', label: 'I need help', about: 'Needs help' },
-  { id: 'TIME', label: 'I need more time', about: 'Needs more time' },
+  { id: 'MATERIAL', label: 'Material or tool is missing', icon: BoxIcon },
+  { id: 'CUSTOMER', label: 'The customer is not there', icon: AwayIcon },
+  { id: 'HELP', label: 'I need help', about: 'Needs help', icon: HelpIcon },
+  { id: 'TIME', label: 'I need more time', about: 'Needs more time', icon: AttendanceIcon },
 ];
 
 /** The reason as others read it, or '' when the task is not stuck. */

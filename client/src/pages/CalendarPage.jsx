@@ -7,6 +7,7 @@ import useLoad from '../hooks/useLoad';
 import { useIsPhone } from '../hooks/useIsPhone';
 import { usePermissions } from '../hooks/usePermissions';
 import LoadFailed from '../components/LoadFailed';
+import EmptyState from '../components/EmptyState';
 import PageHeader from '../components/PageHeader';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 import Avatar from '../components/ui/Avatar';
@@ -77,7 +78,7 @@ function Day({ day, today, entries }) {
     <section className="ws-section overflow-hidden" aria-live="polite" aria-label={longDate(day)}>
       <h2 className="border-b border-line px-4 py-3.5 text-sm font-semibold text-fg sm:px-5">{day === today ? `Today, ${longDate(day)}` : longDate(day)}</h2>
       {!away.length && !projects.length && !tasks.length ? (
-        <p className="px-4 py-6 text-sm text-fg-3 sm:px-5">Nothing is due, and nobody is away.</p>
+        <EmptyState small scene="calendar" title="Nothing is due, and nobody is away." />
       ) : (
         <ul className="divide-y divide-line">
           {away.map((leave) => (

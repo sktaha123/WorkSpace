@@ -1,4 +1,5 @@
 import Segmented from '../components/ui/Segmented';
+import EmptyState from '../components/EmptyState';
 import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -169,10 +170,7 @@ export default function NotificationsPage() {
       </div>
 
       {groups.length === 0 && (
-        <div className="ws-section px-6 py-12 text-center">
-          <p className="text-sm font-semibold text-fg">Nothing here</p>
-          <p className="mt-1 text-sm text-fg-3">{activeTab === 'ALL' ? 'New notifications will appear here.' : 'Nothing matches this filter.'}</p>
-        </div>
+        <EmptyState scene="inbox" title="Nothing here" description={activeTab === 'ALL' ? 'New notifications will appear here.' : 'Nothing matches this filter.'} />
       )}
 
       {groups.map((group) => (

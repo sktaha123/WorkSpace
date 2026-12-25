@@ -9,7 +9,6 @@ import { Plus } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 import PageHeader from '../components/PageHeader';
-import { ProjectsIcon } from '../components/Icons';
 import Overview from '../components/phone/Overview';
 import { PROJECT_PACE, projectPace } from '../utils/project';
 import { useIsPhone } from '../hooks/useIsPhone';
@@ -103,7 +102,7 @@ export default function Projects() {
           {projects.length === 0 ? (
             <div className="ws-section">
               <EmptyState
-                icon={ProjectsIcon}
+                scene="projects"
                 title="No projects yet"
                 description={canManage ? 'A project groups related tasks and tracks them against one deadline.' : 'Projects appear here once you are added to one.'}
                 action={canManage && (

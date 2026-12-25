@@ -12,7 +12,7 @@ export default function JoinRequests({ companyId, onJoined }) {
 
   const load = useCallback(async () => {
     const { data } = await API.get(`/companies/${companyId}/join-requests`);
-    return () => setRequests(data.requests);
+    return () => setRequests(data.requests || []);
   }, [companyId]);
   const { failed, reload } = useLoad(load, ['company']);
 

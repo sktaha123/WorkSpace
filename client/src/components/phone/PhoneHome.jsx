@@ -9,6 +9,8 @@ import { Spinner } from '../Brand';
 import { ProgressRow, ProjectItem } from './ProgressRow';
 import { shortDate } from '../../utils/project';
 import Avatar from '../ui/Avatar';
+import DayStrand from '../home/DayStrand';
+import EmptyState from '../EmptyState';
 
 const FIRST = 4;
 const clock = (value) => timeOf(value).replace(/^0/, '');
@@ -76,7 +78,7 @@ function DoNext({ items, failed, onCheckin }) {
   const [all, setAll] = useState(false);
   return (
     <Section id="do-next" title="Do next">
-      {failed ? <Quiet role="alert">Your tasks did not load.</Quiet> : items.length === 0 ? <Quiet>Nothing is assigned to you right now.</Quiet> : (
+      {failed ? <Quiet role="alert">Your tasks did not load.</Quiet> : items.length === 0 ? <EmptyState small scene="rest" title="Nothing is assigned to you right now." /> : (
         <ul className="divide-y divide-line">
           {(all ? items : items.slice(0, FIRST)).map((item) => <li key={item.key}><NextRow item={item} onCheckin={onCheckin} /></li>)}
           {!all && items.length > FIRST && (
@@ -124,21 +126,31 @@ function Goals({ goals, cycle }) {
   );
 }
 
-const TEAM_TONE = { IN: 'text-ok', LEAVE: 'text-warn', OUT: 'text-fg-3' };
+const TEAM = {
+  IN: { order: 0, ring: 'ring-ok', text: 'text-ok' },
+  LEAVE: { order: 1, ring: 'ring-warn', text: 'text-warn' },
+  OUT: { order: 2, ring: 'ring-transparent', text: 'text-fg-3' },
+};
 
+/** The team's faces: who is in comes first, with the time under the name. */
 function Team({ people }) {
+  const sorted = [...people].sort((a, b) => TEAM[a.state].order - TEAM[b.state].order || String(a.at || '').localeCompare(String(b.at || '')));
   return (
-    <Section id="team-today" title="Team today" note={`${people.filter((p) => p.state === 'IN').length} of ${people.length} in`} to="/attendance">
-      <ul className="divide-y divide-line">
-        {people.slice(0, 6).map((p) => (
-          <li key={p.id} className="px-4 sm:px-5 flex min-h-12 items-center gap-3">
-            <Avatar name={p.name} src={p.avatar} size="sm" />
-            <span className="min-w-0 flex-1 truncate text-sm text-fg">{p.name}</span>
-            <span className={`shrink-0 text-sm ${TEAM_TONE[p.state]}`}>{p.state === 'IN' ? `In ${clock(p.at)}`.trim() : p.state === 'LEAVE' ? 'On leave' : 'Not marked'}</span>
+    <section aria-labelledby="team-today" className="border-t border-line pt-4">
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 id="team-today" className="text-sm font-semibold text-fg">Team today <span className="ml-1 font-normal text-fg-3">{people.filter((p) => p.state === 'IN').length} of {people.length} in</span></h2>
+        <Link to="/attendance" className="-my-3 shrink-0 py-3 text-xs font-medium text-fg-3 active:opacity-60">See all</Link>
+      </div>
+      <ul className="-mx-4 mt-3 flex gap-1 overflow-x-auto px-4 pb-1 pt-1 [scrollbar-width:none] sm:-mx-6 sm:px-6">
+        {sorted.slice(0, 12).map((p) => (
+          <li key={p.id} className="w-[4.75rem] shrink-0 text-center">
+            <Avatar name={p.name} src={p.avatar} size="lg" className={`ring-2 ring-offset-2 ring-offset-canvas ${TEAM[p.state].ring} ${p.state === 'OUT' ? 'opacity-45' : ''}`} />
+            <span className="mt-1.5 block truncate text-xs text-fg-2">{p.name.split(' ')[0]}</span>
+            <span className={`block truncate text-2xs ${TEAM[p.state].text}`}>{p.state === 'IN' ? clock(p.at) || 'In' : p.state === 'LEAVE' ? 'On leave' : 'Not marked'}</span>
           </li>
         ))}
       </ul>
-    </Section>
+    </section>
   );
 }
 
@@ -165,21 +177,23 @@ export function KeyResults({ list, onCheckin }) {
 /**
  * Home on a phone, for everyone: your day, what to do, then how things stand. Every block is one
  * heading, one line and its rows, and a row says each thing once.
- * counts: [{ label, value, to, tone }]. goals, team, keyResults and stuck are left out when not passed.
+ * strand: { done, total } of today. counts: [{ label, value, to, tone }]. counts, goals, team, keyResults and stuck are left out when not passed.
  */
-export default function PhoneHome({ title, note, setup, counts, day, items, tasksFailed, onCheckin, projects, goals, cycle, team, keyResults, stuck }) {
+export default function PhoneHome({ title, note, strand, setup, counts, day, items, tasksFailed, onCheckin, projects, goals, cycle, team, keyResults, stuck }) {
   return (
     <div className="space-y-8 px-4 py-4 sm:px-6">
       <header>
         <h1 className="font-display text-4xl font-medium leading-[1.1] tracking-[-0.025em] text-fg">{title}</h1>
         <p className="mt-1 text-sm text-fg-3">{note}</p>
+        <DayStrand {...strand} className="mt-2" />
       </header>
 
       {setup}
 
       <div className="space-y-3">
         <Day {...day} />
-        <ul aria-label="At a glance" className="grid auto-cols-fr grid-flow-col gap-x-3 border-y border-line">
+        {team && <Team people={team} />}
+        {counts && <ul aria-label="At a glance" className="grid auto-cols-fr grid-flow-col gap-x-3 border-y border-line">
           {counts.map(({ label, value, to, tone = 'text-fg' }) => (
             <li key={label}>
               <Link to={to} className="flex flex-col gap-2 py-4 active:opacity-60">
@@ -188,14 +202,13 @@ export default function PhoneHome({ title, note, setup, counts, day, items, task
               </Link>
             </li>
           ))}
-        </ul>
+        </ul>}
       </div>
 
       {stuck}
       <DoNext items={items} failed={tasksFailed} onCheckin={onCheckin} />
       <Projects projects={projects} />
       {goals !== undefined && <Goals goals={goals} cycle={cycle} />}
-      {team && <Team people={team} />}
       {keyResults?.length > 0 && <KeyResults list={keyResults} onCheckin={onCheckin} />}
     </div>
   );

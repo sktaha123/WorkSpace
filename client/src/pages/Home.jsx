@@ -14,10 +14,11 @@ import CheckinModal from '../components/okr/CheckinModal';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 import { GoalsIcon } from '../components/Icons';
 import PhoneHome from '../components/phone/PhoneHome';
+import DayStrand from '../components/home/DayStrand';
 import DoNext from '../components/home/DoNext';
 import StuckList from '../components/home/StuckList';
 import YourDay from '../components/home/YourDay';
-import { dayKey, doNext, loadHome, myProjects, plural, stuckTasks, timeOf, mergeHome, HOME_AREAS } from '../components/home/homeData';
+import { dayKey, dayNote, doNext, doneToday, loadHome, myProjects, plural, stuckTasks, timeOf, mergeHome, HOME_AREAS } from '../components/home/homeData';
 import EmployeeHome from './EmployeeHome';
 
 const LoadError = ({ what }) => <p className="px-5 py-4 text-sm text-fg-3" role="alert">{what} did not load.</p>;
@@ -85,16 +86,18 @@ function ManagerHome() {
   const timing = cycleTiming(data.cycle);
 
   const loop = [
-    { title: 'Set goals', short: 'Goals', text: 'Agree what the company wants this cycle.', count: data.objectives === null ? null : companyGoals.length, unit: companyGoals.length === 1 ? 'company goal' : 'company goals', to: '/okrs' },
-    { title: 'Check in', short: 'Check-ins', text: 'Record how far each key result has moved.', count: data.keyResults === null ? null : checkinsDue, unit: 'due from you', to: '/okrs', alert: true },
-    { title: 'Do the work', short: 'My tasks', text: 'Finish tasks and send proof.', count: data.tasks === null ? null : myOpen.length, unit: myOpen.length === 1 ? 'open task' : 'open tasks', to: '/tasks' },
+    { title: 'Set goals', text: 'Agree what the company wants this cycle.', count: data.objectives === null ? null : companyGoals.length, unit: companyGoals.length === 1 ? 'company goal' : 'company goals', to: '/okrs' },
+    { title: 'Check in', text: 'Record how far each key result has moved.', count: data.keyResults === null ? null : checkinsDue, unit: 'due from you', to: '/okrs', alert: true },
+    { title: 'Do the work', text: 'Finish tasks and send proof.', count: data.tasks === null ? null : myOpen.length, unit: myOpen.length === 1 ? 'open task' : 'open tasks', to: '/tasks' },
     canManage
-      ? { title: 'Review', short: 'Reviews', text: 'Approve finished work or send it back.', count: data.verifications === null ? null : data.verifications.length, unit: 'waiting for you', to: '/verifications', alert: true }
-      : { title: 'Review', short: 'In review', text: 'A manager approves finished work.', count: data.tasks === null ? null : myInReview.length, unit: 'with your manager', to: '/tasks' },
+      ? { title: 'Review', text: 'Approve finished work or send it back.', count: data.verifications === null ? null : data.verifications.length, unit: 'waiting for you', to: '/verifications', alert: true }
+      : { title: 'Review', text: 'A manager approves finished work.', count: data.tasks === null ? null : myInReview.length, unit: 'with your manager', to: '/tasks' },
   ];
 
   const title = `${greeting}${firstName ? `, ${firstName}` : ''}`;
-  const note = urgent ? `${plural(urgent, 'thing needs', 'things need')} you today.` : 'Nothing is urgent today.';
+  const finished = doneToday(data.tasks, user?.id, today);
+  const strand = { done: finished, total: finished + urgent };
+  const note = dayNote(finished, urgent);
   const setup = showSetup && (
     <section aria-labelledby="setup" className="space-y-3">
       <h2 id="setup" className="text-sm font-semibold text-fg">Finish setting up</h2>
@@ -119,7 +122,7 @@ function ManagerHome() {
           title={title}
           note={note}
           setup={setup}
-          counts={loop.map(({ short, count, to, alert }) => ({ label: short, value: count, to, tone: alert ? 'text-warn' : undefined }))}
+          strand={strand}
           day={{ companyId, failed: data.attendance === null, log: myLog, onMarked: refresh }}
           stuck={stuckList}
           items={items}
@@ -145,6 +148,8 @@ function ManagerHome() {
         description={note}
         actions={<Link to="/okrs" state={{ create: true }} className="ws-btn-secondary"><GoalsIcon className="h-4 w-4" /><span>New goal</span></Link>}
       />
+
+      <DayStrand {...strand} className="!mt-3" />
 
       {setup}
 

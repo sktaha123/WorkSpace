@@ -1,6 +1,7 @@
 import Avatar from '../components/ui/Avatar';
 import Overview from '../components/phone/Overview';
 import { useIsPhone } from '../hooks/useIsPhone';
+import EmptyState from '../components/EmptyState';
 import PageHeader from '../components/PageHeader';
 import React, { useState, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
@@ -274,15 +275,16 @@ export default function Departments() {
       />
 
       {departments.length === 0 ? (
-        <div className="ws-section px-6 py-12 text-center">
-          <p className="text-sm font-semibold text-fg">No departments yet</p>
-          <p className="mx-auto mt-1 max-w-sm text-sm text-fg-3">A department is a team, such as Sales or Engineering. Create one, then add its people.</p>
-          {canManageDepartments && (
-            <button type="button" onClick={() => setShowCreateModal(true)} className="ws-btn-primary mt-4">
+        <EmptyState
+          scene="people"
+          title="No departments yet"
+          description="A department is a team, such as Sales or Engineering. Create one, then add its people."
+          action={canManageDepartments && (
+            <button type="button" onClick={() => setShowCreateModal(true)} className="ws-btn-primary">
               <Plus className="h-4 w-4" /> Add department
             </button>
           )}
-        </div>
+        />
       ) : (
         <>
         <Overview

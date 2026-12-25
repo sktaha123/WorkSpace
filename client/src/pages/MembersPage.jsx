@@ -7,7 +7,7 @@ import LoadFailed from '../components/LoadFailed';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import {
-  Check, MoreHorizontal, Trash2, Send, Users, Search, UserPlus, X
+  Check, MoreHorizontal, Trash2, Send, Search, UserPlus, X
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import Modal from '../components/Modal';
@@ -343,7 +343,7 @@ export default function MembersPage() {
             </div>
           </div>
           {filteredMembers.length === 0 ? (
-            <EmptyState icon={Users} title="No one matches" description="Try another name, or choose All roles." />
+            <EmptyState scene="people" title="No one matches" description="Try another name, or choose All roles." />
           ) : (
             <ul className="ws-stagger divide-y divide-line">{filteredMembers.map(memberRow)}</ul>
           )}

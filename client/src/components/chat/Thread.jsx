@@ -1,3 +1,4 @@
+import EmptyState from '../EmptyState';
 import { Fragment, memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowDown } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -132,8 +133,7 @@ function Thread({ chatId, messages, me, seen, newFrom, loading, failed, older, o
         {loading && (failed ? <LoadFailed onRetry={onRetry} /> : <Skeleton />)}
         {messages.length === 0 && !loading && (
           <div className="flex h-full flex-col items-center justify-center px-4 text-center">
-            <p className="text-sm font-semibold text-fg">{chatId ? 'No messages yet' : 'No conversation open'}</p>
-            <p className="mt-1 text-sm text-fg-3">{chatId ? 'Write the first one below.' : 'Choose a channel or a person.'}</p>
+            <EmptyState scene="chat" title={chatId ? 'No messages yet' : 'No conversation open'} description={chatId ? 'Write the first one below.' : 'Choose a channel or a person.'} />
           </div>
         )}
 

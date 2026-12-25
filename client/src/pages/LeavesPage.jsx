@@ -1,4 +1,5 @@
 import Avatar from '../components/ui/Avatar';
+import EmptyState from '../components/EmptyState';
 import PageHeader from '../components/PageHeader';
 import React, { useState, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
@@ -223,7 +224,7 @@ export default function LeavesPage() {
             Waiting for your decision <span className="font-normal text-fg-3">{waiting.length}</span>
           </h2>
           {waiting.length === 0
-            ? <p className="px-5 py-6 text-sm text-fg-3">Nothing to decide. New requests appear here.</p>
+            ? <EmptyState small scene="rest" title="Nothing to decide. New requests appear here." />
             : <ul className="divide-y divide-line">{waiting.map((l) => row(l, true))}</ul>}
         </section>
       )}
@@ -251,7 +252,7 @@ export default function LeavesPage() {
           </div>
         </div>
         {shown.length === 0
-          ? <p className="px-5 py-8 text-center text-sm text-fg-3">{record.length === 0 ? 'No requests yet.' : 'No requests with this status.'}</p>
+          ? <EmptyState small scene="leave" title={record.length === 0 ? 'No requests yet.' : 'No requests with this status.'} />
           : <ul className="ws-stagger divide-y divide-line">{shown.map((l) => row(l, false))}</ul>}
       </section>
 
