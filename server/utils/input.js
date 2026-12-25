@@ -40,4 +40,7 @@ const TIME_RE = /^\d{4}-\d{2}-\d{2}T[\d:.]+(Z|[+-]\d{2}:\d{2})$/;
 /** True for a moment as the database writes it. */
 const isTime = (v) => typeof v === 'string' && TIME_RE.test(v) && !Number.isNaN(Date.parse(v));
 
-module.exports = { isUuid, isDay, isTime, escapeLike, hasStar, toSearchTerm, isHttpsUrl, safeFileName };
+/** What someone typed, trimmed and cut to `most` letters. Null when it is not text or empty. */
+const words = (v, most) => (typeof v === 'string' ? v.trim().slice(0, most) || null : null);
+
+module.exports = { words, isUuid, isDay, isTime, escapeLike, hasStar, toSearchTerm, isHttpsUrl, safeFileName };

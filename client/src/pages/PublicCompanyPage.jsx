@@ -1,9 +1,10 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import API from '../services/api';
 import { ArrowLeft, Globe, Mail, Phone, BadgeCheck, ExternalLink } from 'lucide-react';
 import Avatar from '../components/ui/Avatar';
-import toast from 'react-hot-toast';
+import useLoad from '../hooks/useLoad';
+import LoadFailed from '../components/LoadFailed';
 
 // Official Social Brand SVGs
 function LinkedInIcon(props) {
@@ -61,29 +62,20 @@ export default function PublicCompanyPage() {
   const navigate = useNavigate();
 
   const [company, setCompany] = useState(null);
-  const [loading, setLoading] = useState(true);
 
-  const fetchCompany = useCallback(async () => {
+  const load = useCallback(async () => {
     try {
       const res = await API.get(`/companies/public/${companyId}`);
-      if (res.data.success) {
-        setCompany(res.data.company);
-      }
+      return () => setCompany(res.data.company);
     } catch (err) {
-      console.error('Fetch public company error:', err);
-      toast.error('Company profile not found.');
-      navigate('/dashboard');
-    } finally {
-      setLoading(false);
+      if (err.response?.status === 404) return () => setCompany(null);
+      throw err;
     }
-  }, [companyId, navigate]);
-
-  useEffect(() => {
-    setLoading(true);
-    fetchCompany();
-  }, [fetchCompany]);
+  }, [companyId]);
+  const { loading, failed, reload } = useLoad(load);
 
   if (loading) return <CompanySkeleton />;
+  if (failed) return <LoadFailed onRetry={reload} />;
 
   if (!company) {
     return (

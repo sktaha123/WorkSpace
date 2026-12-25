@@ -21,6 +21,7 @@ import Modal from '../components/Modal';
 import { Spinner } from '../components/Brand';
 import { PhotoGrid } from '../components/photos/WorkPhotos';
 import { placeOf } from '../components/tasks/taskMeta';
+import TaskNotes from '../components/tasks/TaskNotes';
 import StepRows from '../components/tasks/StepRows';
 import SendReceipt from '../components/receipts/SendReceipt';
 import { usePermissions } from '../hooks/usePermissions';
@@ -61,7 +62,7 @@ export default function TaskVerifications() {
         action === 'REJECT' ? { action, reason } : { action },
       );
       if (res.data.success) {
-        toast.success(action === 'APPROVE' ? 'Task approved' : 'Sent back to the assignee');
+        toast.success(action === 'APPROVE' ? 'Approved' : `Sent back to ${who(verifications.find((t) => t.id === taskId))}`);
         if (customer) setForCustomer(verifications.find((t) => t.id === taskId));
         setVerifications(prev => prev.filter(t => t.id !== taskId));
         setRejectTarget(null);
@@ -69,7 +70,7 @@ export default function TaskVerifications() {
       }
     } catch (err) {
       console.error('Error reviewing task:', err);
-      toast.error(err.response?.data?.message || 'Failed to review verification.');
+      toast.error(err.response?.data?.message || 'Could not save your answer. Try again.');
     } finally {
       setReviewingId(null);
     }
@@ -134,6 +135,7 @@ export default function TaskVerifications() {
                   <p className="mt-1 rounded-lg border border-dashed border-line px-3 py-4 text-sm text-fg-3">No photo was sent.</p>
                 )}
               </div>
+              <TaskNotes key={selected.id} companyId={companyId} taskId={selected.id} />
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line p-4 max-lg:*:flex-1 sm:px-5">

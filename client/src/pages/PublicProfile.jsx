@@ -1,11 +1,13 @@
 import Avatar from '../components/ui/Avatar';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import API from '../services/api';
 import {
   Lock, UserPlus, UserCheck, Clock, ArrowLeft, BadgeCheck
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import useLoad from '../hooks/useLoad';
+import LoadFailed from '../components/LoadFailed';
 import { ProfileSkeleton } from '../components/SkeletonLoader';
 
 export default function PublicProfile() {
@@ -13,27 +15,18 @@ export default function PublicProfile() {
   const navigate = useNavigate();
 
   const [profile, setProfile] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
 
-  const fetchUserProfile = useCallback(async () => {
+  const load = useCallback(async () => {
     try {
       const res = await API.get(`/users/${username}`);
-      if (res.data.success) {
-        setProfile(res.data.profile);
-      }
+      return () => setProfile(res.data.profile);
     } catch (err) {
-      console.error('Fetch public profile error:', err);
-      toast.error('User profile not found.');
-    } finally {
-      setLoading(false);
+      if (err.response?.status === 404) return () => setProfile(null);
+      throw err;
     }
   }, [username]);
-
-  useEffect(() => {
-    setLoading(true);
-    fetchUserProfile();
-  }, [fetchUserProfile]);
+  const { loading, failed, reload } = useLoad(load);
 
   const handleFollowToggle = async () => {
     if (!profile) return;
@@ -44,7 +37,7 @@ export default function PublicProfile() {
         // Unfollow
         const res = await API.delete(`/users/${profile.id}/unfollow`);
         if (res.data.success) {
-          toast.success('Unfollowed user.');
+          toast.success(profile.connection_status === 'PENDING' ? 'Request taken back' : `You no longer follow ${profile.name || profile.username}`);
           setProfile(prev => ({
             ...prev,
             connection_status: 'NONE',
@@ -65,7 +58,7 @@ export default function PublicProfile() {
       }
     } catch (err) {
       console.error('Follow toggle error:', err);
-      toast.error(err.response?.data?.message || 'Failed to update follow state.');
+      toast.error(err.response?.data?.message || 'Could not save that. Try again.');
     } finally {
       setActionLoading(false);
     }
@@ -74,6 +67,7 @@ export default function PublicProfile() {
   if (loading) {
     return <ProfileSkeleton />;
   }
+  if (failed) return <LoadFailed onRetry={reload} />;
 
   if (!profile) {
     return (

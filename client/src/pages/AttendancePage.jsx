@@ -5,6 +5,7 @@ import Avatar from '../components/ui/Avatar';
 import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { saveCsv } from '../utils/csv';
 import useLoad from '../hooks/useLoad';
 import LoadFailed from '../components/LoadFailed';
 import API from '../services/api';
@@ -14,6 +15,7 @@ import { RouteSkeleton } from '../components/SkeletonLoader';
 import { usePermissions } from '../hooks/usePermissions';
 import { Spinner } from '../components/Brand';
 import useMyTeam from '../hooks/useMyTeam';
+import { addDays, workToday } from '../utils/days';
 import { holidayOn } from '../utils/holidays';
 
 const dateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -38,10 +40,8 @@ export default function AttendancePage() {
   const isPhone = useIsPhone();
   const [searchEmployee, setSearchEmployee] = useState('');
 
-  // Bulletproof local date string YYYY-MM-DD
-  const d = new Date();
-  const localToday = dateKey(d);
-  const utcToday = new Date().toISOString().split('T')[0];
+  const localToday = workToday();
+  const d = new Date(`${localToday}T00:00:00`);
 
   // The sheet shows one month; the panel above it shows one day of that month.
   const [month, setMonth] = useState(() => ({ y: d.getFullYear(), m: d.getMonth() }));
@@ -69,7 +69,7 @@ export default function AttendancePage() {
   }, [activeCompany, seesOthers]);
 
   // Today's present logs
-  const todayLogs = logs.filter(l => l.date === localToday || l.date === utcToday);
+  const todayLogs = logs.filter(l => l.date === localToday);
   const myTodayLog = todayLogs.find(l => l.user_id === user?.id);
   const isMarkedPresent = Boolean(myTodayLog);
 
@@ -83,7 +83,7 @@ export default function AttendancePage() {
 
   const handleMarkPresent = async () => {
     if (isMarkedPresent) {
-      toast('You are already marked present today.', { icon: '✅' });
+      toast('You are already marked present today');
       return;
     }
     setMarking(true);
@@ -94,7 +94,7 @@ export default function AttendancePage() {
         reload();
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to mark presence.');
+      toast.error(err.response?.data?.message || 'Could not mark you present. Try again.');
     } finally {
       setMarking(false);
     }
@@ -126,20 +126,11 @@ export default function AttendancePage() {
   };
 
   const handleExportCSV = () => {
-    if (logs.length === 0) { toast.error('No attendance data to export.'); return; }
-    const headers = ['Employee Name', 'Username', 'Date', 'Status'];
-    const rows = logs.map(log => {
-      const name = log.profiles?.name || 'Unknown';
-      const username = log.profiles?.username || '';
-      return [name, username, log.date || '', 'PRESENT'];
-    });
-    const csv = [headers.join(','), ...rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(','))].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url; link.download = `${activeCompany?.name || 'Goalstrand'}_Attendance.csv`;
-    document.body.appendChild(link); link.click(); document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    if (logs.length === 0) { toast.error('There is no attendance to export.'); return; }
+    saveCsv(`${activeCompany?.name || 'Goalstrand'}_Attendance.csv`, [
+      ['Employee Name', 'Username', 'Date', 'Status'],
+      ...logs.map((log) => [log.profiles?.name || 'Unknown', log.profiles?.username, log.date, 'PRESENT']),
+    ]);
     toast.success('Exported');
   };
 
@@ -163,7 +154,7 @@ export default function AttendancePage() {
   const closedFor = (key) => holidayOn(holidays, key);
   const closedToday = closedFor(localToday);
   const myToday = isMarkedPresent ? 'You are marked present' : closedToday ? `Closed today: ${closedToday}` : 'You have not marked today yet';
-  const dayLogs = selectedDate === localToday ? todayLogs : logs.filter((log) => log.date === selectedDate);
+  const dayLogs = logs.filter((log) => log.date === selectedDate);
   const longDate = (key) => {
     const [y, m, day] = key.split('-').map(Number);
     return new Date(y, m - 1, day).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
@@ -176,18 +167,13 @@ export default function AttendancePage() {
     setSelectedDate(next.getFullYear() === d.getFullYear() && next.getMonth() === d.getMonth() ? localToday : dateKey(next));
   };
 
-  // A record can carry the UTC date; today must read the same as in the count of who is in today.
-  const phonePresent = new Set([...present, ...todayLogs.map((log) => `${log.user_id}|${localToday}`)]);
-
-  // The Owner can mark other people for today and the 7 days before it (the server applies the same rule, in UTC
-  // days). For today the Owner uses their own button. A day added by hand has no clock-in time.
-  const firstOpenDay = new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0];
+  // The Owner can mark other people for today and the 7 days before it (the server applies the same rule). For today the Owner uses their own button. A day added by hand has no clock-in time.
+  const firstOpenDay = addDays(localToday, -7);
   const openDay = (isOwner || isSuperAdmin) && selectedDate >= firstOpenDay && selectedDate <= localToday;
-  const recordDate = selectedDate === localToday ? utcToday : selectedDate;
   const active = new Set(members.filter((m) => !m.status || m.status === 'ACTIVE').map((m) => m.user_id));
   const canCorrect = (id) => openDay && !(id === user?.id && selectedDate === localToday);
   const addedLog = (id) => dayLogs.find((log) => log.user_id === id && !log.clock_in);
-  const canAdd = (id) => canCorrect(id) && active.has(id) && !phonePresent.has(`${id}|${selectedDate}`);
+  const canAdd = (id) => canCorrect(id) && active.has(id) && !present.has(`${id}|${selectedDate}`);
   const missed = [...people.entries()].filter(([id]) => canAdd(id)).sort(([, a], [, b]) => nameOf(a).localeCompare(nameOf(b)));
   const busy = Boolean(correcting) || refreshing;
 
@@ -225,11 +211,11 @@ export default function AttendancePage() {
 
       {isPhone ? (
         <PhoneAttendance
-          month={month} days={days} rows={rows} present={phonePresent} today={localToday} selected={selectedDate} isThisMonth={isThisMonth}
+          month={month} days={days} rows={rows} present={present} today={localToday} selected={selectedDate} isThisMonth={isThisMonth}
           seesOthers={seesOthers} userId={user?.id} dateKey={dateKey} longDate={longDate} nameOf={nameOf}
           closedFor={closedFor} onSelect={setSelectedDate} onShift={shiftMonth} search={search}
           canAdd={canAdd} canCorrect={canCorrect} addedLog={addedLog} correcting={correcting} busy={busy}
-          onAdd={(id) => addMissedDay(id, recordDate)} onRemove={removeMissedDay}
+          onAdd={(id) => addMissedDay(id, selectedDate)} onRemove={removeMissedDay}
         />
       ) : (
       <>
@@ -268,7 +254,7 @@ export default function AttendancePage() {
           </ul>
         )}
         {missed.length > 0 && (
-          <form onSubmit={(e) => { e.preventDefault(); addMissedDay(missedId, recordDate); }} className="mt-4 flex flex-wrap items-end gap-2">
+          <form onSubmit={(e) => { e.preventDefault(); addMissedDay(missedId, selectedDate); }} className="mt-4 flex flex-wrap items-end gap-2">
             <label className="w-64">
               <span className="mb-1.5 block text-xs font-medium text-fg-2">Mark someone present</span>
               <select value={missedId} onChange={(e) => setMissedId(e.target.value)} className="ws-input w-full" required>

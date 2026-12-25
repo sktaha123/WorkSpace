@@ -1,19 +1,4 @@
-const { supabaseAdmin } = require('../config/supabase');
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-const profileById = (id) => supabaseAdmin.from('profiles').select('*').eq('id', id).maybeSingle();
-
-// Reads the "sub" claim WITHOUT verifying the signature. Never trust it for access decisions:
-// it is only a hint used to start a database read early.
-const unverifiedSubject = (token) => {
-  try {
-    const payload = JSON.parse(Buffer.from(token.split('.')[1], 'base64url').toString('utf8'));
-    return typeof payload.sub === 'string' && UUID.test(payload.sub) ? payload.sub : null;
-  } catch {
-    return null;
-  }
-};
+const { whoIs, unverifiedSubject } = require('../utils/signed-in');
 
 /**
  * Verifies the Supabase JWT from the Authorization header
@@ -35,25 +20,14 @@ const authenticateToken = async (req, res, next) => {
       });
     }
 
-    // Start the profile lookup while the token is verified, so the two network calls overlap.
-    // The id comes from the token's unverified payload, so the result is used only if it
-    // matches the id Supabase confirms below; otherwise the profile is fetched again.
-    const claimedId = unverifiedSubject(token);
-    const early = claimedId ? Promise.resolve(profileById(claimedId)) : null;
-    if (early) early.catch(() => {}); // a rejection must not go unhandled if verification fails first
-
-    // Verify token via Supabase
-    const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
-
-    if (error || !user) {
+    const known = await whoIs(token);
+    if (!known) {
       return res.status(401).json({
         success: false,
         message: 'Invalid or expired access token.',
       });
     }
-
-    // Profile from public.profiles
-    const { data: profile } = await (early && claimedId === user.id ? early : profileById(user.id));
+    const { user, profile } = known;
 
     req.accessToken = token;
     req.user = {
@@ -67,7 +41,8 @@ const authenticateToken = async (req, res, next) => {
     next();
   } catch (error) {
     console.error('Auth Middleware Error:', error.message);
-    return res.status(500).json({ success: false, message: 'Authentication server error.' });
+    // 503, not 401: the app tries again instead of taking this for a signed-out session.
+    return res.status(503).json({ success: false, message: 'Could not check who you are. Try again in a moment.' });
   }
 };
 

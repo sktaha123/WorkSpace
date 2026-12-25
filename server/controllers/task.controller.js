@@ -1,11 +1,11 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { actorRole, isManager, canReviewOwn } = require('../utils/roles');
 const { findInCompany, canAccessTask, requireTask, areActiveMembers } = require('../utils/access');
-const { isHttpsUrl, isDay } = require('../utils/input');
+const { isHttpsUrl, isDay, isUuid, words } = require('../utils/input');
+const { allRows } = require('../utils/rows');
 const { clock, dayOf } = require('../utils/clock');
 const { plan, readSchedule } = require('../utils/repeats');
 const { addProjectMembers, visibleProjectIds } = require('../utils/projects');
-const { pushNotification } = require('../utils/push');
 const { tell } = require('../utils/notify');
 const { photosOf, isStale } = require('../utils/photos');
 const { decide, reopen, becameTask } = require('../utils/suggestions');
@@ -22,7 +22,9 @@ const { TASK_STATUSES, SUBTASK_STATUSES, TASK_PRIORITIES, lower, normalizeEnum }
 // Must match the CHECK constraint on task_comments.content (migration 07).
 const MAX_COMMENT_LENGTH = 5000;
 const MAX_CUSTOMER = 80; // as on receipts
-// The revision comment adds a short prefix to the rejection reason.
+const MAX_TITLE = 200;
+const MAX_DESCRIPTION = 5000;
+const MAX_EFFORT = 5; // the CHECK on tasks.effort_points
 const MAX_REJECT_REASON_LENGTH = 2000;
 
 // Notification recipients: active managers of this company only.
@@ -36,34 +38,71 @@ const activeManagerIds = async (companyId) => {
   return (data || []).map((m) => m.user_id);
 };
 
-// Who hears that a task waits for review: company managers and the assignee's department manager.
-const reviewerIds = async (companyId, assigneeId) => {
-  const [managers, lead] = await Promise.all([activeManagerIds(companyId), departmentManagerOf(companyId, assigneeId)]);
-  return [...new Set([...managers, ...(lead ? [lead] : [])])];
+/** A deadline as a form sends it: a day, or a moment. Empty means none. */
+const isDeadline = (value) => !value || isDay(value) || (typeof value === 'string' && value.length < 40 && /^\d{4}-\d{2}-\d{2}T/.test(value) && !Number.isNaN(Date.parse(value)));
+
+/** What is wrong with the words, dates and size of a task as sent, or null. Only what was sent is looked at. */
+const fieldsError = ({ title, description, deadline, dueDate, effortPoints }) => {
+  if (typeof title === 'string' && title.trim().length > MAX_TITLE) return `The task's name can have up to ${MAX_TITLE} letters.`;
+  if (description && (typeof description !== 'string' || description.length > MAX_DESCRIPTION)) return `The details can have up to ${MAX_DESCRIPTION} letters.`;
+  if (!isDeadline(deadline) || !isDeadline(dueDate)) return 'The due date is not a valid date.';
+  if (effortPoints && !(Number.isInteger(Number(effortPoints)) && effortPoints >= 1 && effortPoints <= MAX_EFFORT)) return `Effort goes from 1 to ${MAX_EFFORT}.`;
+  return null;
+};
+
+/** Tells these people about a task, in the app and on their phones. Whoever did it is not told. */
+const tellAbout = (req, task, people, title, message, type, link = '/tasks') => tell(req.io, people.filter((id) => id !== req.user.id),
+  { company_id: req.company.id, title, message, type, link }, { related_entity_id: task.id, entity_type: 'TASK' });
+
+const nameOf = (req) => req.user.name || req.user.username || 'Someone';
+
+/** Work was sent: company managers and the assignee's department manager can look at it. */
+const tellReviewers = async (req, task) => {
+  try {
+    const [managers, lead] = await Promise.all([activeManagerIds(req.company.id), departmentManagerOf(req.company.id, task.assigned_to)]);
+    await tellAbout(req, task, [...managers, lead], 'Work to approve', `${nameOf(req)} finished '${task.title}'.`, 'TASK_REVIEW', '/verifications');
+  } catch (error) { // the work was sent; that must not look like a failure
+    console.error('Tell reviewers:', error.message);
+  }
+};
+
+/** { taskId: why it was sent back last } for the tasks waiting to be put right. */
+const sentBack = async (tasks) => {
+  const ids = tasks.filter((t) => t.verification_status === 'REJECTED' && ['TODO', 'IN_PROGRESS'].includes(t.status)).map((t) => t.id);
+  if (!ids.length) return {};
+  const { data, error } = await supabaseAdmin.from('task_rejections')
+    .select('task_id, reason, created_at, reviewer:rejected_by(name)').in('task_id', ids).order('created_at', { ascending: true });
+  if (error) { console.error('Sent back:', error.message); return {}; } // the tasks matter more than this
+  return Object.fromEntries(data.map((r) => [r.task_id, { reason: r.reason, by: r.reviewer?.name || null, at: r.created_at }]));
 };
 
 exports.getTasks = async (req, res) => {
   try {
     const { projectId, status, assignedTo } = req.query;
 
-    let query = supabaseAdmin
-      .from('tasks')
-      .select('*, projects(id, name, status, priority, objective_id), subtasks(*), photos:task_photos(kind), repeat:task_repeats(frequency, weekdays, month_day, paused)')
-      .eq('company_id', req.company.id)
-      .order('updated_at', { ascending: false });
-
-    if (projectId) query = query.eq('project_id', projectId);
-    if (status) query = query.eq('status', status);
-    // Employees only ever see their own tasks, whatever filter they send.
-    if (actorRole(req) === 'EMPLOYEE') {
-      // A department manager also sees their people's tasks.
-      query = query.in('assigned_to', [req.user.id, ...(req.team?.userIds || [])]);
-    } else if (assignedTo) {
-      query = query.eq('assigned_to', assignedTo);
+    if ((projectId && !isUuid(projectId)) || (assignedTo && !isUuid(assignedTo)) || (status && !TASK_STATUSES.includes(status))) {
+      return res.status(400).json({ success: false, message: 'Those filters are not valid.' });
     }
 
-    const { data: tasks, error } = await query;
-    if (error) throw error;
+    const tasks = await allRows(() => {
+      let query = supabaseAdmin
+        .from('tasks')
+        .select('*, projects(id, name, status, priority, objective_id), subtasks(*), photos:task_photos(kind), repeat:task_repeats(frequency, weekdays, month_day, paused)')
+        .eq('company_id', req.company.id)
+        .order('updated_at', { ascending: false })
+        .order('id', { ascending: true });
+
+      if (projectId) query = query.eq('project_id', projectId);
+      if (status) query = query.eq('status', status);
+      // Employees only ever see their own tasks, whatever filter they send.
+      if (actorRole(req) === 'EMPLOYEE') {
+        // A department manager also sees their people's tasks.
+        query = query.in('assigned_to', [req.user.id, ...(req.team?.userIds || [])]);
+      } else if (assignedTo) {
+        query = query.eq('assigned_to', assignedTo);
+      }
+      return query;
+    });
 
     // Fetch assignee and creator profiles
     const userIds = Array.from(new Set([
@@ -71,18 +110,18 @@ exports.getTasks = async (req, res) => {
       ...tasks.map(t => t.created_by),
     ].filter(Boolean)));
 
-    let profilesMap = {};
-    if (userIds.length > 0) {
-      const { data: profiles } = await supabaseAdmin
-        .from('profiles')
-        .select('id, name, username, avatar_url')
-        .in('id', userIds);
-      profiles?.forEach(p => { profilesMap[p.id] = p; });
-    }
+    const [{ data: profiles, error: profilesError }, linked, back] = await Promise.all([
+      userIds.length ? supabaseAdmin.from('profiles').select('id, name, username, avatar_url').in('id', userIds) : { data: [] },
+      withGoals(req.company.id, tasks),
+      sentBack(tasks),
+    ]);
+    if (profilesError) throw profilesError;
+    const profilesMap = Object.fromEntries(profiles.map((p) => [p.id, p]));
 
-    const result = (await withGoals(req.company.id, tasks)).map(t => ({
+    const result = linked.map(t => ({
       ...t,
       subtasks: inOrder(t.subtasks),
+      sent_back: back[t.id] || null,
       assignee: profilesMap[t.assigned_to] || null,
       creator: profilesMap[t.created_by] || null,
     }));
@@ -90,7 +129,7 @@ exports.getTasks = async (req, res) => {
     res.status(200).json({ success: true, tasks: await signTaskProofs(result) });
   } catch (error) {
     console.error('Get Tasks Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to fetch tasks.' });
+    res.status(500).json({ success: false, message: 'Could not load tasks. Try again.' });
   }
 };
 
@@ -99,7 +138,6 @@ exports.createTask = async (req, res) => {
   try {
     const {
       projectId,
-      title,
       description,
       status,
       priority,
@@ -111,6 +149,7 @@ exports.createTask = async (req, res) => {
       dueDate,
       repeat: sentRepeat,
     } = req.body;
+    const title = typeof req.body.title === 'string' ? req.body.title.trim() : '';
     const customer = typeof req.body.customer === 'string' ? req.body.customer.trim() : '';
 
     if (!assignedTo) {
@@ -120,12 +159,14 @@ exports.createTask = async (req, res) => {
       });
     }
 
-    if (!title?.trim()) {
+    if (!title) {
       return res.status(400).json({
         success: false,
         message: 'Task title is required.',
       });
     }
+    const wrong = fieldsError({ title, description, deadline, dueDate, effortPoints });
+    if (wrong) return res.status(400).json({ success: false, message: wrong });
     if (customer.length > MAX_CUSTOMER) {
       return res.status(400).json({ success: false, message: `The customer's name can have up to ${MAX_CUSTOMER} letters.` });
     }
@@ -278,32 +319,15 @@ exports.createTask = async (req, res) => {
     // Whoever gets a task is part of its project. The task stands even if this fails.
     if (projectId) await addProjectMembers(projectId, [assignedTo]).catch((e) => console.error('Add assignee to project:', e.message));
 
-    // Real-time notification for assignee
-    const { data: notification } = await supabaseAdmin
-      .from('notifications')
-      .insert({
-        user_id: assignedTo,
-        company_id: req.company.id,
-        title: 'New task assigned',
-        message: `You have been assigned to task '${title}'${customer ? ` for ${customer}` : project ? ` in project '${project.name}'` : ''}`,
-        type: 'TASK_ASSIGNED',
-        link: '/tasks',
-        is_read: false,
-        related_entity_id: task.id,
-        entity_type: 'TASK',
-      })
-      .select()
-      .single();
-
-    req.io?.to(`user_${assignedTo}`).emit('notification', notification);
-    if (assignedTo !== req.user.id) pushNotification(notification);
+    await tellAbout(req, task, [assignedTo], 'New task',
+      `'${title}'${customer ? ` for ${customer}` : project ? ` in ${project.name}` : ''} is yours to do.`, 'TASK_ASSIGNED');
     req.io?.to(`company_${req.company.id}`).emit('task_created', stripProof(task));
 
-    res.status(201).json({ success: true, message: 'Task created successfully!', task, ...(note && { note }) });
+    res.status(201).json({ success: true, message: 'Task created.', task, ...(note && { note }) });
   } catch (error) {
     if (suggestion) await reopen(suggestion);
     console.error('Create Task Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to create task.' });
+    res.status(500).json({ success: false, message: 'Could not create task. Try again.' });
   }
 };
 
@@ -313,7 +337,7 @@ const tellAssignee = async (req, before, after) => {
   const send = (userId, title, message) => tell(req.io, [userId === req.user.id ? null : userId],
     { company_id: req.company.id, title, message, type: 'TASK_ASSIGNED', link: '/tasks' }, { related_entity_id: after.id, entity_type: 'TASK' });
   if (after.assigned_to !== before.assigned_to) {
-    await send(after.assigned_to, 'New task assigned', `You have been assigned to task '${after.title}'${after.customer ? ` for ${after.customer}` : ''}`);
+    await send(after.assigned_to, 'New task', `'${after.title}'${after.customer ? ` for ${after.customer}` : ''} is yours to do.`);
     await send(before.assigned_to, 'Task given to someone else', `'${before.title}' is no longer yours.`);
     return;
   }
@@ -334,6 +358,8 @@ exports.updateTaskStatus = async (req, res) => {
     const { taskId } = req.params;
     const { status, priority, assignedTo, checklists, title, description, deadline, permissions, effortPoints, dueDate, objectiveId, projectId } = req.body;
     const customer = typeof req.body.customer === 'string' ? req.body.customer.trim() : undefined;
+    const wrong = fieldsError(req.body);
+    if (wrong) return res.status(400).json({ success: false, message: wrong });
 
     // Only managers, the assignee and the creator can reach a task at all.
     const existingTask = await requireTask(req, res, taskId);
@@ -440,9 +466,9 @@ exports.updateTaskStatus = async (req, res) => {
     if (projectId !== undefined) updates.project_id = projectId || null;
     if (description !== undefined) updates.description = description;
     if (deadline !== undefined) updates.deadline = deadline || null;
-    if (dueDate !== undefined) updates.due_date = dueDate;
-    if (effortPoints !== undefined) updates.effort_points = effortPoints;
-    if (assignedTo !== undefined) updates.assigned_to = assignedTo;
+    if (dueDate !== undefined) updates.due_date = dueDate || null;
+    if (effortPoints !== undefined) updates.effort_points = effortPoints || 1;
+    if (assignedTo !== undefined) updates.assigned_to = assignedTo || null;
     if (Array.isArray(checklists)) updates.checklists = checklists;
     if (permissions) updates.permissions = permissions;
 
@@ -479,42 +505,11 @@ exports.updateTaskStatus = async (req, res) => {
         .neq('status', 'COMPLETED'); // Only update non-completed subtasks
     }
 
-    // Trigger notification if status changed to REVIEW
-    if (finalStatus === 'REVIEW' && existingTask.status !== 'REVIEW') {
-      const managerIds = await reviewerIds(req.company.id, existingTask.assigned_to);
-
-      if (managerIds.length > 0) {
-        const { data: comp } = await supabaseAdmin.from('companies').select('name').eq('id', req.company.id).single();
-        const companyName = comp ? comp.name : 'your company';
-
-        const notifications = managerIds.map(managerId => ({
-          user_id: managerId,
-          company_id: req.company.id,
-          title: 'Task ready for review',
-          message: `Task '${task.title}' from company '${companyName}' is ready for review.`,
-          type: 'TASK_REVIEW',
-          link: '/tasks',
-          is_read: false,
-          related_entity_id: task.id,
-          entity_type: 'TASK',
-        }));
-        await supabaseAdmin.from('notifications').insert(notifications);
-      }
-    }
-
-    // Trigger notification if status changed to COMPLETED
-    if (finalStatus === 'COMPLETED' && existingTask.status !== 'COMPLETED' && existingTask.created_by) {
-      await supabaseAdmin.from('notifications').insert({
-        user_id: existingTask.created_by,
-        company_id: req.company.id,
-        title: 'Task completed',
-        message: `Task '${task.title}' was marked as completed.`,
-        type: 'TASK_COMPLETED',
-        link: '/tasks',
-        is_read: false,
-        related_entity_id: task.id,
-        entity_type: 'TASK',
-      });
+    if (finalStatus === 'REVIEW' && existingTask.status !== 'REVIEW') await tellReviewers(req, task);
+    if (finalStatus === 'COMPLETED' && existingTask.status !== 'COMPLETED') {
+      const approved = existingTask.status === 'REVIEW';
+      await tellAbout(req, task, [existingTask.created_by, task.assigned_to],
+        approved ? 'Work approved' : 'Task finished', `'${task.title}' is ${approved ? 'approved' : 'finished'}.`, 'TASK_COMPLETED');
     }
 
     req.io?.to(`company_${req.company.id}`).emit('task_updated', stripProof(task));
@@ -522,7 +517,7 @@ exports.updateTaskStatus = async (req, res) => {
     res.status(200).json({ success: true, message: 'Task updated.', task: signedTask });
   } catch (error) {
     console.error('Update Task Error:', error.message);
-    res.status(500).json({ success: false, message: 'Error updating task.' });
+    res.status(500).json({ success: false, message: 'Could not save task. Try again.' });
   }
 };
 
@@ -537,7 +532,8 @@ exports.addTaskComment = async (req, res) => {
     if (content.length > MAX_COMMENT_LENGTH) {
       return res.status(400).json({ success: false, message: `Comments are limited to ${MAX_COMMENT_LENGTH} characters.` });
     }
-    if (!(await requireTask(req, res, taskId))) return;
+    const task = await requireTask(req, res, taskId);
+    if (!task) return;
 
     const { data: comment, error } = await supabaseAdmin
       .from('task_comments')
@@ -547,36 +543,14 @@ exports.addTaskComment = async (req, res) => {
 
     if (error) throw error;
 
-    const { data: profile } = await supabaseAdmin
-      .from('profiles')
-      .select('id, name, avatar_url')
-      .eq('id', req.user.id)
-      .single();
-
-    // Notify task assignee if someone else commented
-    const { data: task } = await supabaseAdmin
-      .from('tasks')
-      .select('assigned_to, title')
-      .eq('id', taskId)
-      .single();
-
-    if (task?.assigned_to && task.assigned_to !== req.user.id) {
-      await supabaseAdmin.from('notifications').insert({
-        user_id: task.assigned_to,
-        company_id: req.company.id,
-        title: 'New task comment',
-        message: `${profile?.name || 'Someone'} commented on '${task.title}'`,
-        type: 'TASK_COMMENT_ADDED',
-        link: '/tasks',
-        is_read: false,
-        related_entity_id: taskId,
-        entity_type: 'TASK',
-      });
-    }
+    const profile = { id: req.user.id, name: req.user.name, avatar_url: req.user.avatar_url || null };
+    await tellAbout(req, task, [task.assigned_to, task.created_by], `Note on '${task.title}'`,
+      `${nameOf(req)}: ${content.slice(0, 300)}`, 'TASK_COMMENT_ADDED');
 
     res.status(201).json({ success: true, comment: { ...comment, profiles: profile } });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error posting comment.' });
+    console.error('Add Comment Error:', error.message);
+    res.status(500).json({ success: false, message: 'Could not send the note. Try again.' });
   }
 };
 
@@ -617,31 +591,21 @@ exports.createSubtask = async (req, res) => {
 
     if (error) throw error;
 
-    if (assignedTo && assignedTo !== req.user.id) {
-      await supabaseAdmin.from('notifications').insert({
-        user_id: assignedTo,
-        company_id: req.company.id,
-        title: 'Subtask assigned',
-        message: `You were assigned a subtask: '${title}'`,
-        type: 'SUBTASK_ASSIGNED',
-        link: '/tasks',
-        is_read: false,
-        related_entity_id: taskId,
-        entity_type: 'TASK',
-      });
-    }
+    if (assignedTo) await tellAbout(req, task, [assignedTo], 'Step for you', `'${title.trim()}' in '${task.title}'.`, 'SUBTASK_ASSIGNED');
 
-    res.status(201).json({ success: true, message: 'Subtask created!', subtask });
+    res.status(201).json({ success: true, message: 'Step added.', subtask });
   } catch (error) {
     console.error('Create Subtask Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to create subtask.' });
+    res.status(500).json({ success: false, message: 'Could not create subtask. Try again.' });
   }
 };
 
 exports.updateSubtask = async (req, res) => {
   try {
     const { subtaskId } = req.params;
-    const { status, title } = req.body;
+    const { status } = req.body;
+    const title = words(req.body.title, MAX_STEP + 1);
+    if (title?.length > MAX_STEP) return res.status(400).json({ success: false, message: `A step can have up to ${MAX_STEP} letters.` });
 
     // The subtask and its task must belong to this company, and the caller must
     // be a manager, involved in the task, or the subtask's assignee.
@@ -721,27 +685,7 @@ exports.updateSubtask = async (req, res) => {
           }).eq('id', parentTask.id);
           req.io?.to(`company_${req.company.id}`).emit('task_updated', { ...parentTask, status: targetStatus });
 
-          if (targetStatus === 'REVIEW') {
-            const managerIds = await reviewerIds(req.company.id, parent.assigned_to);
-
-            if (managerIds.length > 0) {
-              const { data: comp } = await supabaseAdmin.from('companies').select('name').eq('id', req.company.id).single();
-              const companyName = comp ? comp.name : 'your company';
-
-              const notifications = managerIds.map(managerId => ({
-                user_id: managerId,
-                company_id: req.company.id,
-                title: 'Task ready for review',
-                message: `Task '${parentTask.title}' from company '${companyName}' is ready for review.`,
-                type: 'TASK_REVIEW',
-                link: '/tasks',
-                is_read: false,
-                related_entity_id: parentTask.id,
-                entity_type: 'TASK',
-              }));
-              await supabaseAdmin.from('notifications').insert(notifications);
-            }
-          }
+          if (targetStatus === 'REVIEW') await tellReviewers(req, parent);
         } else if (!allCompleted && parentTask?.status === 'COMPLETED') {
           await supabaseAdmin.from('tasks').update({ status: 'IN_PROGRESS', updated_at: new Date().toISOString() }).eq('id', parentTask.id);
           req.io?.to(`company_${req.company.id}`).emit('task_updated', { ...parentTask, status: 'IN_PROGRESS' });
@@ -759,7 +703,8 @@ exports.updateSubtask = async (req, res) => {
       requiresProof: proofStillRequired,
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: 'Error updating subtask.' });
+    console.error('Update Subtask Error:', error.message);
+    res.status(500).json({ success: false, message: 'Could not change the step. Try again.' });
   }
 };
 
@@ -767,23 +712,17 @@ exports.deleteSubtask = async (req, res) => {
   try {
     const { subtaskId } = req.params;
 
-    const { data: subtask, error: subtaskError } = await supabaseAdmin
-      .from('subtasks')
-      .select('id, task_id, created_by, assigned_to, company_id')
-      .eq('id', subtaskId)
-      .eq('company_id', req.company.id)
-      .single();
+    const subtask = await findInCompany('subtasks', subtaskId, req.company.id);
+    const parent = subtask && await findInCompany('tasks', subtask.task_id, req.company.id);
+    if (!parent) return res.status(404).json({ success: false, message: 'Subtask not found.' });
 
-    if (subtaskError || !subtask) {
-      return res.status(404).json({ success: false, message: 'Subtask not found.' });
-    }
-
-    const isAdmin = isManager(req);
-    const isCreator = subtask.created_by === req.user.id;
-    const isAssignee = subtask.assigned_to === req.user.id;
-
-    if (!isAdmin && !isCreator && !isAssignee) {
+    const decides = isManager(req) || manages(req, parent.assigned_to);
+    if (!decides && ![subtask.created_by, subtask.assigned_to].includes(req.user.id)) {
       return res.status(403).json({ success: false, message: 'You do not have permission to delete this subtask.' });
+    }
+    // The same rule as for ticking a step.
+    if (!decides && parent.permissions?.requires_steps && ['REVIEW', 'COMPLETED'].includes(parent.status)) {
+      return res.status(409).json({ success: false, message: 'This work was already sent. Its steps cannot change now.' });
     }
 
     const { error } = await supabaseAdmin
@@ -797,7 +736,7 @@ exports.deleteSubtask = async (req, res) => {
     res.status(200).json({ success: true, message: 'Subtask deleted.' });
   } catch (error) {
     console.error('Delete Subtask Error:', error.message);
-    res.status(500).json({ success: false, message: 'Error deleting subtask.' });
+    res.status(500).json({ success: false, message: 'Could not delete the step. Try again.' });
   }
 };
 
@@ -805,15 +744,10 @@ exports.deleteTask = async (req, res) => {
   try {
     const { taskId } = req.params;
 
-    const { data: task, error: taskError } = await supabaseAdmin
-      .from('tasks')
-      .select('id, project_id, company_id, created_by')
-      .eq('id', taskId)
-      .eq('company_id', req.company.id)
-      .single();
+    const task = await findInCompany('tasks', taskId, req.company.id, 'id, created_by');
 
     // A department manager deletes only tasks they created.
-    if (taskError || !task || (!isManager(req) && task.created_by !== req.user.id)) {
+    if (!task || (!isManager(req) && task.created_by !== req.user.id)) {
       return res.status(404).json({ success: false, message: 'Task not found.' });
     }
 
@@ -831,7 +765,7 @@ exports.deleteTask = async (req, res) => {
     res.status(200).json({ success: true, message: 'Task deleted.' });
   } catch (error) {
     console.error('Delete Task Error:', error.message);
-    res.status(500).json({ success: false, message: 'Error deleting task.' });
+    res.status(500).json({ success: false, message: 'Could not delete task. Try again.' });
   }
 };
 
@@ -869,7 +803,7 @@ exports.uploadTaskFile = async (req, res) => {
   } catch (error) {
     if (answerRefusal(res, error)) return;
     console.error('Upload Task File Error:', error.message);
-    res.status(500).json({ success: false, message: 'Error uploading file.' });
+    res.status(500).json({ success: false, message: 'Could not upload the file. Try again.' });
   }
 };
 
@@ -915,7 +849,7 @@ exports.submitTaskVerification = async (req, res) => {
       .update({
         status: 'REVIEW',
         verification_image_url: imageUrl,
-        verification_note: note?.trim() || null,
+        verification_note: words(note, 2000),
         verification_status: 'PENDING',
         updated_at: new Date().toISOString(),
         ...sentForReview(existingTask),
@@ -927,41 +861,24 @@ exports.submitTaskVerification = async (req, res) => {
 
     if (updateErr) throw updateErr;
 
-    // Notify managers, admins, owners
-    const managerIds = await reviewerIds(req.company.id, updatedTask.assigned_to);
-
-    if (managerIds.length > 0) {
-      const { data: comp } = await supabaseAdmin.from('companies').select('name').eq('id', req.company.id).single();
-      const companyName = comp ? comp.name : 'your company';
-
-      const notifications = managerIds.map(managerId => ({
-        user_id: managerId,
-        company_id: req.company.id,
-        title: 'Task verification submitted',
-        message: `Proof of work submitted for task '${updatedTask.title}' in '${companyName}'.`,
-        type: 'TASK_REVIEW',
-        link: '/verifications',
-        is_read: false,
-        related_entity_id: taskId,
-        entity_type: 'TASK',
-      }));
-      await supabaseAdmin.from('notifications').insert(notifications);
-    }
+    await tellReviewers(req, updatedTask);
 
     req.io?.to(`company_${req.company.id}`).emit('task_updated', stripProof(updatedTask));
 
     const [signedTask] = await signTaskProofs([updatedTask]);
     res.status(200).json({
       success: true,
-      message: 'Proof of work submitted successfully! Task moved to Under Review.',
+      message: 'Sent for approval.',
       task: signedTask,
     });
   } catch (error) {
     if (answerRefusal(res, error)) return;
     console.error('Submit Task Verification Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to submit task verification.' });
+    res.status(500).json({ success: false, message: 'Could not submit task verification. Try again.' });
   }
 };
+
+const ANSWERED = 'This work is not waiting for approval any more.';
 
 exports.reviewTaskVerification = async (req, res) => {
   try {
@@ -971,7 +888,7 @@ exports.reviewTaskVerification = async (req, res) => {
     if (!['APPROVE', 'REJECT'].includes(action)) {
       return res.status(400).json({ success: false, message: 'Action must be APPROVE or REJECT.' });
     }
-    if (action === 'REJECT' && !reason?.trim()) {
+    if (action === 'REJECT' && !words(reason, MAX_REJECT_REASON_LENGTH)) {
       return res.status(400).json({ success: false, message: 'A reason for rejection is required.' });
     }
     if (action === 'REJECT' && reason.trim().length > MAX_REJECT_REASON_LENGTH) {
@@ -983,6 +900,8 @@ exports.reviewTaskVerification = async (req, res) => {
     if (!existingTask) {
       return res.status(404).json({ success: false, message: 'Task not found.' });
     }
+
+    if (existingTask.status !== 'REVIEW' && (isManager(req) || manages(req, existingTask.assigned_to))) return res.status(409).json({ success: false, message: ANSWERED });
 
     // B5: nobody reviews their own work, except an Owner.
     if (existingTask.assigned_to === req.user.id && !canReviewOwn(req)) {
@@ -1015,23 +934,26 @@ exports.reviewTaskVerification = async (req, res) => {
       .update(updatePayload)
       .eq('id', taskId)
       .eq('company_id', req.company.id)
+      .eq('status', 'REVIEW') // two managers may answer at the same moment
       .select('*, projects(id, name)')
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
+    if (!task) return res.status(409).json({ success: false, message: ANSWERED });
 
     if (!isApproved) {
       // Log rejection to audit table
-      await supabaseAdmin.from('task_rejections').insert({
+      const { error: logError } = await supabaseAdmin.from('task_rejections').insert({
         task_id: taskId,
         rejected_by: req.user.id,
         reason: reason.trim(),
       });
-      // Also post as a system comment so the reason appears in the task timeline
+      if (logError) console.error('Sent back log error:', logError.message);
+      // The reason also stands in the notes of the task.
       const { error: commentErr } = await supabaseAdmin.from('task_comments').insert({
         task_id: taskId,
         user_id: req.user.id,
-        content: `🔄 **Revision Requested:** ${reason.trim()}`,
+        content: `Sent back: ${reason.trim()}`,
       });
       if (commentErr) console.error('Revision comment error:', commentErr.message);
     }
@@ -1044,35 +966,20 @@ exports.reviewTaskVerification = async (req, res) => {
         .neq('status', 'COMPLETED');
     }
 
-    // Notify assignee
-    if (existingTask.assigned_to) {
-      const { data: notification } = await supabaseAdmin.from('notifications').insert({
-        user_id: existingTask.assigned_to,
-        company_id: req.company.id,
-        title: isApproved ? 'Task verification approved' : 'Task revision requested',
-        message: isApproved
-          ? `Your proof of work for '${task.title}' was approved! Task marked as completed.`
-          : `Your proof of work for '${task.title}' was sent back for revision: "${reason.trim()}".`,
-        type: isApproved ? 'TASK_COMPLETED' : 'TASK_REVIEW',
-        link: '/tasks',
-        is_read: false,
-        related_entity_id: task.id,
-        entity_type: 'TASK',
-      }).select().single();
-      if (!isApproved) pushNotification(notification);
-    }
+    await tellAbout(req, task, [existingTask.assigned_to], isApproved ? 'Work approved' : 'Work sent back',
+      isApproved ? `'${task.title}' is approved.` : `'${task.title}': ${reason.trim()}`, isApproved ? 'TASK_COMPLETED' : 'TASK_REVIEW');
 
     req.io?.to(`company_${req.company.id}`).emit('task_updated', stripProof(task));
 
     const [signedTask] = await signTaskProofs([task]);
     res.status(200).json({
       success: true,
-      message: isApproved ? 'Task approved and marked as completed!' : 'Task revision requested.',
+      message: isApproved ? 'Approved.' : 'Sent back.',
       task: signedTask,
     });
   } catch (error) {
     console.error('Review Task Verification Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to process verification review.' });
+    res.status(500).json({ success: false, message: 'Could not process verification review. Try again.' });
   }
 };
 
@@ -1115,7 +1022,7 @@ exports.getPendingVerifications = async (req, res) => {
     res.status(200).json({ success: true, verifications: await signTaskProofs(result) });
   } catch (error) {
     console.error('Get Pending Verifications Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to fetch pending verifications.' });
+    res.status(500).json({ success: false, message: 'Could not load pending verifications. Try again.' });
   }
 };
 
@@ -1155,7 +1062,7 @@ exports.submitProofOfWork = async (req, res) => {
     res.status(201).json({ success: true, message: 'Proof of work saved.', proof });
   } catch (error) {
     console.error('Submit Proof of Work Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to submit proof of work.' });
+    res.status(500).json({ success: false, message: 'Could not submit proof of work. Try again.' });
   }
 };
 
@@ -1203,6 +1110,6 @@ exports.getTaskTimeline = async (req, res) => {
     });
   } catch (error) {
     console.error('Get Task Timeline Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to fetch task timeline.' });
+    res.status(500).json({ success: false, message: 'Could not load task timeline. Try again.' });
   }
 };

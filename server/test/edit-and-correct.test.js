@@ -53,7 +53,8 @@ const { isDay } = require('../utils/input');
 const id = (n) => `${String(n).repeat(8)}-0000-4000-8000-000000000000`;
 const [COMPANY, OTHER_COMPANY, OWNER, LEAD, MINE, OTHER] = [1, 2, 3, 4, 5, 6].map(id);
 const [DESIGN, SALES, PROJECT, FOREIGN, LEAVE, OWN_DAY] = [7, 8, 9, 'a', 'b', 'c'].map(id);
-const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
+const { clock, addDays } = require('../utils/clock');
+const daysAgo = (n) => addDays(clock().today, -n);
 const PAST = daysAgo(3);
 const MARKED = daysAgo(4);
 

@@ -4,7 +4,7 @@ const crypto = require('crypto');
 const { supabaseAdmin } = require('../config/supabase');
 const { isUuid } = require('../utils/input');
 const { announce } = require('../utils/live');
-const { pushTo } = require('../utils/push');
+const { tell } = require('../utils/notify');
 
 const LINK_DAYS = 7;
 const DECIDERS = ['OWNER', 'ADMIN'];
@@ -16,20 +16,6 @@ const nameOf = (person) => person?.name || person?.username || 'Someone';
 const failed = (res, what, message, error) => {
   console.error(`${what} error:`, error.message);
   res.status(500).json({ success: false, message });
-};
-
-/** Saves the notices, shows them in open apps, and alerts phones. The change itself is done, so this never throws. */
-const tell = async (req, userIds, alert) => {
-  try {
-    if (!userIds.length) return;
-    const { data: sent, error } = await supabaseAdmin.from('notifications')
-      .insert(userIds.map((userId) => ({ ...alert, user_id: userId, is_read: false }))).select();
-    if (error) throw error;
-    sent.forEach((notification) => req.io?.to(`user_${notification.user_id}`).emit('notification', notification));
-    pushTo(userIds, alert);
-  } catch (error) {
-    console.error('Join notice error:', error.message);
-  }
 };
 
 const activeMembers = async (companyId, filter) => {
@@ -123,7 +109,7 @@ exports.decide = async (req, res) => {
     }
     if (!userId) return res.status(409).json({ success: false, message: 'Someone has already answered this.' });
 
-    await tell(req, [userId], accept
+    await tell(req.io, [userId], accept
       ? { company_id: req.company.id, title: `Welcome to ${req.company.name}`, message: 'You were accepted. Your work is on Home.', type: 'JOIN_ACCEPTED', link: '/dashboard' }
       : { company_id: null, title: `${req.company.name} did not accept your request`, message: 'If this is a mistake, ask them for a new link.', type: 'JOIN_DECLINED', link: '/notifications' });
     res.status(200).json({ success: true, message: accept ? 'They are in.' : 'Declined.' });
@@ -179,7 +165,7 @@ exports.askToJoin = async (req, res) => {
 
     if (saved.length) {
       const deciders = await activeMembers(company.id, (q) => q.in('role', DECIDERS)).catch(() => []);
-      await tell(req, deciders.map((m) => m.user_id), {
+      await tell(req.io, deciders.map((m) => m.user_id), {
         company_id: company.id,
         title: `${nameOf(req.user)} wants to join`,
         message: `They used the link for ${company.name}. Accept or decline them.`,

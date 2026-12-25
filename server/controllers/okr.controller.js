@@ -3,6 +3,7 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { actorRole } = require('../utils/roles');
 const { isUuid } = require('../utils/input');
+const { tell } = require('../utils/notify');
 const { findInCompany, areActiveMembers, departmentInCompany } = require('../utils/access');
 const { workBehind } = require('../utils/goals');
 const {
@@ -40,11 +41,7 @@ async function logActivity(req, action, details) {
 
 async function notify(req, userId, title, message, link) {
   if (!userId || userId === req.user.id) return;
-  try {
-    await supabaseAdmin.from('notifications').insert({
-      user_id: userId, company_id: req.company.id, title, message, type: 'OKR', link, is_read: false,
-    });
-  } catch { /* non-fatal */ }
+  await tell(req.io, [userId], { company_id: req.company.id, title, message, type: 'OKR', link });
 }
 
 /** Who the caller is for permission checks: role plus the departments they manage. */

@@ -115,12 +115,12 @@ export default function Tasks() {
     e.preventDefault();
 
     if (!newTask.assignedTo) {
-      toast.error('Task creation failed: Please select an assignee.');
+      toast.error('Choose who does it.');
       return;
     }
 
     if (!newTask.title.trim()) {
-      toast.error('Please enter a task title.');
+      toast.error('Give the task a name.');
       return;
     }
 
@@ -147,7 +147,7 @@ export default function Tasks() {
       }
     } catch (err) {
       console.error('Create task error:', err);
-      toast.error(err.response?.data?.message || 'Failed to create task.');
+      toast.error(err.response?.data?.message || 'Could not create the task. Try again.');
     } finally {
       setSubmitting(false);
     }
@@ -216,7 +216,7 @@ export default function Tasks() {
       if (err.response?.data?.requiresProof && task) {
         setVerificationTask(task);
       } else {
-        toast.error(err.response?.data?.message || 'Permission denied: Cannot update task status.');
+        toast.error(err.response?.data?.message || 'Could not move the task. Try again.');
       }
     }
   };
@@ -300,7 +300,7 @@ export default function Tasks() {
         toast.success('Task deleted');
       }
     } catch (err) {
-      toast.error(err.response?.data?.message || 'Failed to delete task.');
+      toast.error(err.response?.data?.message || 'Could not delete the task. Try again.');
     }
   };
 

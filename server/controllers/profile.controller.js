@@ -1,5 +1,7 @@
 const { supabaseAdmin, createUserClient } = require('../config/supabase');
-const { escapeLike, hasStar } = require('../utils/input');
+const { escapeLike, hasStar, isUuid } = require('../utils/input');
+const { tell } = require('../utils/notify');
+const { forgetUser } = require('../utils/signed-in');
 
 // GET /api/users/search?q=
 // Runs as the signed-in user: the SQL function reads auth.uid() from the token
@@ -19,7 +21,7 @@ exports.searchUsersGlobal = async (req, res) => {
     res.status(200).json({ success: true, users: users || [] });
   } catch (error) {
     console.error('Search Users Global Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to search users.' });
+    res.status(500).json({ success: false, message: 'Could not search users. Try again.' });
   }
 };
 
@@ -41,64 +43,34 @@ exports.getUserProfile = async (req, res) => {
       .limit(1)
       .maybeSingle();
 
-    if (error || !profile) {
+    if (error) throw error;
+    if (!profile) {
       return res.status(404).json({ success: false, message: 'User not found.' });
     }
 
     const isSelf = req.user.id === profile.id;
 
-    // Check connection/follow status
-    let connectionStatus = 'NONE';
-    let isFollower = false;
-
-    if (!isSelf) {
-      const { data: connection } = await supabaseAdmin
+    const active = (userId, columns) => supabaseAdmin
+      .from('company_members').select(columns).eq('user_id', userId).eq('status', 'ACTIVE');
+    const [connection, mine, theirs] = await Promise.all([
+      isSelf ? { data: null } : supabaseAdmin
         .from('profile_connections')
         .select('status')
         .eq('requester_id', req.user.id)
         .eq('recipient_id', profile.id)
-        .maybeSingle();
+        .maybeSingle(),
+      active(req.user.id, 'company_id'),
+      active(profile.id, 'role, companies(id, name, logo, industry)'),
+    ]);
+    const failed = connection.error || mine.error || theirs.error;
+    if (failed) throw failed;
 
-      if (connection) {
-        connectionStatus = connection.status;
-        isFollower = connection.status === 'FOLLOWING' || connection.status === 'ACCEPTED';
-      }
-    }
-
-    // Check shared company memberships
-    const { data: myCompanies } = await supabaseAdmin
-      .from('company_members')
-      .select('company_id')
-      .eq('user_id', req.user.id)
-      .eq('status', 'ACTIVE');
-
-    const myCompanyIds = myCompanies?.map(c => c.company_id) || [];
-
-    let sharedCompanies = [];
-    if (myCompanyIds.length > 0) {
-      const { data: targetCompanies } = await supabaseAdmin
-        .from('company_members')
-        .select('company_id, role')
-        .eq('user_id', profile.id)
-        .eq('status', 'ACTIVE')
-        .in('company_id', myCompanyIds);
-
-      const targetCompanyIds = targetCompanies?.map(tc => tc.company_id) || [];
-      if (targetCompanyIds.length > 0) {
-        const { data: comps } = await supabaseAdmin
-          .from('companies')
-          .select('id, name, logo, industry')
-          .in('id', targetCompanyIds);
-
-        const compMap = {};
-        comps?.forEach(c => { compMap[c.id] = c; });
-
-        sharedCompanies = targetCompanies.map(tc => ({
-          ...(compMap[tc.company_id] || { id: tc.company_id, name: 'Workspace' }),
-          role: tc.role,
-        }));
-      }
-    }
+    const connectionStatus = connection.data?.status || 'NONE';
+    const isFollower = ['FOLLOWING', 'ACCEPTED'].includes(connectionStatus);
+    const myCompanies = new Set(mine.data.map((m) => m.company_id));
+    const sharedCompanies = theirs.data
+      .filter((m) => m.companies && myCompanies.has(m.companies.id))
+      .map((m) => ({ ...m.companies, role: m.role }));
 
     // Apply privacy settings if profile is private and viewer is not self and not an accepted follower
     const privacy = profile.privacy_settings || {};
@@ -118,7 +90,8 @@ exports.getUserProfile = async (req, res) => {
       sharedCompanies: canViewFull && !privacy.hide_companies ? sharedCompanies : (isSelf ? sharedCompanies : []),
       bio: canViewFull && !privacy.hide_bio ? profile.bio : null,
       skills: canViewFull && !privacy.hide_skills ? profile.skills : null,
-      phone: canViewFull && !privacy.hide_phone ? profile.phone : null,
+      // Anyone with an account can open a public profile, so a phone number is only for people of the same company.
+      phone: isSelf || (sharedCompanies.length > 0 && !privacy.hide_phone) ? profile.phone : null,
       social_links: canViewFull ? profile.social_links : null,
       created_at: profile.created_at,
     };
@@ -126,7 +99,7 @@ exports.getUserProfile = async (req, res) => {
     res.status(200).json({ success: true, profile: responseProfile });
   } catch (error) {
     console.error('Get User Profile Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to fetch user profile.' });
+    res.status(500).json({ success: false, message: 'Could not load user profile. Try again.' });
   }
 };
 
@@ -140,19 +113,25 @@ exports.followUser = async (req, res) => {
       return res.status(400).json({ success: false, message: 'You cannot follow yourself.' });
     }
 
-    // Fetch target profile to check if public
-    const { data: targetProfile, error: targetError } = await supabaseAdmin
-      .from('profiles')
-      .select('id, is_public, name')
-      .eq('id', targetId)
-      .single();
+    if (!isUuid(targetId)) return res.status(404).json({ success: false, message: 'Target user not found.' });
 
-    if (targetError || !targetProfile) {
+    const [{ data: targetProfile, error: targetError }, { data: existing, error: existingError }] = await Promise.all([
+      supabaseAdmin.from('profiles').select('id, is_public, name').eq('id', targetId).maybeSingle(),
+      supabaseAdmin.from('profile_connections').select('*').eq('requester_id', requesterId).eq('recipient_id', targetId).maybeSingle(),
+    ]);
+    if (targetError || existingError) throw targetError || existingError;
+
+    if (!targetProfile) {
       return res.status(404).json({ success: false, message: 'Target user not found.' });
     }
 
     const isPublic = targetProfile.is_public !== false;
     const status = isPublic ? 'FOLLOWING' : 'PENDING';
+
+    // Asking again changes nothing and tells nobody twice, unless a private profile has become public since.
+    if (existing && (existing.status !== 'PENDING' || !isPublic)) {
+      return res.status(200).json({ success: true, message: existing.status === 'PENDING' ? 'Your request is waiting for an answer.' : `You follow ${targetProfile.name}.`, status: existing.status, connection: existing });
+    }
 
     const { data: connection, error } = await supabaseAdmin
       .from('profile_connections')
@@ -167,29 +146,23 @@ exports.followUser = async (req, res) => {
 
     if (error) throw error;
 
-    // Send notification to target
-    await supabaseAdmin.from('notifications').insert({
-      user_id: targetId,
-      title: isPublic ? 'New follower' : 'Follow request received',
-      message: isPublic
-        ? `${req.user.name || req.user.username} started following you.`
-        : `${req.user.name || req.user.username} requested to follow you.`,
+    const who = req.user.name || req.user.username;
+    await tell(req.io, [targetId], {
+      title: isPublic ? 'New follower' : 'Follow request',
+      message: isPublic ? `${who} follows you.` : `${who} asks to follow you.`,
       type: isPublic ? 'ROLE_CHANGED' : 'INVITE',
       link: isPublic ? `/users/${req.user.username}` : '/profile',
-      is_read: false,
-      related_entity_id: requesterId,
-      entity_type: 'USER',
-    });
+    }, { related_entity_id: requesterId, entity_type: 'USER' });
 
     res.status(200).json({
       success: true,
-      message: isPublic ? `Now following ${targetProfile.name}!` : `Follow request sent to ${targetProfile.name}.`,
+      message: isPublic ? `Now following ${targetProfile.name}.` : `Follow request sent to ${targetProfile.name}.`,
       status,
       connection,
     });
   } catch (error) {
     console.error('Follow User Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to follow user.' });
+    res.status(500).json({ success: false, message: 'Could not follow user. Try again.' });
   }
 };
 
@@ -198,6 +171,7 @@ exports.unfollowUser = async (req, res) => {
   try {
     const { targetId } = req.params;
     const requesterId = req.user.id;
+    if (!isUuid(targetId)) return res.status(404).json({ success: false, message: 'Target user not found.' });
 
     const { error } = await supabaseAdmin
       .from('profile_connections')
@@ -207,10 +181,10 @@ exports.unfollowUser = async (req, res) => {
 
     if (error) throw error;
 
-    res.status(200).json({ success: true, message: 'Unfollowed successfully.' });
+    res.status(200).json({ success: true, message: 'You no longer follow them' });
   } catch (error) {
     console.error('Unfollow User Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to unfollow user.' });
+    res.status(500).json({ success: false, message: 'Could not unfollow user. Try again.' });
   }
 };
 
@@ -218,24 +192,29 @@ exports.unfollowUser = async (req, res) => {
 exports.respondToFollowRequest = async (req, res) => {
   try {
     const { connectionId } = req.params;
-    const { action } = req.body; // ACCEPT or REJECT
+    const { action } = req.body;
+    if (!['ACCEPT', 'REJECT'].includes(action)) return res.status(400).json({ success: false, message: 'Accept or reject the request.' });
+    if (!isUuid(connectionId)) return res.status(404).json({ success: false, message: 'Follow request not found.' });
 
     const { data: connection, error } = await supabaseAdmin
       .from('profile_connections')
       .select('*')
       .eq('id', connectionId)
       .eq('recipient_id', req.user.id)
-      .single();
+      .eq('status', 'PENDING')
+      .maybeSingle();
+    if (error) throw error;
 
-    if (error || !connection) {
+    if (!connection) {
       return res.status(404).json({ success: false, message: 'Follow request not found.' });
     }
 
     if (action === 'REJECT') {
-      await supabaseAdmin
+      const { error: deleteError } = await supabaseAdmin
         .from('profile_connections')
         .delete()
         .eq('id', connectionId);
+      if (deleteError) throw deleteError;
 
       return res.status(200).json({ success: true, message: 'Follow request rejected.' });
     }
@@ -250,43 +229,41 @@ exports.respondToFollowRequest = async (req, res) => {
 
     if (updateErr) throw updateErr;
 
-    // Notify requester
-    await supabaseAdmin.from('notifications').insert({
-      user_id: connection.requester_id,
+    await tell(req.io, [connection.requester_id], {
       title: 'Follow request accepted',
       message: `${req.user.name || 'User'} accepted your follow request.`,
       type: 'ROLE_CHANGED',
       link: `/users/${req.user.username}`,
-      is_read: false,
     });
 
-    res.status(200).json({ success: true, message: 'Follow request accepted!', connection: updated });
+    res.status(200).json({ success: true, message: 'Follow request accepted.', connection: updated });
   } catch (error) {
     console.error('Respond Follow Request Error:', error.message);
-    res.status(500).json({ success: false, message: 'Error processing follow request.' });
+    res.status(500).json({ success: false, message: 'Could not save your answer. Try again.' });
   }
 };
 
 // GET /api/users/me/connections
 exports.getMyConnections = async (req, res) => {
   try {
-    const { data: following } = await supabaseAdmin
-      .from('profile_connections')
-      .select('recipient_id, status')
-      .eq('requester_id', req.user.id)
-      .in('status', ['FOLLOWING', 'ACCEPTED']);
-
-    const { data: followers } = await supabaseAdmin
-      .from('profile_connections')
-      .select('requester_id, status')
-      .eq('recipient_id', req.user.id)
-      .in('status', ['FOLLOWING', 'ACCEPTED']);
-
-    const { data: pendingRequests } = await supabaseAdmin
-      .from('profile_connections')
-      .select('id, requester_id, created_at')
-      .eq('recipient_id', req.user.id)
-      .eq('status', 'PENDING');
+    const [{ data: following, error: e1 }, { data: followers, error: e2 }, { data: pendingRequests, error: e3 }] = await Promise.all([
+      supabaseAdmin
+        .from('profile_connections')
+        .select('recipient_id, status')
+        .eq('requester_id', req.user.id)
+        .in('status', ['FOLLOWING', 'ACCEPTED']),
+      supabaseAdmin
+        .from('profile_connections')
+        .select('requester_id, status')
+        .eq('recipient_id', req.user.id)
+        .in('status', ['FOLLOWING', 'ACCEPTED']),
+      supabaseAdmin
+        .from('profile_connections')
+        .select('id, requester_id, created_at')
+        .eq('recipient_id', req.user.id)
+        .eq('status', 'PENDING'),
+    ]);
+    if (e1 || e2 || e3) throw e1 || e2 || e3;
 
     // Fetch profiles for following, followers, and pending
     const allProfileIds = Array.from(new Set([
@@ -312,7 +289,7 @@ exports.getMyConnections = async (req, res) => {
     });
   } catch (error) {
     console.error('Get Connections Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to fetch connections.' });
+    res.status(500).json({ success: false, message: 'Could not load connections. Try again.' });
   }
 };
 
@@ -333,10 +310,11 @@ exports.updatePrivacySettings = async (req, res) => {
       .single();
 
     if (error) throw error;
+    forgetUser(req.user.id);
 
     res.status(200).json({ success: true, message: 'Privacy settings updated.', profile });
   } catch (error) {
     console.error('Update Privacy Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to update privacy settings.' });
+    res.status(500).json({ success: false, message: 'Could not update privacy settings. Try again.' });
   }
 };

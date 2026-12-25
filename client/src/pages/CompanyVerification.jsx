@@ -7,6 +7,8 @@ import {
 } from 'lucide-react';
 import { SettingsSection, SettingsRow } from '../components/settings/SettingsLayout';
 import toast from 'react-hot-toast';
+import useLoad from '../hooks/useLoad';
+import LoadFailed from '../components/LoadFailed';
 import useUnsaved from '../hooks/useUnsaved';
 import { PageSkeleton } from '../components/SkeletonLoader';
 import AccessRestricted from '../components/AccessRestricted';
@@ -45,7 +47,6 @@ export default function CompanyVerification() {
   const { activeCompany, user, companies } = useAuth();
   const { canSubmitVerification } = usePermissions();
   const [statusData, setStatusData] = useState(null);
-  const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [selectedCompanyId, setSelectedCompanyId] = useState(activeCompany?.id || null);
 
@@ -77,37 +78,29 @@ export default function CompanyVerification() {
     }
   }, [ownCompanies, selectedCompanyId]);
 
-  const fetchStatus = useCallback(async () => {
+  const checkedId = canSubmitVerification ? selectedCompany?.id : null;
+  const load = useCallback(async () => {
     // Only the Owner can view or submit verification; others never call the endpoint (it would answer 403).
-    if (!selectedCompany || !canSubmitVerification) { setLoading(false); return; }
+    if (!checkedId) return null;
     try {
-      const res = await API.get(`/companies/${selectedCompany.id}/verification`);
-      if (res.data.success) {
-        setStatusData(res.data);
-      }
+      const res = await API.get(`/companies/${checkedId}/verification`);
+      return () => setStatusData(res.data);
     } catch (err) {
-      // Only Owners and Admins may view verification details.
-      if (err.response?.status === 403) setStatusData(null);
-      console.error('Fetch verification status error:', err);
-    } finally {
-      setLoading(false);
+      if (err.response?.status === 403) return () => setStatusData(null);
+      throw err;
     }
-  }, [selectedCompany, canSubmitVerification]);
-
-  useEffect(() => {
-    setLoading(true);
-    fetchStatus();
-  }, [fetchStatus]);
+  }, [checkedId]);
+  const { loading, failed, reload } = useLoad(load, ['company']);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!selectedCompany) {
-      toast.error('Please select one of your companies to apply for verification.');
+      toast.error('Choose a company first.');
       return;
     }
 
     if (!formData.identityHolderName?.trim() || !formData.businessRegistrationNumber?.trim() || !formData.companyDocumentLink?.trim()) {
-      toast.error('Identity holder name, registration number, and document link are required.');
+      toast.error('Fill in the name, the registration number and the document link.');
       return;
     }
 
@@ -116,11 +109,11 @@ export default function CompanyVerification() {
       const res = await API.post(`/companies/${selectedCompany.id}/verification`, formData);
       if (res.data.success) {
         toast.success(res.data.message);
-        fetchStatus();
+        reload({ quiet: true });
       }
     } catch (err) {
       console.error('Verification submission error:', err);
-      toast.error(err.response?.data?.message || 'Failed to submit verification request.');
+      toast.error(err.response?.data?.message || 'Could not send the request. Try again.');
     } finally {
       setSubmitting(false);
     }
@@ -133,6 +126,7 @@ export default function CompanyVerification() {
   if (loading) {
     return <PageSkeleton shape="settings" width="max-w-4xl" />;
   }
+  if (failed) return <LoadFailed onRetry={reload} />;
 
   const isVerified = statusData?.isVerified;
   const verificationStatus = statusData?.companyStatus || 'UNVERIFIED';

@@ -7,6 +7,8 @@ const { isDay } = require('../utils/input');
 const { TASK_PRIORITIES, lower, normalizeEnum } = require('../utils/enums');
 const { plan, readSchedule, dayNumber } = require('../utils/repeats');
 
+const MAX_TITLE = 200; // as for a task
+
 /** Company managers change every repeat, a department manager those they made, as with deleting tasks. */
 const requireRepeat = async (req, res) => {
   const repeat = await findInCompany('task_repeats', req.params.repeatId, req.company.id);
@@ -42,7 +44,7 @@ exports.getRepeats = async (req, res) => {
     });
   } catch (error) {
     console.error('Get Repeats Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to load the repeating tasks.' });
+    res.status(500).json({ success: false, message: 'Could not load the repeating tasks. Try again.' });
   }
 };
 
@@ -57,6 +59,7 @@ exports.updateRepeat = async (req, res) => {
 
     if (title !== undefined) {
       if (typeof title !== 'string' || !title.trim()) return refuse('Task title is required.');
+      if (title.trim().length > MAX_TITLE) return refuse(`Use up to ${MAX_TITLE} letters for the title.`);
       changes.title = title.trim();
     }
     if (priority !== undefined) {
@@ -100,7 +103,7 @@ exports.updateRepeat = async (req, res) => {
     res.status(200).json({ success: true, message: 'Saved.', repeat: data });
   } catch (error) {
     console.error('Update Repeat Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to save the repeating task.' });
+    res.status(500).json({ success: false, message: 'Could not save the repeating task. Try again.' });
   }
 };
 
@@ -114,6 +117,6 @@ exports.deleteRepeat = async (req, res) => {
     res.status(200).json({ success: true, message: 'The task no longer repeats.' });
   } catch (error) {
     console.error('Delete Repeat Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to stop the repeating task.' });
+    res.status(500).json({ success: false, message: 'Could not stop the repeating task. Try again.' });
   }
 };

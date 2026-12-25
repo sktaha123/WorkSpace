@@ -48,7 +48,7 @@ export default function ObjectiveFormModal({
         if (!body.parent_id) delete body.parent_id;
         res = await okrApi.createObjective(companyId, body);
       }
-      toast.success(editing ? 'Goal updated.' : 'Goal created.');
+      toast.success(editing ? 'Goal updated' : 'Goal created');
       onClose();
       await onSaved(res.objective);
     } catch (err) {

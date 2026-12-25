@@ -29,22 +29,20 @@ export default defineConfig({
     serviceWorker()
   ],
   optimizeDeps: {
-    include: ['react', 'react-dom', 'react-router-dom', 'lucide-react', 'axios', 'socket.io-client', 'recharts', 'react-hot-toast']
+    include: ['react', 'react-dom', 'react-router-dom', 'lucide-react', 'axios', 'socket.io-client', 'react-hot-toast']
   },
   build: {
     chunkSizeWarningLimit: 700,
     rollupOptions: {
       output: {
+        // By the name of the package, so that a screen's own libraries stay with that screen.
         manualChunks(id) {
-          if (id.includes('node_modules')) {
-            if (id.includes('react') || id.includes('react-dom') || id.includes('react-router-dom') || id.includes('react-hot-toast')) {
-              return 'react-vendor';
-            }
-            if (id.includes('recharts')) return 'charts';
-            if (id.includes('lucide-react')) return 'icons';
-            if (id.includes('socket.io-client')) return 'socket';
-            if (id.includes('axios')) return 'api';
-          }
+          const name = id.split('node_modules/').at(-1).split('/')[0];
+          if (!id.includes('node_modules')) return undefined;
+          if (['react', 'react-dom', 'scheduler', 'react-router', 'react-router-dom', 'react-hot-toast', 'goober'].includes(name)) return 'react-vendor';
+          if (name === 'axios') return 'api';
+          if (/^(socket|engine)\.io/.test(name)) return 'socket';
+          return undefined;
         },
       },
     },

@@ -34,7 +34,7 @@ export default function KeyResultFormModal({ isOpen, onClose, companyId, objecti
       if (form.type === 'NUMERIC') body.unit = form.unit;
       if (editing) await okrApi.updateKeyResult(companyId, keyResult.id, body);
       else await okrApi.createKeyResult(companyId, objectiveId, { ...body, type: form.type });
-      toast.success(editing ? 'Key result updated.' : 'Key result added.');
+      toast.success(editing ? 'Key result updated' : 'Key result added');
       onClose();
       await onSaved();
     } catch (err) {

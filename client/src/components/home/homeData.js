@@ -1,5 +1,6 @@
 // What Home reads and how it orders it. Shared by the manager and employee Home screens.
 import API from '../../services/api';
+import { question, withMemory } from '../../services/memory';
 import { okrApi } from '../../services/okrApi';
 import { formatDate, needsUpdate, checkinAgeLabel, pickDefaultCycle } from '../../utils/okr';
 import { projectPace } from '../../utils/project';
@@ -17,6 +18,7 @@ export const plural = (count, one, many) => `${count} ${count === 1 ? one : many
 
 /** Everything Home shows, from the same endpoints the other screens use. A failed part is null, not empty. Without `goals` those are not read. */
 export async function loadHome(companyId, canReview, goals = true) {
+  const asked = question();
   const part = (promise) => promise.catch((err) => { console.error('Home:', err); return null; });
   const [tasks, mine, verifications, leaves, attendance, company, cycles, projects, customers, suggestions, holidays] = await Promise.all([
     part(API.get(`/companies/${companyId}/tasks`).then((r) => r.data.tasks || [])),
@@ -34,11 +36,19 @@ export async function loadHome(companyId, canReview, goals = true) {
 
   const cycleId = pickDefaultCycle(cycles);
   const objectives = cycles === null ? null
-    : cycleId ? await part(okrApi.listObjectives(companyId, { cycle: cycleId }).then((r) => r.objectives || []))
+    : cycleId ? await part(withMemory(asked, () => okrApi.listObjectives(companyId, { cycle: cycleId })).then((r) => r.objectives || []))
       : [];
 
   const cycle = (cycles || []).find((c) => c.id === cycleId) || null;
   return { tasks, keyResults: mine, verifications, leaves, attendance, members: company, objectives, cycle, projects, customers, suggestions, holidays };
+}
+
+/** Opens Home: what it showed last time at once, then what is true now. `show` gets each. */
+export async function openHome(show, ...about) {
+  const asked = { used: false };
+  const since = Date.now();
+  show(await withMemory(asked, () => loadHome(...about)));
+  if (asked.used) show(await withMemory({ since }, () => loadHome(...about)));
 }
 
 /** A refresh in which one part failed keeps that part as it was. */

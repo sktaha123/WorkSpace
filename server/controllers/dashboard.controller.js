@@ -4,141 +4,93 @@ const { isLate } = require('../utils/due');
 const { weeklySummary } = require('../utils/weekly-summary');
 const { daySummary, withPhotos, LOOK_BACK_DAYS } = require('../utils/day-summary');
 const { customersOn, inLines } = require('../utils/site-diary');
-const { clock, addDays } = require('../utils/clock');
-const { isDay } = require('../utils/input');
+const { clock, addDays, mondayOf } = require('../utils/clock');
+const { isDay, isUuid } = require('../utils/input');
+const { allRows } = require('../utils/rows');
+
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const REVIEW_MS = 48 * 60 * 60 * 1000; // work that waits longer than this for an answer is shown as waiting too long
+const LONGEST_RANGE = 366; // days
+
+/** The first and last day of a period, in the company's calendar. */
+const RANGES = {
+  today: (today) => [today, today],
+  this_week: (today) => [mondayOf(today), addDays(mondayOf(today), 6)],
+  last_week: (today) => [addDays(mondayOf(today), -7), addDays(mondayOf(today), -1)],
+  this_month: (today) => [`${today.slice(0, 7)}-01`, lastOfMonth(today)],
+  last_month: (today) => { const end = addDays(`${today.slice(0, 7)}-01`, -1); return [`${end.slice(0, 7)}-01`, end]; },
+  ytd: (today) => [`${today.slice(0, 4)}-01-01`, lastOfMonth(today)],
+  last_year: (today) => { const year = Number(today.slice(0, 4)) - 1; return [`${year}-01-01`, `${year}-12-31`]; },
+};
+const lastOfMonth = (day) => {
+  const [year, month] = day.split('-').map(Number);
+  return new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+};
+
+/** What the chart calls the point a day belongs to: a weekday, a month, or the day itself. */
+const labeller = (range) => (day) => {
+  if (['this_week', 'last_week'].includes(range)) return DAY_NAMES[new Date(`${day}T00:00:00Z`).getUTCDay()];
+  const month = MONTH_NAMES[Number(day.slice(5, 7)) - 1];
+  return ['ytd', 'last_year'].includes(range) ? month : `${Number(day.slice(8, 10))} ${month}`;
+};
 
 exports.getDashboardStats = async (req, res) => {
   try {
     const companyId = req.company.id;
     const userId = req.user.id;
     const role = req.membership.role;
-    const departmentId = req.membership.department_id;
 
-    const { range = 'this_month', fromDate, toDate, projectId } = req.query;
+    const { fromDate, toDate, projectId } = req.query;
+    const custom = Boolean(fromDate && toDate);
+    const range = custom ? 'custom' : Object.hasOwn(RANGES, req.query.range) ? req.query.range : 'this_month';
+    if (custom && (!isDay(fromDate) || !isDay(toDate) || toDate < fromDate || toDate > addDays(fromDate, LONGEST_RANGE))) {
+      return res.status(400).json({ success: false, message: 'Choose a first and a last day, at most a year apart.' });
+    }
+    const oneProject = projectId && projectId !== 'all';
+    if (oneProject && !isUuid(projectId)) return res.status(400).json({ success: false, message: 'Project not found.' });
 
     const now = new Date();
-    let startDate;
-    let endDate;
-
-    if (fromDate && toDate) {
-      startDate = new Date(fromDate);
-      endDate = new Date(toDate);
-      endDate.setHours(23, 59, 59, 999);
-    } else {
-      switch (range) {
-        case 'today':
-          startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-          endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
-          break;
-        case 'this_week': {
-          const dayOfWeek = now.getDay();
-          startDate = new Date(now);
-          startDate.setDate(now.getDate() - dayOfWeek);
-          startDate.setHours(0, 0, 0, 0);
-          endDate = new Date(startDate);
-          endDate.setDate(startDate.getDate() + 6);
-          endDate.setHours(23, 59, 59, 999);
-          break;
-        }
-        case 'last_week': {
-          const dayOfWeek = now.getDay();
-          const daysToLastMon = (dayOfWeek === 0 ? 7 : dayOfWeek) + 6;
-          startDate = new Date(now);
-          startDate.setDate(now.getDate() - daysToLastMon);
-          startDate.setHours(0, 0, 0, 0);
-          endDate = new Date(startDate);
-          endDate.setDate(startDate.getDate() + 6);
-          endDate.setHours(23, 59, 59, 999);
-          break;
-        }
-        case 'last_month': {
-          startDate = new Date(now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0, 0);
-          endDate = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999);
-          break;
-        }
-        case 'ytd':
-          startDate = new Date(now.getFullYear(), 0, 1, 0, 0, 0, 0);
-          endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
-          break;
-        case 'last_year':
-          startDate = new Date(now.getFullYear() - 1, 0, 1, 0, 0, 0, 0);
-          endDate = new Date(now.getFullYear() - 1, 11, 31, 23, 59, 59, 999);
-          break;
-        case 'this_month':
-        default:
-          startDate = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
-          endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
-          break;
-      }
-    }
-
-    const todayStr = now.toISOString().split('T')[0];
-    const isWeekly = ['last_week', 'this_week'].includes(range);
-    const isYearly = ['last_year', 'ytd'].includes(range);
-    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-    const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-    // Pre-generate ordered buckets
-    let bucketKeys = [];
-    if (isWeekly) {
-      for (let i = 0; i < 7; i++) {
-        const d = new Date(startDate);
-        d.setDate(startDate.getDate() + i);
-        bucketKeys.push(dayNames[d.getDay()]);
-      }
-    } else if (isYearly) {
-      bucketKeys = monthNames.slice();
-    } else {
-      let cursor = new Date(startDate);
-      while (cursor <= endDate) {
-        bucketKeys.push(`${cursor.getDate()} ${monthNames[cursor.getMonth()]}`);
-        cursor.setDate(cursor.getDate() + 1);
-      }
-    }
-
+    const { today } = clock(now);
+    const [firstDay, lastDay] = custom ? [fromDate, toDate] : RANGES[range](today);
+    const labelOf = labeller(range);
     const performanceMap = {};
-    bucketKeys.forEach(k => { performanceMap[k] = { label: k, completed: 0, created: 0, rejected: 0 }; });
-
-    // Build tasks query scoped by role
-    let tasksQuery = supabaseAdmin
-      .from('tasks')
-      .select('id, status, created_at, updated_at, submitted_at, reviewed_at, deadline, due_date, assigned_to, project_id, rejection_count, effort_points, is_late, verification_status')
-      .eq('company_id', companyId);
-
-    if (projectId && projectId !== 'all') {
-      tasksQuery = tasksQuery.eq('project_id', projectId);
+    for (let day = firstDay; day <= lastDay; day = addDays(day, 1)) {
+      performanceMap[labelOf(day)] ||= { label: labelOf(day), completed: 0, created: 0, rejected: 0 };
     }
-    // Manager sees only their dept; Employee only their tasks
-    if (role === 'EMPLOYEE') {
-      tasksQuery = tasksQuery.eq('assigned_to', userId);
-    }
+    /** Adds one to the point of the chart that a moment falls on. */
+    const mark = (moment, what) => {
+      if (!moment) return;
+      const day = clock(new Date(moment)).today;
+      if (day >= firstDay && day <= lastDay) performanceMap[labelOf(day)][what] += 1;
+    };
 
-    const slaThresholdHours = 48;
-    const slaThresholdMs = slaThresholdHours * 60 * 60 * 1000;
+    const tasksQuery = () => {
+      const query = supabaseAdmin
+        .from('tasks')
+        .select('id, status, created_at, updated_at, submitted_at, reviewed_at, deadline, due_date, assigned_to, project_id, rejection_count, effort_points, is_late, verification_status')
+        .eq('company_id', companyId)
+        .order('id', { ascending: true });
+      if (oneProject) query.eq('project_id', projectId);
+      if (role === 'EMPLOYEE') query.eq('assigned_to', userId);
+      return query;
+    };
+    const count = (table) => supabaseAdmin.from(table).select('id', { count: 'exact', head: true }).eq('company_id', companyId);
 
-    const [
-      { count: totalEmployees },
-      { count: totalProjects },
-      { count: completedProjects },
-      { data: tasks },
-      { count: todayAttendanceCount },
-      { count: myAssignedTasks },
-      { count: myCompletedTasks },
-      { data: projects },
-      { data: allMembers },
-      { data: departments },
-    ] = await Promise.all([
-      supabaseAdmin.from('company_members').select('*', { count: 'exact', head: true }).eq('company_id', companyId).eq('status', 'ACTIVE'),
-      supabaseAdmin.from('projects').select('*', { count: 'exact', head: true }).eq('company_id', companyId),
-      supabaseAdmin.from('projects').select('*', { count: 'exact', head: true }).eq('company_id', companyId).eq('status', 'COMPLETED'),
-      tasksQuery,
-      supabaseAdmin.from('attendance').select('*', { count: 'exact', head: true }).eq('company_id', companyId).eq('date', todayStr).eq('status', 'PRESENT'),
-      supabaseAdmin.from('tasks').select('*', { count: 'exact', head: true }).eq('company_id', companyId).eq('assigned_to', userId).neq('status', 'COMPLETED'),
-      supabaseAdmin.from('tasks').select('*', { count: 'exact', head: true }).eq('company_id', companyId).eq('assigned_to', userId).eq('status', 'COMPLETED'),
-      supabaseAdmin.from('projects').select('id, name').eq('company_id', companyId).order('name'),
+    const [tasks, ...answers] = await Promise.all([
+      allRows(tasksQuery),
+      count('attendance').eq('date', today).eq('status', 'PRESENT'),
+      count('tasks').eq('assigned_to', userId).neq('status', 'COMPLETED'),
+      count('tasks').eq('assigned_to', userId).eq('status', 'COMPLETED'),
+      supabaseAdmin.from('projects').select('id, name, status').eq('company_id', companyId).order('name'),
       supabaseAdmin.from('company_members').select('user_id, role, department_id').eq('company_id', companyId).eq('status', 'ACTIVE'),
       supabaseAdmin.from('departments').select('id, name, manager_id').eq('company_id', companyId),
     ]);
+    // Zeros in place of numbers that could not be read would look like the truth.
+    const failed = answers.find((answer) => answer.error);
+    if (failed) throw failed.error;
+    const [{ count: todayAttendanceCount }, { count: myAssignedTasks }, { count: myCompletedTasks },
+      { data: projects }, { data: allMembers }, { data: departments }] = answers;
 
     let todoCount = 0, inProgressCount = 0, reviewCount = 0, completedCount = 0, overdueCount = 0;
     let reviewSlaBreaches = 0;
@@ -149,7 +101,7 @@ exports.getDashboardStats = async (req, res) => {
 
     const employeeTaskMap = {}; // userId => { total, completed, firstPass, rejected, late, onTime }
 
-    (tasks || []).forEach(t => {
+    tasks.forEach(t => {
       const isOverdue = t.status !== 'COMPLETED' && isLate(t, now);
       if (isOverdue) overdueCount++;
       if (t.status === 'TODO') todoCount++;
@@ -158,7 +110,7 @@ exports.getDashboardStats = async (req, res) => {
         reviewCount++;
         // SLA breach: in review for more than 48h
         const reviewEnteredAt = new Date(t.submitted_at || t.updated_at);
-        if ((now - reviewEnteredAt) > slaThresholdMs) reviewSlaBreaches++;
+        if ((now - reviewEnteredAt) > REVIEW_MS) reviewSlaBreaches++;
       }
       else if (t.status === 'COMPLETED') {
         completedCount++;
@@ -181,30 +133,10 @@ exports.getDashboardStats = async (req, res) => {
         }
       }
 
-      // Chart buckets — velocity trend
-      // Bug fix: use reviewed_at || updated_at so completed tasks always land in a bucket
-      if (t.status === 'COMPLETED') {
-        const completedAt = new Date(t.reviewed_at || t.updated_at);
-        if (completedAt >= startDate && completedAt <= endDate) {
-          const label = isWeekly ? dayNames[completedAt.getDay()] : isYearly ? monthNames[completedAt.getMonth()] : `${completedAt.getDate()} ${monthNames[completedAt.getMonth()]}`;
-          if (performanceMap[label] !== undefined) performanceMap[label].completed++;
-        }
-      }
-      if (t.created_at) {
-        const createdAt = new Date(t.created_at);
-        if (createdAt >= startDate && createdAt <= endDate) {
-          const label = isWeekly ? dayNames[createdAt.getDay()] : isYearly ? monthNames[createdAt.getMonth()] : `${createdAt.getDate()} ${monthNames[createdAt.getMonth()]}`;
-          if (performanceMap[label] !== undefined) performanceMap[label].created++;
-        }
-      }
-      // Bug fix: count +1 per rejected task (not cumulative rejection_count); use submitted_at as event date
-      if ((t.rejection_count || 0) > 0) {
-        const rejectedAt = new Date(t.submitted_at || t.updated_at);
-        if (rejectedAt >= startDate && rejectedAt <= endDate) {
-          const label = isWeekly ? dayNames[rejectedAt.getDay()] : isYearly ? monthNames[rejectedAt.getMonth()] : `${rejectedAt.getDate()} ${monthNames[rejectedAt.getMonth()]}`;
-          if (performanceMap[label] !== undefined) performanceMap[label].rejected += 1;
-        }
-      }
+      // The chart. A task counts as sent back once, however often that happened.
+      if (t.status === 'COMPLETED') mark(t.reviewed_at || t.updated_at, 'completed');
+      mark(t.created_at, 'created');
+      if ((t.rejection_count || 0) > 0) mark(t.submitted_at || t.updated_at, 'rejected');
 
       // Per-member accumulation
       // Bug fix: em.submitted previously double-counted (once in COMPLETED block, once in submitted_at block)
@@ -216,7 +148,6 @@ exports.getDashboardStats = async (req, res) => {
         em.total++;
         if (t.status === 'COMPLETED') {
           em.completed++;
-          if ((t.rejection_count || 0) === 0) em.firstPass++;
         }
         if ((t.rejection_count || 0) > 0) em.rejected++;
         if (t.is_late) em.late++;
@@ -224,6 +155,7 @@ exports.getDashboardStats = async (req, res) => {
         const memberWentThroughReview = !!(t.submitted_at || (t.verification_status && t.verification_status !== 'NONE'));
         if (memberWentThroughReview) {
           em.submitted++;
+          if (t.status === 'COMPLETED' && (t.rejection_count || 0) === 0) em.firstPass++;
           if (t.submitted_at && (t.due_date || t.deadline)) {
             if (!isLate(t, t.submitted_at)) em.onTime++;
           }
@@ -231,8 +163,8 @@ exports.getDashboardStats = async (req, res) => {
       }
     });
 
-    const performance = bucketKeys.map(k => performanceMap[k]);
-    const totalTasks = (tasks || []).length;
+    const performance = Object.values(performanceMap);
+    const totalTasks = tasks.length;
     const pendingTasks = todoCount + inProgressCount + reviewCount;
     const taskCompletionRate = totalTasks > 0 ? Math.round((completedCount / totalTasks) * 100) : 0;
     const firstTimeApprovalRate = totalSubmitted > 0 ? Math.round((firstPassApprovals / totalSubmitted) * 100) : 0;
@@ -243,9 +175,10 @@ exports.getDashboardStats = async (req, res) => {
     let teamMatrix = [];
     let productivity = [];
     if (empUserIds.length > 0) {
-      const { data: empProfiles } = await supabaseAdmin.from('profiles').select('id, name, username, avatar_url').in('id', empUserIds);
+      const { data: empProfiles, error: profilesError } = await supabaseAdmin.from('profiles').select('id, name, username, avatar_url').in('id', empUserIds);
+      if (profilesError) throw profilesError;
       const memberRoleMap = {};
-      (allMembers || []).forEach(m => { memberRoleMap[m.user_id] = m.role; });
+      allMembers.forEach(m => { memberRoleMap[m.user_id] = m.role; });
 
       const mappedProfiles = (empProfiles || []).map(p => {
         const em = employeeTaskMap[p.id] || {};
@@ -278,13 +211,13 @@ exports.getDashboardStats = async (req, res) => {
 
     // Department health matrix
     const deptMap = {};
-    (departments || []).map(d => { deptMap[d.id] = { id: d.id, name: d.name, manager_id: d.manager_id, total: 0, completed: 0, overdue: 0, effortTotal: 0 }; });
+    departments.forEach(d => { deptMap[d.id] = { id: d.id, name: d.name, manager_id: d.manager_id, total: 0, completed: 0, overdue: 0, effortTotal: 0 }; });
 
     // Build dept member map
     const memberDeptMap = {};
-    (allMembers || []).forEach(m => { if (m.department_id) memberDeptMap[m.user_id] = m.department_id; });
+    allMembers.forEach(m => { if (m.department_id) memberDeptMap[m.user_id] = m.department_id; });
 
-    (tasks || []).forEach(t => {
+    tasks.forEach(t => {
       const deptId = memberDeptMap[t.assigned_to];
       if (deptId && deptMap[deptId]) {
         const d = deptMap[deptId];
@@ -305,7 +238,7 @@ exports.getDashboardStats = async (req, res) => {
 
     // Project health matrix
     const projectTaskMap = {};
-    (tasks || []).forEach(t => {
+    tasks.forEach(t => {
       if (!t.project_id) return;
       if (!projectTaskMap[t.project_id]) projectTaskMap[t.project_id] = { total: 0, completed: 0, overdue: 0, effortTotal: 0 };
       const pm = projectTaskMap[t.project_id];
@@ -316,7 +249,7 @@ exports.getDashboardStats = async (req, res) => {
       if (isOverdue) pm.overdue++;
     });
 
-    const projectHealth = (projects || []).map(p => {
+    const projectHealth = projects.map(p => {
       const pm = projectTaskMap[p.id] || { total: 0, completed: 0, overdue: 0, effortTotal: 0 };
       return {
         id: p.id,
@@ -341,9 +274,9 @@ exports.getDashboardStats = async (req, res) => {
         verificationStatus: req.company.verification_status,
       },
       stats: {
-        totalEmployees: totalEmployees || 1,
-        totalProjects: totalProjects || 0,
-        completedProjects: completedProjects || 0,
+        totalEmployees: allMembers.length || 1,
+        totalProjects: projects.length,
+        completedProjects: projects.filter((p) => p.status === 'COMPLETED').length,
         totalTasks,
         pendingTasks,
         completedTasksCount: completedCount,
@@ -372,11 +305,11 @@ exports.getDashboardStats = async (req, res) => {
         projectHealth,
       },
       // Employees get the names of projects they have tasks in, not the whole list.
-      projects: (projects || []).filter((p) => role !== 'EMPLOYEE' || projectTaskMap[p.id]),
+      projects: projects.filter((p) => role !== 'EMPLOYEE' || projectTaskMap[p.id]).map(({ id, name }) => ({ id, name })),
     });
   } catch (error) {
     console.error('Dashboard Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to fetch dashboard metrics.' });
+    res.status(500).json({ success: false, message: 'Could not load dashboard metrics. Try again.' });
   }
 };
 
@@ -387,7 +320,7 @@ exports.getWeeklySummary = async (req, res) => {
     res.status(200).json({ success: true, summary: await weeklySummary(req.company.id) });
   } catch (error) {
     console.error('Weekly Summary Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to load the weekly summary.' });
+    res.status(500).json({ success: false, message: 'Could not load the weekly summary. Try again.' });
   }
 };
 
@@ -407,6 +340,6 @@ exports.getDaySummary = async (req, res) => {
     res.status(200).json({ success: true, summary: { ...summary, workFor: inLines(customers) } });
   } catch (error) {
     console.error('Day Summary Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to load the day.' });
+    res.status(500).json({ success: false, message: 'Could not load the day. Try again.' });
   }
 };

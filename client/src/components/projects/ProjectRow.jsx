@@ -22,7 +22,7 @@ export default function ProjectRow({ project }) {
           <span className="mt-0.5 block truncate text-xs text-fg-3">{project.description || 'No description.'}</span>
           <span className="mt-1.5 flex flex-wrap gap-x-3 text-xs text-fg-3">
             <span>{count} task{count === 1 ? '' : 's'}</span>
-            {Number(project.budget) > 0 && <span className="font-mono">${Number(project.budget).toLocaleString()}</span>}
+            {Number(project.budget) > 0 && <span>Budget <span className="font-mono">{Number(project.budget).toLocaleString()}</span></span>}
           </span>
           {project.members?.length > 0 && (
             <span className="mt-2 flex items-center -space-x-1.5">

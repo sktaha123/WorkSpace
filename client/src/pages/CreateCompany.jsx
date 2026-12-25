@@ -39,7 +39,7 @@ export default function CreateCompany() {
       }
     } catch (err) {
       console.error('Create company error:', err);
-      toast.error(err.response?.data?.message || 'Failed to create company.');
+      toast.error(err.response?.data?.message || 'Could not create the company. Try again.');
     } finally {
       setLoading(false);
     }

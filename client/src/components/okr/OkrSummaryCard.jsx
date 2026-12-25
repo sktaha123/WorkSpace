@@ -36,7 +36,7 @@ export default function OkrSummaryCard() {
       ]);
       setState({ loading: false, error: null, cycle, objectives: all.objectives || [], mine });
     } catch (err) {
-      if (!quiet) setState((s) => ({ ...s, loading: false, error: errorMessage(err, 'Could not load OKRs.') }));
+      if (!quiet) setState((s) => ({ ...s, loading: false, error: errorMessage(err, 'Could not load the goals.') }));
     }
   }, [companyId]);
 

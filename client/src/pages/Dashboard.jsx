@@ -3,6 +3,7 @@ import { AlertTriangle, Download } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
 import Overview from '../components/phone/Overview';
+import { saveCsv } from '../utils/csv';
 import useLoad from '../hooks/useLoad';
 import LoadFailed from '../components/LoadFailed';
 import { useIsPhone } from '../hooks/useIsPhone';
@@ -47,18 +48,10 @@ const COLUMNS = [
   { key: 'onTimeRate', label: 'On time', suffix: '%' },
 ];
 
-function exportCSV(teamMatrix) {
-  const header = 'Name,Role,Assigned Tasks,Completed,First-Pass Rate %,Rejection Rate %,On-Time Rate %\n';
-  const rows = teamMatrix.map((m) =>
-    `"${String(m.name).replace(/"/g, '""')}",${m.role},${m.assignedTasks},${m.completed},${m.firstPassRate},${m.rejectionRate},${m.onTimeRate}`
-  ).join('\n');
-  const url = URL.createObjectURL(new Blob([header + rows], { type: 'text/csv' }));
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'goalstrand_analytics.csv';
-  link.click();
-  URL.revokeObjectURL(url);
-}
+const exportCSV = (teamMatrix) => saveCsv('goalstrand_analytics.csv', [
+  ['Name', 'Role', 'Assigned Tasks', 'Completed', 'First-Pass Rate %', 'Rejection Rate %', 'On-Time Rate %'],
+  ...teamMatrix.map((m) => [m.name, m.role, m.assignedTasks, m.completed, m.firstPassRate, m.rejectionRate, m.onTimeRate]),
+]);
 
 function TeamTable({ rows }) {
   const [sort, setSort] = useState({ key: 'completed', desc: true });

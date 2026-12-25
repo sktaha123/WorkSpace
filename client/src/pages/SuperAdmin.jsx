@@ -1,11 +1,14 @@
 import PageHeader from '../components/PageHeader';
 import Segmented from '../components/ui/Segmented';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import API from '../services/api';
 import {
   Building2, Check, X, ExternalLink
 } from 'lucide-react';
 import toast from 'react-hot-toast';
+import useLoad from '../hooks/useLoad';
+import LoadFailed from '../components/LoadFailed';
+import { useConfirm } from '../context/confirmStore';
 import { PageSkeleton } from '../components/SkeletonLoader';
 import Modal from '../components/Modal';
 import AccessRestricted from '../components/AccessRestricted';
@@ -16,55 +19,44 @@ const sentence = (value) => String(value || '').charAt(0) + String(value || '').
 
 export default function SuperAdmin() {
   const { isSuperAdmin } = useAuth();
+  const confirm = useConfirm();
   const [activeTab, setActiveTab] = useState('companies');
   const [companies, setCompanies] = useState([]);
   const [verifications, setVerifications] = useState([]);
   const [stats, setStats] = useState({});
-  const [loading, setLoading] = useState(true);
 
   // Rejection Modal State
   const [rejectingId, setRejectingId] = useState(null);
   const [rejectionReason, setRejectionReason] = useState('');
   const [submittingReview, setSubmittingReview] = useState(false);
 
-  const fetchGlobalData = useCallback(async () => {
-    try {
-      const [compRes, verifRes] = await Promise.all([
-        API.get('/superadmin/companies'),
-        API.get('/superadmin/verifications'),
-      ]);
-
-      if (compRes.data.success) {
-        setCompanies(compRes.data.companies || []);
-        setStats(compRes.data.stats || {});
-      }
-
-      if (verifRes.data.success) {
-        setVerifications(verifRes.data.verifications || []);
-      }
-    } catch (err) {
-      console.error('Super admin error:', err);
-      toast.error('Super Admin authorization required.');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (isSuperAdmin) fetchGlobalData();
-  }, [fetchGlobalData, isSuperAdmin]);
+  const load = useCallback(async () => {
+    if (!isSuperAdmin) return null;
+    const [compRes, verifRes] = await Promise.all([
+      API.get('/superadmin/companies'),
+      API.get('/superadmin/verifications'),
+    ]);
+    return () => {
+      setCompanies(compRes.data.companies || []);
+      setStats(compRes.data.stats || {});
+      setVerifications(verifRes.data.verifications || []);
+    };
+  }, [isSuperAdmin]);
+  const { loading, failed, reload } = useLoad(load);
 
   const handleToggleStatus = async (companyId, currentStatus) => {
     const nextStatus = currentStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
+    const { name = 'this company' } = companies.find((c) => c.id === companyId) || {};
+    if (nextStatus === 'SUSPENDED' && !(await confirm({ title: `Suspend ${name}?`, message: 'Its people cannot use it until you turn it on again. Nothing is deleted.', confirmLabel: 'Suspend', tone: 'danger' }))) return;
     try {
       const res = await API.patch(`/superadmin/companies/${companyId}/status`, { status: nextStatus });
       if (res.data.success) {
-        toast.success(`Company ${nextStatus.toLowerCase()}!`);
-        fetchGlobalData();
+        toast.success(nextStatus === 'ACTIVE' ? 'Company is active again' : 'Company suspended');
+        reload({ quiet: true });
       }
     } catch (err) {
       console.error('Toggle status error:', err);
-      toast.error('Failed to change company status.');
+      toast.error(err.response?.data?.message || 'Could not change that. Try again.');
     }
   };
 
@@ -80,11 +72,11 @@ export default function SuperAdmin() {
         toast.success(res.data.message);
         setRejectingId(null);
         setRejectionReason('');
-        fetchGlobalData();
+        reload({ quiet: true });
       }
     } catch (err) {
       console.error('Review verification error:', err);
-      toast.error(err.response?.data?.message || 'Failed to review verification.');
+      toast.error(err.response?.data?.message || 'Could not save your answer. Try again.');
     } finally {
       setSubmittingReview(false);
     }
@@ -97,6 +89,7 @@ export default function SuperAdmin() {
   if (loading) {
     return <PageSkeleton />;
   }
+  if (failed) return <LoadFailed onRetry={reload} />;
 
   return (
     <div className="w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
@@ -152,7 +145,7 @@ export default function SuperAdmin() {
                         <span>{c.name}</span>
                       </td>
                       <td className="p-4 text-fg-2 font-medium">
-                        {owner.name || 'Owner'} ({owner.email || '—'})
+                        {owner.name || 'Owner'} ({owner.email || 'no email'})
                       </td>
                       <td className="p-4 font-mono text-xs font-bold text-fg-2">
                         {c.uniqueId || c.unique_id}

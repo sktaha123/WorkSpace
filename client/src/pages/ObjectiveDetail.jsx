@@ -80,21 +80,21 @@ export default function ObjectiveDetail() {
 
   const archive = async () => {
     if (!(await confirm({ title: 'Archive this goal?', message: 'It becomes read-only and can be restored later.', confirmLabel: 'Archive' }))) return;
-    try { await okrApi.archiveObjective(companyId, objective.id); toast.success('Goal archived.'); await load(); }
+    try { await okrApi.archiveObjective(companyId, objective.id); toast.success('Goal archived'); await load(); }
     catch (err) { toast.error(errorMessage(err, 'Could not archive.')); }
   };
   const restore = async () => {
-    try { await okrApi.updateObjective(companyId, objective.id, { status: 'ACTIVE' }); toast.success('Goal restored.'); await load(); }
+    try { await okrApi.updateObjective(companyId, objective.id, { status: 'ACTIVE' }); toast.success('Goal restored'); await load(); }
     catch (err) { toast.error(errorMessage(err, 'Could not restore.')); }
   };
   const remove = async () => {
     if (!(await confirm({ title: 'Delete this draft goal?', message: 'This cannot be undone.', confirmLabel: 'Delete', tone: 'danger' }))) return;
-    try { await okrApi.deleteObjective(companyId, objective.id); toast.success('Goal deleted.'); navigate('/okrs'); }
+    try { await okrApi.deleteObjective(companyId, objective.id); toast.success('Goal deleted'); navigate('/okrs'); }
     catch (err) { toast.error(errorMessage(err, 'Could not delete.')); }
   };
   const removeKr = async (kr) => {
     if (!(await confirm({ title: 'Delete this key result?', message: `"${kr.title}" will be deleted. This cannot be undone.`, confirmLabel: 'Delete', tone: 'danger' }))) return;
-    try { await okrApi.deleteKeyResult(companyId, kr.id); toast.success('Key result deleted.'); await load(); }
+    try { await okrApi.deleteKeyResult(companyId, kr.id); toast.success('Key result deleted'); await load(); }
     catch (err) { toast.error(errorMessage(err, 'Could not delete.')); }
   };
 

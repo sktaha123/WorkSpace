@@ -6,6 +6,17 @@ import { applyTheme } from './utils/theme'
 
 applyTheme()
 
+// A new version replaces the files of the old one, so an app left open may ask for a screen that is gone: load the new version.
+const RELOADED = 'ws:screen-gone';
+window.addEventListener('vite:preloadError', (event) => {
+  try {
+    if (!navigator.onLine || Date.now() - Number(sessionStorage.getItem(RELOADED)) < 60000) return;
+    sessionStorage.setItem(RELOADED, String(Date.now()));
+  } catch { return; }
+  event.preventDefault();
+  window.location.reload();
+});
+
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <App />

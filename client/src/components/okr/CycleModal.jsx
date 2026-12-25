@@ -27,7 +27,7 @@ export default function CycleModal({ isOpen, onClose, companyId, cycles, onChang
     try {
       if (editing === 'new') await okrApi.createCycle(companyId, form);
       else await okrApi.updateCycle(companyId, editing.id, form);
-      toast.success(editing === 'new' ? 'Cycle created.' : 'Cycle updated.');
+      toast.success(editing === 'new' ? 'Cycle created' : 'Cycle updated');
       setEditing(null);
       await onChanged();
     } catch (err) {
@@ -41,7 +41,7 @@ export default function CycleModal({ isOpen, onClose, companyId, cycles, onChang
     if (!(await confirm({ title: `Close "${cycle.name}"?`, message: 'After this, only an Owner can change its goals.', confirmLabel: 'Close cycle', tone: 'danger' }))) return;
     try {
       await okrApi.closeCycle(companyId, cycle.id);
-      toast.success('Cycle closed.');
+      toast.success('Cycle closed');
       await onChanged();
     } catch (err) {
       toast.error(errorMessage(err, 'Could not close the cycle.'));
@@ -49,7 +49,7 @@ export default function CycleModal({ isOpen, onClose, companyId, cycles, onChang
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={close} title={editing ? (editing === 'new' ? 'New cycle' : 'Edit cycle') : 'OKR cycles'} maxWidth="max-w-lg">
+    <Modal isOpen={isOpen} onClose={close} title={editing ? (editing === 'new' ? 'New cycle' : 'Edit cycle') : 'Goal cycles'} maxWidth="max-w-lg">
       {editing ? (
         <form onSubmit={save} className="space-y-4">
           <div>

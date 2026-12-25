@@ -1,7 +1,8 @@
 const crypto = require('crypto');
 const { supabaseAdmin, createAuthClient } = require('../config/supabase');
-const { escapeLike, hasStar, safeFileName } = require('../utils/input');
+const { escapeLike, hasStar, safeFileName, words } = require('../utils/input');
 const { redactMemberships } = require('../utils/access');
+const { forgetUser } = require('../utils/signed-in');
 
 const findProfileByUsername = async (username) => {
   if (!username || username.length > 64 || hasStar(username)) return null;
@@ -58,69 +59,35 @@ exports.usernameAvailable = async (req, res) => {
   }
 };
 
-// GET /api/auth/profile
+/** The person's profile. A row that is missing, or has no name yet, is completed from what they signed up with. */
+const completeProfile = async (person) => {
+  const { data: profile, error } = await supabaseAdmin.from('profiles').select('*').eq('id', person.id).maybeSingle();
+  if (error) throw error;
+  if (profile?.name?.trim() && profile.username?.trim()) return profile;
+
+  const meta = person.user_metadata || {};
+  const name = profile?.name?.trim() || meta.name || person.email?.split('@')[0] || 'User';
+  const username = profile?.username?.trim() || meta.username || `${name.toLowerCase().replace(/[^a-z0-9]/g, '')}_${person.id.slice(0, 4)}`;
+  const { data: saved, error: saveError } = await (profile
+    ? supabaseAdmin.from('profiles').update({ name, username, updated_at: new Date().toISOString() }).eq('id', person.id).select().maybeSingle()
+    // Never reset an existing row, for example one that was made this moment.
+    : supabaseAdmin.from('profiles').upsert({ id: person.id, name, username }, { onConflict: 'id', ignoreDuplicates: true }).select().maybeSingle());
+  if (saveError) console.error('Complete Profile Error:', saveError.message);
+  forgetUser(person.id);
+  return saved || { system_role: 'USER', ...profile, id: person.id, name, username };
+};
+
+// GET /api/auth/profile: who I am and which companies I am in. The app starts with it.
 exports.getProfile = async (req, res) => {
   try {
-    let { data: profile, error } = await supabaseAdmin
-      .from('profiles')
-      .select('*')
-      .eq('id', req.user.id)
-      .single();
-
-    // If profile row doesn't exist yet, auto-create it from auth metadata
-    if (error || !profile) {
-      const userMeta = req.user.user_metadata || {};
-      const fallbackName = userMeta.name || req.user.name || req.user.email?.split('@')[0] || 'User';
-      const fallbackUsername = userMeta.username || req.user.username || `${fallbackName.toLowerCase().replace(/[^a-z0-9]/g, '')}_${req.user.id.substring(0, 4)}`;
-
-      const { data: newProfile } = await supabaseAdmin
-        .from('profiles')
-        // Never reset an existing row: a transient read error above must not
-        // overwrite a Super Admin's role.
-        .upsert({
-          id: req.user.id,
-          name: fallbackName,
-          username: fallbackUsername,
-        }, { onConflict: 'id', ignoreDuplicates: true })
-        .select()
-        .maybeSingle();
-
-      profile = newProfile || {
-        id: req.user.id,
-        name: fallbackName,
-        username: fallbackUsername,
-        system_role: 'USER',
-      };
-    } else {
-      const resolvedName = profile.name?.trim() || req.user.user_metadata?.name || req.user.email?.split('@')[0] || 'User';
-      const resolvedUsername = profile.username?.trim() || req.user.user_metadata?.username || req.user.email?.split('@')[0] || 'user';
-
-      if (!profile.name || !profile.username) {
-        const { data: updatedProfile } = await supabaseAdmin
-          .from('profiles')
-          .update({
-            name: resolvedName,
-            username: resolvedUsername,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', req.user.id)
-          .select()
-          .single();
-
-        profile = updatedProfile || { ...profile, name: resolvedName, username: resolvedUsername };
-      }
-    }
-
-    // Fetch company memberships
-    const { data: memberships } = await supabaseAdmin
-      .from('company_members')
-      .select('*, companies(*)')
-      .eq('user_id', req.user.id)
-      .eq('status', 'ACTIVE');
-
-    // Running a department is a position, not a role, so say where this person holds one.
-    const { data: managed } = await supabaseAdmin.from('departments').select('company_id').eq('manager_id', req.user.id);
-    const managing = new Set((managed || []).map((d) => d.company_id));
+    const [profile, { data: memberships, error }, { data: managed, error: managedError }] = await Promise.all([
+      completeProfile(req.user),
+      supabaseAdmin.from('company_members').select('*, companies(*)').eq('user_id', req.user.id).eq('status', 'ACTIVE'),
+      // Running a department is a position, not a role, so say where this person holds one.
+      supabaseAdmin.from('departments').select('company_id').eq('manager_id', req.user.id),
+    ]);
+    if (error || managedError) throw error || managedError;
+    const managing = new Set(managed.map((d) => d.company_id));
 
     res.status(200).json({
       success: true,
@@ -129,20 +96,9 @@ exports.getProfile = async (req, res) => {
         .map((m) => ({ ...m, manages_department: managing.has(m.company_id) })),
     });
   } catch (error) {
+    // Never an empty list instead: the app would tell someone that they have no company.
     console.error('Get Profile Error:', error.message);
-    const userMeta = req.user?.user_metadata || {};
-    // Even if database query throws, return fallback user object so auth succeeds
-    res.status(200).json({
-      success: true,
-      user: {
-        id: req.user.id,
-        email: req.user.email,
-        name: userMeta.name || req.user.email?.split('@')[0] || 'User',
-        username: userMeta.username || req.user.email?.split('@')[0] || 'user',
-        system_role: 'USER',
-      },
-      memberships: [],
-    });
+    res.status(503).json({ success: false, message: 'Could not load your profile. Try again in a moment.' });
   }
 };
 
@@ -152,28 +108,31 @@ exports.updateProfile = async (req, res) => {
     const { name, bio, skills, phone } = req.body;
 
     const updates = {};
-    if (name) updates.name = name;
-    if (bio !== undefined) updates.bio = bio;
-    if (skills !== undefined) updates.skills = skills;
-    if (phone !== undefined) updates.phone = phone;
+    if (name !== undefined) {
+      updates.name = words(name, 100);
+      if (!updates.name) return res.status(400).json({ success: false, message: 'Write your name.' });
+    }
+    if (bio !== undefined) updates.bio = words(bio, 1000);
+    if (skills !== undefined) updates.skills = words(skills, 500);
+    if (phone !== undefined) updates.phone = words(phone, 40);
+    if (req.body.avatar_url === null) updates.avatar_url = null; // the photo was removed
     updates.updated_at = new Date().toISOString();
 
     // Handle avatar upload to Supabase Storage
     if (req.file) {
       const fileName = `avatars/${req.user.id}_${Date.now()}_${safeFileName(req.file.originalname)}`;
-      const { data: uploadData, error: uploadError } = await supabaseAdmin.storage
+      const { error: uploadError } = await supabaseAdmin.storage
         .from('worksphere-avatars')
         .upload(fileName, req.file.buffer, {
           contentType: req.file.mimetype,
           upsert: true,
         });
+      if (uploadError) throw uploadError;
 
-      if (!uploadError) {
-        const { data: publicUrl } = supabaseAdmin.storage
-          .from('worksphere-avatars')
-          .getPublicUrl(fileName);
-        updates.avatar_url = publicUrl.publicUrl;
-      }
+      const { data: publicUrl } = supabaseAdmin.storage
+        .from('worksphere-avatars')
+        .getPublicUrl(fileName);
+      updates.avatar_url = publicUrl.publicUrl;
     }
 
     const { data: profile, error } = await supabaseAdmin
@@ -184,10 +143,11 @@ exports.updateProfile = async (req, res) => {
       .single();
 
     if (error) throw error;
+    forgetUser(req.user.id);
 
-    res.status(200).json({ success: true, message: 'Profile updated successfully.', user: profile });
+    res.status(200).json({ success: true, message: 'Profile saved', user: profile });
   } catch (error) {
     console.error('Update Profile Error:', error.message);
-    res.status(500).json({ success: false, message: 'Error updating profile.' });
+    res.status(500).json({ success: false, message: 'Could not save profile. Try again.' });
   }
 };

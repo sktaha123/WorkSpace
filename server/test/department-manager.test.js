@@ -25,6 +25,7 @@ const query = (table) => {
     select: () => b,
     order: () => b,
     limit: () => b,
+    range: () => b,
     eq: (k, v) => { filters.push((r) => r[k] === v); return b; },
     neq: (k, v) => { filters.push((r) => r[k] !== v); return b; },
     in: (k, v) => { filters.push((r) => v.includes(r[k])); return b; },

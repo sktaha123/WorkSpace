@@ -6,6 +6,14 @@ const { isUuid } = require('../utils/input');
 // Profile fields safe to show to other members. Never phone, resume or settings.
 const PUBLIC_PROFILE = 'id, name, username, avatar_url, skills';
 
+const MAX_NAME = 80;
+const MAX_ABOUT = 500;
+const textError = (name, description) => {
+  if (typeof name !== 'string' || !name.trim()) return 'Department name is required.';
+  if (name.trim().length > MAX_NAME) return `The name can have up to ${MAX_NAME} letters.`;
+  return description && (typeof description !== 'string' || description.length > MAX_ABOUT) ? `The description can have up to ${MAX_ABOUT} letters.` : null;
+};
+
 const getMember = async (companyId, userId) => {
   if (!isUuid(userId)) return null;
   const { data } = await supabaseAdmin
@@ -38,33 +46,19 @@ const moveError = async (req, departmentId, member) => {
 
 exports.getDepartments = async (req, res) => {
   try {
-    const { data: departments, error } = await supabaseAdmin
-      .from('departments')
-      .select('*')
-      .eq('company_id', req.company.id)
-      .order('created_at', { ascending: true });
+    const [{ data: departments, error }, { data: companyMembers, error: memberError }] = await Promise.all([
+      supabaseAdmin.from('departments').select('*').eq('company_id', req.company.id).order('created_at', { ascending: true }),
+      supabaseAdmin.from('company_members').select('*').eq('company_id', req.company.id).eq('status', 'ACTIVE'),
+    ]);
+    if (error || memberError) throw error || memberError;
 
-    if (error) throw error;
+    const userIds = companyMembers.map((m) => m.user_id).filter(Boolean);
+    const { data: profiles, error: profileError } = userIds.length
+      ? await supabaseAdmin.from('profiles').select(PUBLIC_PROFILE).in('id', userIds) : { data: [] };
+    if (profileError) throw profileError;
+    const profilesMap = Object.fromEntries(profiles.map((p) => [p.id, p]));
 
-    // Fetch members for this company
-    const { data: companyMembers } = await supabaseAdmin
-      .from('company_members')
-      .select('*')
-      .eq('company_id', req.company.id)
-      .eq('status', 'ACTIVE');
-
-    // Fetch profiles for member user IDs
-    const userIds = (companyMembers || []).map(m => m.user_id).filter(Boolean);
-    let profilesMap = {};
-    if (userIds.length > 0) {
-      const { data: profiles } = await supabaseAdmin
-        .from('profiles')
-        .select(PUBLIC_PROFILE)
-        .in('id', userIds);
-      profiles?.forEach(p => { profilesMap[p.id] = p; });
-    }
-
-    const membersWithProfiles = (companyMembers || []).map(m => ({
+    const membersWithProfiles = companyMembers.map(m => ({
       ...m,
       profiles: profilesMap[m.user_id] || { id: m.user_id, name: 'User', username: 'user' },
     }));
@@ -90,7 +84,7 @@ exports.getDepartments = async (req, res) => {
     res.status(200).json({ success: true, departments: result });
   } catch (error) {
     console.error('Get Departments Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to fetch departments.' });
+    res.status(500).json({ success: false, message: 'Could not load departments. Try again.' });
   }
 };
 
@@ -110,9 +104,8 @@ exports.createDepartment = async (req, res) => {
   try {
     const { name, description, managerId } = req.body;
 
-    if (!name || !name.trim()) {
-      return res.status(400).json({ success: false, message: 'Department name is required.' });
-    }
+    const wrong = textError(name, description);
+    if (wrong) return res.status(400).json({ success: false, message: wrong });
 
     if (managerId && !(await areActiveMembers(req.company.id, [managerId]))) {
       return res.status(400).json({ success: false, message: 'Manager must be an active member.' });
@@ -128,10 +121,10 @@ exports.createDepartment = async (req, res) => {
 
     if (managerId) await joinAsManager(req.company.id, department.id, managerId);
 
-    res.status(201).json({ success: true, message: 'Department created!', department });
+    res.status(201).json({ success: true, message: 'Department created', department });
   } catch (error) {
     console.error('Create Department Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to create department.' });
+    res.status(500).json({ success: false, message: 'Could not create department. Try again.' });
   }
 };
 
@@ -144,7 +137,8 @@ exports.updateDepartment = async (req, res) => {
     const { name, description, managerId } = req.body;
     const updates = {};
     if (name !== undefined) {
-      if (typeof name !== 'string' || !name.trim()) return res.status(400).json({ success: false, message: 'Department name is required.' });
+      const wrong = textError(name, description);
+      if (wrong) return res.status(400).json({ success: false, message: wrong });
       updates.name = name.trim();
     }
     if (description !== undefined) updates.description = String(description || '').trim() || null;
@@ -171,7 +165,7 @@ exports.updateDepartment = async (req, res) => {
     res.status(200).json({ success: true, message: 'Department saved.' });
   } catch (error) {
     console.error('Update Department Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to save the department.' });
+    res.status(500).json({ success: false, message: 'Could not save the department. Try again.' });
   }
 };
 
@@ -216,7 +210,7 @@ exports.deleteDepartment = async (req, res) => {
     res.status(200).json({ success: true, message: 'Department deleted.' });
   } catch (error) {
     console.error('Delete Department Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to delete the department.' });
+    res.status(500).json({ success: false, message: 'Could not delete the department. Try again.' });
   }
 };
 
@@ -270,7 +264,7 @@ exports.assignMember = async (req, res) => {
     });
   } catch (error) {
     console.error('Assign Member Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to assign member.' });
+    res.status(500).json({ success: false, message: 'Could not assign member. Try again.' });
   }
 };
 
@@ -298,7 +292,7 @@ exports.removeMember = async (req, res) => {
     res.status(200).json({ success: true, message: 'Member removed from department.', member });
   } catch (error) {
     console.error('Remove Member Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to remove member from department.' });
+    res.status(500).json({ success: false, message: 'Could not remove member from department. Try again.' });
   }
 };
 
@@ -332,11 +326,11 @@ exports.updateMemberRole = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      message: 'Role updated successfully.',
+      message: 'Role changed',
       member: { ...member, profiles: profile || null },
     });
   } catch (error) {
     console.error('Update Role Error:', error.message);
-    res.status(500).json({ success: false, message: 'Failed to update member role.' });
+    res.status(500).json({ success: false, message: 'Could not update member role. Try again.' });
   }
 };

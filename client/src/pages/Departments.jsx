@@ -66,7 +66,7 @@ export default function Departments() {
       }
     } catch (err) {
       console.error('Error creating department:', err);
-      toast.error(err.response?.data?.message || 'Failed to create department.');
+      toast.error(err.response?.data?.message || 'Could not create the department. Try again.');
     } finally {
       setActionLoading(false);
     }
@@ -130,7 +130,7 @@ export default function Departments() {
       }
     } catch (err) {
       console.error('Error assigning member:', err);
-      toast.error(err.response?.data?.message || 'Failed to assign member.');
+      toast.error(err.response?.data?.message || 'Could not add them. Try again.');
     } finally {
       setActionLoading(false);
     }
@@ -141,12 +141,12 @@ export default function Departments() {
     try {
       const res = await API.delete(`/companies/${activeCompany.id}/departments/${deptId}/members/${userId}`);
       if (res.data.success) {
-        toast.success('Member removed from department.');
+        toast.success('Removed from the department');
         reload();
       }
     } catch (err) {
       console.error('Error removing member:', err);
-      toast.error(err.response?.data?.message || 'Failed to remove member.');
+      toast.error(err.response?.data?.message || 'Could not remove them. Try again.');
     }
   };
 
@@ -162,7 +162,7 @@ export default function Departments() {
       }
     } catch (err) {
       console.error('Error updating role:', err);
-      toast.error(err.response?.data?.message || 'Failed to update role.');
+      toast.error(err.response?.data?.message || 'Could not change the role. Try again.');
     }
   };
 

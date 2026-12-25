@@ -1,75 +1,66 @@
 import Segmented from '../components/ui/Segmented';
 import EmptyState from '../components/EmptyState';
 import PageHeader from '../components/PageHeader';
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import useLive from '../hooks/useLive';
+import { announceChange } from '../hooks/useLive';
+import useLoad from '../hooks/useLoad';
+import useSwitchCompany from '../hooks/useSwitchCompany';
+import LoadFailed from '../components/LoadFailed';
+import NoticeIcon, { PEOPLE_NOTICES, TASK_NOTICES } from '../components/noticeIcons';
 import API from '../services/api';
-import {
-  BarChart3, Bell, Check, Clock, Trash2, CheckCircle2,
-  AlertCircle, Mail, UserPlus, FileText, ShieldCheck, Search, MessageSquare
-} from 'lucide-react';
+import { Check, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { PageSkeleton } from '../components/SkeletonLoader';
+
+const PAGE = 50;
+const MOST = 100; // the server sends no more at once
 
 const TABS = [
   { id: 'ALL', label: 'All' },
   { id: 'UNREAD', label: 'Unread' },
   { id: 'TASKS', label: 'Tasks' },
-  { id: 'VERIFICATION', label: 'Verifications' },
-  { id: 'INVITES', label: 'Invitations' },
+  { id: 'PEOPLE', label: 'People' },
 ];
 
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [total, setTotal] = useState(0);
+  const [size, setSize] = useState(PAGE);
   const [activeTab, setActiveTab] = useState('ALL');
   const navigate = useNavigate();
-  const { activeCompany, companies, switchCompany } = useAuth();
+  const { companies } = useAuth();
+  const switchCompany = useSwitchCompany();
 
-  const fetchNotifications = useCallback(async () => {
-    try {
-      const res = await API.get('/notifications?limit=50');
-      if (res.data.success) {
-        setNotifications(res.data.notifications || []);
-      }
-    } catch (err) {
-      console.error('Fetch notifications error:', err);
-      toast.error('Failed to load notifications.');
-    } finally {
-      setLoading(false);
+  const load = useCallback(async () => {
+    const { data } = await API.get(`/notifications?limit=${size}`);
+    return () => { setNotifications(data.notifications || []); setTotal(data.total || 0); };
+  }, [size]);
+  const { loading, failed, refreshing, reload } = useLoad(load, ['notifications']);
+
+  const markLocally = (match, fields) => setNotifications((all) => all.map((n) => (match(n) ? { ...n, ...fields } : n)));
+
+  // Opens at once; that it was read is saved meanwhile.
+  const open = async (notice) => {
+    if (!notice.is_read) {
+      markLocally((n) => n.id === notice.id, { is_read: true });
+      API.patch(`/notifications/${notice.id}/read`).then(() => announceChange('notifications'), (err) => console.error('Mark read error:', err));
     }
-  }, []);
-
-  useEffect(() => {
-    fetchNotifications();
-  }, [fetchNotifications]);
-  useLive(fetchNotifications, ['notifications']);
-
-  const handleMarkAsRead = async (id, link, companyId) => {
-    try {
-      await API.patch(`/notifications/${id}/read`);
-      setNotifications(prev => prev.map(n => n.id === id ? { ...n, is_read: true } : n));
-      if (link) {
-        // The link is about one company, so open it there.
-        const target = companyId !== activeCompany?.id && companies.find((c) => c.companies?.id === companyId)?.companies;
-        if (target) switchCompany(target);
-        const resolvedLink = link.startsWith('/') ? link : `/${link}`;
-        navigate(resolvedLink);
-      }
-    } catch {
-      toast.error('Failed to update notification.');
-    }
+    if (!notice.link) return;
+    // The link is about one company, so it opens there.
+    const entered = await switchCompany(companies.find((c) => c.companies?.id === notice.company_id)?.companies);
+    if (entered) navigate(notice.link.startsWith('/') ? notice.link : `/${notice.link}`);
   };
 
   const handleMarkAllAsRead = async () => {
     try {
       await API.patch('/notifications/read-all');
-      setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
-      toast.success('All marked as read.');
+      markLocally(() => true, { is_read: true });
+      announceChange('notifications');
+      toast.success('All marked as read');
     } catch {
-      toast.error('Failed to mark all as read.');
+      toast.error('Could not mark them as read. Try again.');
     }
   };
 
@@ -77,68 +68,24 @@ export default function NotificationsPage() {
     e.stopPropagation();
     try {
       await API.delete(`/notifications/${id}`);
-      setNotifications(prev => prev.filter(n => n.id !== id));
-      toast.success('Notification removed.');
+      setNotifications((all) => all.filter((n) => n.id !== id));
+      announceChange('notifications');
     } catch {
-      toast.error('Failed to delete notification.');
+      toast.error('Could not delete that. Try again.');
     }
   };
 
-  const getNotificationIcon = (type) => {
-    switch (type) {
-      case 'TASK_REPEAT_PAUSED':
-      case 'TASK_SUGGESTED':
-      case 'SUGGESTION_ACCEPTED':
-      case 'SUGGESTION_DECLINED':
-      case 'TASK_ASSIGNED':
-      case 'SUBTASK_ASSIGNED':
-        return <FileText className="h-4 w-4" />;
-      case 'TASK_COMPLETED':
-      case 'PROJECT_COMPLETED':
-      case 'CUSTOMER_GOOD':
-        return <CheckCircle2 className="h-4 w-4" />;
-      case 'TASK_DUE':
-      case 'TASK_LATE':
-      case 'TASK_STUCK':
-        return <Clock className="h-4 w-4" />;
-      case 'DAY_SUMMARY':
-      case 'WEEKLY_SUMMARY':
-        return <BarChart3 className="h-4 w-4" />;
-      case 'TASK_REVIEW':
-        return <Search className="h-4 w-4" />;
-      case 'TASK_COMMENT_ADDED':
-        return <MessageSquare className="h-4 w-4" />;
-      case 'COMPANY_VERIFICATION_APPROVED':
-        return <ShieldCheck className="h-4 w-4" />;
-      case 'CUSTOMER_WRONG':
-      case 'COMPANY_VERIFICATION_REJECTED':
-        return <AlertCircle className="h-4 w-4" />;
-      case 'COMPANY_INVITATION':
-      case 'INVITATION_ACCEPTED':
-      case 'INVITATION_REJECTED':
-        return <Mail className="h-4 w-4" />;
-      case 'JOIN_REQUEST':
-      case 'JOIN_ACCEPTED':
-      case 'JOIN_DECLINED':
-      case 'EMPLOYEE_ADDED':
-      case 'ROLE_CHANGED':
-        return <UserPlus className="h-4 w-4" />;
-      default:
-        return <Bell className="h-4 w-4" />;
-    }
-  };
-
-  const filtered = notifications.filter(n => {
+  const filtered = notifications.filter((n) => {
     if (activeTab === 'UNREAD') return !n.is_read;
-    if (activeTab === 'TASKS') return ['TASK_ASSIGNED', 'TASK_REPEAT_PAUSED', 'TASK_COMPLETED', 'SUBTASK_ASSIGNED', 'TASK_COMMENT_ADDED', 'TASK_DUE', 'TASK_LATE', 'CUSTOMER_GOOD', 'CUSTOMER_WRONG'].includes(n.type);
-    if (activeTab === 'VERIFICATION') return ['COMPANY_VERIFICATION_SUBMITTED', 'COMPANY_VERIFICATION_APPROVED', 'COMPANY_VERIFICATION_REJECTED'].includes(n.type);
-    if (activeTab === 'INVITES') return ['COMPANY_INVITATION', 'INVITATION_ACCEPTED', 'INVITATION_REJECTED', 'JOIN_REQUEST', 'JOIN_ACCEPTED', 'JOIN_DECLINED'].includes(n.type);
+    if (activeTab === 'TASKS') return TASK_NOTICES.has(n.type);
+    if (activeTab === 'PEOPLE') return PEOPLE_NOTICES.has(n.type);
     return true;
   });
 
   if (loading) {
     return <PageSkeleton width="max-w-3xl" />;
   }
+  if (failed) return <LoadFailed onRetry={reload} />;
 
   const unread = notifications.filter((n) => !n.is_read).length;
   const dayLabel = (value) => {
@@ -185,9 +132,9 @@ export default function NotificationsPage() {
           <ul className="ws-section ws-stagger divide-y divide-line overflow-hidden">
             {group.items.map((n) => (
               <li key={n.id} className="group flex items-start gap-1 pr-2 transition-colors hover:bg-surface-2/60">
-                <button type="button" onClick={() => handleMarkAsRead(n.id, n.link, n.company_id)} className="flex min-w-0 flex-1 items-start gap-3 py-3 pl-3 text-left sm:pl-4">
+                <button type="button" onClick={() => open(n)} className="flex min-w-0 flex-1 items-start gap-3 py-3 pl-3 text-left sm:pl-4">
                   <span aria-hidden="true" className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${n.is_read ? '' : 'bg-accent-text'}`} />
-                  <span className="mt-0.5 shrink-0 text-fg-3">{getNotificationIcon(n.type)}</span>
+                  <span className="mt-0.5 shrink-0 text-fg-3"><NoticeIcon type={n.type} /></span>
                   <span className="min-w-0 flex-1">
                     <span className={`block text-sm ${n.is_read ? 'text-fg-2' : 'font-semibold text-fg'}`}>
                       {!n.is_read && <span className="sr-only">Unread: </span>}{n.title}
@@ -209,6 +156,10 @@ export default function NotificationsPage() {
           </ul>
         </section>
       ))}
+
+      {total > notifications.length && size < MOST && (
+        <button type="button" onClick={() => setSize(MOST)} disabled={refreshing} className="ws-btn-secondary w-full">Show older ones</button>
+      )}
     </div>
   );
 }

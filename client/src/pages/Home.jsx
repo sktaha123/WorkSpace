@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { workToday } from '../utils/days';
 import useLive from '../hooks/useLive';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
@@ -21,7 +22,7 @@ import CustomerAnswers from '../components/home/CustomerAnswers';
 import StuckList from '../components/home/StuckList';
 import { SuggestionList } from '../components/home/Suggestions';
 import YourDay from '../components/home/YourDay';
-import { dayKey, dayNote, doNext, doneToday, closedDays, loadHome, myProjects, plural, stuckTasks, timeOf, mergeHome, HOME_AREAS } from '../components/home/homeData';
+import { dayKey, dayNote, doNext, doneToday, closedDays, loadHome, openHome, myProjects, plural, stuckTasks, timeOf, mergeHome, HOME_AREAS } from '../components/home/homeData';
 import EmployeeHome from './EmployeeHome';
 
 const EVENING = 17; // from this hour Home offers the day at a glance
@@ -48,7 +49,7 @@ function ManagerHome() {
 
   useEffect(() => {
     let cancelled = false;
-    loadHome(companyId, canManage, goals).then((result) => { if (!cancelled) setData(result); });
+    openHome((next) => { if (!cancelled) setData(mergeHome(next)); }, companyId, canManage, goals);
     return () => { cancelled = true; };
   }, [companyId, canManage, goals]);
   useLive(refresh, HOME_AREAS);
@@ -61,7 +62,6 @@ function ManagerHome() {
 
   const now = new Date();
   const today = dayKey(now);
-  const utcToday = now.toISOString().slice(0, 10);
   const greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 18 ? 'Good afternoon' : 'Good evening';
   const firstName = String(user?.name || user?.username || '').split(' ')[0];
 
@@ -70,7 +70,7 @@ function ManagerHome() {
   const urgent = items.filter((i) => i.urgent).length + stuck.length + (data.customers?.wrong.length || 0);
   const companyGoals = (data.objectives || []).filter((o) => o.level === 'COMPANY' && o.status !== 'ARCHIVED');
 
-  const todayLogs = (data.attendance || []).filter((l) => l.date === today || l.date === utcToday);
+  const todayLogs = (data.attendance || []).filter((l) => l.date === workToday());
   const myLog = todayLogs.find((l) => l.user_id === user?.id);
   const closed = closedDays(data.holidays, today);
   const members = (data.members || []).filter((m) => !m.status || m.status === 'ACTIVE');

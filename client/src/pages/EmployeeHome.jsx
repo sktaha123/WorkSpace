@@ -4,6 +4,7 @@ import useLive from '../hooks/useLive';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import useFeatures from '../hooks/useFeatures';
+import { workToday } from '../utils/days';
 import { checkinAgeLabel } from '../utils/okr';
 import { useIsPhone } from '../hooks/useIsPhone';
 import PageHeader from '../components/PageHeader';
@@ -18,7 +19,7 @@ import CustomerAnswers from '../components/home/CustomerAnswers';
 import StuckList from '../components/home/StuckList';
 import { MySuggestions, SuggestionList } from '../components/home/Suggestions';
 import YourDay from '../components/home/YourDay';
-import { dayKey, dayNote, doNext, doneToday, closedDays, loadHome, stuckTasks, mergeHome, HOME_AREAS } from '../components/home/homeData';
+import { dayKey, dayNote, doNext, doneToday, closedDays, loadHome, openHome, stuckTasks, mergeHome, HOME_AREAS } from '../components/home/homeData';
 
 function Tile({ label, value, tone = 'text-fg', to }) {
   return (
@@ -45,7 +46,7 @@ export default function EmployeeHome() {
 
   useEffect(() => {
     let cancelled = false;
-    loadHome(companyId, leadsDepartment, goals).then((result) => { if (!cancelled) setData(result); });
+    openHome((next) => { if (!cancelled) setData(mergeHome(next)); }, companyId, leadsDepartment, goals);
     return () => { cancelled = true; };
   }, [companyId, leadsDepartment, goals]);
   useLive(refresh, HOME_AREAS);
@@ -54,7 +55,6 @@ export default function EmployeeHome() {
 
   const now = new Date();
   const today = dayKey(now);
-  const utcToday = now.toISOString().slice(0, 10);
   const greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 18 ? 'Good afternoon' : 'Good evening';
   const firstName = String(user?.name || user?.username || '').split(' ')[0];
 
@@ -65,7 +65,7 @@ export default function EmployeeHome() {
   const open = mine && mine.filter((t) => t.status !== 'COMPLETED' && t.status !== 'REVIEW');
   const overdue = open && open.filter((t) => t.deadline && String(t.deadline).slice(0, 10) < today).length;
   const inReview = mine && mine.filter((t) => t.status === 'REVIEW').length;
-  const myLog = (data.attendance || []).find((l) => l.user_id === user?.id && (l.date === today || l.date === utcToday));
+  const myLog = (data.attendance || []).find((l) => l.user_id === user?.id && l.date === workToday());
   const closed = closedDays(data.holidays, today);
   const keyResults = data.keyResults || [];
 

@@ -137,7 +137,7 @@ test('a task can be for a customer and without a project, also when it repeats',
   const body = { assignedTo: ANA, title: 'Clean the filters', deadline: today, customer: ' Sharma Clinic ', repeat: { frequency: 'WEEK', weekdays: [1, 2, 3, 4, 5, 6, 7] } };
   assert.equal((await call(createTask, { body })).code, 201);
   assert.deepEqual([db.tasks[0].customer, db.tasks[0].project_id], ['Sharma Clinic', null]);
-  assert.match(db.notifications[0].message, /for Sharma Clinic$/);
+  assert.match(db.notifications[0].message, /for Sharma Clinic is yours to do\.$/);
   await makeRepeatingTasks(null, at(addDays(today, 1)));
   assert.deepEqual(db.tasks.map((t) => [t.customer, t.project_id]), [['Sharma Clinic', null], ['Sharma Clinic', null]]);
   assert.equal(db.project_members.length, 0);
@@ -165,7 +165,7 @@ test('a manager corrects a task, and whoever has it is told', async () => {
   await edit({ priority: 'HIGH' });
   assert.deepEqual(told(), []);
   await edit({ assignedTo: BEN });
-  assert.deepEqual(told().map(([user, title]) => [user, title]), [[BEN, 'New task assigned'], [ANA, 'Task given to someone else']]);
+  assert.deepEqual(told().map(([user, title]) => [user, title]), [[BEN, 'New task'], [ANA, 'Task given to someone else']]);
   assert.equal((await edit({ title: ' ' })).code, 400);
   assert.equal((await edit({ projectId: GOAL })).code, 404);
   const ben = { user: BEN, role: 'EMPLOYEE' };

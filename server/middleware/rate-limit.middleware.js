@@ -1,20 +1,29 @@
 const rateLimit = require('express-rate-limit');
+const { unverifiedSubject } = require('../utils/signed-in');
 
 const options = { windowMs: 15 * 60 * 1000, standardHeaders: true, legacyHeaders: false };
 
 const tooMany = (message) => ({ success: false, message });
 
-// General per-IP ceiling for the whole API. A normal session makes a few requests per second at most,
-// so the default is generous; it exists to stop scripted abuse, not to shape normal use.
-// Tunable with RATE_LIMIT_API_PER_MIN. Needs TRUST_PROXY to see real client IPs behind Render.
-const apiLimiter = rateLimit({
+// Ceilings for the whole API. They exist to stop scripted abuse, not to shape normal use. A whole office shares one
+// address, and one change makes every open screen in it load again, so the limit is per person at that address
+// (tunable with RATE_LIMIT_API_PER_MIN), with a higher one for the address itself. The person is read from the
+// unverified token: someone who invents people only reaches the limit of their address.
+// Needs TRUST_PROXY to see real client IPs behind Render.
+const PER_MINUTE = Number(process.env.RATE_LIMIT_API_PER_MIN) || 300;
+const perMinute = (limit, keyGenerator) => rateLimit({
   windowMs: 60 * 1000,
-  limit: Number(process.env.RATE_LIMIT_API_PER_MIN) || 300,
+  limit,
+  ...(keyGenerator && { keyGenerator }),
   standardHeaders: true,
   legacyHeaders: false,
   skip: (req) => req.path === '/health' || req.path === '/ready',
   message: tooMany('Too many requests. Please slow down and try again shortly.'),
 });
+const apiLimiter = [
+  perMinute(PER_MINUTE * 10),
+  perMinute(PER_MINUTE, (req) => `${req.ip}|${unverifiedSubject(String(req.headers.authorization || '').slice(7)) || ''}`),
+];
 
 // Per-user ceiling on uploads (multipart requests only). Mount it AFTER authenticateToken so req.user exists.
 const uploadLimiter = rateLimit({

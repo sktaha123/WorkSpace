@@ -82,7 +82,7 @@ export default function Profile() {
     if (!file) return;
 
     if (!ALLOWED_TYPES.includes(file.type)) {
-      toast.error('Invalid file type. Only JPG, PNG, and WEBP images are allowed.');
+      toast.error('Choose a JPG, PNG or WEBP picture.');
       return;
     }
 
@@ -90,7 +90,7 @@ export default function Profile() {
       const { file: small } = await shrinkPhoto(file, AVATAR_PIXELS);
       setAvatarFile(small);
       setAvatarPreview(URL.createObjectURL(small));
-      toast.success('Image selected. Save changes to apply it.');
+      toast.success('Photo chosen. Save to use it.');
     } catch (err) {
       toast.error(err.message);
     }
@@ -104,7 +104,7 @@ export default function Profile() {
       toast.success('Photo removed');
       refreshProfile();
     } catch {
-      toast.error('Failed to remove avatar.');
+      toast.error('Could not remove the photo. Try again.');
     }
   };
 
@@ -133,7 +133,7 @@ export default function Profile() {
       }
     } catch (err) {
       console.error('Profile update error:', err);
-      toast.error('Failed to update profile.');
+      toast.error(err.response?.data?.message || 'Could not save your profile. Try again.');
     } finally {
       setLoading(false);
     }
@@ -154,7 +154,7 @@ export default function Profile() {
       }
     } catch (err) {
       console.error('Save privacy error:', err);
-      toast.error('Failed to save privacy settings.');
+      toast.error(err.response?.data?.message || 'Could not save that. Try again.');
     } finally {
       setPrivacyLoading(false);
     }
@@ -164,12 +164,12 @@ export default function Profile() {
     try {
       const res = await API.post(`/users/connections/${connectionId}/respond`, { action });
       if (res.data.success) {
-        toast.success(action === 'ACCEPT' ? 'Follow request accepted' : 'Follow request declined.');
+        toast.success(action === 'ACCEPT' ? 'Follow request accepted' : 'Follow request declined');
         fetchConnections();
       }
     } catch (err) {
       console.error('Respond follow request error:', err);
-      toast.error('Failed to respond to follow request.');
+      toast.error('Could not save your answer. Try again.');
     }
   };
 
@@ -237,7 +237,7 @@ export default function Profile() {
               <input id="profile-name" type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="ws-input max-w-md" />
             </SettingsRow>
             <SettingsRow label="Phone" htmlFor="profile-phone">
-              <input id="profile-phone" type="text" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} placeholder="+1 555 000 0000" className="ws-input max-w-md" />
+              <input id="profile-phone" type="tel" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} placeholder="+1 555 000 0000" className="ws-input max-w-md" />
             </SettingsRow>
             <SettingsRow label="Bio" description="A short line about what you do." htmlFor="profile-bio">
               <textarea id="profile-bio" rows={3} value={formData.bio} onChange={(e) => setFormData({ ...formData, bio: e.target.value })} className="ws-input max-w-md resize-none" />
