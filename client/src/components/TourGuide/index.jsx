@@ -2,15 +2,16 @@ import React, { useEffect, useState, useRef } from 'react';
 import { useTour } from '../../context/TourContext';
 import TourOverlay from './TourOverlay';
 import TOUR_STEPS from './steps';
-
-const TOTAL = TOUR_STEPS.length;
+import useFeatures from '../../hooks/useFeatures';
 
 export default function TourGuide() {
   const { isActive, currentStep, next, skip } = useTour();
   const [targetRect, setTargetRect] = useState(null);
   const rafRef = useRef(null);
 
-  const step = TOUR_STEPS[currentStep];
+  const has = useFeatures();
+  const steps = TOUR_STEPS.filter((s) => has(s.feature)); // a step without its menu item would never show
+  const step = steps[currentStep];
 
   useEffect(() => {
     if (!isActive || !step) return;
@@ -65,8 +66,8 @@ export default function TourGuide() {
     <TourOverlay
       step={step}
       stepIndex={currentStep}
-      totalSteps={TOTAL}
-      onNext={() => next(TOTAL)}
+      totalSteps={steps.length}
+      onNext={() => next(steps.length)}
       onSkip={skip}
       targetRect={targetRect}
     />

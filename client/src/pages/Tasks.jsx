@@ -26,6 +26,8 @@ import Modal from '../components/Modal';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Spinner } from '../components/Brand';
 import useMyTeam from '../hooks/useMyTeam';
+import useFeatures from '../hooks/useFeatures';
+import { workplaceOf } from '../utils/levels';
 
 const EMPTY_TASK = {
   projectId: '',
@@ -59,6 +61,7 @@ export default function Tasks() {
   const location = useLocation();
   const { canCreateTask, isOwner, leadsDepartment } = usePermissions();
   const team = useMyTeam();
+  const has = useFeatures();
 
   const [tasks, setTasks] = useState([]);
   const [projects, setProjects] = useState([]);
@@ -104,6 +107,7 @@ export default function Tasks() {
     setSuggestion(from);
     setNewTask({
       ...EMPTY_TASK,
+      permissions: { ...EMPTY_TASK.permissions, requires_proof_of_work: Boolean(workplaceOf(activeCompany)?.photo) },
       projectId: selectedProjectId || '',
       ...(from && { title: from.title, customer: from.customer || '', description: from.note || '', assignedTo: from.created_by }),
     });
@@ -346,7 +350,7 @@ export default function Tasks() {
                 {!isPhone && (
                   <Segmented label="Layout" value={layout} onChange={chooseLayout} options={[{ value: 'LIST', label: 'List' }, { value: 'BOARD', label: 'Board' }]} />
                 )}
-                <select
+                {has('PROJECTS') && <select
                   aria-label="Project"
                   value={selectedProjectId}
                   onChange={e => setSelectedProjectId(e.target.value)}
@@ -356,7 +360,7 @@ export default function Tasks() {
                   {projects.map(p => (
                     <option key={p.id} value={p.id}>{p.name}</option>
                   ))}
-                </select>
+                </select>}
                 {canCreateTask && (
                   <button type="button" onClick={() => setShowRepeats(true)} aria-label="Repeating tasks" className="ws-btn-secondary shrink-0">
                     <Repeat className="h-4 w-4" /> <span className="max-lg:sr-only">Repeating</span>

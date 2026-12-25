@@ -3,6 +3,7 @@ const { pushNotification } = require('../utils/push');
 const logger = require('../utils/logger');
 const { clock, mondayOf } = require('../utils/clock');
 const { MANAGER_ROLES } = require('../utils/roles');
+const { hasFeature } = require('../config/levels');
 const weekly = require('../utils/weekly-summary');
 const day = require('../utils/day-summary');
 
@@ -15,9 +16,10 @@ const read = async (query) => {
 /**
  * An alert that tells some people of every company how things went, once per `day`. `column` of companies remembers the
  * last day it was sent. Outside its days and hours it does nothing, so it is safe to run as often as you like.
+ * Companies that turned `feature` off are left out.
  * `write(company, now)` returns { title, message }, or a message of null for nothing to tell.
  */
-const companyAlert = ({ name, column, roles, from, until, onDay = () => true, type, link, write }) => {
+const companyAlert = ({ name, column, roles, from, until, onDay = () => true, type, link, feature, write }) => {
   /** Marks the company as told about this day. False when that was done before, also by another server. */
   const claim = async (company, today) => {
     const last = company[column];
@@ -51,9 +53,9 @@ const companyAlert = ({ name, column, roles, from, until, onDay = () => true, ty
     running = true;
     let sent = 0;
     try {
-      const companies = await read(supabaseAdmin.from('companies').select(`id, name, status, ${column}`)
+      const companies = await read(supabaseAdmin.from('companies').select(`id, name, status, level, extra_features, ${column}`)
         .or(`${column}.is.null,${column}.lt.${today}`));
-      for (const company of companies.filter((c) => c.status !== 'SUSPENDED')) {
+      for (const company of companies.filter((c) => c.status !== 'SUSPENDED' && (!feature || hasFeature(c, feature)))) {
         let claimed = false;
         try {
           claimed = await claim(company, today);
@@ -84,7 +86,12 @@ const sendWeeklySummaries = companyAlert({
   onDay: (today) => today === mondayOf(today),
   type: 'WEEKLY_SUMMARY',
   link: '/dashboard/week',
-  write: async (company, now) => ({ title: `Last week at ${company.name}`, message: weekly.inShort(await weekly.weeklySummary(company.id, now)) }),
+  feature: 'REPORTS',
+  write: async (company, now) => {
+    const summary = await weekly.weeklySummary(company.id, now);
+    const shown = hasFeature(company, 'GOALS') ? summary : { ...summary, goals: [], goalCount: 0 };
+    return { title: `Last week at ${company.name}`, message: weekly.inShort(shown) };
+  },
 });
 
 /** Every evening from 19:00: how the day went (docs/day-summary.md). */

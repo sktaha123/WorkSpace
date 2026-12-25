@@ -101,7 +101,7 @@ The menu follows the work, and each thing has one place:
 - **Team**: People, Time, Chat
 - Bottom: Inbox, Settings, your account
 
-Without a company only Home and Inbox are shown. Screens that belong together share tabs (`utils/sections.js`).
+A company on the Simple level sees fewer (docs/company-levels.md). Without a company only Home and Inbox are shown. Screens that belong together share tabs (`utils/sections.js`).
 
 ## Words
 

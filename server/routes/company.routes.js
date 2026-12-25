@@ -32,6 +32,9 @@ router.put(
   companyController.updateCompanyProfile
 );
 
+// How much of the app the company sees. It changes everyone's screens, so only the Owner decides.
+router.patch('/:companyId/setup', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER'), companyController.updateSetup);
+
 // File space
 router.get('/:companyId/storage', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER', 'ADMIN'), storageController.getStorage);
 router.post('/:companyId/storage/clear-chat', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER', 'ADMIN'), storageController.clearChat);

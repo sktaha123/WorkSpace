@@ -177,7 +177,7 @@ export function KeyResults({ list, onCheckin }) {
 /**
  * Home on a phone, for everyone: your day, what to do, then how things stand. Every block is one
  * heading, one line and its rows, and a row says each thing once.
- * strand: { done, total } of today. evening: a link under it. counts: [{ label, value, to, tone }]. counts, goals, team, keyResults and stuck are left out when not passed.
+ * strand: { done, total } of today. evening: a link under it. counts: [{ label, value, to, tone }]. counts, projects, goals, team, keyResults and stuck are left out when not passed.
  */
 export default function PhoneHome({ title, note, strand, evening, setup, counts, day, items, tasksFailed, onCheckin, projects, goals, cycle, team, keyResults, stuck }) {
   return (
@@ -208,7 +208,7 @@ export default function PhoneHome({ title, note, strand, evening, setup, counts,
 
       {stuck}
       <DoNext items={items} failed={tasksFailed} onCheckin={onCheckin} />
-      <Projects projects={projects} />
+      {projects !== undefined && <Projects projects={projects} />}
       {goals !== undefined && <Goals goals={goals} cycle={cycle} />}
       {keyResults?.length > 0 && <KeyResults list={keyResults} onCheckin={onCheckin} />}
     </div>

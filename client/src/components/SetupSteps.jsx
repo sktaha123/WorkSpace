@@ -1,17 +1,20 @@
 import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
+import useFeatures from '../hooks/useFeatures';
 import HowItGoes from './HowItGoes';
 
-// The four things that turn an empty account into a working one. Used on the first-run screen and on
-// Home until all four are done. `done` values are read from real data by the caller.
-const STEPS = [
+// The things that turn an empty account into a working one. Used on the first-run screen and on
+// Home until all are done. A company without goals has no goal step. `done` values are read from real data by the caller.
+const ALL = [
   { key: 'workspace', title: 'Name your company', text: 'Everything your team does lives here.', action: 'Create company', to: '/companies/new' },
   { key: 'people', title: 'Invite your team', text: 'Send one link on WhatsApp. You accept each person.', action: 'Invite', to: '/members' },
   { key: 'task', title: 'Give out the first task', text: 'One person, one date. Ask for a photo when it is done.', action: 'Add task', to: '/tasks', state: { create: true } },
-  { key: 'goal', title: 'Set one company goal', text: 'A number everyone works towards.', action: 'Add goal', to: '/okrs', state: { create: true } },
+  { key: 'goal', title: 'Set one company goal', text: 'A number everyone works towards.', action: 'Add goal', to: '/okrs', state: { create: true }, feature: 'GOALS' },
 ];
 
 export default function SetupSteps({ done = {}, values = {} }) {
+  const has = useFeatures();
+  const STEPS = ALL.filter((step) => has(step.feature));
   const count = STEPS.filter((step) => done[step.key]).length;
   const current = STEPS.find((step) => !done[step.key])?.key;
 

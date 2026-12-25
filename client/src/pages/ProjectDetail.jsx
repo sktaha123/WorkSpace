@@ -16,6 +16,7 @@ import { useAuth } from '../context/AuthContext';
 import useLoad from '../hooks/useLoad';
 import LoadFailed from '../components/LoadFailed';
 import { usePermissions } from '../hooks/usePermissions';
+import useFeatures from '../hooks/useFeatures';
 import ProjectMembers from '../components/projects/ProjectMembers';
 import EditProject from '../components/projects/EditProject';
 import API from '../services/api';
@@ -24,6 +25,7 @@ import { RouteSkeleton } from '../components/SkeletonLoader';
 
 export default function ProjectDetail() {
   const { projectId } = useParams();
+  const has = useFeatures();
   const { activeCompany } = useAuth();
   const companyId = activeCompany?.id;
   const { canManageProjects, canDeleteProjects } = usePermissions();
@@ -103,7 +105,7 @@ export default function ProjectDetail() {
 
       {urgent && <p className={`text-sm lg:hidden ${project.priority === 'CRITICAL' ? 'text-bad' : 'text-warn'}`}>{project.priority === 'CRITICAL' ? 'Critical' : 'High'} priority</p>}
 
-      {project.goal && (
+      {project.goal && has('GOALS') && (
         <Link to={`/okrs/${project.goal.id}`} className="block text-sm text-fg-3 hover:text-fg">Helps the goal <span className="font-medium text-fg-2">{project.goal.title}</span></Link>
       )}
 

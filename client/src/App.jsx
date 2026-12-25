@@ -9,6 +9,7 @@ import { useIsPhone } from './hooks/useIsPhone';
 import useAppUpdate from './hooks/useAppUpdate';
 import { Loader } from './components/Brand';
 import ThreadCheck from './components/ui/ThreadCheck';
+import FeatureGate from './components/FeatureGate';
 
 import AuthLayout from './layouts/AuthLayout';
 import MainLayout from './layouts/MainLayout';
@@ -124,17 +125,25 @@ function Screens() {
             {/* Protected App Routes */}
             <Route element={<MainLayout />}>
               <Route path="/dashboard" element={<Home />} />
-              <Route path="/dashboard/reports" element={<Dashboard />} />
+              <Route element={<FeatureGate feature="REPORTS" />}>
+                <Route path="/dashboard/reports" element={<Dashboard />} />
+                <Route path="/dashboard/week" element={<WeeklySummary />} />
+              </Route>
               <Route path="/dashboard/day" element={<DaySummary />} />
-              <Route path="/dashboard/week" element={<WeeklySummary />} />
               <Route path="/calendar" element={<CalendarPage />} />
-              <Route path="/projects" element={<Projects />} />
-              <Route path="/projects/:projectId" element={<ProjectDetail />} />
-              <Route path="/okrs" element={<Okrs />} />
-              <Route path="/okrs/:objectiveId" element={<ObjectiveDetail />} />
+              <Route element={<FeatureGate feature="PROJECTS" />}>
+                <Route path="/projects" element={<Projects />} />
+                <Route path="/projects/:projectId" element={<ProjectDetail />} />
+              </Route>
+              <Route element={<FeatureGate feature="GOALS" />}>
+                <Route path="/okrs" element={<Okrs />} />
+                <Route path="/okrs/:objectiveId" element={<ObjectiveDetail />} />
+              </Route>
               <Route path="/tasks" element={<Tasks />} />
               <Route path="/verifications" element={<TaskVerifications />} />
-              <Route path="/departments" element={<Departments />} />
+              <Route element={<FeatureGate feature="DEPARTMENTS" />}>
+                <Route path="/departments" element={<Departments />} />
+              </Route>
               <Route path="/attendance" element={<AttendancePage />} />
               <Route path="/leaves" element={<LeavesPage />} />
               <Route path="/chat" element={<RealtimeChat />} />

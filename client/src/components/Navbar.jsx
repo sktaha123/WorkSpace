@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import useCreateItems from '../hooks/useCreateItems';
+import useFeatures from '../hooks/useFeatures';
 import { titleFor } from '../utils/pageTitle';
 import NotificationCenter from './NotificationCenter';
 import { Logo } from './Brand';
@@ -51,6 +52,7 @@ function CreateMenu() {
 /** Desktop top bar. Phones have their own (components/phone/PhoneTopBar.jsx). */
 export default function Navbar() {
   const { activeCompany } = useAuth();
+  const has = useFeatures();
   const { pathname } = useLocation();
   const page = titleFor(pathname).split(' · ')[0];
 
@@ -64,7 +66,7 @@ export default function Navbar() {
         <p className="min-w-0 truncate text-sm font-medium text-fg-2">{page}</p>
 
         <div className="ml-auto flex items-center gap-2">
-          <CycleChip companyId={activeCompany?.id} />
+          {has('GOALS') && <CycleChip companyId={activeCompany?.id} />}
           <CreateMenu />
           <NotificationCenter />
         </div>

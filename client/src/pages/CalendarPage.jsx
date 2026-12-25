@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 import useLoad from '../hooks/useLoad';
 import { useIsPhone } from '../hooks/useIsPhone';
 import { usePermissions } from '../hooks/usePermissions';
+import useFeatures from '../hooks/useFeatures';
 import LoadFailed from '../components/LoadFailed';
 import EmptyState from '../components/EmptyState';
 import PageHeader from '../components/PageHeader';
@@ -126,6 +127,7 @@ export default function CalendarPage() {
   const isPhone = useIsPhone();
   const { activeCompany, user } = useAuth();
   const { canManage, leadsDepartment } = usePermissions();
+  const showProjects = useFeatures()('PROJECTS');
   const seesOthers = canManage || leadsDepartment;
   const companyId = activeCompany?.id;
   const today = localDay(new Date());
@@ -144,8 +146,8 @@ export default function CalendarPage() {
   const days = useMemo(() => Array.from({ length: new Date(year, number, 0).getDate() }, (_, i) => `${month}-${String(i + 1).padStart(2, '0')}`), [month, year, number]);
   const entries = useMemo(() => {
     const own = (person) => scope === 'ALL' || person?.id === user?.id;
-    return byDay(days, { projects: data.projects, tasks: data.tasks.filter((t) => own(t.person)), away: data.away.filter((l) => own(l.person)) }, today);
-  }, [days, data, scope, user?.id, today]);
+    return byDay(days, { projects: showProjects ? data.projects : [], tasks: data.tasks.filter((t) => own(t.person)), away: data.away.filter((l) => own(l.person)) }, today);
+  }, [days, data, scope, user?.id, today, showProjects]);
 
   if (loading) return <RouteSkeleton />;
   if (failed) return <LoadFailed onRetry={reload} />;
@@ -199,7 +201,7 @@ export default function CalendarPage() {
           <p className="mt-2 flex flex-wrap gap-x-4 lg:mt-3 gap-y-1.5 text-xs text-fg-3">
             <span className="flex items-center gap-1.5"><TaskMark /> Task</span>
             <span className="flex items-center gap-1.5"><TaskMark late /> Late</span>
-            <span className="flex items-center gap-1.5"><ProjectMark /> Project</span>
+            {showProjects && <span className="flex items-center gap-1.5"><ProjectMark /> Project</span>}
             <span className="flex items-center gap-1.5"><AwayMark /> {seesOthers ? 'Someone away' : 'You are away'}</span>
           </p>
         </section>

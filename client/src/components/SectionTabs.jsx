@@ -1,10 +1,12 @@
 import { NavLink } from 'react-router-dom';
 import { usePermissions } from '../hooks/usePermissions';
+import useFeatures from '../hooks/useFeatures';
 
-/** Tabs across the screens of one section (utils/sections.js). Tabs the role cannot use are hidden. */
+/** Tabs across the screens of one section (utils/sections.js). Tabs the role or the company does not use are hidden. */
 export default function SectionTabs({ tabs }) {
   const { role, isSuperAdmin } = usePermissions();
-  const visible = tabs.filter((tab) => !tab.roles || isSuperAdmin || tab.roles.includes(role));
+  const has = useFeatures();
+  const visible = tabs.filter((tab) => has(tab.feature) && (!tab.roles || isSuperAdmin || tab.roles.includes(role)));
   if (visible.length < 2) return null;
 
   return (

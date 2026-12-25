@@ -13,17 +13,17 @@ export const dayKey = (date) => `${date.getFullYear()}-${String(date.getMonth() 
 export const timeOf = (value) => (value ? new Date(value).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '');
 export const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
-/** Everything Home shows, from the same endpoints the other screens use. A failed part is null, not empty. */
-export async function loadHome(companyId, canReview) {
+/** Everything Home shows, from the same endpoints the other screens use. A failed part is null, not empty. Without `goals` those are not read. */
+export async function loadHome(companyId, canReview, goals = true) {
   const part = (promise) => promise.catch((err) => { console.error('Home:', err); return null; });
   const [tasks, mine, verifications, leaves, attendance, company, cycles, projects, customers, suggestions] = await Promise.all([
     part(API.get(`/companies/${companyId}/tasks`).then((r) => r.data.tasks || [])),
-    part(okrApi.getMine(companyId).then((r) => r.keyResults || [])),
+    goals ? part(okrApi.getMine(companyId).then((r) => r.keyResults || [])) : [],
     canReview ? part(API.get(`/companies/${companyId}/tasks/verifications/pending`).then((r) => r.data.verifications || [])) : [],
     part(API.get(`/companies/${companyId}/attendance/leaves`).then((r) => r.data.leaves || [])),
     part(API.get(`/companies/${companyId}/attendance`).then((r) => r.data.attendances || [])),
     part(API.get(`/companies/${companyId}`).then((r) => r.data.company?.company_members || [])),
-    part(okrApi.listCycles(companyId).then((r) => r.cycles || [])),
+    goals ? part(okrApi.listCycles(companyId).then((r) => r.cycles || [])) : [],
     part(API.get(`/companies/${companyId}/projects`).then((r) => r.data.projects || [])),
     canReview ? part(API.get(`/companies/${companyId}/tasks/receipts`).then((r) => r.data)) : { wrong: [], good: [] },
     part(API.get(`/companies/${companyId}/tasks/suggestions`).then((r) => r.data)),

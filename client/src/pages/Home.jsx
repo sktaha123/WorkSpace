@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import useLive from '../hooks/useLive';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
+import useFeatures from '../hooks/useFeatures';
 import { useIsPhone } from '../hooks/useIsPhone';
 import { cycleTiming } from '../utils/cycle';
 import PageHeader from '../components/PageHeader';
@@ -12,7 +13,7 @@ import Avatar from '../components/ui/Avatar';
 import SetupSteps from '../components/SetupSteps';
 import CheckinModal from '../components/okr/CheckinModal';
 import { RouteSkeleton } from '../components/SkeletonLoader';
-import { GoalsIcon, ReportsIcon } from '../components/Icons';
+import { GoalsIcon, ReportsIcon, TasksIcon } from '../components/Icons';
 import PhoneHome from '../components/phone/PhoneHome';
 import DayStrand from '../components/home/DayStrand';
 import DoNext from '../components/home/DoNext';
@@ -36,18 +37,20 @@ export default function Home() {
 function ManagerHome() {
   const { user, activeCompany } = useAuth();
   const { canManage, isOwner, isAdmin } = usePermissions();
+  const has = useFeatures();
+  const goals = has('GOALS');
   const companyId = activeCompany?.id;
   const isPhone = useIsPhone();
 
   const [data, setData] = useState(null);
   const [checkinFor, setCheckinFor] = useState(null);
-  const refresh = useCallback(() => loadHome(companyId, canManage).then((next) => setData(mergeHome(next))), [companyId, canManage]);
+  const refresh = useCallback(() => loadHome(companyId, canManage, goals).then((next) => setData(mergeHome(next))), [companyId, canManage, goals]);
 
   useEffect(() => {
     let cancelled = false;
-    loadHome(companyId, canManage).then((result) => { if (!cancelled) setData(result); });
+    loadHome(companyId, canManage, goals).then((result) => { if (!cancelled) setData(result); });
     return () => { cancelled = true; };
-  }, [companyId, canManage]);
+  }, [companyId, canManage, goals]);
   useLive(refresh, HOME_AREAS);
 
   if (!data) {
@@ -77,7 +80,7 @@ function ManagerHome() {
   const done = {
     workspace: true,
     people: members.length > 1,
-    goal: companyGoals.length > 0,
+    goal: !goals || companyGoals.length > 0,
     task: (data.tasks || []).length > 0,
   };
   const showSetup = (isOwner || isAdmin)
@@ -89,13 +92,20 @@ function ManagerHome() {
   const checkinsDue = items.filter((i) => i.keyResult).length;
   const timing = cycleTiming(data.cycle);
 
-  const loop = [
+  const teamOpen = (data.tasks || []).filter((t) => t.status === 'TODO' || t.status === 'IN_PROGRESS').length;
+  const teamDone = (data.tasks || []).filter((t) => t.status === 'COMPLETED' && dayKey(new Date(t.reviewed_at || t.updated_at)) === today).length;
+  const planning = [
     { title: 'Set goals', text: 'Agree what the company wants this cycle.', count: data.objectives === null ? null : companyGoals.length, unit: companyGoals.length === 1 ? 'company goal' : 'company goals', to: '/okrs' },
     { title: 'Check in', text: 'Record how far each key result has moved.', count: data.keyResults === null ? null : checkinsDue, unit: 'due from you', to: '/okrs', alert: true },
-    { title: 'Do the work', text: 'Finish tasks and send proof.', count: data.tasks === null ? null : myOpen.length, unit: myOpen.length === 1 ? 'open task' : 'open tasks', to: '/tasks' },
+  ];
+  // Without goals the work starts with a task and ends with the day.
+  const loop = [
+    ...(goals ? planning : [{ title: 'Give out work', text: 'One person, one date.', count: data.tasks === null ? null : teamOpen, unit: teamOpen === 1 ? 'open task in the team' : 'open tasks in the team', to: '/tasks' }]),
+    { title: 'Do the work', text: 'Finish tasks and send proof.', count: data.tasks === null ? null : myOpen.length, unit: goals ? (myOpen.length === 1 ? 'open task' : 'open tasks') : 'given to you', to: '/tasks' },
     canManage
       ? { title: 'Review', text: 'Approve finished work or send it back.', count: data.verifications === null ? null : data.verifications.length, unit: 'waiting for you', to: '/verifications', alert: true }
       : { title: 'Review', text: 'A manager approves finished work.', count: data.tasks === null ? null : myInReview.length, unit: 'with your manager', to: '/tasks' },
+    ...(goals ? [] : [{ title: 'Close the day', text: 'See what got done, and move the rest.', count: data.tasks === null ? null : teamDone, unit: 'finished today', to: '/dashboard/day' }]),
   ];
 
   const title = `${greeting}${firstName ? `, ${firstName}` : ''}`;
@@ -134,8 +144,8 @@ function ManagerHome() {
           items={items}
           tasksFailed={data.tasks === null}
           onCheckin={setCheckinFor}
-          projects={myProjects(data.projects, user?.id)}
-          goals={data.objectives && companyGoals}
+          projects={has('PROJECTS') ? myProjects(data.projects, user?.id) : undefined}
+          goals={goals ? data.objectives && companyGoals : undefined}
           cycle={data.cycle}
           team={data.members !== null && data.attendance !== null && members.map((m) => {
             const log = todayLogs.find((l) => l.user_id === m.user_id);
@@ -152,7 +162,9 @@ function ManagerHome() {
       <PageHeader
         title={title}
         description={note}
-        actions={<Link to="/okrs" state={{ create: true }} className="ws-btn-secondary"><GoalsIcon className="h-4 w-4" /><span>New goal</span></Link>}
+        actions={goals
+          ? <Link to="/okrs" state={{ create: true }} className="ws-btn-secondary"><GoalsIcon className="h-4 w-4" /><span>New goal</span></Link>
+          : <Link to="/tasks" state={{ create: true }} className="ws-btn-secondary"><TasksIcon className="h-4 w-4" /><span>New task</span></Link>}
       />
 
       <div className="!mt-3"><DayStrand {...strand} />{evening}</div>
@@ -166,7 +178,7 @@ function ManagerHome() {
           {stuckList}
           <DoNext items={items} failed={data.tasks === null} onCheckin={setCheckinFor} />
 
-          <section className="ws-section overflow-hidden" aria-labelledby="goal-pace">
+          {goals && <section className="ws-section overflow-hidden" aria-labelledby="goal-pace">
             <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line px-4 py-3.5 sm:px-5">
               <h2 id="goal-pace" className="text-sm font-semibold text-fg">
                 Where the goals stand
@@ -179,7 +191,7 @@ function ManagerHome() {
             ) : (
               <PaceBoard cycle={data.cycle} goals={companyGoals} />
             )}
-          </section>
+          </section>}
         </div>
 
         <div className="space-y-8">
