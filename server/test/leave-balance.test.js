@@ -55,7 +55,7 @@ test.beforeEach((t) => {
   Object.assign(db, {
     company_members: [member('own', 'OWNER'), member('man', 'MANAGER'), member(ANA), member('ben'), member('gone', 'EMPLOYEE', 'INACTIVE')],
     profiles: ['own', 'man', ANA, 'ben', 'gone'].map((id) => ({ id, name: id })),
-    leave_rules: [{ ...RULES }], leave_allowances: [], leaves: [], notifications: [],
+    leave_rules: [{ ...RULES }], leave_allowances: [], holidays: [], leaves: [], notifications: [],
   });
 });
 
@@ -122,8 +122,8 @@ test('the rules are checked and saved', async () => {
 test('the form says how many days, and by how much it is too many', async () => {
   db.leaves = [took(ANA, '2026-01-05', '2026-01-14')]; // 9 without the Sunday
   const ask = async (startDate, endDate, leaveType = 'CASUAL') => (await call(leave.preview, { user: ANA, role: 'EMPLOYEE', query: { startDate, endDate, leaveType } }));
-  assert.deepEqual((await ask('2026-12-28', '2026-12-30')).body, { success: true, days: 3, balance: { limit: 12, left: 3, over: 0 } });
-  assert.deepEqual((await ask('2026-12-28', '2027-01-02')).body, { success: true, days: 6, balance: { limit: 12, left: 3, over: 1 } }); // 4 this year, 2 next
+  assert.deepEqual((await ask('2026-12-28', '2026-12-30')).body, { success: true, days: 3, closed: [], balance: { limit: 12, left: 3, over: 0 } });
+  assert.deepEqual((await ask('2026-12-28', '2027-01-02')).body, { success: true, days: 6, closed: [], balance: { limit: 12, left: 3, over: 1 } }); // 4 this year, 2 next
   assert.deepEqual((await ask('2027-01-04', '2027-01-09')).body.balance, { limit: 12, left: 12, over: 0 });
   assert.equal((await ask('2026-12-28', '2026-12-30', 'SICK')).body.balance, null);
   assert.equal((await ask('2026-12-27', '2026-12-27')).body.days, 0);

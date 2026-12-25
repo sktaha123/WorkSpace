@@ -18,7 +18,7 @@ import CustomerAnswers from '../components/home/CustomerAnswers';
 import StuckList from '../components/home/StuckList';
 import { MySuggestions, SuggestionList } from '../components/home/Suggestions';
 import YourDay from '../components/home/YourDay';
-import { dayKey, dayNote, doNext, doneToday, loadHome, stuckTasks, mergeHome, HOME_AREAS } from '../components/home/homeData';
+import { dayKey, dayNote, doNext, doneToday, closedDays, loadHome, stuckTasks, mergeHome, HOME_AREAS } from '../components/home/homeData';
 
 function Tile({ label, value, tone = 'text-fg', to }) {
   return (
@@ -66,6 +66,7 @@ export default function EmployeeHome() {
   const overdue = open && open.filter((t) => t.deadline && String(t.deadline).slice(0, 10) < today).length;
   const inReview = mine && mine.filter((t) => t.status === 'REVIEW').length;
   const myLog = (data.attendance || []).find((l) => l.user_id === user?.id && (l.date === today || l.date === utcToday));
+  const closed = closedDays(data.holidays, today);
   const keyResults = data.keyResults || [];
 
   const title = `${greeting}${firstName ? `, ${firstName}` : ''}`;
@@ -76,7 +77,7 @@ export default function EmployeeHome() {
   const suggest = !leadsDepartment && <MySuggestions companyId={companyId} suggestions={data.suggestions} onChanged={refresh} />;
   const checkin = <CheckinModal isOpen={Boolean(checkinFor)} onClose={() => setCheckinFor(null)} companyId={companyId} keyResult={checkinFor} onSaved={refresh} />;
 
-  const day = { companyId, failed: data.attendance === null, log: myLog, onMarked: refresh };
+  const day = { companyId, failed: data.attendance === null, log: myLog, closed, onMarked: refresh };
   if (isPhone && !leadsDepartment) {
     return (
       <>
@@ -135,7 +136,7 @@ export default function EmployeeHome() {
         </div>
 
         <div className="space-y-8">
-          <YourDay companyId={companyId} failed={data.attendance === null} log={myLog} onMarked={refresh} />
+          <YourDay companyId={companyId} failed={data.attendance === null} log={myLog} closed={closed} onMarked={refresh} />
 
           {keyResults.length > 0 && (
             <section className="ws-section overflow-hidden" aria-labelledby="my-goals">

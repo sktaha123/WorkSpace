@@ -7,6 +7,7 @@ const { MANAGER_ROLES } = require('../utils/roles');
 const { clock, addDays } = require('../utils/clock');
 const { plan } = require('../utils/repeats');
 const { addSteps } = require('../utils/steps');
+const { closedOn } = require('../utils/holidays');
 const logger = require('../utils/logger');
 
 const FROM_HOUR = 9;
@@ -88,6 +89,9 @@ const make = async (repeat, due) => {
   return task;
 };
 
+/** A task of several days a week is left out on a day the company is closed. One a week or a month is not: it would be missed for long. */
+const isLeftOut = async ({ company_id: companyId, weekdays }, due) => weekdays?.length > 1 && (await closedOn([companyId], [due]))(companyId, due);
+
 /** The task this repeat owes today, or null. */
 const run = async (io, repeat, today) => {
   if (!(await isActive(repeat.company_id, repeat.assigned_to))) {
@@ -97,7 +101,7 @@ const run = async (io, repeat, today) => {
   // The server may have been away: days that passed are skipped, not made up for.
   const { next_due: due, next_on: from } = repeat.next_due >= today ? repeat : plan(repeat, null, today);
   const ready = from <= today;
-  const task = ready ? await make(repeat, due) : null;
+  const task = ready && !(await isLeftOut(repeat, due)) ? await make(repeat, due) : null;
   await read(supabaseAdmin.from('task_repeats')
     .update(ready ? plan(repeat, due, today) : { next_due: due, next_on: from })
     .eq('id', repeat.id).eq('next_due', repeat.next_due).select('id')); // not if someone changed it meanwhile

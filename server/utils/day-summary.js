@@ -37,7 +37,7 @@ const daySummary = async (companyId, now = new Date(), day = clock(now).today) =
   const { today } = clock(now);
   const isToday = day === today;
   const tomorrow = addDays(today, 1);
-  const [finished, open, members, attendance, leaves, answers] = await Promise.all([
+  const [finished, open, members, attendance, leaves, answers, holidays] = await Promise.all([
     finishedOn(companyId, day),
     isToday ? read(supabaseAdmin.from('tasks').select(`${TASK}, stuck_reason, stuck_note`).eq('company_id', companyId)
       .neq('status', 'COMPLETED').order('deadline', { ascending: true })) : [],
@@ -48,6 +48,7 @@ const daySummary = async (companyId, now = new Date(), day = clock(now).today) =
     read(supabaseAdmin.from('receipts').select('id, task_id, customer, title, answer, answered_at').eq('company_id', companyId)
       .gte('answered_at', startOf(day).toISOString()).lt('answered_at', startOf(addDays(day, 1)).toISOString())
       .order('answered_at', { ascending: false })),
+    read(supabaseAdmin.from('holidays').select('day, name').eq('company_id', companyId).in('day', [day, tomorrow])),
   ]);
 
   const undone = open.filter((t) => t.status !== 'REVIEW');
@@ -64,6 +65,7 @@ const daySummary = async (companyId, now = new Date(), day = clock(now).today) =
   const logs = new Map(attendance.map((a) => [a.user_id, a]));
   const onLeave = away(day);
   const awayTomorrow = away(tomorrow);
+  const holidayOn = (on) => holidays.find((h) => h.day === on)?.name || null;
   const people = members.map(({ user_id: id }) => ({
     id,
     name: person(id)?.name || 'Member',
@@ -75,6 +77,7 @@ const daySummary = async (companyId, now = new Date(), day = clock(now).today) =
   return {
     day,
     today,
+    holiday: holidayOn(day),
     finished: finished.map(({ task, at }) => ({ ...show(task), waiting: task.status === 'REVIEW', at: at.toISOString() })),
     left: left.map((t) => ({ ...show(t), due: t.deadline ? dayOf(t.deadline) : null, stuck_reason: t.stuck_reason || null, stuck_note: t.stuck_note || null })),
     people,
@@ -82,6 +85,7 @@ const daySummary = async (companyId, now = new Date(), day = clock(now).today) =
     // A job that was put right shows only the last answer.
     customers: answers.filter((a, i) => answers.findIndex((b) => b.task_id === a.task_id) === i),
     tomorrow: isToday ? {
+      holiday: holidayOn(tomorrow),
       due: undone.filter((t) => t.deadline && dayOf(t.deadline) === tomorrow).length,
       away: people.filter((p) => awayTomorrow.has(p.id)).map((p) => p.name),
     } : null,
@@ -103,14 +107,14 @@ const withPhotos = async (summary) => {
 };
 
 /** The day in one line, or null when nobody was in and nothing was finished. */
-const inShort = ({ finished, left, people, inCount }) => {
+const inShort = ({ finished, left, people, inCount, holiday }) => {
   if (!finished.length && !inCount) return null;
   const stuck = left.filter((t) => t.stuck_reason).length;
   const waiting = finished.filter((t) => t.waiting).length;
   return [
     `${finished.length} ${finished.length === 1 ? 'task' : 'tasks'} finished${waiting ? `, ${waiting} to approve` : ''}`,
     left.length ? `${left.length} not finished${stuck ? `, ${stuck} stuck` : ''}` : 'Nothing left over',
-    `${inCount} of ${people.length} ${people.length === 1 ? 'person was' : 'people were'} in`,
+    holiday ? `Closed for ${holiday}, ${inCount} in` : `${inCount} of ${people.length} ${people.length === 1 ? 'person was' : 'people were'} in`,
   ].join('. ').concat('.');
 };
 

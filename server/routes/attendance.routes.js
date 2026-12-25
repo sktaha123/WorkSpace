@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router({ mergeParams: true });
 const attendanceController = require('../controllers/attendance.controller');
 const leaveController = require('../controllers/leave.controller');
+const holidayController = require('../controllers/holiday.controller');
 const { authenticateToken } = require('../middleware/auth.middleware');
 const { checkCompanyAccess, authorizeRoles } = require('../middleware/tenant.middleware');
 const { withTeam, requireLead } = require('../utils/departments');
@@ -14,6 +15,11 @@ router.get('/', authenticateToken, checkCompanyAccess, withTeam, attendanceContr
 router.get('/company-logs', authenticateToken, checkCompanyAccess, withTeam, attendanceController.getCompanyAttendance);
 router.post('/missed-days', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER'), attendanceController.addMissedDay);
 router.delete('/missed-days/:attendanceId', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER'), attendanceController.removeMissedDay);
+
+// Holiday routes
+router.get('/holidays', authenticateToken, checkCompanyAccess, holidayController.getHolidays);
+router.post('/holidays', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER'), holidayController.addHoliday);
+router.delete('/holidays', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER'), holidayController.removeHoliday);
 
 // Leave routes
 router.post('/leaves', authenticateToken, checkCompanyAccess, attendanceController.applyLeave);

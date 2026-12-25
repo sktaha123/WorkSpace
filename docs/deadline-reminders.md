@@ -5,6 +5,9 @@ The person a task is assigned to gets a notification, and a phone alert when the
 - the day before the task is due;
 - once, when it becomes late.
 
+On a day the company is closed (docs/holidays.md) nobody hears that a task is late. That waits for the next open day, or
+for the third day at the latest.
+
 They go out from 9:00 India time. Several tasks of the same kind become one notification.
 
 No reminder for tasks that are done or in review, for people who left the company, for suspended companies, or for

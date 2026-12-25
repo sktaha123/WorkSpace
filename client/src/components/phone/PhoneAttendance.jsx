@@ -7,7 +7,7 @@ import { Spinner } from '../Brand';
  * month sheet is too wide to read here. `rows` holds only the people this account may see. For the last
  * 7 days the Owner can mark a person present, and take that mark back.
  */
-export default function PhoneAttendance({ month, days, rows, present, today, selected, isThisMonth, seesOthers, userId, dateKey, longDate, nameOf, onSelect, onShift, search, canAdd, canCorrect, addedLog, correcting, busy, onAdd, onRemove }) {
+export default function PhoneAttendance({ month, days, rows, present, today, selected, isThisMonth, seesOthers, userId, dateKey, longDate, nameOf, closedFor, onSelect, onShift, search, canAdd, canCorrect, addedLog, correcting, busy, onAdd, onRemove }) {
   const lead = (days[0].getDay() + 6) % 7; // weeks start on Monday
   const weekdays = Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(undefined, { weekday: 'narrow' }));
   const inOn = (key) => rows.filter(([id]) => present.has(`${id}|${key}`)).length;
@@ -31,30 +31,33 @@ export default function PhoneAttendance({ month, days, rows, present, today, sel
             const count = inOn(key);
             const share = rows.length ? (count / rows.length) * 100 : 0;
             const future = key > today;
+            const holiday = closedFor(key);
             return (
               <button
                 key={key}
                 type="button"
                 disabled={future}
                 aria-pressed={key === selected}
-                aria-label={`${longDate(key)}${future ? '' : seesOthers ? `, ${count} of ${rows.length} present` : count ? ', present' : ', not marked'}`}
+                aria-label={`${longDate(key)}${holiday ? `, closed for ${holiday}` : ''}${future ? '' : seesOthers ? `, ${count} of ${rows.length} present` : count ? ', present' : ', not marked'}`}
                 onClick={() => onSelect(key)}
                 style={i === 0 ? { gridColumnStart: lead + 1 } : undefined}
                 className={`flex h-11 flex-col items-center justify-center gap-1.5 rounded-lg disabled:opacity-35 ${key === selected ? 'bg-surface-3' : ''}`}
               >
                 <span className={`font-mono text-sm leading-none ${key === today ? 'font-medium text-accent-text' : 'text-fg'}`}>{day.getDate()}</span>
-                <span className="block h-1 w-6 overflow-hidden rounded-[2px] bg-surface-2">
-                  <span className="block h-full bg-ok" style={{ width: `${share}%` }} />
-                </span>
+                {holiday && !count ? <span aria-hidden="true" className="h-1 w-1 rotate-45 bg-fg-2" /> : (
+                  <span className="block h-1 w-6 overflow-hidden rounded-[2px] bg-surface-2">
+                    <span className="block h-full bg-ok" style={{ width: `${share}%` }} />
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
-        <p className="mt-2 text-xs text-fg-3">{seesOthers ? 'The green line is how many were in that day.' : 'A green line is a day you marked present.'}</p>
+        <p className="mt-2 text-xs text-fg-3">{seesOthers ? 'The green line is how many were in that day.' : 'A green line is a day you marked present.'}{days.some((day) => closedFor(dateKey(day))) && ' A small diamond is a holiday.'}</p>
       </section>
 
       <section className="ws-section" aria-label={longDate(selected)}>
-        <h2 className="px-4 pb-3 text-sm font-semibold text-fg sm:px-5">{selected === today ? 'Today' : longDate(selected)}</h2>
+        <h2 className="px-4 pb-3 text-sm font-semibold text-fg sm:px-5">{selected === today ? 'Today' : longDate(selected)}{closedFor(selected) && <span className="font-normal text-fg-3">, closed for {closedFor(selected)}</span>}</h2>
         {seesOthers && <div className="px-4 pb-3 sm:px-5">{search}</div>}
         <ul className="divide-y divide-line border-y border-line">
           {people.map(([id, person]) => {
@@ -75,7 +78,7 @@ export default function PhoneAttendance({ month, days, rows, present, today, sel
                   </button>
                 ) : (
                   <span className={`flex items-center gap-1.5 text-xs ${here ? 'text-ok' : 'text-fg-3'}`}>
-                    <span className={`h-2 w-2 rounded-full ${here ? 'bg-ok' : 'border border-line-strong'}`} aria-hidden="true" />{here ? 'Present' : 'Not marked'}
+                    <span className={`h-2 w-2 rounded-full ${here ? 'bg-ok' : 'border border-line-strong'}`} aria-hidden="true" />{here ? 'Present' : closedFor(selected) ? 'Day off' : 'Not marked'}
                   </span>
                 )}
                 {added && canCorrect(id) && (

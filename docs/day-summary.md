@@ -19,7 +19,8 @@ open on that day is not recorded, so it is not shown.
 ## The evening alert
 
 Owners and admins get one notification between 19:00 and 22:00 India time, and a phone alert when they turned alerts
-on. A company where nobody was in and nothing was finished gets none, so days off stay quiet.
+on. A company where nobody was in and nothing was finished gets none, so days off stay quiet. On a holiday
+(docs/holidays.md) the page, the alert and the WhatsApp message say so.
 `companies.day_summary_on` (migration 32) makes sure a day is told once. `server/jobs/company-alerts.js` sends this and
 the Monday summary (docs/weekly-summary.md), and `server/utils/day-summary.js` counts.
 

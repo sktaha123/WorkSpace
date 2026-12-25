@@ -10,7 +10,7 @@ const crypto = require('crypto');
 const TABLES = [
   'profiles', 'companies', 'company_verifications', 'departments', 'company_members', 'invitations', 'join_links', 'join_requests',
   'okr_cycles', 'objectives', 'projects', 'project_members', 'task_repeats', 'tasks', 'subtasks', 'proof_of_work', 'task_rejections',
-  'task_comments', 'task_files', 'task_photos', 'task_suggestions', 'checklists', 'receipts', 'day_pages', 'leaves', 'leave_rules', 'leave_allowances', 'attendance', 'chats', 'messages', 'notifications',
+  'task_comments', 'task_files', 'task_photos', 'task_suggestions', 'checklists', 'receipts', 'day_pages', 'leaves', 'leave_rules', 'leave_allowances', 'holidays', 'attendance', 'chats', 'messages', 'notifications',
   'activity_logs', 'profile_connections',
   'key_results', 'okr_checkins', 'chat_reads', 'push_subscriptions', 'task_reminders', 'message_hides',
 ];
@@ -61,6 +61,7 @@ const REFERENCES = [
   ['leave_rules', 'company_id', 'companies'],
   ['leave_allowances', 'company_id', 'companies'],
   ['leave_allowances', 'user_id', 'profiles'],
+  ['holidays', 'company_id', 'companies'],
   ['attendance', 'company_id', 'companies'],
   ['attendance', 'user_id', 'profiles'],
   ['chats', 'company_id', 'companies'],

@@ -54,7 +54,7 @@ const task = (id, day, more = {}) => ({ id, title: id, company_id: 'c', assigned
 test.beforeEach(() => {
   failInsert = false;
   Object.assign(db, {
-    tasks: [], notifications: [], task_reminders: [],
+    tasks: [], notifications: [], task_reminders: [], holidays: [],
     companies: [{ id: 'c', status: 'ACTIVE' }, { id: 's', status: 'SUSPENDED' }],
     company_members: [{ company_id: 'c', user_id: 'u', status: 'ACTIVE' }, { company_id: 's', user_id: 'u', status: 'ACTIVE' }, { company_id: 'c', user_id: 'gone', status: 'INACTIVE' }],
   });
@@ -118,4 +118,13 @@ test('a reminder that could not be saved is tried again', async () => {
   assert.equal(await sendDeadlineReminders(null, NINE), 0);
   failInsert = false;
   assert.equal(await sendDeadlineReminders(null, NINE), 1);
+});
+
+test('on a closed day nobody hears that a task is late, unless it is the last chance', async () => {
+  db.holidays = ['2026-12-24', '2026-12-25', '2026-12-26'].map((day) => ({ company_id: 'c', day }));
+  db.tasks = [task('late', '2026-12-23'), task('older', '2026-12-21'), task('tomorrow', '2026-12-25')];
+  await sendDeadlineReminders(null, NINE);
+  assert.deepEqual(db.notifications.map((n) => n.message).sort(), ["'older' was due on 21 December.", "'tomorrow' is due tomorrow."]);
+  await sendDeadlineReminders(null, new Date('2026-12-26T03:30:00Z')); // the 23rd is now 3 days ago
+  assert.equal(db.notifications.at(-1).message, "'late' was due on 23 December.");
 });
