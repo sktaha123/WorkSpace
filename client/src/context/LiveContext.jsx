@@ -39,7 +39,11 @@ export function LiveProvider({ children }) {
     socket.on('company_changed', (event) => { if (event?.companyId === companyId) changed(event.area); });
     // While the app is hidden, a phone with alerts on sounds by itself.
     const sound = () => { if (!document.hidden || !alertsAreOn(userId)) playSound(); };
-    socket.on('notification', () => { changed('notifications'); sound(); });
+    socket.on('notification', (notification) => {
+      // Accepted somewhere new: that company comes with the profile.
+      changed(notification?.type === 'JOIN_ACCEPTED' ? undefined : 'notifications');
+      sound();
+    });
     socket.on('new_message', (message) => {
       changed('chat');
       const reading = !document.hidden && readingChat() === message?.chat_id;

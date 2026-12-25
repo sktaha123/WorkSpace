@@ -5,14 +5,8 @@ import API from '../../services/api';
 import Avatar from '../ui/Avatar';
 import Modal from '../Modal';
 import { Spinner } from '../Brand';
+import { ago } from '../../utils/ago';
 import { stuckText } from '../../utils/stuck';
-
-const ago = (since) => {
-  const minutes = Math.max(0, Math.round((Date.now() - new Date(since)) / 60000));
-  if (minutes < 1) return 'just now';
-  const [n, unit] = minutes < 60 ? [minutes, 'minute'] : minutes < 1440 ? [Math.floor(minutes / 60), 'hour'] : [Math.floor(minutes / 1440), 'day'];
-  return `${n} ${unit}${n === 1 ? '' : 's'} ago`;
-};
 
 function NewDate({ companyId, task, onSaved, onClose }) {
   const [day, setDay] = useState(String(task.deadline || '').slice(0, 10));

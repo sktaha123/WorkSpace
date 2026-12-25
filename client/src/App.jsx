@@ -43,6 +43,7 @@ const PublicProfile = lazy(() => import('./pages/PublicProfile'));
 const PublicCompanyPage = lazy(() => import('./pages/PublicCompanyPage'));
 const TaskVerifications = lazy(() => import('./pages/TaskVerifications'));
 const PhoneMenu = lazy(() => import('./pages/PhoneMenu'));
+const JoinPage = lazy(() => import('./pages/JoinPage'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 // Toasts drop from the top centre on phones, clear of the notch; top right on desktop.
@@ -107,6 +108,9 @@ function Screens() {
                 and AuthLayout would redirect them to the dashboard before they set a new password. */}
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+
+            {/* An invite link, opened with or without an account. */}
+            <Route path="/join/:token" element={<JoinPage />} />
 
             {/* Protected App Routes */}
             <Route element={<MainLayout />}>

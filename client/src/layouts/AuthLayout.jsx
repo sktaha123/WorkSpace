@@ -4,10 +4,8 @@ import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import AuthShell from '../components/AuthShell';
 import { Loader, Spinner } from '../components/Brand';
-
-// Google refuses to sign people in inside the browsers built into these apps, and most visitors from an
-// Instagram ad arrive in one. Email sign-up works there.
-const inAppBrowser = () => /Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly/i.test(navigator.userAgent);
+import { inAppBrowser } from '../utils/inAppBrowser';
+import { joining } from '../services/joining';
 
 // "Sam Carter" gives "sam.carter". A suggestion only: it stops once the person edits the username.
 const suggestUsername = (name) => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/[^a-z0-9]+/g, '.').replace(/^\.|\.$/g, '').slice(0, 24);
@@ -20,6 +18,8 @@ export default function AuthLayout() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [ownUsername, setOwnUsername] = useState(false);
+  const [invite] = useState(joining); // came from an invite link
+  const [confirmEmail, setConfirmEmail] = useState('');
   const [googleBlocked] = useState(inAppBrowser);
 
   const [formData, setFormData] = useState({
@@ -45,12 +45,14 @@ export default function AuthLayout() {
 
     try {
       if (isSignUp) {
-        await register({
+        const made = await register({
           name: formData.name,
           username: formData.username,
           email: formData.identifier,
           password: formData.password,
+          joinToken: invite?.token,
         });
+        if (made === 'CONFIRM') setConfirmEmail(formData.identifier);
       } else {
         await login({
           emailOrUsername: formData.identifier,
@@ -71,13 +73,21 @@ export default function AuthLayout() {
     return <Navigate to="/dashboard" replace />;
   }
 
+  if (confirmEmail) {
+    return (
+      <AuthShell title="Check your email" subtitle={`We sent a link to ${confirmEmail}. Open it on this phone or computer to finish.`} progress={1}>
+        <p className="text-sm text-fg-3">Nothing there after a few minutes? Look in your spam folder.</p>
+      </AuthShell>
+    );
+  }
+
   const field = 'ws-input mt-2 !h-12 w-full';
   const label = 'block text-sm font-medium text-fg-2';
-  const needed = isSignUp ? ['name', 'username', 'identifier', 'password'] : ['identifier', 'password'];
+  const needed = isSignUp ? ['name', ...(invite ? [] : ['username']), 'identifier', 'password'] : ['identifier', 'password'];
   const filled = needed.filter((name) => formData[name]).length / needed.length;
 
   return (
-    <AuthShell title={isSignUp ? 'Create your account' : 'Welcome back'} progress={isSubmitting ? 1 : filled}>
+    <AuthShell title={isSignUp ? 'Create your account' : 'Welcome back'} subtitle={invite ? `To join ${invite.company}` : undefined} progress={isSubmitting ? 1 : filled}>
       <form onSubmit={handleSubmit} className="space-y-5">
         {isSignUp && (
           <>
@@ -85,15 +95,16 @@ export default function AuthLayout() {
               Full name
               <input type="text" id="auth-name" name="name" required autoComplete="name" value={formData.name} onChange={handleChange} className={field} />
             </label>
-            <label className={`${label} ws-rise`} htmlFor="auth-username">
+            {/* People joining a team get one made from their name; it can be changed later. */}
+            {!invite && <label className={`${label} ws-rise`} htmlFor="auth-username">
               Username
               <input type="text" id="auth-username" name="username" required autoComplete="username" value={formData.username} onChange={handleChange} className={field} />
-            </label>
+            </label>}
           </>
         )}
 
         <label className={label} htmlFor="auth-identifier">
-          {isSignUp ? 'Work email' : 'Email or username'}
+          {isSignUp ? invite ? 'Email' : 'Work email' : 'Email or username'}
           <input type={isSignUp ? 'email' : 'text'} id="auth-identifier" name="identifier" required autoComplete={isSignUp ? 'email' : 'username'} value={formData.identifier} onChange={handleChange} className={field} />
         </label>
 

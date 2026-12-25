@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const companyController = require('../controllers/company.controller');
+const joinController = require('../controllers/join.controller');
 const storageController = require('../controllers/storage.controller');
 const { authenticateToken } = require('../middleware/auth.middleware');
 const { checkCompanyAccess, authorizeRoles } = require('../middleware/tenant.middleware');
@@ -54,6 +55,14 @@ router.post(
   authorizeRoles('OWNER', 'ADMIN'),
   companyController.inviteUser
 );
+
+// Join by link (docs/join-by-link.md)
+const deciders = [authenticateToken, checkCompanyAccess, authorizeRoles('OWNER', 'ADMIN')];
+router.get('/:companyId/join-link', deciders, joinController.getLink);
+router.post('/:companyId/join-link', deciders, joinController.makeLink);
+router.delete('/:companyId/join-link', deciders, joinController.turnOffLink);
+router.get('/:companyId/join-requests', deciders, joinController.getRequests);
+router.post('/:companyId/join-requests/:requestId', deciders, joinController.decide);
 
 router.put(
   '/:companyId/members/:memberId',
