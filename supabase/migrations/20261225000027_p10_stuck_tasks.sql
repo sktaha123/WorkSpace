@@ -1,6 +1,6 @@
 -- ============================================================
 -- Phase 10 / 27: "I'm stuck" on a task
--- STATUS: NOT APPLIED
+-- STATUS: APPLIED to the live database on 2026-12-25
 --
 --   tasks.stuck_reason   why the assignee cannot go on, null when they can (docs/staff-screen.md)
 --   tasks.stuck_note     their own words, for OTHER
