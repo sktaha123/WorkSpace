@@ -35,8 +35,8 @@ export default function useUnsent(user) {
         reply: item.reply,
         ...(file && {
           file_url: urlOf(item),
-          file_name: file.photo ? 'Photo' : file.file.name,
-          file_meta: { type: file.file.type, size: file.file.size, width: file.width, height: file.height, ...(file.photo && { preview: previewOf(item) }) },
+          file_name: file.photo ? 'Photo' : file.duration ? 'Voice message' : file.file.name,
+          file_meta: { type: file.file.type, size: file.file.size, width: file.width, height: file.height, duration: file.duration, levels: file.levels, ...(file.photo && { preview: previewOf(item) }) },
         }),
       });
     }

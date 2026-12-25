@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { FileText } from 'lucide-react';
 import { sentPreview } from '../../services/chatMemory';
+import { VoicePlayer } from './Voice';
 import { fileSize } from '../../utils/files';
 
 const MAX_WIDTH = 240;
@@ -13,12 +14,14 @@ const box = ({ width, height }) => {
   return { width: Math.max(72, Math.round(width * scale)), height: Math.max(48, Math.round(height * scale)) };
 };
 
-/** The photo or file of a message. */
-export default function Attachment({ msg, onOpen }) {
+/** The photo, file or voice of a message. */
+export default function Attachment({ msg, mine, onOpen }) {
   const { file_name: name, file_url: url, file_meta: meta } = msg;
   const [broken, setBroken] = useState(null);
   if (meta?.removed) return <p className="px-2 pt-1 text-sm italic leading-relaxed text-fg-2">{name}, removed to free space</p>;
   if (!url) return <p className="px-2 pt-1 text-sm italic leading-relaxed text-fg-2">{name || 'File'} is not available</p>;
+
+  if (meta?.type?.startsWith('audio/') && meta.duration) return <VoicePlayer url={url} duration={meta.duration} levels={meta.levels} mine={mine} />;
 
   const source = sentPreview(msg.id) || meta?.preview || url;
   if (meta?.type?.startsWith('image/') && broken !== source) {

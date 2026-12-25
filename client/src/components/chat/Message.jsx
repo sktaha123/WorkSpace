@@ -5,6 +5,7 @@ import { TasksIcon } from '../Icons';
 import useLongPress from '../../hooks/useLongPress';
 import { useIsPhone } from '../../hooks/useIsPhone';
 import { splitMentions } from '../../utils/mentions';
+import { splitLinks } from '../../utils/links';
 import { messageText, messageTime } from '../../utils/chat';
 
 const Tick = ({ msg, seen }) => {
@@ -25,12 +26,17 @@ export function Quote({ reply, me, onClick }) {
     : <button type="button" onClick={onClick} className={`${look} hover:text-fg`}>{inside}</button>;
 }
 
+/** A text with its links, email addresses and phone numbers ready to tap. */
+const Linked = ({ text }) => splitLinks(text).map((piece, i) => (typeof piece === 'string'
+  ? piece
+  : <a key={i} href={piece.href} {...(piece.href.startsWith('http') && { target: '_blank', rel: 'noopener noreferrer' })} draggable="false" className="break-words underline decoration-fg-3 underline-offset-2 hover:decoration-fg">{piece.text}</a>));
+
 /** The words of a message, with the people it mentions standing out, most of all the reader. */
-function Words({ msg, me }) {
+export function Words({ msg, me }) {
   const mentions = msg.mentions || [];
   const mine = mentions.find((m) => m.id === me)?.name;
   return splitMentions(msg.content || '', mentions.map((m) => m.name)).map((piece, i) => (typeof piece === 'string'
-    ? piece
+    ? <Linked key={i} text={piece} />
     : <span key={i} className={`font-medium text-accent-text ${piece.name === mine ? 'rounded bg-accent-text/15 px-0.5' : ''}`}>@{piece.name}</span>));
 }
 
@@ -74,7 +80,7 @@ export default function Message({ msg, me, direct, grouped, seen, pinned, onMenu
         <div className={`max-w-full rounded-3xl text-sm leading-relaxed ${corner} ${hasFile ? 'px-1 pb-1' : 'px-3 py-1.5'} ${isMe ? 'bg-mine' : 'bg-theirs'} ${msg._unsent === 'sending' ? 'msg-sending' : ''}`}>
           <p className={named && !grouped ? `truncate text-xs font-semibold leading-5 text-fg-2 ${hasFile ? 'px-2 pt-1' : ''}` : 'sr-only'}>{isMe ? 'You' : name}</p>
           {msg.reply && !msg.deleted_at && <div className={hasFile ? 'px-2 pt-1' : 'mb-0.5'}><Quote reply={msg.reply} me={me} onClick={() => onOpenQuote(msg.reply.id)} /></div>}
-          {hasFile && <Attachment msg={msg} onOpen={onOpenPhoto} />}
+          {hasFile && <Attachment msg={msg} mine={isMe} onOpen={onOpenPhoto} />}
           <p className={`flow-root whitespace-pre-wrap break-words ${inset} ${msg.deleted_at ? 'italic text-fg-3' : 'text-fg'}`}>
             <span>{msg.deleted_at ? messageText(msg) : <Words msg={msg} me={me} />}</span>
             <Meta msg={msg} isMe={isMe} seen={seen} pinned={pinned} />

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronRight, FileText, Pin } from 'lucide-react';
 import Modal from '../Modal';
+import { Words } from './Message';
 import { messageText, shortTime } from '../../utils/chat';
 
 const isPhoto = (message) => Boolean(message.file_url && message.file_meta?.type?.startsWith('image/'));
@@ -30,7 +31,7 @@ export default function Pinned({ pins, me, mayPin, onGo, onUnpin }) {
               </p>
               {isPhoto(message) && <img src={message.file_meta.preview || message.file_url} alt="" loading="lazy" className="my-1.5 max-h-40 rounded-xl bg-surface-2" />}
               {!isPhoto(message) && message.file_name && <p className="my-1 flex items-center gap-2 text-sm text-fg-2"><FileText className="h-4 w-4 shrink-0 text-fg-3" aria-hidden="true" />{message.file_name}</p>}
-              {message.content && <p className="select-text whitespace-pre-wrap break-words text-sm leading-relaxed text-fg-2">{message.content}</p>}
+              {message.content && <p className="select-text whitespace-pre-wrap break-words text-sm leading-relaxed text-fg-2"><Words msg={message} me={me} /></p>}
               <div className="mt-1 flex items-center gap-5">
                 <button type="button" onClick={() => { setOpen(false); onGo(message); }} className={`${action} text-accent-text`}>Show in chat</button>
                 {mayPin && <button type="button" onClick={() => { if (pins.length === 1) setOpen(false); onUnpin(message); }} className={`${action} text-fg-2 hover:text-fg`}>Unpin</button>}
