@@ -1,6 +1,6 @@
 -- ============================================================
 -- Phase 10 / 28: join by link
--- STATUS: NOT APPLIED
+-- STATUS: APPLIED to the live database on 2026-12-25
 --
 --   public.join_links      the one link a company shares, gone when it is turned off (docs/join-by-link.md)
 --   public.join_requests   who asked to join with it, one row per person and company
