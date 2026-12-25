@@ -9,6 +9,7 @@ const { pushNotification } = require('../utils/push');
 const { tell } = require('../utils/notify');
 const { photosOf, isStale } = require('../utils/photos');
 const { decide, reopen, becameTask } = require('../utils/suggestions');
+const { messageForTask, claimMessage, copyPhoto, showOnMessage, TAKEN } = require('../utils/message-tasks');
 const { readSteps, addSteps, inOrder, stepsLeft, MAX_STEP } = require('../utils/steps');
 const { sentForReview } = require('../utils/due');
 const { readGoalLink, withGoals } = require('../utils/goals');
@@ -178,6 +179,14 @@ exports.createTask = async (req, res) => {
       if (schedule.error) return res.status(400).json({ success: false, message: schedule.error });
     }
 
+    // Made from a chat message (docs/chat-plan.md).
+    let source = null;
+    if (req.body.messageId) {
+      const answer = await messageForTask(req, req.body.messageId);
+      if (!answer.found) return res.status(answer.code).json({ success: false, message: answer.message });
+      source = answer.found;
+    }
+
     // Accepting what an employee suggested (docs/suggest-a-task.md). From here on it is decided, unless this fails.
     if (req.body.suggestionId) {
       const decision = await decide(req, req.body.suggestionId, 'ACCEPTED');
@@ -237,12 +246,27 @@ exports.createTask = async (req, res) => {
       if (repeat) await supabaseAdmin.from('task_repeats').delete().eq('id', repeat.id);
       throw error;
     }
-    try {
-      await addSteps(task, steps.value, req.user.id);
-    } catch (stepError) { // a task without the steps it was given would be the wrong task
+    const undo = async () => {
       await supabaseAdmin.from('tasks').delete().eq('id', task.id);
       if (repeat) await supabaseAdmin.from('task_repeats').delete().eq('id', repeat.id);
+    };
+    let claimed = true;
+    try {
+      await addSteps(task, steps.value, req.user.id);
+      if (source) claimed = await claimMessage(source, task);
+    } catch (stepError) { // a task without the steps it was given would be the wrong task
+      await undo();
       throw stepError;
+    }
+    if (!claimed) {
+      await undo();
+      if (suggestion) await reopen(suggestion);
+      return res.status(TAKEN.code).json({ success: false, message: TAKEN.message });
+    }
+    let note = null;
+    if (source) {
+      showOnMessage(req, source, task);
+      if (req.body.withPhoto) note = await copyPhoto(req, source, task);
     }
 
     if (suggestion) {
@@ -275,7 +299,7 @@ exports.createTask = async (req, res) => {
     if (assignedTo !== req.user.id) pushNotification(notification);
     req.io?.to(`company_${req.company.id}`).emit('task_created', stripProof(task));
 
-    res.status(201).json({ success: true, message: 'Task created successfully!', task });
+    res.status(201).json({ success: true, message: 'Task created successfully!', task, ...(note && { note }) });
   } catch (error) {
     if (suggestion) await reopen(suggestion);
     console.error('Create Task Error:', error.message);

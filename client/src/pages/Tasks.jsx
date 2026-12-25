@@ -20,7 +20,7 @@ import EditTask from '../components/tasks/EditTask';
 import TaskFields from '../components/tasks/TaskFields';
 import RepeatingTasks from '../components/tasks/RepeatingTasks';
 import Checklists from '../components/tasks/Checklists';
-import { dueOf, STAGES, stepsLeftText, stepsToTick } from '../components/tasks/taskMeta';
+import { dueOf, NEW_TASK_PERMISSIONS, STAGES, stepsLeftText, stepsToTick } from '../components/tasks/taskMeta';
 import { useConfirm } from '../context/confirmStore';
 import { useIsPhone } from '../hooks/useIsPhone';
 import Modal from '../components/Modal';
@@ -43,14 +43,7 @@ const EMPTY_TASK = {
   steps: [],
   mustTick: true, // all steps before it can be sent
   keepSteps: false, // as a checklist
-  permissions: {
-    can_create_subtasks: true,
-    can_edit_task: false,
-    can_reassign_task: false,
-    can_mark_complete: true,
-    can_invite_collaborators: false,
-    requires_proof_of_work: false,
-  },
+  permissions: NEW_TASK_PERMISSIONS,
 };
 
 const LAYOUT_KEY = 'ws_tasks_layout';

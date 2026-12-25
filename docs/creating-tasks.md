@@ -4,6 +4,8 @@ Owners, admins and managers give tasks to anyone. A department manager gives the
 cannot create tasks, only steps inside a task they have, but they can suggest one (docs/suggest-a-task.md). The server checks this (`requireLead`), and the database
 refuses tasks written from outside it.
 
+A manager can also make one from a chat message (docs/chat-plan.md).
+
 The form asks what someone says when they hand out work: **what, who, when, for which customer, and with a photo or
 not**. Only what and who are required. The rest is under "More details".
 
