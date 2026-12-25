@@ -14,7 +14,7 @@ import useMentions from '../hooks/useMentions';
 import useUnsent from '../hooks/useUnsent';
 import { drop, listenSent, post, retry } from '../services/outbox';
 import { peekSaved } from '../services/savedData';
-import { amend, merge, prepend, recall, receive, remember, remove, setReadingChat } from '../services/chatMemory';
+import { amend, forget, merge, prepend, recall, receive, remember, remove, setReadingChat } from '../services/chatMemory';
 import { clearChatAlert } from '../services/push';
 import { useConfirm } from '../context/confirmStore';
 import { firstNew, mergeReads, messageText, seenBy, withRead, withUnsent } from '../utils/chat';
@@ -25,6 +25,9 @@ import ConversationList from '../components/chat/ConversationList';
 import Thread from '../components/chat/Thread';
 import usePins from '../hooks/usePins';
 import Pinned from '../components/chat/Pinned';
+import GroupInfo from '../components/chat/GroupInfo';
+import NewGroup from '../components/chat/NewGroup';
+import useWorkspacePeople from '../components/projects/useWorkspacePeople';
 import MuteButton from '../components/chat/MuteButton';
 import { useMuted } from '../services/chatMutes';
 import MakeTask from '../components/chat/MakeTask';
@@ -155,11 +158,22 @@ export default function RealtimeChat() {
   // Back to the list. Opened from a link, there is no list behind it to go back to.
   const closeChat = () => { if (window.history.state?.idx > 0) window.history.back(); else setParams({}, { replace: true }); };
 
+  /* ── Groups ── */
+  const [groupView, setGroupView] = useState(null); // 'new' | 'info'
+  const workspace = useWorkspacePeople(companyId, Boolean(groupView));
+  const keepChat = (chat) => setChats((prev) => (prev.some((c) => c.id === chat.id) ? prev.map((c) => (c.id === chat.id ? { ...c, ...chat } : c)) : [...prev, { last_message: null, unread: 0, ...chat }]));
+  const forgetChat = useCallback((chatId) => {
+    setChats((prev) => prev.filter((c) => c.id !== chatId));
+    setChosenChat((current) => (current?.id === chatId ? null : current));
+    forget(chatId);
+  }, []);
+
   /* ── Fetch chats ── */
   const showChats = useCallback((list, members) => {
     const reading = document.hidden ? null : shownId.current;
     setChats(list.map((c) => (c.id === reading ? { ...c, unread: 0, mentioned: false } : c)));
-    setChosenChat((current) => current || list[0] || null);
+    // A group this person is no longer in closes.
+    setChosenChat((current) => (current && (current.type !== 'GROUP' || list.some((c) => c.id === current.id)) ? current : list[0] || null));
     setTeamMembers(members);
     setListState('ready');
   }, []);
@@ -352,6 +366,10 @@ export default function RealtimeChat() {
     const handleRemoved = ({ id, chat_id: chatId }) => { change(chatId, (shown) => remove(shown, id)); fetchChatsAndMembers(); announceChange('chat'); };
     const handleRead = ({ chatId, userId: reader, at }) => setReads((prev) => ({ ...prev, [chatId]: withRead(prev[chatId], reader, at) }));
 
+    // A group was made or changed, or this person was added to one or taken out of it.
+    const handleChats = ({ chatId, gone }) => { if (gone) forgetChat(chatId); fetchChatsAndMembers(); announceChange('chat'); };
+
+    socket.on('chats_changed', handleChats);
     socket.on('new_message', handleNewMsg);
     socket.on('message_task', handleTask);
     socket.on('message_changed', handleChanged);
@@ -361,6 +379,7 @@ export default function RealtimeChat() {
     socket.on('message_reaction_updated', handleReaction);
 
     return () => {
+      socket.off('chats_changed', handleChats);
       socket.off('new_message', handleNewMsg);
       socket.off('message_task', handleTask);
       socket.off('message_changed', handleChanged);
@@ -369,7 +388,7 @@ export default function RealtimeChat() {
       socket.off('presence_update', handlePresence);
       socket.off('message_reaction_updated', handleReaction);
     };
-  }, [socket, activeId, activeChat, chats, user, userId, change, fetchChatsAndMembers, markRead]);
+  }, [socket, activeId, activeChat, chats, user, userId, change, fetchChatsAndMembers, markRead, forgetChat]);
 
   /* ── Reply, edit, delete ── */
   const draft = draftFor?.chatId === activeId ? draftFor : null;
@@ -384,10 +403,11 @@ export default function RealtimeChat() {
   const endDraft = () => { if (draft?.kind === 'edit') setInputText(draft.kept); setDraftFor(null); };
   // People can be mentioned in channels. In a direct chat there is nobody else to call.
   const channelId = activeChat && activeChat.type !== 'DIRECT' ? activeId : null;
+  const inside = activeChat?.member_ids; // of a group
   const people = useMemo(() => (channelId ? teamMembers : [])
-    .filter((m) => m.user_id !== userId && (m.status || 'ACTIVE') === 'ACTIVE' && m.profiles?.name?.trim())
+    .filter((m) => m.user_id !== userId && (!inside || inside.includes(m.user_id)) && (m.status || 'ACTIVE') === 'ACTIVE' && m.profiles?.name?.trim())
     .map(({ user_id: id, profiles: { name, username, avatar_url } }) => ({ id, name: name.trim(), username, avatar_url }))
-    .sort((a, b) => a.name.localeCompare(b.name)), [channelId, teamMembers, userId]);
+    .sort((a, b) => a.name.localeCompare(b.name)), [channelId, inside, teamMembers, userId]);
   const mention = useMentions({ people, text: inputText, setText: setInputText, field: inputRef });
 
   // An edit belongs to its conversation: leaving it gives the field back.
@@ -533,12 +553,13 @@ export default function RealtimeChat() {
   const isDirect = activeChat?.type === 'DIRECT';
   const partner = isDirect ? teamMembers.find((m) => m.user_id === activeChat.recipient_user_id)?.profiles : null;
   const colleagues = teamMembers.filter((m) => (m.status || 'ACTIVE') === 'ACTIVE');
-  const online = colleagues.filter((m) => onlineUserIds.has(m.user_id)).length;
+  const present = activeChat?.type === 'GROUP' ? colleagues.filter((m) => activeChat.member_ids.includes(m.user_id)) : colleagues;
+  const online = present.filter((m) => onlineUserIds.has(m.user_id)).length;
   // Under the name of the chat. Of the people online, one is always the reader.
   const about = !activeChat ? 'Choose a conversation'
     : lost ? 'Connecting. Messages may take a few seconds.'
     : isDirect ? (onlineUserIds.has(activeChat.recipient_user_id) ? 'Online' : 'Only the two of you')
-    : `${colleagues.length} ${colleagues.length === 1 ? 'person' : 'people'}${online > 1 ? `, ${online} online` : ''}`;
+    : `${present.length} ${present.length === 1 ? 'person' : 'people'}${online > 1 ? `, ${online} online` : ''}`;
   const seen = reads[activeId];
   const mayPin = isDirect || canManage;
   const menuMessage = messages.find((m) => m.id === menuId);
@@ -563,6 +584,7 @@ export default function RealtimeChat() {
           results={found}
           onOpen={openChat}
           onOpenPerson={handleOpenDM}
+          onNewGroup={canManage ? () => setGroupView('new') : null}
           onRetry={() => { setListState('loading'); fetchChatsAndMembers(); }}
         />
       )}
@@ -574,9 +596,10 @@ export default function RealtimeChat() {
             <ChevronLeft className="h-6 w-6" />
           </button>
           {activeChat && <ChatFace chat={activeChat} company={activeCompany} person={partner} online={onlineUserIds.has(activeChat.recipient_user_id)} size="md" />}
-          <div className="min-w-0 flex-1">
+          <div className="relative min-w-0 flex-1">
             <h1 className="truncate text-base font-semibold leading-tight text-fg">{activeChat?.name || 'Chat'}</h1>
             <p className="mt-0.5 truncate text-xs leading-tight text-fg-3">{about}</p>
+            {activeChat?.type === 'GROUP' && <button type="button" onClick={() => setGroupView('info')} aria-label="About this group" className="absolute -inset-y-2 inset-x-0 rounded-lg" />}
           </div>
           {activeChat && <MuteButton key={activeId} companyId={companyId} chatId={activeId} direct={isDirect} until={muted(activeId)} />}
         </header>
@@ -646,7 +669,7 @@ export default function RealtimeChat() {
               onChange={(e) => { setInputText(e.target.value); mention.onCaret(e); if (draft?.kind !== 'edit') type(e.target.value); }}
               onKeyDown={handleKeyDown}
               onPaste={handlePaste}
-              placeholder={activeChat ? `Message ${isDirect ? activeChat.name || 'member' : `#${activeChat.name || 'chat'}`}` : 'Choose a conversation first'}
+              placeholder={activeChat ? `Message ${activeChat.type !== 'COMPANY' ? activeChat.name || 'member' : `#${activeChat.name || 'chat'}`}` : 'Choose a conversation first'}
               className="scrollbar-thin max-h-32 min-h-10 flex-1 resize-none bg-transparent px-1.5 py-2.5 text-sm leading-relaxed text-fg placeholder:text-fg-3 focus:outline-none focus-visible:!outline-none"
             />
             <button type="submit" aria-label={draft?.kind === 'edit' ? 'Save changes' : 'Send message'} disabled={!canSend} className="ws-btn-primary !h-10 !w-10 shrink-0 !rounded-xl !p-0">
@@ -669,6 +692,31 @@ export default function RealtimeChat() {
         onAction={(action) => act(action, menuMessage)}
         onClose={() => setMenuId(null)}
       />
+      {groupView === 'new' && (
+        <NewGroup
+          companyId={companyId}
+          people={workspace.people?.filter((p) => p.id !== userId) ?? null}
+          departments={workspace.departments}
+          failed={workspace.failed}
+          onClose={() => setGroupView(null)}
+          onMade={(chat) => { keepChat(chat); openChat(chat); }}
+        />
+      )}
+      {groupView === 'info' && activeChat?.type === 'GROUP' && (
+        <GroupInfo
+          key={activeId}
+          chat={activeChat}
+          companyId={companyId}
+          me={userId}
+          people={workspace.people}
+          departments={workspace.departments}
+          failed={workspace.failed}
+          canManage={canManage}
+          onChanged={keepChat}
+          onGone={() => { setGroupView(null); if (isPhone) closeChat(); forgetChat(activeId); fetchChatsAndMembers(); announceChange('chat'); }}
+          onClose={() => setGroupView(null)}
+        />
+      )}
       {taskFrom && (
         <MakeTask
           message={taskFrom}

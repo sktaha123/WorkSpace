@@ -30,12 +30,24 @@ const requireTask = async (req, res, taskId) => {
   return task;
 };
 
-const isChatParticipant = (chat, userId) =>
-  chat.type !== 'DIRECT' || [chat.initiator_user_id, chat.recipient_user_id].includes(userId);
+// What has to be read of a chat to know who is in it.
+const CHAT_PEOPLE = 'id, company_id, type, initiator_user_id, recipient_user_id, chat_members(user_id, added_at)';
+const WHOLE_CHAT = '*, chat_members(user_id, added_at)';
+
+/** The ids of the people in a direct chat or a group. Null for a chat of the whole company. */
+const chatMemberIds = (chat) => {
+  if (chat.type === 'COMPANY') return null;
+  if (chat.type === 'DIRECT') return [chat.initiator_user_id, chat.recipient_user_id];
+  return (chat.chat_members || []).map((m) => m.user_id);
+};
+
+const isChatParticipant = (chat, userId) => chatMemberIds(chat)?.includes(userId) ?? true;
+
+const findChat = (chatId, companyId) => findInCompany('chats', chatId, companyId, WHOLE_CHAT);
 
 /** Returns the chat, or sends the error response and returns null. */
 const requireChat = async (req, res, chatId) => {
-  const chat = await findInCompany('chats', chatId, req.company.id);
+  const chat = await findChat(chatId, req.company.id);
   if (!chat || !isChatParticipant(chat, req.user.id)) {
     res.status(404).json({ success: false, message: 'Chat not found.' });
     return null;
@@ -77,7 +89,11 @@ module.exports = {
   findInCompany,
   canAccessTask,
   requireTask,
+  CHAT_PEOPLE,
+  WHOLE_CHAT,
+  chatMemberIds,
   isChatParticipant,
+  findChat,
   requireChat,
   areActiveMembers,
   departmentInCompany,

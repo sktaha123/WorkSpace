@@ -36,7 +36,7 @@ const alertChat = async (chat, message, sender, wait = WAIT_MS) => {
     const text = current.content || current.file_name || 'Attachment';
     const direct = chat.type === 'DIRECT';
     const waiting = people.filter((id) => !seen.has(id));
-    const channel = `#${chat.name || 'channel'}`;
+    const channel = chat.type === 'GROUP' ? chat.name : `#${chat.name || 'channel'}`;
     const alert = {
       title: direct ? sender.name : channel,
       message: direct ? text : `${sender.name}: ${text}`,

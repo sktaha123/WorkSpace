@@ -20,7 +20,7 @@ export default function MessageResults({ search, chats, me, onOpen }) {
   const place = (message) => {
     const chat = chats.find((c) => c.id === message.chat_id);
     if (!chat) return 'Chat';
-    return chat.type === 'DIRECT' ? chat.name : `#${chat.name || 'general'}`;
+    return chat.type !== 'COMPANY' ? chat.name : `#${chat.name || 'general'}`;
   };
   return (
     <section aria-label="Messages found">

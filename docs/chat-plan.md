@@ -16,8 +16,9 @@ Agreed order (2026-12-24). Each step is built, tested and released on its own.
 | 3d. Tasks | Make a task from a message | Live 2026-12-25 |
 | 3e. Pins | Pinned messages at the top of a chat | Live 2026-12-25 |
 | 3f. Mute | No alerts from a busy chat for a while | Live 2026-12-25 |
+| 3g. Groups | A chat that only the people in it can see | Live 2026-12-25 |
 | 3b. Team | A chat per project, share a task or goal | After 2 |
-| Later | Own groups, announcements channel, voice messages, last seen, link previews, polls, calls | When asked for |
+| Later | announcements channel, voice messages, last seen, link previews, polls, calls | When asked for |
 
 Keeping the server awake needs a paid Render plan, so it is the owner's decision.
 
@@ -99,6 +100,14 @@ The owner's rules (2026-12-24). The server enforces them (`server/controllers/me
 - For what people ask again and again: an address, a phone number, the holiday times. The newest pin shows in one line under the chat's name; a tap shows all of them in full, with "Show in chat" and "Unpin".
 - In a channel the Owner, admins and managers pin and unpin. In a direct chat both people do. Up to 10 per chat. Nobody gets an alert.
 - `messages.pinned_at` and `pinned_by` (migration 39). A pin goes when its message is deleted, and is left out for someone who deleted the message for themselves. The live event `chat_pins` only says that something changed; each app then asks for the list it may see.
+
+## Groups
+
+- Owners, admins and managers make a group with **New group**: a name and people. Only those in it see it, in the list, in search and in alerts. A manager or the owner who is not in it does not see that it exists.
+- Any owner, admin or manager in the group can change its name, add and remove people, and delete it with its messages and files. Everyone can leave, but the last one who can look after it has to add another manager or delete it.
+- Someone added later can read what was written before. It does not count as unread for them.
+- `chats.type = 'GROUP'` and the table `chat_members` (migration 41). A database trigger takes people out of the groups of a company they leave. `chatMemberIds` in `server/utils/access.js` is the one place that knows who is in a chat. A chat read without its `chat_members` is closed to everyone, so use `findChat`, `WHOLE_CHAT` or `CHAT_PEOPLE`.
+- Never put a server from before migration 41 back while there are groups: it shows them to the whole company.
 
 ## Mute
 

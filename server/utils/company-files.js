@@ -99,15 +99,16 @@ const taskFiles = async (companyId, column, value) => {
 
 const BATCH = 100;
 
-/** Removes the chat files a company sent before `before`. The messages stay and say so. Returns how many. */
-const clearChatFiles = async (companyId, before) => {
+/** Removes the chat files a company sent before `before`, or those of one chat. The messages stay and say so. Returns how many. */
+const clearChatFiles = async (companyId, before, chatId) => {
   let removed = 0;
   for (;;) {
-    const { data: messages, error } = await supabaseAdmin
+    let query = supabaseAdmin
       .from('messages').select('id, file_url, file_meta, chats!messages_chat_id_fkey!inner(company_id)')
       .eq('chats.company_id', companyId).lt('created_at', before)
-      .not('file_url', 'is', null).not('file_url', 'like', 'http%')
-      .limit(BATCH);
+      .not('file_url', 'is', null).not('file_url', 'like', 'http%');
+    if (chatId) query = query.eq('chat_id', chatId);
+    const { data: messages, error } = await query.limit(BATCH);
     if (error) throw error;
     if (!messages.length) return removed;
     await removePrivate(messages.flatMap((m) => [m.file_url, m.file_meta?.preview]));

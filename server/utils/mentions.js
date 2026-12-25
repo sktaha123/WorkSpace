@@ -1,5 +1,6 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { isUuid } = require('./input');
+const { chatMemberIds } = require('./access');
 
 const MAX = 100;
 
@@ -16,11 +17,12 @@ const mentionedNames = (content, names) => {
 
 /**
  * The mentions to store with a message, or null. `ids`: who the app says is mentioned, as a comma-separated text. Only
- * active members of the company count, only in a channel, never the sender, and only when their name is in the text.
+ * active members of the company count, only in a channel or a group they are in, never the sender, and only when their name is in the text.
  */
 const readMentions = async (chat, senderId, content, ids) => {
   if (chat.type === 'DIRECT' || typeof ids !== 'string' || !content.includes('@')) return null;
-  const wanted = [...new Set(ids.toLowerCase().split(','))].filter((id) => isUuid(id) && id !== senderId).slice(0, MAX);
+  const inside = chatMemberIds(chat);
+  const wanted = [...new Set(ids.toLowerCase().split(','))].filter((id) => isUuid(id) && id !== senderId && (!inside || inside.includes(id))).slice(0, MAX);
   if (!wanted.length) return null;
   const { data: members, error } = await supabaseAdmin
     .from('company_members').select('user_id').eq('company_id', chat.company_id).eq('status', 'ACTIVE').in('user_id', wanted);
