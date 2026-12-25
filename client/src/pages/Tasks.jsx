@@ -4,7 +4,7 @@ import useLoad from '../hooks/useLoad';
 import LoadFailed from '../components/LoadFailed';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
-import { Plus, Repeat } from 'lucide-react';
+import { Plus, ListChecks, Repeat } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 import SendWork from '../components/photos/SendWork';
@@ -19,7 +19,8 @@ import useStuck from '../hooks/useStuck';
 import EditTask from '../components/tasks/EditTask';
 import TaskFields from '../components/tasks/TaskFields';
 import RepeatingTasks from '../components/tasks/RepeatingTasks';
-import { dueOf, STAGES } from '../components/tasks/taskMeta';
+import Checklists from '../components/tasks/Checklists';
+import { dueOf, STAGES, stepsLeftText, stepsToTick } from '../components/tasks/taskMeta';
 import { useConfirm } from '../context/confirmStore';
 import { useIsPhone } from '../hooks/useIsPhone';
 import Modal from '../components/Modal';
@@ -39,7 +40,9 @@ const EMPTY_TASK = {
   assignedTo: '',
   objectiveId: '', // '' helps the project's goal, if it has one
   repeat: null, // { frequency, weekdays }, see RepeatFields
-  checklists: [],
+  steps: [],
+  mustTick: true, // all steps before it can be sent
+  keepSteps: false, // as a checklist
   permissions: {
     can_create_subtasks: true,
     can_edit_task: false,
@@ -75,6 +78,7 @@ export default function Tasks() {
   const [newTask, setNewTask] = useState(EMPTY_TASK);
   const [submitting, setSubmitting] = useState(false);
   const [showRepeats, setShowRepeats] = useState(false);
+  const [showChecklists, setShowChecklists] = useState(false);
 
   // Whose tasks, how they are laid out and which one is open. Employees only ever receive their own tasks.
   const [scope, setScope] = useState(null); // 'MINE' | 'ALL'; null picks for you
@@ -134,10 +138,17 @@ export default function Tasks() {
 
     setSubmitting(true);
     try {
-      const res = await API.post(`/companies/${activeCompany.id}/tasks`, { ...newTask, suggestionId: suggestion?.id });
+      const { mustTick, keepSteps, ...form } = newTask;
+      const steps = form.steps.map((s) => s.trim()).filter(Boolean);
+      const permissions = { ...form.permissions, requires_steps: mustTick && steps.length > 0 };
+      const res = await API.post(`/companies/${activeCompany.id}/tasks`, { ...form, steps, permissions, suggestionId: suggestion?.id });
       if (res.data.success) {
         toast.success(newTask.repeat ? 'Repeating task created' : 'Task created');
         setIsCreateOpen(false);
+        if (keepSteps && steps.length) {
+          API.post(`/companies/${activeCompany.id}/tasks/checklists`, { name: form.title.trim().slice(0, 80), steps })
+            .catch((err) => toast.error(err.response?.data?.message || 'The task was created, but the checklist was not saved.'));
+        }
         setNewTask(EMPTY_TASK);
         reload();
       }
@@ -181,6 +192,8 @@ export default function Tasks() {
     const task = tasks.find(t => t.id === taskId);
     // Intercept employee status update if task requires proof of work
     if (!decides(task) && (newStatus === 'REVIEW' || newStatus === 'COMPLETED')) {
+      const left = stepsToTick(task);
+      if (left) { toast.error(stepsLeftText(left)); setOpenId(taskId); return; }
       const perms = task?.permissions || {};
       if (perms.requires_proof_of_work && task?.verification_status !== 'APPROVED') {
         setVerificationTask(task);
@@ -246,13 +259,15 @@ export default function Tasks() {
           if (!task.subtasks?.some(s => s.id === subtaskId)) return task;
           
           const updatedSubtasks = task.subtasks.map(subtask =>
-            subtask.id === subtaskId ? { ...subtask, status: nextStatus } : subtask
+            subtask.id === subtaskId ? { ...subtask, status: nextStatus, done_at: res.data.subtask?.done_at } : subtask
           );
           
           const allCompleted = updatedSubtasks.every(s => s.status === 'COMPLETED');
           const targetStatus = decides(task) ? 'COMPLETED' : 'REVIEW';
           
-          const newParentStatus = allCompleted ? targetStatus : (task.status === targetStatus || task.status === 'COMPLETED' ? 'IN_PROGRESS' : task.status);
+          // As on the server: the last tick sends the work, unless a photo is still missing or all steps are a rule.
+          const sends = allCompleted && !task.permissions?.requires_steps && !res.data.requiresProof;
+          const newParentStatus = sends ? targetStatus : !allCompleted && task.status === 'COMPLETED' ? 'IN_PROGRESS' : task.status;
 
           return {
             ...task,
@@ -354,16 +369,21 @@ export default function Tasks() {
                   aria-label="Project"
                   value={selectedProjectId}
                   onChange={e => setSelectedProjectId(e.target.value)}
-                  className="ws-input max-lg:min-w-0 max-lg:flex-1 lg:!w-44"
+                  className="ws-input max-lg:min-w-0 max-lg:flex-1 max-lg:!px-2.5 lg:!w-44"
                 >
-                  <option value="">All projects</option>
+                  <option value="">{isPhone ? 'Project' : 'All projects'}</option>
                   {projects.map(p => (
                     <option key={p.id} value={p.id}>{p.name}</option>
                   ))}
                 </select>}
                 {canCreateTask && (
-                  <button type="button" onClick={() => setShowRepeats(true)} aria-label="Repeating tasks" className="ws-btn-secondary shrink-0">
-                    <Repeat className="h-4 w-4" /> <span className="max-lg:sr-only">Repeating</span>
+                  <button type="button" onClick={() => setShowRepeats(true)} aria-label="Repeating tasks" title="Repeating tasks" className="ws-btn-secondary shrink-0">
+                    <Repeat className="h-4 w-4" /> <span className="max-2xl:sr-only">Repeating</span>
+                  </button>
+                )}
+                {canCreateTask && (
+                  <button type="button" onClick={() => setShowChecklists(true)} aria-label="Checklists" title="Checklists" className="ws-btn-secondary shrink-0">
+                    <ListChecks className="h-4 w-4" /> <span className="max-2xl:sr-only">Checklists</span>
                   </button>
                 )}
                 {canCreateTask && (
@@ -440,6 +460,8 @@ export default function Tasks() {
       {editing && openTask && <EditTask companyId={companyId} task={openTask} people={assignable} projects={projects} onClose={() => setEditing(false)} onSaved={() => reload({ quiet: true })} />}
 
       {showRepeats && <RepeatingTasks companyId={companyId} people={assignable} onClose={() => setShowRepeats(false)} />}
+
+      {showChecklists && <Checklists companyId={companyId} onClose={() => setShowChecklists(false)} />}
 
       {stuckTask && <StuckSheet task={stuckTask} busy={savingStuck} onSend={setStuck} onClose={() => setStuckTask(null)} />}
 
