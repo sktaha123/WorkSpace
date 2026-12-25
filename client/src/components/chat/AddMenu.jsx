@@ -1,13 +1,14 @@
-import { Image } from 'lucide-react';
+import { BarChart3, Image } from 'lucide-react';
 import Modal from '../Modal';
 import { TasksIcon } from '../Icons';
 
-/** What can go into a message besides words. onPick receives 'files' or 'task'. */
-export default function AddMenu({ onPick, onClose }) {
+/** What can go into a message besides words. onPick receives 'files', 'task' or 'poll'; `polls`: this person may make one here. */
+export default function AddMenu({ polls, onPick, onClose }) {
   const kinds = [
     ['files', Image, 'Photos and files', 'From this device, up to 10 at once'],
     ['task', TasksIcon, 'A task', 'Shows who does it and how far it is'],
-  ];
+    polls && ['poll', BarChart3, 'A poll', 'Ask everyone in the chat to choose'],
+  ].filter(Boolean);
   return (
     <Modal isOpen onClose={onClose} title="Add" maxWidth="max-w-sm">
       <ul className="-mx-5 divide-y divide-line border-y border-line">

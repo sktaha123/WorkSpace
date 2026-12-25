@@ -34,6 +34,7 @@ export default function useUnsent(user) {
         reactions: [],
         reply: item.reply,
         ...(item.task && { shared_task_id: item.task.id, shared_task: item.task }),
+        ...(item.poll && { poll: item.poll }),
         ...(file && {
           file_url: urlOf(item),
           file_name: file.photo ? 'Photo' : file.duration ? 'Voice message' : file.file.name,

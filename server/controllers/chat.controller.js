@@ -4,7 +4,7 @@ const { isUuid, isTime } = require('../utils/input');
 const { privatePath, signMessageFiles } = require('../utils/storage');
 const { storeFiles, dropFiles, answerRefusal } = require('../utils/company-files');
 const { lastMessages, addedAt, unreadCounts, unreadChats, mutedChats, markRead, messageAudience, hiddenMessages, chatReads } = require('../utils/chats');
-const { withCards } = require('../utils/message-cards');
+const { withCards, pollOptions } = require('../utils/message-cards');
 const { isManager } = require('../utils/roles');
 const { alertChat } = require('../utils/chat-alerts');
 const { readMentions } = require('../utils/mentions');
@@ -339,9 +339,15 @@ exports.sendMessage = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Only the owner, admins and managers can write here.' });
     }
 
+    const poll = req.body.poll ? { options: pollOptions(req.body.poll) } : null;
+    if (poll) {
+      if (!isManager(req) || chat.type === 'DIRECT') return res.status(403).json({ success: false, message: 'Only the owner, admins and managers can make a poll, in a chat of more than two.' });
+      if (!poll.options) return res.status(400).json({ success: false, message: 'A poll needs 2 to 10 different choices.' });
+    }
+
     // A shared task: only one this person can see. Its title is what alerts, replies and the search show.
-    const task = req.body.shared_task_id ? await requireTask(req, res, req.body.shared_task_id) : null;
-    if (req.body.shared_task_id && !task) return;
+    const task = req.body.shared_task_id && !poll ? await requireTask(req, res, req.body.shared_task_id) : null;
+    if (req.body.shared_task_id && !poll && !task) return;
 
     const content = task ? task.title : typeof req.body.content === 'string' ? req.body.content.slice(0, 4000) : '';
     if (!content.trim() && !req.files?.file) {
@@ -358,7 +364,7 @@ exports.sendMessage = async (req, res) => {
 
     // The attachment goes to the PRIVATE bucket; the message stores only the path.
     // A failed upload fails the request instead of silently dropping the file.
-    const attached = task ? null : attachment(req, chatId);
+    const attached = task || poll ? null : attachment(req, chatId);
     if (attached) {
       await storeFiles(req.company, attached.files);
       stored = attached.files.map((f) => f.path);
@@ -377,6 +383,7 @@ exports.sendMessage = async (req, res) => {
           ...(reply && { reply_to: reply.id }),
           ...(mentions && { mentions }),
           ...(task && { shared_task_id: task.id }),
+          ...(poll && { poll }),
         })
         .select()
         .single(),

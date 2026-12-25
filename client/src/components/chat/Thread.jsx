@@ -39,9 +39,9 @@ const Skeleton = () => (
  * `older`: { more, loading, failed } for the messages before the first one here. `onOlder` fetches them and resolves to
  * whether there may be even more. `target`: { id, at }, a message to go to, however far back; `onArrived` is called once
  * it was tried. `onOpenTask`: only for who may see every task. `team`: { person(id), mayOpen(task), open(id) } for shared tasks.
- * `onMenu`, `onReact`, `onOpenPhoto`, `onOpenTask`, `onOlder`, `onArrived`, `onRetry` and `team` must not change between renders.
+ * `onMenu`, `onReact`, `onOpenPhoto`, `onOpenTask`, `onVote`, `onOlder`, `onArrived`, `onRetry` and `team` must not change between renders.
  */
-function Thread({ chatId, direct, mayWrite, messages, me, seen, pinned, newFrom, loading, failed, older, target, onArrived, onOlder, onRetry, onMenu, onReact, onOpenPhoto, onOpenTask, team }) {
+function Thread({ chatId, direct, mayWrite, messages, me, seen, pinned, newFrom, loading, failed, older, target, onArrived, onOlder, onRetry, onMenu, onReact, onOpenPhoto, onOpenTask, onVote, team }) {
   const area = useRef(null);
   const line = useRef(null);
   const [away, setAway] = useState(false); // far enough from the end to offer a way back
@@ -186,6 +186,7 @@ function Thread({ chatId, direct, mayWrite, messages, me, seen, pinned, newFrom,
                 onOpenQuote={goTo}
                 onOpenPhoto={onOpenPhoto}
                 onOpenTask={onOpenTask}
+                onVote={onVote}
                 team={team}
               />
             </Fragment>

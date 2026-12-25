@@ -25,6 +25,7 @@ router.put('/chats/:chatId/mute', authenticateToken, checkCompanyAccess, chatCon
 router.post('/messages/:messageId/reactions', authenticateToken, checkCompanyAccess, chatController.toggleMessageReaction);
 router.patch('/messages/:messageId', authenticateToken, checkCompanyAccess, messageController.editMessage);
 router.delete('/messages/:messageId', authenticateToken, checkCompanyAccess, messageController.deleteMessage);
+router.put('/messages/:messageId/vote', authenticateToken, checkCompanyAccess, messageController.vote);
 router.post('/messages/:messageId/hide', authenticateToken, checkCompanyAccess, messageController.hideMessage);
 router.get('/chats/:chatId/pins', authenticateToken, checkCompanyAccess, messageController.getPins);
 router.put('/messages/:messageId/pin', authenticateToken, checkCompanyAccess, messageController.pinMessage);

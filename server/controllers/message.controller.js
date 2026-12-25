@@ -5,6 +5,7 @@ const { dropFiles } = require('../utils/company-files');
 const { readMentions } = require('../utils/mentions');
 const { isManager } = require('../utils/roles');
 const { signMessageFiles } = require('../utils/storage');
+const { votesOn } = require('../utils/message-cards');
 const { hiddenMessages, messageAudience, chatReads, seenBy, canEdit, canDeleteForAll } = require('../utils/chats');
 
 const failed = (res, what, error) => {
@@ -52,6 +53,7 @@ exports.editMessage = async (req, res) => {
     const own = await findOwn(req, res);
     if (!own) return;
     if (own.message.shared_task_id) return refuse(res, 'A shared task cannot be edited here.');
+    if (own.message.poll) return refuse(res, 'A poll cannot be edited. Delete it and make a new one.');
     if (!canEdit(own.seen)) return refuse(res, 'Someone has seen this message, so it can no longer be edited.');
 
     const message = content === own.message.content
@@ -77,8 +79,12 @@ exports.deleteMessage = async (req, res) => {
     const audience = await messageAudience(own.chat);
     let message = null;
     if (own.seen) {
-      message = await change(id, { content: null, mentions: null, file_url: null, file_name: null, file_meta: null, shared_task_id: null, reactions: [], deleted_at: new Date().toISOString() });
+      message = await change(id, { content: null, mentions: null, file_url: null, file_name: null, file_meta: null, shared_task_id: null, poll: null, reactions: [], deleted_at: new Date().toISOString() });
       req.io?.to(audience).emit('message_changed', message);
+      if (own.message.poll) {
+        const { error } = await supabaseAdmin.from('poll_votes').delete().eq('message_id', id);
+        if (error) console.error('Votes of a deleted poll:', error.message);
+      }
     } else {
       const { error } = await supabaseAdmin.from('messages').delete().eq('id', id);
       if (error) throw error;
@@ -88,6 +94,27 @@ exports.deleteMessage = async (req, res) => {
     await dropFiles([file, meta?.preview]);
     res.status(200).json({ success: true, message });
   } catch (error) { failed(res, 'Delete Message Error', error); }
+};
+
+/** Body: { option: number | null }. One choice for each person; null takes it back. */
+exports.vote = async (req, res) => {
+  try {
+    const found = await findMessage(req, res);
+    if (!found) return;
+    const { id, chat_id: chatId, poll, deleted_at: deleted } = found.message;
+    if (!poll || deleted) return refuse(res, 'This poll is no longer here.');
+    const option = req.body.option ?? null;
+    if (option !== null && !(Number.isInteger(option) && option >= 0 && option < poll.options.length)) {
+      return res.status(400).json({ success: false, message: 'Choose one of the choices.' });
+    }
+    const { error } = option === null
+      ? await supabaseAdmin.from('poll_votes').delete().eq('message_id', id).eq('user_id', req.user.id)
+      : await supabaseAdmin.from('poll_votes').upsert({ message_id: id, user_id: req.user.id, option, voted_at: new Date().toISOString() }, { onConflict: 'message_id,user_id' });
+    if (error) throw error;
+    const votes = (await votesOn([id]))[id];
+    req.io?.to(`chat_${chatId}`).emit('poll_votes', { id, chat_id: chatId, votes });
+    res.status(200).json({ success: true, votes });
+  } catch (error) { failed(res, 'Vote Error', error); }
 };
 
 /** For this person only. */

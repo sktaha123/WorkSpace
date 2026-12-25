@@ -18,7 +18,7 @@ export default function MessageMenu({ msg, me, direct, viewers, members, makesTa
   const gone = Boolean(msg.deleted_at);
   const unsent = msg._unsent;
   const count = viewers.length;
-  const card = Boolean(msg.shared_task_id);
+  const card = Boolean(msg.shared_task_id || msg.poll);
   const edit = mine && !gone && !card && canEdit(count);
   const everyone = mine && !gone && canDeleteForAll(count, members);
 

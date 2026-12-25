@@ -26,6 +26,7 @@ const query = (table) => {
   };
   const b = {
     select: () => b,
+    range: () => b,
     limit: (n) => { max = n; return b; },
     gte: (k, v) => { filters.push((r) => new Date(r[k]) >= new Date(v)); return b; },
     lte: (k, v) => { filters.push((r) => new Date(r[k]) <= new Date(v)); return b; },
@@ -368,4 +369,23 @@ test('everyone reads announcements, only managers write them', async () => {
   const write = (who) => call(chats.sendMessage, who, { chatId: NEWS }, { content: 'Closed on Monday' });
   assert.deepEqual([(await write(BEN)).code, (await write(ANA)).code], [403, 201]);
   assert.equal((await call(chats.getChatMessages, BEN, { chatId: NEWS })).body.messages.length, 1);
+});
+
+test('managers make polls, everyone votes once and can change it', async () => {
+  db.poll_votes = [];
+  const make = (who, poll, chatId = CHANNEL) => call(chats.sendMessage, who, { chatId }, { content: 'Who can work on Sunday?', poll });
+  assert.equal((await make(BEN, ['Yes', 'No'])).code, 403);
+  assert.equal((await make(ANA, ['Yes', 'No'], DIRECT)).code, 403);
+  for (const bad of [['Yes'], ['Yes', ' yes '], 'Yes,No', [1, 2], Array.from({ length: 11 }, (_, i) => `${i}`)]) assert.equal((await make(ANA, bad)).code, 400);
+  const { code, body } = await make(ANA, [' Yes ', 'No', '']);
+  assert.deepEqual([code, body.message.poll], [201, { options: ['Yes', 'No'], votes: [] }]);
+  const vote = (who, option) => call(messages.vote, who, { messageId: body.message.id }, { option });
+  await vote(BEN, 0);
+  await vote(CARL, 0);
+  assert.deepEqual((await vote(BEN, 1)).body.votes, [{ user_id: BEN, option: 1 }, { user_id: CARL, option: 0 }]);
+  assert.deepEqual((await vote(CARL, null)).body.votes, [{ user_id: BEN, option: 1 }]);
+  assert.deepEqual([(await vote(BEN, 2)).code, (await vote(BEN, '1')).code, (await vote(id(99), 0)).code], [400, 400, 200]);
+  assert.equal((await call(messages.editMessage, ANA, { messageId: body.message.id }, { content: 'New' })).code, 409);
+  assert.deepEqual((await call(chats.getChatMessages, BEN, { chatId: CHANNEL })).body.messages.at(-1).poll.votes.length, 2);
+  assert.equal((await call(messages.vote, BEN, { messageId: FIRST }, { option: 0 })).code, 409);
 });

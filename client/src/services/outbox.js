@@ -8,6 +8,7 @@ import API from './api';
  *
  * An item: { id, seq, userId, companyId, chatId, content, reply, file, createdAt, failed, reason, tried }.
  * `task`: the one it shares, for `content` its title.
+ * `poll`: { options } when `content` is a question.
  * `file`: { file, preview, photo, width, height }, or for a voice message { file, duration, levels }.
  */
 const DB = 'goalstrand-outbox';
@@ -78,8 +79,8 @@ export const drop = (id) => {
 };
 
 /* ── Sending ── */
-const send = async ({ id, companyId, chatId, content, reply, mentions, file, task }) => {
-  const fields = { id, content, reply_to: reply?.id, mentions: mentions?.map((m) => m.id).join(',') || undefined, shared_task_id: task?.id };
+const send = async ({ id, companyId, chatId, content, reply, mentions, file, task, poll }) => {
+  const fields = { id, content, reply_to: reply?.id, mentions: mentions?.map((m) => m.id).join(',') || undefined, shared_task_id: task?.id, poll: poll?.options };
   let body = fields;
   if (file) {
     body = new FormData();

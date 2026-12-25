@@ -1,6 +1,6 @@
 -- ============================================================
 -- Phase 25 / 45: announcements
--- STATUS: not applied yet
+-- STATUS: APPLIED to the live database on 2026-12-25
 --
 --   chats.type = 'ANNOUNCEMENT'   the company's news: everyone reads it; the Owner, admins and managers write
 --                                 (docs/chat-plan.md). One for each company. New companies get theirs from the server.

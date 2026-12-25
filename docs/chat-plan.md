@@ -22,7 +22,7 @@ Agreed order (2026-12-24). Each step is built, tested and released on its own.
 | 3j. Voice | A spoken message of up to 2 minutes | Live 2026-12-26 |
 | 3k. Task cards | A task in the chat, as it is now | Live 2026-12-26 |
 | 3l. Announcements | Company news that everyone reads and managers write | Live 2026-12-26 |
-| 3b. Team | Polls | Next |
+| 3m. Polls | A question with choices, everyone votes | Live 2026-12-26 |
 | Later | last seen, link previews, calls | When asked for |
 
 Keeping the server awake needs a paid Render plan, so it is the owner's decision.
@@ -139,6 +139,10 @@ Anyone can share a task they can see. Everyone in the chat then sees the card, b
 ## Announcements
 
 One chat of type `ANNOUNCEMENT` for each company (migration 45; new companies get it with their first chat). It works like the chat of the whole company, but the server takes messages only from the Owner, admins and managers. Everyone reads, reacts and can mute it. Until the first announcement only those who can write see it in the list.
+
+## Polls
+
+The Owner, admins and managers make them, with "+", in any chat of more than two. The words of the message are the question and `messages.poll` holds the 2 to 10 choices. Votes are in `poll_votes` (migration 46), one for each person: `PUT /messages/:id/vote` with `{ option }`, counted from 0, or null to take it back. The answer and the event `poll_votes` carry all votes, so everyone sees the same count at once, and who chose what. A poll cannot be edited, because people may have voted already.
 
 ## Mute
 
