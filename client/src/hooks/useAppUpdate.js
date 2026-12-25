@@ -20,20 +20,29 @@ const triedLately = (version) => {
   }
 };
 
-/** An app left open keeps running the version it started with. Coming back to it loads the newest one. */
+/**
+ * An app left open keeps running the version it started with. Coming back to it loads the newest one, and so does the
+ * moment a newer one is saved on this phone: on a slow connection the app opens with the old one (src/sw.js).
+ */
 export default function useAppUpdate() {
   useEffect(() => {
     if (!import.meta.env.PROD) return undefined;
-    const check = async () => {
+    const check = async (saved) => {
       if (document.hidden) return;
       try {
         const res = await fetch('/version.json', { cache: 'no-store' });
         const { version } = await res.json();
-        if (!version || version === import.meta.env.BUILD_VERSION || document.hidden || busy() || triedLately(version)) return;
+        if (!version || version === import.meta.env.BUILD_VERSION || document.hidden || busy() || (!saved && triedLately(version))) return;
         window.location.reload();
       } catch { /* offline: next time */ }
     };
-    document.addEventListener('visibilitychange', check);
-    return () => document.removeEventListener('visibilitychange', check);
+    const back = () => check(false);
+    const saved = () => check(true);
+    document.addEventListener('visibilitychange', back);
+    navigator.serviceWorker?.addEventListener('controllerchange', saved);
+    return () => {
+      document.removeEventListener('visibilitychange', back);
+      navigator.serviceWorker?.removeEventListener('controllerchange', saved);
+    };
   }, []);
 }
