@@ -46,7 +46,7 @@ const GROUPS = [
 ];
 const FOOTER = [
   { label: 'Inbox', path: '/notifications', icon: BellIcon, section: 'inbox', badge: 'inbox' },
-  { label: 'Settings', path: '/company-profile', icon: SettingsIcon, section: 'settings', roles: ['OWNER', 'ADMIN', 'MANAGER'], tourClass: 'tour-verify' },
+  { label: 'Settings', path: '/company-profile', icon: SettingsIcon, section: 'settings', roles: ['OWNER', 'ADMIN'], tourClass: 'tour-verify' },
 ];
 
 const isActive = (item, pathname) => {

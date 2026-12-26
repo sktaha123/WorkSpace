@@ -43,7 +43,7 @@ const LOGO_PIXELS = 512 * 512;
 function Settings() {
   const { activeCompany, user, updateActiveCompany, refreshProfile } = useAuth();
   const companyId = activeCompany?.id;
-  // Owners and Admins edit the profile; the server enforces the same rule. Managers see it read-only.
+  // Owners and Admins edit the profile; the server enforces the same rule.
   const { canEditCompanyProfile: canManage, isOwner, isSuperAdmin } = usePermissions();
 
   const [companyDetails, setCompanyDetails] = useState(null);
@@ -338,8 +338,8 @@ function Settings() {
   );
 }
 
-/** Company settings: not for employees. */
+/** Company settings: only for those who can change them. */
 export default function CompanyProfile() {
-  const { canManage } = usePermissions();
-  return canManage ? <Settings /> : <AccessRestricted message="Company settings are for owners, admins and managers." />;
+  const { canEditCompanyProfile } = usePermissions();
+  return canEditCompanyProfile ? <Settings /> : <AccessRestricted message="Company settings are for owners and admins." />;
 }
