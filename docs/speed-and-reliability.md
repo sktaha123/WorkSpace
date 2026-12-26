@@ -24,18 +24,17 @@ The menu's screens are listed in `pages/main.js` and their code is fetched when 
 
 - The first screen (`.show`) stays in place while the page scrolls past it, about seven and a half screens long. Six cards let go, become one app, and then come forward one by one with their words. `startShow` in `site.js` works out where everything stands from the scroll position alone; it never moves the page by itself. Only `transform` and `opacity` change, so it stays smooth.
 - Without the script or with calm motion there is no such scene: the same cards and words stand below each other.
-- Under it is a working copy of the app: Reviews, My work, Chat, Time and Goals. It is markup from `parts.js` with a little script; nothing leaves the page. When those screens change in the app, change the copy too.
 - "Also in the app" shows eleven features as small pictures (`more` in `parts.js`), drawn with HTML so they weigh almost nothing. Draw only what the app really does, for example an alert it really sends.
 - The questions say what the app does today (who may create tasks, 90 days for a customer page, 30 days after closing). Change them together with the rules.
-- The red cloth is a picture (`cloth.webp`). On a device that is quick enough, WebGL draws the same cloth moving over it, thirty times a second and only while it is in view. It stops by itself when pictures come late, and never starts with calm motion or data saving.
-- `src/website/parts.js` draws the logo, the six parts, the copy of the app, the lists and the questions into the comments of `index.html`. It runs at build time only.
+- The red cloth is a still picture (`cloth.webp`, `cloth-720.webp`) on deep red, so white words can be read before it arrives. It is not drawn with WebGL: a phone can drop such a drawing and then shows a broken picture.
+- `src/website/parts.js` draws the logo, the six parts, the lists and the questions into the comments of `index.html`. It runs at build time only.
 - A line at the top sends someone who is signed in, or coming back from Google, to the app. Google returns to "/", so keep that line.
 - Its fonts are the `-site` files, cut to plain letters. A new sign (a rupee, an accent) has to be added to them first.
 - The app is fetched when someone points at or touches a link to it.
 - The service worker keeps `app.html`. Without a connection "/" opens the app.
 - Links from the app to "/" are ordinary links, not router links.
 
-Lighthouse, 26 December 2026, test machine: phone 99, computer 100; largest content 2.0 s and 0.5 s, nothing jumps.
+Lighthouse, 26 December 2026, test machine: phone 100, computer 100; largest content 1.8 s and 0.5 s, nothing jumps.
 
 ## The server
 

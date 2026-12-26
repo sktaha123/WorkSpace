@@ -39,12 +39,12 @@ These rules are a working checklist drawn from community catalogues ([ban list](
 - Page content sits directly on the page. Separate it with space, a heading and one thin line (`.ws-section`), never a bordered or filled box around each group.
 - Boxes are for things that float or move: dialogs, menus, sheets (`.ws-panel`) and tasks dragged on the optional board.
 - Phones have their own shell: top bar, tab bar, bottom sheets and one-line rows. Check both layouts for every change.
-- The website says what the software is in the first look: one sentence and its six parts. Scrolling joins them into one app and then shows each part with its benefit. After that come a copy of the app that answers, the customer's page, the other features, how to start, who gets what, real screens and the questions. It explains the software, not a story about one trade. White, ink and one red; the cloth woven from the strands is its only ornament.
+- The website says what the software is in the first look: one sentence and its six parts. Scrolling joins them into one app and then shows each part with its benefit. After that come the other features as small pictures, how to start, who gets what, eight real screens, the customer's page and the questions. It explains the software, not a story about one trade. White, ink and one red; the cloth woven from the strands is its only ornament. No floating phones, no slogans, no invented customers or numbers, and the example company is made up. See `docs/speed-and-reliability.md` for how it is built.
 - Landing page pictures are captures of the real app with example data, and the page says so. Retake them when a screen changes.
 
 ## Three fonts, three jobs (December 2026)
 
-The website is set in Instrument Sans, its own file, cut to the signs it uses. The three fonts below are the app's, and the copy of the app on the website uses them.
+The website is set in Instrument Sans, its own file, cut to the signs it uses. The three fonts below are the app's.
 
 - Newsreader (`font-display`, weight 500): page titles, the name of the open item, and big numbers. Never for buttons, labels or anything under 22px.
 - Lexend (`font-sans`): everything people read or press.
