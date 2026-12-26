@@ -41,7 +41,7 @@ function Section({ title, link, to, children }) {
     <section className="ws-section overflow-hidden">
       <div className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-5">
         <h2 className="text-sm font-semibold text-fg">{title}</h2>
-        <Link to={to} className="shrink-0 text-xs font-medium text-fg-3 hover:text-fg">{link}</Link>
+        <Link to={to} className="-my-3 shrink-0 py-3 text-xs font-medium text-fg-3 hover:text-fg">{link}</Link>
       </div>
       {children}
     </section>

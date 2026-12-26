@@ -68,7 +68,7 @@ export default function InvitesPage() {
       {invites.length === 0 ? (
         <div className="ws-section px-6 py-12 text-center">
           <p className="text-sm font-semibold text-fg">No invitations waiting</p>
-          <p className="mt-1 text-sm text-fg-3">When a company invites you, it appears here.</p>
+          <p className="mt-1 text-sm text-fg-3">When a company invites you, it appears here. If someone sent you a link, open that link again and tap Ask to join.</p>
         </div>
       ) : (
         <ul className="ws-section ws-stagger divide-y divide-line">

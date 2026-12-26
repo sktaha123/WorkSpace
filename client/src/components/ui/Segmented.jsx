@@ -32,7 +32,7 @@ export default function Segmented({ options, value, onChange, label, className =
           type="button"
           aria-pressed={value === option.value}
           onClick={() => onChange(option.value)}
-          className={`relative z-10 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${value === option.value ? 'text-fg' : 'text-fg-3 hover:text-fg'}`}
+          className={`relative z-10 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition-colors max-lg:min-h-10 ${value === option.value ? 'text-fg' : 'text-fg-3 hover:text-fg'}`}
         >
           {option.label}
         </button>

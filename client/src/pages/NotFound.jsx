@@ -10,9 +10,9 @@ export default function NotFound() {
       </div>
       <h1 className="font-display font-medium text-2xl tracking-tight text-fg">Page not found</h1>
       <p className="text-sm text-fg-3">
-        The address may be mistyped, or the page may have moved. Check the link, or go back to the dashboard.
+        The address may be mistyped, or the page may have moved. Check the link, or go back to Home.
       </p>
-      <Link to="/dashboard" className="ws-btn-primary mt-2">Go to dashboard</Link>
+      <Link to="/dashboard" className="ws-btn-primary mt-2">Go to Home</Link>
     </div>
   );
 }

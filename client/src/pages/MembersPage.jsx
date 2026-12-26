@@ -10,7 +10,7 @@ import API from '../services/api';
 import {
   Check, MoreHorizontal, Trash2, Send, Search, UserPlus, X
 } from 'lucide-react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Modal from '../components/Modal';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../context/confirmStore';
@@ -48,6 +48,7 @@ export default function MembersPage() {
   const companyId = activeCompany?.id;
   const { canManageMembers, canInviteMembers, canViewAllAttendance } = usePermissions();
   const navigate = useNavigate();
+  const location = useLocation();
   const roles = assignableRoles(userRole, isSuperAdmin);
 
   const [members, setMembers] = useState([]);
@@ -99,6 +100,14 @@ export default function MembersPage() {
     fetchPendingInvites();
   }, [fetchPendingInvites]);
   useLive(fetchPendingInvites, ['company']);
+
+  // From "Invite your team" on Home.
+  const askedToInvite = Boolean(location.state?.invite);
+  useEffect(() => {
+    if (!askedToInvite) return;
+    if (canInviteMembers) setShowInvitePanel(true);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [askedToInvite]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Debounced user search for invite panel
   const handleInviteSearch = (query) => {

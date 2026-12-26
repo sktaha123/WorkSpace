@@ -8,6 +8,7 @@ import { NEW_TASK_PERMISSIONS } from '../tasks/taskMeta';
 import { WORKPLACES, workplaceOf } from '../../utils/levels';
 import { taskFromMessage, TITLE_MAX } from '../../utils/messageTask';
 import { sentPreview } from '../../services/chatMemory';
+import DueDay from '../tasks/DueDay';
 
 const LABEL = 'mb-1.5 block text-xs font-medium text-fg-2';
 const Optional = () => <span className="font-normal text-fg-3">(optional)</span>;
@@ -83,10 +84,13 @@ export default function MakeTask({ message, people, company, onClose, onMade, on
               {people.map((m) => <option key={m.user_id} value={m.user_id}>{nameOf(m)}</option>)}
             </select>
           </label>
-          <label className="block">
-            <span className={LABEL}>Due date <Optional /></span>
-            <input type="date" value={form.deadline} onChange={(e) => set({ deadline: e.target.value })} className="ws-input" />
-          </label>
+          <div>
+            <label className="block">
+              <span className={LABEL}>Due date <Optional /></span>
+              <input type="date" value={form.deadline} onChange={(e) => set({ deadline: e.target.value })} className="ws-input" />
+            </label>
+            <div className="mt-1.5"><DueDay value={form.deadline} onChange={(deadline) => set({ deadline })} /></div>
+          </div>
         </div>
         <label className="block">
           <span className={LABEL}>Customer <Optional /></span>

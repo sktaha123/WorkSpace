@@ -12,6 +12,7 @@ import WorkLoop from '../components/WorkLoop';
 import PaceBoard from '../components/okr/PaceBoard';
 import Avatar from '../components/ui/Avatar';
 import SetupSteps from '../components/SetupSteps';
+import JoinRequests from '../components/people/JoinRequests';
 import CheckinModal from '../components/okr/CheckinModal';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 import { GoalsIcon, ReportsIcon, TasksIcon } from '../components/Icons';
@@ -37,7 +38,7 @@ export default function Home() {
 
 function ManagerHome() {
   const { user, activeCompany } = useAuth();
-  const { canManage, isOwner, isAdmin } = usePermissions();
+  const { canManage, isOwner, isAdmin, canInviteMembers } = usePermissions();
   const has = useFeatures();
   const goals = has('GOALS');
   const companyId = activeCompany?.id;
@@ -113,6 +114,7 @@ function ManagerHome() {
   const finished = doneToday(data.tasks, user?.id, today);
   const strand = { done: finished, total: finished + urgent };
   const note = dayNote(finished, urgent);
+  const joinRequests = canInviteMembers && <JoinRequests companyId={companyId} onJoined={refresh} />;
   const setup = showSetup && (
     <section aria-labelledby="setup" className="space-y-3">
       <h2 id="setup" className="text-sm font-semibold text-fg">Finish setting up</h2>
@@ -137,7 +139,7 @@ function ManagerHome() {
         <PhoneHome
           title={title}
           note={note}
-          setup={setup}
+          setup={<>{joinRequests}{setup}</>}
           strand={strand}
           evening={evening}
           day={{ companyId, failed: data.attendance === null, log: myLog, closed, onMarked: refresh }}
@@ -170,6 +172,7 @@ function ManagerHome() {
 
       <div className="!mt-3"><DayStrand {...strand} />{evening}</div>
 
+      {joinRequests}
       {setup}
 
       <WorkLoop steps={loop} />

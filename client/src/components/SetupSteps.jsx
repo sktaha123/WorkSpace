@@ -7,14 +7,14 @@ import HowItGoes from './HowItGoes';
 // Home until all are done. A company without goals has no goal step. `done` values are read from real data by the caller.
 const ALL = [
   { key: 'workspace', title: 'Name your company', text: 'Everything your team does lives here.', action: 'Create company', to: '/companies/new' },
-  { key: 'people', title: 'Invite your team', text: 'Send one link on WhatsApp. You accept each person.', action: 'Invite', to: '/members' },
+  { key: 'people', title: 'Invite your team', text: 'Send one link on WhatsApp. You accept each person.', action: 'Invite', to: '/members', state: { invite: true } },
   { key: 'task', title: 'Give out the first task', text: 'One person, one date. Ask for a photo when it is done.', action: 'Add task', to: '/tasks', state: { create: true } },
   { key: 'goal', title: 'Set one company goal', text: 'A number everyone works towards.', action: 'Add goal', to: '/okrs', state: { create: true }, feature: 'GOALS' },
 ];
 
 export default function SetupSteps({ done = {}, values = {} }) {
   const has = useFeatures();
-  const STEPS = ALL.filter((step) => has(step.feature));
+  const STEPS = ALL.filter((step) => has(step.feature) && (done.workspace || !step.feature)); // what a new company has is not known yet
   const count = STEPS.filter((step) => done[step.key]).length;
   const current = STEPS.find((step) => !done[step.key])?.key;
 
@@ -33,6 +33,8 @@ export default function SetupSteps({ done = {}, values = {} }) {
                 <span className={`block text-base ${isCurrent ? 'font-semibold text-fg' : 'text-fg-2'}`}>{step.title}</span>
                 {isDone ? <span className="block truncate text-sm text-fg-3">{values[step.key] || 'Done'}</span> : <span className="block text-sm text-fg-3">{step.text}</span>}
                 {isCurrent && <Link to={step.to} state={step.state} className="ws-btn-primary mt-3 max-lg:min-h-12 max-lg:w-full">{step.action}</Link>}
+                {/* The order is advice: someone who works alone starts with a task. */}
+                {!isDone && !isCurrent && done.workspace && <Link to={step.to} state={step.state} className="inline-flex min-h-11 items-center text-sm font-medium text-fg-2 underline underline-offset-4 hover:text-fg">{step.action}</Link>}
               </span>
             </li>
           );

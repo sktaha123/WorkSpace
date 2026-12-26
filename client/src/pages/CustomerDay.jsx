@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link, Navigate, useSearchParams } from 'react-router-dom';
 import { Check, ChevronLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
 import API from '../services/api';
@@ -58,7 +58,10 @@ function Work({ task, isToday }) {
 /** Everything done for one customer on one day, for owners, admins and managers (docs/site-diary.md). */
 export default function CustomerDay() {
   const { canManage } = usePermissions();
-  return canManage ? <Diary /> : <AccessRestricted message="This page is for owners, admins and managers." />;
+  const [search] = useSearchParams();
+  if (!canManage) return <AccessRestricted message="This page is for owners, admins and managers." />;
+  // Without a day and a customer there is nothing to show: the day has the list.
+  return search.get('day') && search.get('customer') ? <Diary /> : <Navigate to="/dashboard/day" replace />;
 }
 
 function Diary() {

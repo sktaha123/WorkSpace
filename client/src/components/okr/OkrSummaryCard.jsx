@@ -58,7 +58,7 @@ export default function OkrSummaryCard() {
           </h2>
           <p className="text-2xs text-fg-3 font-medium mt-0.5">Goal health across the company and your own goals</p>
         </div>
-        <Link to="/okrs" className="inline-flex items-center gap-1 text-xs font-bold text-fg-2 hover:text-fg shrink-0">
+        <Link to="/okrs" className="-my-3 inline-flex items-center gap-1 py-3 text-xs font-bold text-fg-2 hover:text-fg shrink-0">
           View all <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
         </Link>
       </div>
