@@ -42,7 +42,7 @@ button { font: inherit; cursor: pointer; }
 .face { display: grid; place-items: center; flex: none; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: var(--c); color: #fff; font-size: 0.75rem; font-weight: 500; }
 
 /* Top bar: takes the ground of what is under it. */
-.top { position: sticky; z-index: 5; top: 0; color: #fff; background: var(--red); transition: background-color 0.35s, color 0.35s; }
+.top { position: sticky; z-index: 5; top: 0; color: #fff; background: var(--red); transition: background-color 0.5s linear, color 0.5s linear; }
 .top[data-tone='light'] { background: #f4f5f7; color: var(--ink); }
 .top[data-tone='night'] { background: #0b0c0f; color: #f3f4f6; }
 .top .wrap { display: flex; align-items: center; gap: 1.25rem; height: 4.25rem; }
@@ -95,24 +95,38 @@ dt { color: var(--muted); }
 .job[data-step='fine'] .thanks { display: block; }
 
 /* One day. The clock runs as the page moves, and in the evening the lights go out. */
-.day { position: relative; background: var(--bg); color: var(--fg); padding-block: clamp(5rem, 11vw, 9rem); transition: background-color 0.6s, color 0.6s; overflow: clip; }
-.day.night { --bg: #0b0c0f; --surface: #16181d; --fg: #f3f4f6; --muted: #a3a9b5; --line: #2b3038; --ok: #35c982; --warn: #f4ab3c; --bad: #f4595f; }
+.day { position: relative; background: var(--bg); color: var(--fg); padding-block: clamp(5rem, 11vw, 9rem); overflow: clip; }
+/* Dusk. A dark layer as large as the screen fades in, which costs the browser nothing. Small grounds change with it at
+   the same pace, and the words turn light once, half way, when both have the same contrast. */
+.dusk { position: absolute; inset: 0; }
+.dusk i { position: sticky; top: 0; display: block; height: 100lvh; background: #0b0c0f; opacity: 0; transition: opacity 0.5s linear; will-change: opacity; }
+.dark .dusk i { opacity: 1; }
+.day.dark { --surface: #16181d; --line: #2b3038; }
+.dark .hours, .dark .goals { --bg: #0b0c0f; }
+.day.night { --fg: #f3f4f6; --muted: #a3a9b5; --ok: #35c982; --warn: #f4ab3c; --bad: #f4595f; }
 .day .wrap { position: relative; }
 .hours { position: relative; }
-.day .strands { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; clip-path: inset(0 0 calc(100% - var(--seen, 100%)) 0); }
+/* The strands follow the page: a window slides down while its picture stays in place. */
+.thread { position: absolute; inset: 0; overflow: hidden; }
+.strands { width: 100%; height: 100%; fill: none; }
+.running .thread, .running .strands { will-change: transform; }
 .strands path, .piece.evening path { vector-effect: non-scaling-stroke; stroke-width: 1.5; fill: none; }
 .day .big { max-width: 11ch; }
 .hours { margin-top: 3rem; }
 .clock { display: none; }
-.running .clock { position: sticky; z-index: 2; top: 4.25rem; display: block; margin-inline: calc(var(--gut) * -1); padding: 0.25rem var(--gut); background: var(--bg); font-size: 3.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; transition: background-color 0.6s; }
+.running .clock { position: sticky; z-index: 2; top: 4.25rem; display: block; margin-inline: calc(var(--gut) * -1); padding: 0.25rem var(--gut); background: var(--bg); font-size: 3.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; transition: background-color 0.5s linear; }
+/* Every digit is a wheel, turned to the hour of the part that is read. */
+.wheel { display: inline-block; height: 1.1em; vertical-align: top; clip-path: inset(0 -0.12em); }
+.wheel > span { display: block; transition: transform 0.8s cubic-bezier(0.3, 0.9, 0.25, 1); will-change: transform; }
+.wheel i { display: block; height: 1.1em; }
 .hours > ol { position: relative; }
 .hours > ol > li { padding-block: 2.5rem; }
 .hours time { font-size: 1.0625rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .running .hours time { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 h3 { font-size: clamp(1.875rem, 1.4rem + 1.9vw, 3rem); line-height: 1.05; }
-.say { position: relative; padding-block: 0.75rem; background: var(--bg); transition: background-color 0.6s; }
+.say { position: relative; padding-block: 0.75rem; background: var(--bg); transition: background-color 0.5s linear; }
 .say p { margin-top: 0.5rem; max-width: 34ch; font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem); color: var(--muted); }
-.piece { position: relative; margin-top: 0.75rem; padding: 0.5rem 1.25rem; border-radius: 1rem; background: var(--surface); box-shadow: 0 1px 2px rgb(20 22 26 / 0.08), 0 20px 40px -20px rgb(20 22 26 / 0.3); transition: background-color 0.6s; }
+.piece { position: relative; margin-top: 0.75rem; padding: 0.5rem 1.25rem; border-radius: 1rem; background: var(--surface); box-shadow: 0 1px 2px rgb(20 22 26 / 0.08), 0 20px 40px -20px rgb(20 22 26 / 0.3); transition: background-color 0.5s linear; }
 .piece i { color: var(--muted); font-size: 0.9375rem; }
 .rows li { display: grid; grid-template-columns: auto 1fr; column-gap: 0.875rem; align-items: center; padding-block: 0.875rem; border-bottom: 1px solid var(--line); }
 .rows li:last-child { border: 0; }
@@ -125,10 +139,10 @@ h3 { font-size: clamp(1.875rem, 1.4rem + 1.9vw, 3rem); line-height: 1.05; }
 .team .away .face { background: var(--line); color: var(--muted); }
 .team i { font-size: 0.8125rem; }
 .chat { display: grid; gap: 0.625rem; padding: 0; background: none; box-shadow: none; }
-.bubble { max-width: 88%; width: fit-content; padding: 0.75rem 1rem; border-radius: 1.125rem 1.125rem 1.125rem 0.25rem; background: var(--surface); box-shadow: 0 1px 2px rgb(20 22 26 / 0.1); transition: background-color 0.6s; }
+.bubble { max-width: 88%; width: fit-content; padding: 0.75rem 1rem; border-radius: 1.125rem 1.125rem 1.125rem 0.25rem; background: var(--surface); box-shadow: 0 1px 2px rgb(20 22 26 / 0.1); transition: background-color 0.5s linear; }
 .bubble b { display: block; font-size: 0.875rem; color: var(--muted); }
 .bubble.mine { margin-left: auto; border-radius: 1.125rem 1.125rem 0.25rem; background: #8b1a2b; color: #fff; }
-.made { display: flex; align-items: center; gap: 0.875rem; margin-top: 0.5rem; padding: 0.875rem 1.25rem; border-radius: 1rem; background: var(--surface); box-shadow: 0 1px 2px rgb(20 22 26 / 0.08), 0 20px 40px -20px rgb(20 22 26 / 0.3); transition: background-color 0.6s; }
+.made { display: flex; align-items: center; gap: 0.875rem; margin-top: 0.5rem; padding: 0.875rem 1.25rem; border-radius: 1rem; background: var(--surface); box-shadow: 0 1px 2px rgb(20 22 26 / 0.08), 0 20px 40px -20px rgb(20 22 26 / 0.3); transition: background-color 0.5s linear; }
 .made svg { color: var(--ok); }
 .made b, .made i { display: block; line-height: 1.4; }
 .stuck { padding-block: 1.125rem; }
@@ -144,7 +158,7 @@ h3 { font-size: clamp(1.875rem, 1.4rem + 1.9vw, 3rem); line-height: 1.05; }
 .chart li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; margin-bottom: 1.75rem; font-size: clamp(1.0625rem, 1rem + 0.4vw, 1.375rem); }
 .chart b { font-weight: 400; }
 .chart i { color: var(--c); }
-.chart b, .chart i { position: relative; z-index: 1; background: var(--bg); transition: background-color 0.6s; }
+.chart b, .chart i { position: relative; z-index: 1; background: var(--bg); transition: background-color 0.5s linear; }
 .chart span { width: 100%; height: clamp(1.75rem, 3vw, 2.75rem); margin-top: 0.5rem; background: linear-gradient(var(--c), var(--c)) 0 0 / 100% 100%; -webkit-mask: repeating-linear-gradient(#000 0 2px, transparent 2px 5px); mask: repeating-linear-gradient(#000 0 2px, transparent 2px 5px); clip-path: inset(0 calc(100% - var(--w)) 0 0); transition: clip-path 1.2s cubic-bezier(0.2, 0.7, 0.2, 1); }
 .running .chart:not(.on) span { clip-path: inset(0 100% 0 0); }
 .today { position: absolute; top: -2.25rem; bottom: -0.5rem; left: 60%; transform: translateX(-50%); font-weight: 500; pointer-events: none; }
@@ -213,7 +227,7 @@ details p { max-width: 54ch; padding-bottom: 1.5rem; color: var(--muted); }
   .goals .big { max-width: none; }
   .hours { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; margin-top: 2rem; }
   .hours > ol { grid-column: 2; }
-  .running .clock { top: 30vh; align-self: start; margin: 12vh 0 40vh; padding: 0; background: none; font-size: clamp(7rem, 14vw, 14rem); line-height: 1; letter-spacing: -0.05em; }
+  .running .clock { top: 30vh; align-self: start; margin: 12vh 0 40vh; padding: 0; background: none; font-size: clamp(7rem, 14vw, 14rem); letter-spacing: -0.05em; }
   .hours > ol > li { display: flex; flex-direction: column; justify-content: center; min-height: 78vh; }
   .say { background: none; }
   .piece { margin-top: 1.25rem; padding-inline: 1.5rem; }
@@ -228,10 +242,25 @@ details p { max-width: 54ch; padding-bottom: 1.5rem; color: var(--muted); }
   .two { grid-template-columns: 1fr 1fr; gap: 4rem; }
   .questions .wrap { grid-template-columns: 1fr 1.6fr; gap: 4rem; }
 }
-/* Pieces rise a little as they come in, by the browser itself: nothing runs on the page for it. */
+/* Each part plays once when it is reached, in the order it is read: the words, then the piece, then what is in it.
+   Only position and opacity move, so it stays smooth on slow phones. */
 @media (prefers-reduced-motion: no-preference) {
+  .running .cue { opacity: 0; transform: translateY(1.75rem); }
+  .running .on .cue, .running .cue.on, .running.cue.on { opacity: 1; transform: none; transition: background-color 0.5s linear, opacity 0.5s ease-out calc(var(--n, 0) * 90ms), transform 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) calc(var(--n, 0) * 90ms); }
+  .running .team .cue { transform: scale(0.6); }
+  .running .on .team .cue { transform: none; }
+  .running .bubble.cue { transform: translateY(1rem) scale(0.9); transform-origin: 0 100%; }
+  .running .bubble.mine.cue { transform-origin: 100% 100%; }
+  .running .on .bubble.cue { transform: none; }
+  .running .made path { stroke-dasharray: 26; stroke-dashoffset: 26; }
+  .running .on .made path { stroke-dashoffset: 0; transition: stroke-dashoffset 0.45s ease-out 0.85s; }
+  .running .piece.evening svg { clip-path: inset(0 100% 0 0); }
+  .running .on .piece.evening svg { clip-path: inset(0); transition: clip-path 1s ease-out 0.45s; }
+  .chart li:nth-child(2) span { transition-delay: 0.12s; }
+  .chart li:nth-child(3) span { transition-delay: 0.24s; }
+  .chart li:nth-child(4) span { transition-delay: 0.36s; }
   @supports (animation-timeline: view()) {
-    .piece, .shot img { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    .shot img { animation: rise linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
     .wordmark svg { animation: rise linear both; animation-timeline: view(); --far: 30%; }
     @keyframes rise { from { transform: translateY(var(--far, 3.5rem)); } }
   }
