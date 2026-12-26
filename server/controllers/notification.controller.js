@@ -6,6 +6,8 @@ const { withPhotos } = require('../utils/notice-photos');
 exports.getNotifications = async (req, res) => {
   try {
     const { type, unreadOnly } = req.query;
+    // Several types at once, such as everything about tasks: types=TASK_DUE,TASK_LATE
+    const types = typeof req.query.types === 'string' && /^[A-Z_,]{1,1000}$/.test(req.query.types) ? req.query.types.split(',').filter(Boolean) : [];
     const whole = (value, usual, most) => (/^\d{1,6}$/.test(value) ? Math.min(Number(value), most) : usual);
     const limit = Math.max(1, whole(req.query.limit, 30, 100));
     const offset = whole(req.query.offset, 0, 100000);
@@ -18,6 +20,7 @@ exports.getNotifications = async (req, res) => {
       .range(offset, offset + limit - 1);
 
     if (type) query = query.eq('type', type);
+    if (types.length) query = query.in('type', types);
     if (unreadOnly === 'true') query = query.eq('is_read', false);
 
     const [{ data: notifications, count, error }, { count: unreadCount, error: countError }] = await Promise.all([

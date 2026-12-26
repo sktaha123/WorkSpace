@@ -20,6 +20,30 @@ const KINDS = {
   STORAGE: [HardDrive, 'warn'], APP_ERROR: [TriangleAlert, 'bad'],
 };
 
+/** The categories of the notifications page. Every type above belongs to one. */
+export const CATEGORIES = [
+  {
+    value: 'tasks', label: 'Tasks', types: [
+      'TASK_ASSIGNED', 'SUBTASK_ASSIGNED', 'TASK_COMPLETED', 'PROJECT_COMPLETED', 'TASK_DUE', 'TASK_LATE', 'TASK_STUCK', 'TASK_REPEAT_PAUSED',
+      'TASK_REVIEW', 'TASK_COMMENT_ADDED', 'TASK_SUGGESTED', 'SUGGESTION_ACCEPTED', 'SUGGESTION_DECLINED',
+    ],
+  },
+  { value: 'customers', label: 'Customers', types: ['CUSTOMER_GOOD', 'CUSTOMER_WRONG'] },
+  { value: 'time', label: 'Time off', types: ['LEAVE_REQUEST', 'LEAVE_APPROVED', 'LEAVE_REJECTED', 'ATTENDANCE_CORRECTED'] },
+  {
+    value: 'people', label: 'People', types: [
+      'JOIN_REQUEST', 'JOIN_ACCEPTED', 'JOIN_DECLINED', 'EMPLOYEE_ADDED', 'EMPLOYEE_REMOVED', 'ROLE_CHANGED', 'FOLLOW_REQUEST', 'INVITE', 'NEW_FOLLOWER',
+      'CHAT_GROUP', 'COMPANY_INVITATION', 'INVITATION_ACCEPTED', 'INVITATION_REJECTED',
+    ],
+  },
+  {
+    value: 'company', label: 'Company', types: [
+      'OKR', 'DAY_SUMMARY', 'WEEKLY_SUMMARY', 'COMPANY_CLOSED', 'COMPANY_OPENED', 'COMPANY_VERIFICATION_SUBMITTED', 'COMPANY_VERIFICATION_APPROVED',
+      'COMPANY_VERIFICATION_REJECTED', 'STORAGE', 'APP_ERROR',
+    ],
+  },
+];
+
 export function noticeKind({ type, link }) {
   // One type on the server for work that waits for a manager, and for work that came back to its person.
   if (type === 'TASK_REVIEW' && !link?.includes('verifications')) return [Undo2, 'bad'];

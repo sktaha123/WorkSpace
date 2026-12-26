@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import API from '../services/api';
@@ -10,6 +10,7 @@ import useSwitchCompany from '../hooks/useSwitchCompany';
 import EmptyState from '../components/EmptyState';
 import LoadFailed from '../components/LoadFailed';
 import NoticeRow from '../components/NoticeRow';
+import { CATEGORIES } from '../utils/noticeKinds';
 import { PageSkeleton } from '../components/SkeletonLoader';
 import SwipeRow from '../components/phone/SwipeRow';
 
@@ -29,21 +30,32 @@ export default function NotificationsPage() {
   const [notifications, setNotifications] = useState([]);
   const [total, setTotal] = useState(0);
   const [size, setSize] = useState(PAGE);
+  const [loadedFor, setLoadedFor] = useState('');
+  const [failedFor, setFailedFor] = useState(null);
+  const [params, setParams] = useSearchParams();
+  const category = CATEGORIES.find((c) => c.value === params.get('show'));
+  const show = category?.value || '';
   const [fresh, setFresh] = useState(() => new Set());
   const navigate = useNavigate();
   const { companies } = useAuth();
   const switchCompany = useSwitchCompany();
 
   const load = useCallback(async () => {
-    const { data } = await API.get(`/notifications?limit=${size}`);
+    const types = CATEGORIES.find((c) => c.value === show)?.types;
+    setFailedFor(null);
+    const { data } = await API.get(`/notifications?limit=${size}${types ? `&types=${types.join(',')}` : ''}`).catch((err) => {
+      setFailedFor(show);
+      throw err;
+    });
     return () => {
+      setLoadedFor(show);
       const all = data.notifications || [];
       setNotifications(all);
       setTotal(data.total || 0);
       const unread = all.filter((n) => !n.is_read).map((n) => n.id);
       if (unread.length) setFresh((before) => new Set([...before, ...unread]));
     };
-  }, [size]);
+  }, [size, show]);
   const { loading, failed, refreshing, reload } = useLoad(load, ['notifications']);
 
   const newest = notifications.find((n) => !n.is_read)?.id;
@@ -51,6 +63,12 @@ export default function NotificationsPage() {
     if (!newest) return;
     API.patch('/notifications/read-all').then(() => announceChange('notifications'), (err) => console.error('Mark read error:', err));
   }, [newest]);
+
+  // Stays in the address, so coming back from a task shows the same category.
+  const choose = (value) => {
+    setSize(PAGE);
+    setParams(value ? { show: value } : {}, { replace: true });
+  };
 
   const open = async (notice) => {
     if (!notice.link) return;
@@ -73,8 +91,10 @@ export default function NotificationsPage() {
   if (loading) return <PageSkeleton width="max-w-2xl" />;
   if (failed) return <LoadFailed onRetry={reload} />;
 
+  // A category just chosen starts with what is already here, until its own list arrives.
+  const arrived = loadedFor === show;
   const groups = [];
-  notifications.forEach((n) => {
+  notifications.filter((n) => arrived || !category || category.types.includes(n.type)).forEach((n) => {
     const span = spanOf(n.created_at);
     if (groups.at(-1)?.span === span) groups.at(-1).items.push(n);
     else groups.push({ span, items: [n] });
@@ -83,7 +103,20 @@ export default function NotificationsPage() {
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6 py-4 sm:py-6">
       <h1 className="sr-only">Notifications</h1>
-      {!groups.length && <EmptyState scene="inbox" title="Nothing here yet" description="When someone gives you work or answers you, you see it here." />}
+      <div role="group" aria-label="Show" className="flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]">
+        {[{ value: '', label: 'All' }, ...CATEGORIES].map(({ value, label }) => (
+          <button
+            key={value} type="button" aria-pressed={show === value} onClick={() => choose(value)}
+            className={`shrink-0 rounded-full px-3.5 text-sm font-medium transition-colors min-h-10 lg:min-h-8 ${show === value ? 'bg-fg text-canvas' : 'bg-surface-3 text-fg-2 hover:text-fg'}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {!arrived && failedFor === show && <LoadFailed onRetry={reload} />}
+      {arrived && !groups.length && (
+        <EmptyState scene="inbox" title={category ? `Nothing in ${category.label}` : 'Nothing here yet'} description={category ? 'New ones appear here.' : 'When someone gives you work or answers you, you see it here.'} />
+      )}
       {groups.map(({ span, items }) => (
         <section key={span} aria-labelledby={`span-${span}`}>
           <h2 id={`span-${span}`} className="px-4 pb-1 text-base font-semibold text-fg">{span}</h2>
@@ -103,7 +136,7 @@ export default function NotificationsPage() {
           </ul>
         </section>
       ))}
-      {total > notifications.length && size < MOST && (
+      {arrived && total > notifications.length && size < MOST && (
         <button type="button" onClick={() => setSize(MOST)} disabled={refreshing} className="w-full py-3 text-sm font-medium text-fg-2 hover:text-fg">Show older ones</button>
       )}
     </div>
