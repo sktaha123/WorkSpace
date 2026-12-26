@@ -100,11 +100,22 @@ const ASKS = [
 ];
 const asks = ASKS.map(([question, answer]) => `<li><b>${question}</b><span class="an">${answer}</span></li>`).join('');
 
-const MORE = [['For the work',['Checklists you can use again','Tasks that repeat every day, week or month','Before and after photos','A calendar with everything that is due','“I am stuck”, so you hear it early']],
-['For your people',['Leave requests and days left','Public holidays and days you are closed','Voice messages, polls and announcements','Alerts on the phone','People can suggest a task']],
-['For your customers',['A page with the photos you choose','One page for a whole day of work','They answer with one touch','No account needed']],
-['For you',['Who was in, for the whole month','A summary every Monday','Departments with their own manager','Your records as one Excel file']]];
-const more = MORE.map(([title, list]) => `<div><h3>${title}</h3><ul>${list.map((line) => `<li>${TICK}${line}</li>`).join('')}</ul></div>`).join('');
+/* The other features. Each one is seen at work, with a name of two or three words. */
+const list = (n, draw) => Array.from({ length: n }, (_, k) => draw(k)).join('');
+const picture = (name, about, body, kind = '') => `<li class="${kind}"><h3>${name}</h3><div class="see" role="img" aria-label="${about}">${body}</div></li>`;
+const more = [
+  `<li class="wide tall"><h3>Before and after</h3><div class="see m-photos"><img src="/example/after-480.webp" srcset="/example/after-480.webp 480w, /example/after.webp 800w" sizes="(min-width: 1024px) 620px, 92vw" width="800" height="600" loading="lazy" decoding="async" alt="The same room when it is finished"><img class="old" src="/example/before-480.webp" srcset="/example/before-480.webp 480w, /example/before.webp 800w" sizes="(min-width: 1024px) 620px, 92vw" width="800" height="600" loading="lazy" decoding="async" alt="An empty room before the work"><i></i><input type="range" min="0" max="100" value="50" aria-label="Move between before and after"></div></li>`,
+  picture('Checklists', 'Three steps, ticked off one by one', `<ul class="m-list">${['Lights off', 'Doors locked', 'Keys back'].map((step, k) => `<li style="--k:${k}"><i>${TICK}</i>${step}</li>`).join('')}</ul>`),
+  picture('“I am stuck”', 'Ravi says that a key is missing, and you hear it at once', `<p class="m-stuck">${face('RM')}<span>The key is missing.</span></p><p class="m-told">You know at once</p>`),
+  picture('Calendar', 'A month with the days that have work, and one holiday', `<div class="m-month">${list(28, (k) => `<i class="${k === 17 ? 'today' : k === 24 ? 'closed' : [2, 4, 9, 11, 15, 19, 22].includes(k) ? 'due' : ''}" style="--k:${k}">${k + 1}</i>`)}</div><p class="m-key"><i></i>Holiday</p>`),
+  picture('Leave', 'Nine of twelve days are left', `<p class="m-big"><b>9</b> days left</p><div class="m-days">${list(12, (k) => `<i class="${k > 8 ? 'used' : ''}" style="--k:${k}"></i>`)}</div>`),
+  picture('Voice messages', 'A voice message of twelve seconds', `<div class="m-voice"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5z"/></svg></span><p>${[30, 55, 40, 80, 60, 95, 45, 70, 35, 85, 60, 40, 75, 100, 55, 80, 45, 65, 30, 50, 75, 40, 60, 25].map((h, k) => `<i style="--h:${h}%;--k:${k}"></i>`).join('')}</p><b>0:12</b></div>`, 'wide low'),
+  picture('Polls', 'A poll: five for Friday, two for Saturday', `<ul class="m-poll">${[['Friday', 5], ['Saturday', 2]].map(([day, votes]) => `<li style="--v:${votes / 7}"><i></i><span>${day}</span><b>${votes}</b></li>`).join('')}</ul>`),
+  picture('Repeats by itself', 'A task that comes back on five days of the week', `<div class="m-week">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, k) => `<i class="${k < 5 ? 'on-day' : ''}" style="--k:${k}">${day}</i>`).join('')}</div><p class="m-line">Every weekday</p>`),
+  picture('Monday summary', 'A summary of the week, day by day', `<div class="m-bars">${[55, 80, 60, 100, 75, 35].map((h, k) => `<i style="--h:${h}%;--k:${k}"></i>`).join('')}</div>`),
+  picture('One Excel file', 'Tasks, people and leave as sheets of one file', `<div class="m-sheet">${list(20, (k) => `<i style="--k:${k}"></i>`)}</div><p class="m-file">Company.xlsx</p>`),
+  picture('Alerts on the phone', 'An alert: Meera gave you a task', `<p class="m-alert"><img src="/favicon.svg" width="40" height="40" alt="" loading="lazy"><span><b>New task</b><small>Meera: set up the waiting area.</small></span><time>now</time></p>`, 'wide low'),
+].join('');
 
 const QUESTIONS = [['Starting',[
 ['What is Goalstrand?','An app to run your team. You give out tasks, your people do them, and you approve, with a photo as proof when you ask for one. Attendance, leave, chat, goals and reports are in it too.'],

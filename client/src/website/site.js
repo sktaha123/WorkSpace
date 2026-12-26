@@ -107,13 +107,19 @@ all('button[data-says]').forEach((button) => button.addEventListener('click', ()
   $('.thanks', button.closest('.panel')).textContent = button.dataset.says;
 }));
 
-/* The answers to the five questions come in as they are reached. */
+/* The answers to the five questions and the pictures of the other features come in as they are reached. */
 const reached = new IntersectionObserver((entries) => entries.forEach(({ isIntersecting, target }) => {
   if (!isIntersecting) return;
   reached.unobserve(target);
   target.classList.add('on');
 }), { rootMargin: '99999px 0px -18% 0px' }); // what is above counts too: someone may jump past it
-all('.swap li').forEach((line) => reached.observe(line));
+all('.swap li, .more .wrap > ul > li').forEach((line) => reached.observe(line));
+
+const photos = $('.m-photos');
+$('input', photos).addEventListener('input', ({ target }) => {
+  photos.classList.add('held');
+  photos.style.setProperty('--cut', `${target.value}%`);
+});
 
 /* The first screen. Six parts let go, become one app, and then come forward one by one. Where everything stands follows
    from how far the page is scrolled, counted in heights of the screen; the page itself scrolls as any page does. */
