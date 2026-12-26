@@ -44,7 +44,7 @@ exports.getUserProfile = async (req, res) => {
       .maybeSingle();
 
     if (error) throw error;
-    if (!profile) {
+    if (!profile || profile.closing_at) {
       return res.status(404).json({ success: false, message: 'User not found.' });
     }
 
@@ -116,7 +116,7 @@ exports.followUser = async (req, res) => {
     if (!isUuid(targetId)) return res.status(404).json({ success: false, message: 'Target user not found.' });
 
     const [{ data: targetProfile, error: targetError }, { data: existing, error: existingError }] = await Promise.all([
-      supabaseAdmin.from('profiles').select('id, is_public, name').eq('id', targetId).maybeSingle(),
+      supabaseAdmin.from('profiles').select('id, is_public, name').eq('id', targetId).is('closing_at', null).maybeSingle(),
       supabaseAdmin.from('profile_connections').select('*').eq('requester_id', requesterId).eq('recipient_id', targetId).maybeSingle(),
     ]);
     if (targetError || existingError) throw targetError || existingError;

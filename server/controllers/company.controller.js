@@ -337,6 +337,7 @@ exports.searchUsersToInvite = async (req, res) => {
     const { data: users, error } = await supabaseAdmin
       .from('profiles')
       .select('id, name, username, avatar_url, skills')
+      .is('closing_at', null)
       .or(`username.ilike.%${cleanQuery}%,name.ilike.%${cleanQuery}%`)
       .limit(20);
 
@@ -375,7 +376,7 @@ exports.inviteUser = async (req, res) => {
     } else if (hasStar(identifier)) {
       query = null;
     } else {
-      query = query.ilike('username', escapeLike(identifier));
+      query = query.ilike('username', escapeLike(identifier)).is('closing_at', null);
     }
     const { data: matches, error: matchError } = query ? await query.limit(2) : { data: [] };
     if (matchError) throw matchError;

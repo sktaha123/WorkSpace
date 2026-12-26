@@ -14,6 +14,7 @@ import { shrinkPhoto } from '../utils/photo';
 import toast from 'react-hot-toast';
 import useUnsaved from '../hooks/useUnsaved';
 import { Spinner } from '../components/Brand';
+import DeleteAccount from '../components/account/DeleteAccount';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const AVATAR_PIXELS = 512 * 512;
@@ -179,6 +180,7 @@ export default function Profile() {
     { id: 'details', label: 'Your details' },
     { id: 'privacy', label: 'Who can see it' },
     { id: 'appearance', label: 'Appearance' },
+    { id: 'delete', label: 'Delete my account' },
   ];
 
   return (
@@ -292,6 +294,8 @@ export default function Profile() {
             <div><EffectsSwitch /></div>
           </SettingsRow>
         </SettingsSection>
+
+        <DeleteAccount />
       </SettingsLayout>
     </div>
   );

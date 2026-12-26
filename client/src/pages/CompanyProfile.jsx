@@ -13,6 +13,7 @@ import toast from 'react-hot-toast';
 import { shrinkPhoto } from '../utils/photo';
 import useUnsaved from '../hooks/useUnsaved';
 import SetupSection from '../components/settings/SetupSection';
+import HandOverSection from '../components/settings/HandOverSection';
 import StorageSection from '../components/settings/StorageSection';
 import AccessRestricted from '../components/AccessRestricted';
 import LoadFailed from '../components/LoadFailed';
@@ -236,6 +237,7 @@ function Settings() {
           { id: 'links', label: 'Links' },
           ...(canManage ? [{ id: 'storage', label: 'File space' }] : []),
           { id: 'directory', label: 'Directory' },
+          ...(isOwner ? [{ id: 'hand-over', label: 'Hand over' }] : []),
         ]}
       >
         <SetupSection canChange={isOwner || isSuperAdmin} />
@@ -333,6 +335,8 @@ function Settings() {
             );
           })}
         </SettingsSection>
+
+        {isOwner && <HandOverSection people={people} />}
       </SettingsLayout>
     </div>
   );

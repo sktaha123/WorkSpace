@@ -328,7 +328,7 @@ export default function Tasks() {
   useEffect(() => {
     const id = location.state?.openTask;
     if (!id || loading) return;
-    if (tasks.some((task) => task.id === id)) setOpenId(id);
+    if (tasks.some((task) => task.id === id)) { setOpenId(id); setEditing(Boolean(location.state.edit)); }
     else if (selectedProjectId) { setSelectedProjectId(''); return; } // hidden by the project filter: look again without it
     else if (checked && older) { setWithOlder(true); return; } // finished long ago
     else if (!checked) return; // the list may be from memory: the server's answer decides

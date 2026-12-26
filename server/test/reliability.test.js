@@ -31,6 +31,7 @@ const query = (table) => {
     range: (from, to) => { range = [from, Math.min(to, from + 999)]; return b; },
     eq: (k, v) => filter((r) => r[k] === v),
     ilike: (k, v) => filter((r) => r[k].toLowerCase() === v.toLowerCase()),
+    is: (k, v) => filter((r) => (r[k] ?? null) === v),
     neq: (k, v) => filter((r) => r[k] !== v),
     lt: (k, v) => filter((r) => r[k] < v),
     or: (text) => filter((r) => text.split(',').some((part) => {

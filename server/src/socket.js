@@ -70,7 +70,8 @@ const initSocket = (io) => {
       const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
       if (error || !user) return next(new Error('unauthorized'));
       const { data: profile } = await supabaseAdmin
-        .from('profiles').select('name, username, system_role').eq('id', user.id).maybeSingle();
+        .from('profiles').select('name, username, system_role, closing_at').eq('id', user.id).maybeSingle();
+      if (profile?.closing_at) return next(new Error('unauthorized'));
       socket.data = {
         userId: user.id,
         username: profile?.name || profile?.username || 'User',

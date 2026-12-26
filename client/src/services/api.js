@@ -39,6 +39,8 @@ API.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
+    if (error.response?.data?.code === 'ACCOUNT_CLOSING') window.dispatchEvent(new Event('ws:account-closing'));
+
     // Check if 401 unauthorized & not already retried
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
