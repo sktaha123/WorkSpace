@@ -8,6 +8,8 @@ import { Plus, ListChecks, Repeat } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 import SendWork from '../components/photos/SendWork';
+import MoreMenu from '../components/ui/MoreMenu';
+import Filters, { FilterField } from '../components/ui/Filters';
 import PageHeader from '../components/PageHeader';
 import Overview from '../components/phone/Overview';
 import Segmented from '../components/ui/Segmented';
@@ -365,6 +367,12 @@ export default function Tasks() {
           <PageHeader
             title="My work"
             description="What to do, in order of what is due first."
+            more={canCreateTask && (
+              <MoreMenu items={[
+                { label: 'Repeating tasks', icon: Repeat, onClick: () => setShowRepeats(true) },
+                { label: 'Checklists', icon: ListChecks, onClick: () => setShowChecklists(true) },
+              ]} />
+            )}
             actions={
               <>
                 {seesOthers && (
@@ -373,26 +381,15 @@ export default function Tasks() {
                 {!isPhone && (
                   <Segmented label="Layout" value={layout} onChange={chooseLayout} options={[{ value: 'LIST', label: 'List' }, { value: 'BOARD', label: 'Board' }]} />
                 )}
-                {has('PROJECTS') && <select
-                  aria-label="Project"
-                  value={selectedProjectId}
-                  onChange={e => setSelectedProjectId(e.target.value)}
-                  className="ws-input max-lg:min-w-0 max-lg:flex-1 max-lg:!px-2.5 lg:!w-44"
-                >
-                  <option value="">{isPhone ? 'Project' : 'All projects'}</option>
-                  {projects.map(p => (
-                    <option key={p.id} value={p.id}>{p.name}</option>
-                  ))}
-                </select>}
-                {canCreateTask && (
-                  <button type="button" onClick={() => setShowRepeats(true)} aria-label="Repeating tasks" title="Repeating tasks" className="ws-btn-secondary shrink-0">
-                    <Repeat className="h-4 w-4" /> <span className="max-2xl:sr-only">Repeating</span>
-                  </button>
-                )}
-                {canCreateTask && (
-                  <button type="button" onClick={() => setShowChecklists(true)} aria-label="Checklists" title="Checklists" className="ws-btn-secondary shrink-0">
-                    <ListChecks className="h-4 w-4" /> <span className="max-2xl:sr-only">Checklists</span>
-                  </button>
+                {has('PROJECTS') && projects.length > 0 && (
+                  <Filters active={projects.find((p) => p.id === selectedProjectId)?.name} onClear={() => setSelectedProjectId('')}>
+                    <FilterField label="Project">
+                      <select aria-label="Project" value={selectedProjectId} onChange={(e) => setSelectedProjectId(e.target.value)} className="ws-input">
+                        <option value="">All projects</option>
+                        {projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                      </select>
+                    </FilterField>
+                  </Filters>
                 )}
                 {canCreateTask && (
                   <button onClick={() => handleOpenCreateModal()} className="ws-btn-primary shrink-0 max-lg:hidden">

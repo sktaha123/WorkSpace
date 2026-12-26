@@ -1,6 +1,7 @@
 import React, { useState, useCallback } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import EmptyState from '../components/EmptyState';
+import MoreMenu from '../components/ui/MoreMenu';
 import PageHeader from '../components/PageHeader';
 import ProgressBar from '../components/okr/ProgressBar';
 import Avatar from '../components/ui/Avatar';
@@ -118,13 +119,11 @@ export default function ProjectDetail() {
         title={project.name}
         description={project.description}
         keepDescription={Boolean(project.description)}
+        more={canManageProjects && <MoreMenu items={[{ label: 'Edit project', icon: Pencil, onClick: () => setEditing(true) }]} />}
         actions={(
           <>
             {urgent && <span className={`ws-badge max-lg:hidden ${project.priority === 'CRITICAL' ? 'ws-badge-red' : 'ws-badge-amber'}`}>{project.priority === 'CRITICAL' ? 'Critical' : 'High'} priority</span>}
             {onProject && <button type="button" onClick={openChat} disabled={opening} className="ws-btn-secondary max-lg:flex-1"><ChatIcon className="h-4 w-4" /> Chat</button>}
-            {canManageProjects && (
-              <button type="button" onClick={() => setEditing(true)} className="ws-btn-secondary max-lg:flex-1"><Pencil className="h-4 w-4" /> Edit</button>
-            )}
             <Link to="/tasks" state={{ projectId: project.id }} className="ws-btn-primary max-lg:flex-1"><TasksIcon className="h-4 w-4" /> Tasks</Link>
           </>
         )}

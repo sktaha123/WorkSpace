@@ -199,7 +199,6 @@ export default function WorkChart({ points: raw, unit, period }) {
       <div ref={box} className="mt-4">
         {nothing ? <p className="text-sm text-fg-3">Finished work shows here as it happens.</p> : drawn && (
           <>
-            <Segmented label="Chart" options={KINDS} value={kind} onChange={choose} className="mb-4 max-sm:flex max-sm:[&>button]:flex-1" />
             {kind === 'calendar' ? (
               <div onPointerLeave={(e) => e.pointerType === 'mouse' && setPicked(null)}><Calendar points={points} unit={unit} active={active} onPick={setPicked} /></div>
             ) : kind === 'list' ? <List points={points} /> : (
@@ -214,6 +213,7 @@ export default function WorkChart({ points: raw, unit, period }) {
                 </svg>
               </div>
             )}
+            <Segmented label="Chart" options={KINDS} value={kind} onChange={choose} className="mt-5 max-sm:flex" />
           </>
         )}
       </div>

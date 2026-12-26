@@ -12,7 +12,7 @@ import useLoad from '../hooks/useLoad';
 import LoadFailed from '../components/LoadFailed';
 import API from '../services/api';
 import {
-  Check, ChevronRight, X, RefreshCw
+  Check, ChevronRight, X
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { SkeletonBody } from '../components/SkeletonLoader';
@@ -52,7 +52,7 @@ export default function TaskVerifications() {
     const res = await API.get(`/companies/${companyId}/tasks/verifications/pending`);
     return () => setVerifications(res.data.verifications || []);
   }, [companyId, canReview]);
-  const { loading, failed, refreshing, reload } = useLoad(load, ['tasks']);
+  const { loading, failed, reload } = useLoad(load, ['tasks']);
 
   const handleReview = async (taskId, action, { reason, customer = false } = {}) => {
     setReviewingId(taskId);
@@ -163,11 +163,6 @@ export default function TaskVerifications() {
       <PageHeader
         title="Reviews"
         description="Finished work waiting for your decision. Approve it, or send it back with a reason."
-        actions={(
-          <button type="button" onClick={() => reload()} className="ws-btn-secondary max-lg:hidden">
-            <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} /> Refresh
-          </button>
-        )}
       />
 
       {loading ? (

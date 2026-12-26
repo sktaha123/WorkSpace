@@ -2,6 +2,7 @@ import Overview from '../components/phone/Overview';
 import PhoneAttendance from '../components/phone/PhoneAttendance';
 import { useIsPhone } from '../hooks/useIsPhone';
 import Avatar from '../components/ui/Avatar';
+import MoreMenu from '../components/ui/MoreMenu';
 import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
@@ -190,11 +191,9 @@ export default function AttendancePage() {
       <PageHeader
         title="Attendance"
         description={seesOthers ? 'Mark yourself present, and see who was in on any day.' : 'Mark yourself present, and look back at your own days.'}
+        more={<MoreMenu items={[{ label: 'Save as a spreadsheet', icon: Download, onClick: handleExportCSV }]} />}
         actions={(
           <>
-            <button type="button" onClick={handleExportCSV} className="ws-btn-secondary">
-              <Download className="h-4 w-4" /> Export CSV
-            </button>
             {!isMarkedPresent && (
               <button type="button" onClick={handleMarkPresent} disabled={marking} className={closedToday ? 'ws-btn-secondary' : 'ws-btn-primary'}>
                 {marking ? <Spinner className="w-4" /> : <CheckCircle2 className="h-4 w-4" />} {marking ? 'Saving…' : closedToday ? 'I am working' : 'Mark present'}
