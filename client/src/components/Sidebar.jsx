@@ -46,7 +46,7 @@ const GROUPS = [
 ];
 const FOOTER = [
   { label: 'Inbox', path: '/notifications', icon: BellIcon, section: 'inbox', badge: 'inbox' },
-  { label: 'Settings', path: '/company-profile', icon: SettingsIcon, section: 'settings', tourClass: 'tour-verify' },
+  { label: 'Settings', path: '/company-profile', icon: SettingsIcon, section: 'settings', roles: ['OWNER', 'ADMIN', 'MANAGER'], tourClass: 'tour-verify' },
 ];
 
 const isActive = (item, pathname) => {
@@ -224,7 +224,7 @@ function SidebarBody({ counts, onSearch }) {
             </div>
           );
         })}
-        <div className="mt-auto space-y-0.5">{FOOTER.filter((entry) => activeCompany || entry.section === 'inbox').map(item)}</div>
+        <div className="mt-auto space-y-0.5">{FOOTER.filter((entry) => (activeCompany || entry.section === 'inbox') && (!entry.roles || isSuperAdmin || entry.roles.includes(role))).map(item)}</div>
       </nav>
 
       <AccountMenu />

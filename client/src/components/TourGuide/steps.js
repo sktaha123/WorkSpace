@@ -41,6 +41,7 @@ const TOUR_STEPS = [
   },
   {
     target: '.tour-verify',
+    owner: true,
     title: 'Verify Your Company',
     body: 'Submit your documents to get a verified badge on your company.',
     side: 'right',

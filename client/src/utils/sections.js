@@ -19,7 +19,7 @@ export const SECTIONS = {
     { label: 'Leave', path: '/leaves' },
   ],
   settings: [
-    { label: 'Company profile', path: '/company-profile' },
+    { label: 'Company profile', path: '/company-profile', roles: ['OWNER', 'ADMIN', 'MANAGER'] },
     { label: 'Verification', path: '/company-verification', roles: ['OWNER'] },
   ],
 };

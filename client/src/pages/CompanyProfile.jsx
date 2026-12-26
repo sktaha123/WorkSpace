@@ -14,6 +14,7 @@ import { shrinkPhoto } from '../utils/photo';
 import useUnsaved from '../hooks/useUnsaved';
 import SetupSection from '../components/settings/SetupSection';
 import StorageSection from '../components/settings/StorageSection';
+import AccessRestricted from '../components/AccessRestricted';
 import LoadFailed from '../components/LoadFailed';
 import { PageSkeleton } from '../components/SkeletonLoader';
 import { Spinner } from '../components/Brand';
@@ -39,10 +40,10 @@ const getHandle = (person, fallback = 'user') => {
 const MAX_LOGO = 500 * 1024; // the server takes no more
 const LOGO_PIXELS = 512 * 512;
 
-export default function CompanyProfile() {
+function Settings() {
   const { activeCompany, user, updateActiveCompany, refreshProfile } = useAuth();
   const companyId = activeCompany?.id;
-  // Owners and Admins edit the profile; the server enforces the same rule. Everyone else sees it read-only.
+  // Owners and Admins edit the profile; the server enforces the same rule. Managers see it read-only.
   const { canEditCompanyProfile: canManage, isOwner, isSuperAdmin } = usePermissions();
 
   const [companyDetails, setCompanyDetails] = useState(null);
@@ -335,4 +336,10 @@ export default function CompanyProfile() {
       </SettingsLayout>
     </div>
   );
+}
+
+/** Company settings: not for employees. */
+export default function CompanyProfile() {
+  const { canManage } = usePermissions();
+  return canManage ? <Settings /> : <AccessRestricted message="Company settings are for owners, admins and managers." />;
 }

@@ -79,7 +79,7 @@ export default function PhoneMenu() {
 
       <ul>
         <Item to="/notifications" label="Inbox and invitations" count={inbox} />
-        {activeCompany && <Item to="/company-profile" label="Company settings" />}
+        {activeCompany && canManage && <Item to="/company-profile" label="Company settings" />}
         <Item to="/companies/new" label="Create a company" />
         {isSuperAdmin && <Item to="/superadmin" label="Admin console" tone="text-warn" />}
       </ul>
