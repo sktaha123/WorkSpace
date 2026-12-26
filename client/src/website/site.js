@@ -1,16 +1,16 @@
-// What moves on the website: the strands behind the first screen, the job you can approve, and the clock of the day.
-// Everything can be read and used without this file, except approving the job.
+// What moves on the website: the room that is built while you read, its calendar, and the job you can approve.
+// Everything can be read without this file; only the first picture of the room is shown then.
 const $ = (selector) => document.querySelector(selector);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (n, low = 0, high = 1) => Math.min(high, Math.max(low, n));
 
-/* The strands. They run through the middle of each part of the job: across the screen where the parts stand side by
-   side, down it where they are stacked. Between you and the customer they hang loose until you approve. */
-const hero = $('.hero');
+/* The strands behind the job. They run through your card and the client's phone: across the screen where the two stand
+   side by side, down it where they are stacked. Between the two they hang loose until you approve. */
+const hero = $('.approve');
 const canvas = hero.querySelector('canvas');
 const pen = canvas.getContext('2d');
 const job = $('.job');
-const COLORS = ['#e8877f', '#f0b3a6', '#d9583f', '#c0404f'];
+const COLORS = ['#d23a50', '#ec6842', '#a32739', '#f0aaa0'];
 const LINES = innerWidth < 1024 ? 16 : 26;
 let size = { w: 0, h: 0 };
 let knots = [];
@@ -20,6 +20,7 @@ let wanted = 1;
 let pulse = null;   // { from, to, start in ms }: light that runs along the strands
 let pull = 0;       // how far the pointer moves them
 let hand = null;
+let approved = false;
 
 const measure = () => {
   const box = hero.getBoundingClientRect();
@@ -30,11 +31,11 @@ const measure = () => {
   pen.setTransform(ratio, 0, 0, ratio, 0, 0);
   down = innerWidth < 1024;
   const middle = (el) => { const b = el.getBoundingClientRect(); return { x: b.left - box.left + b.width / 2, y: b.top - box.top + b.height / 2 }; };
-  const parts = (down ? ['.card', '.phone'] : ['.prints', '.card', '.phone']).map((name) => middle(hero.querySelector(name)));
+  const parts = ['.card', '.phone'].map((name) => middle(hero.querySelector(name)));
   const along = parts.map(({ x, y }) => (down ? { at: y, off: x } : { at: x, off: y }));
   const length = down ? size.h : size.w;
   // Stacked, they come in from the right, under the words and above the first part.
-  const start = down ? { at: hero.querySelector('.card').getBoundingClientRect().top - box.top - 70, off: size.w + 40, wide: 30 } : { at: -80, off: along[0].off + 130, wide: 110 };
+  const start = down ? { at: hero.querySelector('.card').getBoundingClientRect().top - box.top - 70, off: size.w + 40, wide: 30 } : { at: -80, off: along[0].off + 190, wide: 110 };
   knots = [start,
     ...(down ? [{ at: start.at + 90, off: size.w / 2, wide: 24 }] : []),
     ...along.map((k) => ({ ...k, wide: 14 })),
@@ -71,10 +72,10 @@ const trace = (line, time) => {
 
 const draw = (time) => {
   pen.clearRect(0, 0, size.w, size.h);
-  pen.lineWidth = 1.25;
+  pen.lineWidth = 1.5;
   for (let line = 0; line < LINES; line += 1) {
     trace(line, time);
-    pen.globalAlpha = 0.45 + 0.5 * Math.abs(Math.sin(line * 2.4));
+    pen.globalAlpha = 0.6 + 0.4 * Math.abs(Math.sin(line * 2.4));
     pen.strokeStyle = COLORS[line % 4];
     pen.stroke();
     if (pulse) {
@@ -138,55 +139,69 @@ const step = (name, says, from, to) => {
 $('#approve').addEventListener('click', () => {
   const page = $('.page');
   page.inert = false;
-  step('sent', 'Approved. Sharma Clinic has the page.', -3, -2);
+  approved = true;
+  ask();
+  step('sent', 'Approved. Café Marigold can see it.', -3, -2);
   // Where the parts are stacked the customer's phone may still be below the screen.
-  if (down) setTimeout(() => $('.theirs').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' }), 350);
+  if (down) setTimeout(() => $('.phone').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' }), 1100);
 });
-$('#fine').addEventListener('click', () => step('fine', 'Sharma Clinic: looks good', -2, -3));
+$('#fine').addEventListener('click', () => step('fine', 'Café Marigold: looks good', -2, -3));
 
-/* The clock runs from one hour to the next as the page moves, and the last one puts the lights out. */
-const day = $('.day');
-const hours = $('.hours');
-const clock = $('.clock span');
-const moments = [...document.querySelectorAll('.hours [data-time]')].map((el) => {
-  const [h, m] = el.dataset.time.split(':').map(Number);
-  return { el, minutes: h * 60 + m };
-});
+/* The room and its calendar follow the page. Between two chapters the days run on, and twice the room moves on too:
+   the new picture comes in from the left, behind a bundle of strands. The lamps go on when you approve, or when you
+   read on without it. */
+const story = $('.story');
+const stage = $('.stage');
+const days = $('.tear b');
+const until = $('.tear span');
+const chapters = [...document.querySelectorAll('.chapter')].map((el) => ({ el, days: Number(el.dataset.days) }));
 const top = $('.top');
 const grounds = [...document.querySelectorAll('[data-tone]:not(.top)')];
-day.classList.add('running');
+story.classList.add('running');
 
 let asked = false;
 const look = () => {
   asked = false;
   // Read first, write after: the page is laid out once.
-  const line = innerHeight * 0.5;
-  const at = moments.map(({ el }) => { const b = el.getBoundingClientRect(); return b.top + Math.min(b.height / 2, innerHeight * 0.4); });
-  const box = hours.getBoundingClientRect();
+  const height = innerHeight;
+  const line = height * 0.5;
+  const at = chapters.map(({ el }, i) => { const b = el.getBoundingClientRect(); return i ? b.top + b.height / 2 : b.top + height * 0.5; });
   const ground = grounds.findLast((el) => el.getBoundingClientRect().top <= 34) || grounds[0];
-  let minutes = moments[0].minutes;
-  for (let i = 1; i < at.length; i += 1) {
-    if (line < at[i - 1]) break;
-    // It rests at each hour for a while before it runs on.
-    const t = ease(clamp((clamp((line - at[i - 1]) / (at[i] - at[i - 1])) - 0.42) / 0.5));
-    minutes = moments[i - 1].minutes + (moments[i].minutes - moments[i - 1].minutes) * t;
-  }
-  const shows = Math.round(minutes);
-  const text = `${String(Math.floor(shows / 60)).padStart(2, '0')}:${String(shows % 60).padStart(2, '0')}`;
-  const night = shows >= 1050;
-  if (clock.textContent !== text) clock.textContent = text;
-  day.classList.toggle('night', night);
-  hours.style.setProperty('--seen', `${clamp((line + innerHeight * 0.4 - box.top) / box.height) * 100}%`);
-  const tone = ground === day && night ? 'night' : ground.dataset.tone;
-  if (top.dataset.tone !== tone) {
-    top.dataset.tone = tone;
-    $('meta[name="theme-color"]').content = { red: '#8e1f2f', light: '#f4f5f7', night: '#0b0c0f' }[tone];
+  // How far the page is from chapter i to the next, with a rest at both ends.
+  const way = (i, low = 0.3, high = 0.7) => ease(clamp((clamp((line - at[i]) / (at[i + 1] - at[i])) - low) / (high - low)));
+  let left = chapters[0].days;
+  for (let i = 0; i < chapters.length - 1; i += 1) if (line > at[i]) left = chapters[i].days + (chapters[i + 1].days - chapters[i].days) * way(i);
+  const one = way(1);
+  const two = way(3);
+  const last = chapters.length - 1;
+  const lit = way(last - 1, 0.35, 0.36) > 0.5 || (approved && line > at[last - 1] - chapters[last - 1].el.offsetHeight / 2);
+  const shown = lit ? 0 : Math.round(left);
+  const moving = one > 0 && one < 1 ? one : two > 0 && two < 1 ? two : null;
+
+  if (days.textContent !== String(shown)) days.textContent = shown;
+  until.textContent = lit ? 'The doors are open' : shown === 1 ? 'day to opening' : 'days to opening';
+  stage.classList.toggle('lit', lit);
+  stage.style.setProperty('--one', `${one * 100}%`);
+  stage.style.setProperty('--two', `${two * 100}%`);
+  stage.style.setProperty('--edge', moving === null ? '-20px' : `${moving * stage.clientWidth}px`);
+  // The first and the last words stand on the picture itself, so it is darker behind them.
+  stage.style.setProperty('--shade', Math.max(1 - clamp((line - at[0]) / (height * 0.6)), clamp((line - at[last] + height * 0.9) / (height * 0.4)) ));
+  top.classList.toggle('past', line > at[0] + height * 0.35);
+  if (top.dataset.tone !== ground.dataset.tone) {
+    top.dataset.tone = ground.dataset.tone;
+    $('meta[name="theme-color"]').content = { red: '#8e1f2f', light: '#f4f5f7', stage: '#14161a' }[ground.dataset.tone];
   }
 };
 const ask = () => { if (!asked) { asked = true; requestAnimationFrame(look); } };
 addEventListener('scroll', ask, { passive: true });
 addEventListener('resize', ask);
 look();
+
+// The other pictures of the room come after the page itself, before anyone gets to them.
+const fetchRooms = () => document.querySelectorAll('.room [data-srcset], .room [data-src]').forEach((el) => {
+  if (el.dataset.srcset) el.srcset = el.dataset.srcset; else el.src = el.dataset.src;
+});
+if (document.readyState === 'complete') fetchRooms(); else addEventListener('load', fetchRooms);
 
 new IntersectionObserver(([entry], watch) => {
   if (!entry.isIntersecting) return;

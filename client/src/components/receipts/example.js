@@ -4,17 +4,17 @@ export const EXAMPLE = 'example';
 export const exampleReceipt = () => {
   const at = (hour, minute) => { const day = new Date(); day.setHours(hour, minute, 0, 0); return day.toISOString(); };
   return {
-    company: { name: 'Patil Cooling', logo: null },
-    customer: 'Sharma Clinic',
-    title: 'Air conditioner repaired',
-    message: 'The drain pipe was blocked. It is clean now and the water has stopped.',
+    company: { name: 'Nila Studio', logo: null },
+    customer: 'Café Marigold',
+    title: 'Your café is ready',
+    message: 'Everything is in place, the plants by the window too. You can open tomorrow.',
     date: at(11, 0),
-    done_by: 'Ravi Patil',
-    checked_by: 'Meera Patil',
+    done_by: 'Ravi Menon',
+    checked_by: 'Meera Rao',
     answer: null,
     photos: [
-      { id: 'before', kind: 'BEFORE', url: '/example/before.webp', taken_at: at(10, 12) },
-      { id: 'after', kind: 'AFTER', url: '/example/after.webp', taken_at: at(11, 40) },
+      { id: 'before', kind: 'BEFORE', url: '/story/empty-small.webp', taken_at: at(10, 12) },
+      { id: 'after', kind: 'AFTER', url: '/story/ready-small.webp', taken_at: at(11, 40) },
     ],
   };
 };
