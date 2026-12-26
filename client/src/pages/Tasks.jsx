@@ -30,6 +30,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Spinner } from '../components/Brand';
 import useMyTeam from '../hooks/useMyTeam';
 import useFeatures from '../hooks/useFeatures';
+import { offerUndo } from '../utils/undo';
 import { workplaceOf } from '../utils/levels';
 
 const EMPTY_TASK = {
@@ -169,7 +170,7 @@ export default function Tasks() {
   const decides = (task) => isCompanyAdmin || team.has(task?.assigned_to);
 
   // Puts a task back where it was, with the steps that marking it done had ticked off.
-  const undoDone = async (before) => {
+  const undoMove = async (before) => {
     const base = `/companies/${activeCompany.id}/tasks`;
     try {
       await API.patch(`${base}/${before.id}/status`, { status: before.status });
@@ -182,13 +183,6 @@ export default function Tasks() {
     }
     reload({ quiet: true });
   };
-  const offerUndo = (text, before) => toast.success((t) => (
-    <span className="flex items-center gap-3">
-      {text}
-      <button type="button" onClick={() => { toast.dismiss(t.id); undoDone(before); }} className="-my-2 -mr-2 px-2 py-2 font-semibold text-accent-text">Undo</button>
-    </span>
-  ), { duration: 6000 });
-
   const handleUpdateStatus = async (taskId, newStatus) => {
     const task = tasks.find(t => t.id === taskId);
     // Intercept employee status update if task requires proof of work
@@ -220,7 +214,7 @@ export default function Tasks() {
           return t;
         }));
         const text = `Task moved to ${STAGES.find((col) => col.id === landed)?.title || landed}`;
-        if (landed === 'COMPLETED' && task && task.status !== 'COMPLETED') offerUndo(text, task);
+        if (task && task.status !== 'COMPLETED' && landed !== task.status) offerUndo(text, () => undoMove(task));
         else toast.success(text);
       }
     } catch (err) {

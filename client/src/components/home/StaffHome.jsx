@@ -4,6 +4,7 @@ import { ChevronRight } from 'lucide-react';
 import toast from 'react-hot-toast';
 import API from '../../services/api';
 import useStuck from '../../hooks/useStuck';
+import { offerUndo } from '../../utils/undo';
 import { stuckText } from '../../utils/stuck';
 import EmptyState from '../EmptyState';
 import { dueOf, stepsLeftText, stepsToTick, subtaskCount } from '../tasks/taskMeta';
@@ -143,12 +144,7 @@ export default function StaffHome({ title, note, strand, companyId, items, inRev
     try {
       await setStatus(task, 'COMPLETED'); // the server sends it to the manager first
       navigator.vibrate?.(12);
-      toast.success((t) => (
-        <span className="flex items-center gap-3">
-          Sent to your manager to check
-          <button type="button" onClick={() => { toast.dismiss(t.id); undo(task); }} className="-my-2 -mr-2 px-2 py-2 font-semibold text-accent-text">Undo</button>
-        </span>
-      ), { duration: 6000 });
+      offerUndo('Sent to your manager to check', () => undo(task));
       await onChanged();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Could not send this. Please try again.');

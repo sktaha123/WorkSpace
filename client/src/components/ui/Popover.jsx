@@ -23,8 +23,9 @@ function Panel({ anchor, onClose, label, menu, width, children }) {
   useEffect(() => {
     const button = anchor.current;
     ref.current.querySelector('[data-autofocus], [role="menuitem"]')?.focus({ preventScroll: true });
-    const outside = (e) => { if (!ref.current?.contains(e.target) && !button.contains(e.target)) onClose(); };
-    const scrolled = (e) => { if (!ref.current?.contains(e.target)) onClose(); };
+    const picking = (el) => el instanceof Element && el.closest('[data-field-picker]'); // a list opened from inside (FieldPickers.jsx)
+    const outside = (e) => { if (!picking(e.target) && !ref.current?.contains(e.target) && !button.contains(e.target)) onClose(); };
+    const scrolled = (e) => { if (!picking(e.target) && !ref.current?.contains(e.target)) onClose(); };
     document.addEventListener('pointerdown', outside);
     window.addEventListener('scroll', scrolled, true);
     window.addEventListener('resize', onClose);
@@ -48,7 +49,7 @@ function Panel({ anchor, onClose, label, menu, width, children }) {
   return createPortal(
     <div
       ref={ref} role={menu ? 'menu' : 'group'} aria-label={label} data-popover onKeyDown={onKeyDown}
-      onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && e.relatedTarget !== anchor.current) onClose(); }}
+      onBlur={(e) => { if (e.relatedTarget && !e.relatedTarget.closest('[data-field-picker]') && !e.currentTarget.contains(e.relatedTarget) && e.relatedTarget !== anchor.current) onClose(); }}
       className={`fixed z-[60] rounded-2xl border border-line bg-surface shadow-pop ${width} ${at ? 'animate-slide-down' : 'opacity-0'}`}
       style={at || { left: 0, top: 0 }}
     >

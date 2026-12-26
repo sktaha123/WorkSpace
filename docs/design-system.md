@@ -44,6 +44,8 @@ Text: Lexend in six sizes, 12, 13, 14, 16, 24, 36 (phones 12, 13, 15, 17, 22, 34
 | The parts of one page | `components/PageTabs.jsx`, the same switch as below, with `hooks/useView.js` (kept in the address as `?show=`) |
 | Switching views or filters | `components/ui/Segmented.jsx` |
 | What is not done every day | `components/ui/MoreMenu.jsx`, the "⋯" beside a title (`more` of `PageHeader`) or at the end of a row: edit, archive, delete, export. A panel on computers, a sheet on phones |
+| Lists and dates in forms | An ordinary `<select>` or `<input type="date">`. On computers `components/ui/FieldPickers.jsx` opens our own list or calendar for every one of them; phones keep their wheels |
+| Undo | `utils/undo.jsx`, instead of asking first, for what can be put back completely (a move, an archived goal, someone taken off a project or department). What cannot asks with `useConfirm` |
 | Home | `components/home/HomeScreen.jsx`, the same blocks on every screen: one column on phones, two on computers |
 | What opens from a list | `components/ui/SidePanel.jsx`: from 1280px beside the list, which stays usable; narrower, a sheet. `hooks/useBeside.js` keeps it in the address |
 | Narrowing a list | `components/ui/Filters.jsx`: one button. What is chosen takes the place of its name |

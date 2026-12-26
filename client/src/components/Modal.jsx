@@ -1,8 +1,9 @@
-import React, { useEffect, useId, useRef } from 'react';
+import React, { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { useConfirm } from '../context/confirmStore';
 import { useIsPhone } from '../hooks/useIsPhone';
+import { leave } from '../utils/leaving';
 import useDrag from '../hooks/useDrag';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -29,6 +30,7 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
   const titleId = useId();
   const dialogRef = useRef(null);
   const topRef = useRef(null);
+  const wholeRef = useRef(null);
   const typed = useRef(false);
   const isPhone = useIsPhone();
   const confirm = useConfirm();
@@ -57,6 +59,13 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
       slideTo(0, true); // back up when the person keeps editing; a closed panel is gone anyway
     },
   });
+
+  // Leaves the way it came.
+  useLayoutEffect(() => {
+    if (!isOpen) return undefined;
+    const node = wholeRef.current;
+    return () => leave(node, 'ws-leaving');
+  }, [isOpen]);
 
   // Prevent body scroll when open
   useEffect(() => {
@@ -108,6 +117,7 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
 
   return createPortal(
     <div
+      ref={wholeRef}
       className={`fixed inset-0 z-50 flex bg-black/50 animate-fade-in ${sheet ? 'items-end lg:justify-end' : 'items-end justify-center sm:items-center sm:p-4'}`}
       onClick={e => { if (e.target === e.currentTarget) requestClose(); }}
     >

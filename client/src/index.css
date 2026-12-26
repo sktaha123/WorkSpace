@@ -346,6 +346,25 @@ html, body {
   select option { background: var(--ws-surface); color: var(--ws-fg); }
 }
 
+/* The same arrow on every list, on every device. Unlayered: a field's own padding and background stay underneath. */
+select:not([multiple]) {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23868b98' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4.5 6.5 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.5rem center;
+  background-size: 1rem;
+  padding-right: 1.875rem !important;
+}
+select:disabled { background-image: none; }
+
+/* What just closed, on its way out (utils/leaving.js). */
+@keyframes fadeOut { to { opacity: 0; } }
+@keyframes sheetDown { to { transform: translateY(100%); } }
+@keyframes sheetOut { to { transform: translateX(48px); opacity: 0; } }
+.ws-leaving { pointer-events: none; animation: fadeOut 180ms var(--ease-ws) forwards !important; }
+.ws-leaving > [class*="animate-sheet-in"] { animation: sheetOut 180ms var(--ease-ws) forwards !important; }
+@media (max-width: 639.98px) { .ws-leaving > * { animation: sheetDown 180ms ease-in forwards !important; } }
+
 /* ==========================================================================
    PHONE APP FEEL (below the desktop layout; unlayered so it wins over utilities)
    ========================================================================== */
@@ -358,7 +377,9 @@ html, body {
   .ws-app li > :is(a, button):active { background: var(--ws-surface-2); }
 
   .ws-screen-push { animation: screenPush var(--duration-slow) var(--ease-ws) both; }
+  .ws-screen-back { animation: screenBack var(--duration-slow) var(--ease-ws) both; }
 }
+@keyframes screenBack { from { opacity: 0; transform: translateX(-24px); } to { opacity: 1; transform: none; } }
 @keyframes screenPush { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: none; } }
 
 /* ==========================================================================

@@ -10,6 +10,7 @@ import { usePermissions } from '../hooks/usePermissions';
 import { withMemory } from '../services/memory';
 import { okrApi, errorMessage } from '../services/okrApi';
 import { LEVEL_LABELS, STATUS_LABELS, KR_TYPE_LABELS, formatPct, formatValue, formatDate, checkinAgeLabel, needsUpdate } from '../utils/okr';
+import { offerUndo } from '../utils/undo';
 import { cycleTiming } from '../utils/cycle';
 import Avatar from '../components/ui/Avatar';
 import MoreMenu from '../components/ui/MoreMenu';
@@ -96,8 +97,12 @@ export default function ObjectiveDetail({ id, onClose, onGoal }) {
   };
 
   const archive = async () => {
-    if (!(await confirm({ title: 'Archive this goal?', message: 'It becomes read-only and can be restored later.', confirmLabel: 'Archive' }))) return;
-    try { await okrApi.archiveObjective(companyId, objective.id); toast.success('Goal archived'); await load(); }
+    const { id: goalId, status } = objective;
+    const undo = async () => {
+      try { await okrApi.updateObjective(companyId, goalId, { status }); await load(); }
+      catch (err) { toast.error(errorMessage(err, 'Could not undo that.')); }
+    };
+    try { await okrApi.archiveObjective(companyId, goalId); offerUndo('Goal archived', undo); await load({ quiet: true }); }
     catch (err) { toast.error(errorMessage(err, 'Could not archive.')); }
   };
   const restore = async () => {
