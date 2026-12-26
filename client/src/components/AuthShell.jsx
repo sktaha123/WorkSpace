@@ -1,11 +1,10 @@
-import { Link } from 'react-router-dom';
 import { Logo as Wordmark } from './Brand';
 import ThreadPanel from './auth/ThreadPanel';
 
 const Logo = ({ className = '' }) => (
-  <Link to="/" className={`inline-flex min-h-11 items-center text-fg ${className}`} aria-label="Goalstrand home">
+  <a href="/" className={`inline-flex min-h-11 items-center text-fg ${className}`} aria-label="Goalstrand home">
     <Wordmark className="h-[1.375rem]" />
-  </Link>
+  </a>
 );
 
 /**
@@ -22,7 +21,7 @@ export default function AuthShell({ title, subtitle, progress = 0, children }) {
           <ThreadPanel progress={progress} className="absolute inset-0" />
           <div className="pointer-events-none relative flex h-full flex-col p-5 sm:p-8 lg:p-12">
             <Logo className="pointer-events-auto self-start" />
-            <p className="mt-[9svh] hidden font-display font-medium text-section leading-[1.02] tracking-[-0.035em] lg:block">Know where<br />the work stands.</p>
+            <p className="mt-[9svh] hidden font-display font-medium text-section leading-[1.02] tracking-[-0.035em] lg:block">Know the job<br />is done.</p>
           </div>
         </div>
         <main className="flex flex-1 justify-center px-5 pb-12 pt-8 sm:px-8 lg:items-center lg:py-12">

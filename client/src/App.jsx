@@ -1,5 +1,5 @@
 import React, { Suspense, lazy, useEffect } from 'react';
-import { createBrowserRouter, RouterProvider, Routes, Route, useLocation } from 'react-router-dom';
+import { createBrowserRouter, RouterProvider, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ConfirmProvider } from './context/ConfirmContext';
 import ErrorBoundary from './components/ErrorBoundary';
@@ -39,7 +39,6 @@ const Profile = screen(() => import('./pages/Profile'));
 const SuperAdmin = screen(() => import('./pages/SuperAdmin'));
 
 // New pages
-const LandingPage = screen(openPages.landing);
 const CompanyProfile = screen(() => import('./pages/CompanyProfile'));
 const CompanyVerification = screen(() => import('./pages/CompanyVerification'));
 const NotificationsPage = screen(mainPages.notifications);
@@ -106,8 +105,8 @@ function Screens() {
         />
         <Suspense fallback={<Loader fullScreen />}>
           <Routes>
-            {/* Landing Route */}
-            <Route path="/" element={<LandingPage />} />
+            {/* "/" is the website, a page of its own (index.html). The app is only here without a connection. */}
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
             {/* Public Auth Routes */}
             {/* AuthLayout draws the sign-in and sign-up forms itself and picks the tab from the path. */}

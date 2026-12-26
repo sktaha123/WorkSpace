@@ -18,5 +18,5 @@ Table `receipts` (migration 29), `server/controllers/receipt.controller.js`, `cl
 `client/src/components/receipts/`. Names on the page are those of that day.
 
 `/r/example` is the same page with made-up data and drawn photos, for people who do not use Goalstrand yet. It is
-linked from the landing page and the first screen, sends nothing, and needs no server. After changing the page, take a
-new picture of it for `client/public/landing/phone-customer.webp` (390 x 844 at double size).
+linked from the landing page and the first screen, sends nothing, and needs no server. After changing the page,
+change its small copy on the website too (`.phone` in `client/index.html`).

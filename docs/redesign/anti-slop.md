@@ -39,7 +39,7 @@ These rules are a working checklist drawn from community catalogues ([ban list](
 - Page content sits directly on the page. Separate it with space, a heading and one thin line (`.ws-section`), never a bordered or filled box around each group.
 - Boxes are for things that float or move: dialogs, menus, sheets (`.ws-panel`) and tasks dragged on the optional board.
 - Phones have their own shell: top bar, tab bar, bottom sheets and one-line rows. Check both layouts for every change.
-- The landing page shows more than it tells: one heading and at most one short line per section. Its motion is GSAP tied to scroll, its materials are thread, woven cloth and paper, and it has a still version for people who ask for reduced motion.
+- The website shows the product at work: a visitor approves a job on the first screen, then follows one working day by its clock. No scroll is taken over, no invented customers or numbers. Its grounds are brand red and the app's own light and dark; the strands are its only ornament. See `docs/speed-and-reliability.md` for how it is built.
 - Landing page pictures are captures of the real app with example data, and the page says so. Retake them when a screen changes.
 
 ## Three fonts, three jobs (December 2026)

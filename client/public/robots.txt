@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /r/
+Disallow: /d/
+Disallow: /join/
+
+Sitemap: https://momentum-vert-chi.vercel.app/sitemap.xml
