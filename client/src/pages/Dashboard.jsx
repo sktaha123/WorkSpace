@@ -2,7 +2,6 @@ import { useCallback, useMemo, useState } from 'react';
 import { AlertTriangle, Download } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import API from '../services/api';
-import Overview from '../components/phone/Overview';
 import { saveCsv } from '../utils/csv';
 import useLoad from '../hooks/useLoad';
 import LoadFailed from '../components/LoadFailed';
@@ -10,38 +9,19 @@ import { useIsPhone } from '../hooks/useIsPhone';
 import useFeatures from '../hooks/useFeatures';
 import useView from '../hooks/useView';
 import PageTabs from '../components/PageTabs';
-import { STAGES } from '../components/tasks/taskMeta';
 import ProgressBar from '../components/okr/ProgressBar';
 import PageHeader from '../components/PageHeader';
-import Stat, { StatRow } from '../components/ui/Stat';
-import ColumnChart from '../components/ui/ColumnChart';
 import Avatar from '../components/ui/Avatar';
-import StageBar from '../components/StageBar';
-import OkrSummaryCard from '../components/okr/OkrSummaryCard';
+import GoalsReport from '../components/report/GoalsReport';
+import RightNow from '../components/report/RightNow';
+import WorkChart from '../components/report/WorkChart';
+import { chartPoints } from '../utils/report';
 import { SkeletonBody } from '../components/SkeletonLoader';
-import { AttendanceIcon, PeopleIcon, ReviewIcon, TasksIcon } from '../components/Icons';
 
 const RANGES = [
   ['today', 'Today'], ['this_week', 'This week'], ['last_week', 'Last week'], ['this_month', 'This month'],
   ['last_month', 'Last month'], ['ytd', 'Year to date'], ['last_year', 'Last year'], ['custom', 'Custom range'],
 ];
-const SERIES = [
-  { key: 'completed', label: 'Completed', color: 'var(--ws-ok)' },
-  { key: 'created', label: 'Created', color: 'var(--ws-fg-3)' },
-  { key: 'rejected', label: 'Sent back', color: 'var(--ws-bad)' },
-];
-const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
-/** For a period that is still running the server returns the days ahead too. Leave them off the chart. */
-function upToToday(points, range, now = new Date()) {
-  const today = range === 'this_week' ? DAY_NAMES[now.getDay()]
-    : range === 'ytd' ? MONTH_NAMES[now.getMonth()]
-      : range === 'this_month' ? `${now.getDate()} ${MONTH_NAMES[now.getMonth()]}` : null;
-  const index = points.findIndex((point) => point.label === today);
-  return index >= 0 ? points.slice(0, index + 1) : points;
-}
-
 const COLUMNS = [
   { key: 'assignedTasks', label: 'Assigned', suffix: '' },
   { key: 'completed', label: 'Completed', suffix: '' },
@@ -102,9 +82,6 @@ function TeamTable({ rows }) {
     </div>
   );
 }
-
-// The dashboard endpoint names stages its own way.
-const STAGE_NAMES = { TODO: 'Todo', IN_PROGRESS: 'In Progress', REVIEW: 'Under Review', COMPLETED: 'Completed' };
 
 /** The team table on a phone: one person per row, with the figure being compared on the right. */
 function TeamList({ rows }) {
@@ -201,15 +178,7 @@ export default function Dashboard() {
     ...(isManager && has('PROJECTS') ? [{ value: 'projects', label: 'Projects' }] : []),
   ];
   const [view, open] = useView(views);
-  const points = upToToday(chart.performance || [], range).map((p) => ({ label: p.label, completed: Number(p.completed || 0), created: Number(p.created || 0), rejected: Number(p.rejected || 0) }));
-
-  // Stage, overdue and review counts describe now; only the trend follows the chosen period.
-  const stuck = [
-    stats.overdueTasksCount && `${stats.overdueTasksCount} overdue`,
-    stats.reviewSlaBreaches && `${stats.reviewSlaBreaches} waiting over 48 hours for review`,
-  ].filter(Boolean).join(', ');
-  const sum = (key) => points.reduce((total, p) => total + p[key], 0);
-  const stageCount = (id) => (chart.taskDistribution || []).find((item) => item.name === STAGE_NAMES[id])?.value || 0;
+  const { points, unit } = chartPoints(chart.performance, range === 'ytd' || range === 'last_year');
   const period = range === 'custom' ? 'In these dates' : RANGES.find(([value]) => value === range)[1];
 
   return (
@@ -256,35 +225,14 @@ export default function Dashboard() {
         <SkeletonBody shape="cards" overview />
       ) : (
         <div aria-busy={refreshing} className={`space-y-6 transition-opacity sm:space-y-8 ${refreshing ? 'opacity-50' : ''}`}>
-          {view === 'overview' && <>
-          <Overview
-            headline={stuck || (stats.totalTasks ? 'Nothing is overdue or stuck in review' : 'No tasks yet')}
-            note={`${period}: ${sum('completed')} completed, ${sum('rejected')} sent back`}
-            segments={STAGES.map((s) => ({ key: s.id, label: s.title, bar: s.bar, value: stageCount(s.id) }))}
-          />
-
-          <StatRow>
-            <Stat label="Completion rate" value={stats.taskCompletionRate ?? 0} suffix="%" sub={`${stats.completedTasksCount ?? 0} of ${stats.totalTasks ?? 0} tasks`} icon={TasksIcon} />
-            <Stat label="Average time to finish" value={stats.avgResolutionHours || null} suffix="h" sub="Created to done" icon={AttendanceIcon} />
-            <Stat label="Waiting over 48 hours" value={stats.reviewSlaBreaches ?? 0} tone={stats.reviewSlaBreaches ? 'bad' : 'default'} sub="Tasks still in review" icon={ReviewIcon} />
-            <Stat label="People" value={stats.totalEmployees ?? 0} sub={`${stats.todayAttendanceCount ?? 0} present today`} icon={PeopleIcon} />
-          </StatRow>
-
-          <section className="ws-section p-4 sm:p-5">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-sm font-semibold text-fg">Tasks created, completed and sent back</h2>
-              <div className="flex gap-4 text-xs text-fg-3">
-                {SERIES.map((s) => <span key={s.key} className="flex items-center gap-1.5"><span className={s.key === 'created' ? 'h-0.5 w-3 rounded-full' : 'h-2 w-2 rounded-[2px]'} style={{ background: s.color }} />{s.label}</span>)}
-              </div>
+          {view === 'overview' && (
+            <div className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-14">
+              <WorkChart key={`${range}-${from}-${to}-${project}`} points={points} unit={unit} period={period} />
+              <RightNow stats={stats} distribution={chart.taskDistribution || []} isManager={isManager} />
             </div>
-            <ColumnChart key={`${range}-${project}`} data={points} up={SERIES[0]} mark={SERIES[1]} down={SERIES[2]} height={isPhone ? 200 : 260} />
-          </section>
+          )}
 
-          {/* On phones the overview already shows the stages. */}
-          {!isPhone && <StageBar distribution={chart.taskDistribution || []} />}
-          </>}
-
-          {view === 'goals' && <OkrSummaryCard />}
+          {view === 'goals' && <GoalsReport />}
 
           {view === 'people' && (
             <section className="ws-section overflow-hidden">

@@ -56,7 +56,7 @@ exports.getDashboardStats = async (req, res) => {
     const labelOf = labeller(range);
     const performanceMap = {};
     for (let day = firstDay; day <= lastDay; day = addDays(day, 1)) {
-      performanceMap[labelOf(day)] ||= { label: labelOf(day), completed: 0, created: 0, rejected: 0 };
+      performanceMap[labelOf(day)] ||= { day, label: labelOf(day), completed: 0, created: 0, rejected: 0 };
     }
     /** Adds one to the point of the chart that a moment falls on. */
     const mark = (moment, what) => {
