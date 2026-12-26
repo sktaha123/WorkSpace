@@ -62,7 +62,7 @@ export default function InvitesPage() {
   if (failed) return <LoadFailed onRetry={reload} />;
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6">
+    <div className="w-full max-w-3xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader title="Invitations" description="Companies that asked you to join. Accept one to work there." />
 
       {invites.length === 0 ? (

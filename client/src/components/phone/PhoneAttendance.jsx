@@ -43,7 +43,7 @@ export default function PhoneAttendance({ month, days, rows, present, today, sel
                 style={i === 0 ? { gridColumnStart: lead + 1 } : undefined}
                 className={`flex h-11 flex-col items-center justify-center gap-1.5 rounded-lg disabled:opacity-35 ${key === selected ? 'bg-surface-3' : ''}`}
               >
-                <span className={`tabular-nums text-sm leading-none ${key === today ? 'font-medium text-accent-text' : 'text-fg'}`}>{day.getDate()}</span>
+                <span className={`tabular-nums text-sm leading-none ${key === today ? 'font-semibold text-fg' : 'text-fg'}`}>{day.getDate()}</span>
                 {holiday && !count ? <span aria-hidden="true" className="h-1 w-1 rotate-45 bg-fg-2" /> : (
                   <span className="block h-1 w-6 overflow-hidden rounded-[2px] bg-surface-2">
                     <span className="block h-full bg-ok" style={{ width: `${share}%` }} />

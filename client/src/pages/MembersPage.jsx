@@ -415,7 +415,7 @@ export default function MembersPage() {
                         <span className="block text-sm font-medium text-fg">{roleLabel(r.id)}</span>
                         <span className="block text-xs text-fg-3">{r.can}</span>
                       </span>
-                      {managed.role === r.id && <Check className="h-5 w-5 shrink-0 text-accent-text" aria-hidden="true" />}
+                      {managed.role === r.id && <Check className="h-5 w-5 shrink-0 text-fg" aria-hidden="true" />}
                     </button>
                   </li>
                 ))}

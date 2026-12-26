@@ -43,7 +43,7 @@ const summary = ({ holiday, away, projects, tasks }) => [
 
 // The same marks in the grid and in the legend.
 const TaskMark = ({ late }) => <span aria-hidden="true" className={`h-1.5 w-1.5 shrink-0 rounded-full ${late ? 'bg-bad' : 'bg-fg-2'}`} />;
-const ProjectMark = () => <span aria-hidden="true" className="h-1 w-3 shrink-0 rounded-[1px] bg-accent-text" />;
+const ProjectMark = () => <span aria-hidden="true" className="h-1 w-3 shrink-0 rounded-[1px] bg-fg-2" />;
 const AwayMark = () => <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full border border-fg-2" />;
 const HolidayMark = () => <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rotate-45 bg-fg-2" />;
 
@@ -208,7 +208,7 @@ export default function CalendarPage() {
                   ? `flex h-11 flex-col items-center justify-center gap-1.5 rounded-lg ${day === selected ? 'bg-surface-3' : ''}`
                   : `flex min-h-28 min-w-0 flex-col items-start border-b border-r border-line p-2 text-left transition-colors ${day === selected ? 'bg-surface-2' : 'hover:bg-surface-2'}`}
               >
-                <span className={`tabular-nums text-sm leading-none ${day === today ? 'font-medium text-accent-text' : 'text-fg'}`}>{i + 1}</span>
+                <span className={`tabular-nums text-sm leading-none ${day === today ? 'font-semibold text-fg' : 'text-fg'}`}>{i + 1}</span>
                 {isPhone ? <Marks entries={entries[day]} /> : <CellEntries entries={entries[day]} />}
               </button>
             ))}

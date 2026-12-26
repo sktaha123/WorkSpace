@@ -46,7 +46,7 @@ export default function CreateCompany() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 py-6 sm:px-6">
+    <div className="w-full max-w-xl px-4 py-6 sm:px-6">
       <PageHeader title="Create a company" description="This is the place your team joins. You will be its owner." />
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-8">

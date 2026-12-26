@@ -307,7 +307,7 @@ export default function AttendancePage() {
                         className={`flex w-6 flex-col items-center rounded-md py-1 transition-colors disabled:opacity-40 ${key === selectedDate ? 'bg-surface-3 text-fg' : 'hover:bg-surface-2'}`}
                       >
                         <span aria-hidden="true">{day.toLocaleDateString(undefined, { weekday: 'narrow' })}</span>
-                        <span className={`tabular-nums ${key === localToday ? 'font-semibold text-accent-text' : ''}`}>{day.getDate()}</span>
+                        <span className={`tabular-nums ${key === localToday ? 'font-semibold text-fg' : ''}`}>{day.getDate()}</span>
                       </button>
                     </th>
                   );
@@ -332,7 +332,7 @@ export default function AttendancePage() {
                       const holiday = !here && closedFor(key);
                       return (
                         <td key={key} className="relative px-0.5 py-2 text-center">
-                          {key === localToday && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-accent-text" />}
+                          {key === localToday && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-0.5 bg-fg" />}
                           <span
                             className={`mx-auto block h-4 w-4 rounded-[3px] ${here ? 'bg-ok' : holiday ? CLOSED : key > localToday ? 'border border-dashed border-line' : 'bg-surface-3'}`}
                             title={`${nameOf(person)}, ${longDate(key)}: ${here ? 'present' : holiday ? `closed for ${holiday}` : key > localToday ? 'not yet' : 'not marked'}`}

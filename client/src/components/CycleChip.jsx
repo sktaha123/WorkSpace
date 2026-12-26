@@ -31,7 +31,7 @@ export default function CycleChip({ companyId }) {
       <span className="max-w-[160px] truncate font-medium text-fg-2">{cycle.name}</span>
       <span className="relative h-1 w-24 rounded-[2px] bg-surface-3" aria-hidden="true">
         <span className="absolute inset-y-0 left-0 rounded-[2px] bg-fg-3" style={{ width: `${timing.elapsed}%` }} />
-        <span className="absolute -inset-y-1 w-0.5 bg-accent-text ring-1 ring-surface" style={{ left: `calc(${timing.elapsed}% - 1px)` }} />
+        <span className="absolute -inset-y-1 w-0.5 bg-fg ring-1 ring-surface" style={{ left: `calc(${timing.elapsed}% - 1px)` }} />
       </span>
       <span className="whitespace-nowrap">{timing.text}</span>
     </Link>

@@ -35,6 +35,8 @@
   --ws-warn-soft: color-mix(in srgb, var(--ws-warn) 15%, transparent);
   --ws-bad-soft: color-mix(in srgb, var(--ws-bad) 15%, transparent);
 
+  --ws-raised: #3b414c;   /* the chosen part of a switch */
+  --ws-shadow-raised: 0 1px 2px rgb(0 0 0 / 0.35);
   --ws-shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.03);
   --ws-shadow-pop: 0 18px 48px rgb(0 0 0 / 0.55);
 
@@ -77,6 +79,8 @@
   --ws-ok: #0f7a47;
   --ws-warn: #9a5b00;
   --ws-bad: #c9252d;
+  --ws-raised: #ffffff;
+  --ws-shadow-raised: 0 1px 3px rgb(16 18 24 / 0.14);
   --ws-shadow-card: 0 1px 2px rgb(16 18 24 / 0.05);
   --ws-shadow-pop: 0 18px 48px rgb(16 18 24 / 0.16);
   --ws-accent: #8b1a2b;
@@ -126,25 +130,27 @@
   --color-warn-soft: var(--ws-warn-soft);
   --color-bad: var(--ws-bad);
   --color-bad-soft: var(--ws-bad-soft);
+  --color-raised: var(--ws-raised);
+  --shadow-raised: var(--ws-shadow-raised);
   --shadow-pop: var(--ws-shadow-pop);
 }
 
 @theme {
   --font-sans: 'Lexend', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  /* Newsreader for page titles and big numbers, Geist Mono for small figures: dates, times, percentages. */
+  /* Newsreader for titles only. Numbers are in Lexend. Geist Mono is for the error screen's code. */
   --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
   --font-mono: 'Geist Mono', ui-monospace, 'SF Mono', Consolas, monospace;
 
   /* The only text sizes in the app. Phones get slightly larger small text and slightly smaller titles
      (see the :root block below), so a component names one size and is right on every screen. */
-  --text-2xs: 0.6875rem;  /* 11: group labels, badges, times */
-  --text-xs: 0.75rem;     /* 12: details under a row */
+  --text-2xs: 0.75rem;    /* 12: group labels, badges, times */
+  --text-xs: 0.8125rem;   /* 13: details under a row */
   --text-sm: 0.875rem;    /* 14: rows, buttons, fields, section headings */
   --text-base: 1rem;      /* 16: sentences people read */
-  --text-lg: 1.125rem;    /* 18: brand name, an intro line */
-  --text-2xl: 1.625rem;   /* 26: the open item */
-  --text-3xl: 2rem;       /* 32: big numbers */
-  --text-4xl: 2.375rem;   /* 38: page title */
+  --text-lg: 1rem;        /* 16: kept equal to base */
+  --text-2xl: 1.5rem;     /* 24: the open item, a number among others */
+  --text-3xl: 2.25rem;    /* 36: the one big number */
+  --text-4xl: 2.25rem;    /* 36: page title */
   --text-2xs--line-height: 1.4;
   --text-xs--line-height: 1.4;
   --text-sm--line-height: 1.45;
@@ -160,11 +166,12 @@
   --font-weight-extrabold: 600;
   --font-weight-black: 700;
 
-  --radius-md: 5px;
-  --radius-lg: 6px;
-  --radius-xl: 8px;
-  --radius-2xl: 10px;
-  --radius-3xl: 12px;
+  /* Badges, controls (10 on phones), pictures of companies, menus and dialogs. */
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 10px;
+  --radius-2xl: 12px;
+  --radius-3xl: 16px;
 
   --ease-ws: cubic-bezier(0.22, 1, 0.36, 1);     /* decelerate: entrances, hover */
   --ease-spring: cubic-bezier(0.34, 1.2, 0.64, 1); /* a slight overshoot: toggles and new items */
@@ -210,7 +217,7 @@ html, body {
    ========================================================================== */
 
 :where(a, button, summary, select, [role="button"], [role="tab"], [role="menuitem"], [tabindex]:not([tabindex="-1"])):focus-visible {
-  outline: 2px solid var(--ws-accent-text);
+  outline: 2px solid var(--ws-fg-2);
   outline-offset: 2px;
 }
 :where(input, textarea):focus-visible {
@@ -219,12 +226,13 @@ html, body {
 }
 @media (max-width: 1023px) {
   :root {
-    --text-2xs: 0.75rem;
-    --text-xs: 0.8125rem;
-    --text-sm: 0.9375rem;
-    --text-2xl: 1.5rem;
-    --text-3xl: 1.875rem;
+    --text-sm: 0.9375rem;   /* 15 */
+    --text-base: 1.0625rem; /* 17 */
+    --text-lg: 1.0625rem;
+    --text-2xl: 1.375rem;   /* 22 */
+    --text-3xl: 2.125rem;   /* 34 */
     --text-4xl: 2.125rem;
+    --radius-lg: 10px;
   }
 }
 @media (pointer: coarse) {
@@ -272,7 +280,7 @@ html, body {
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    border-radius: 7px;
+    border-radius: var(--radius-lg);
     border: 1px solid transparent;
     padding: 0.5rem 0.875rem;
     font-size: var(--text-sm);
@@ -284,7 +292,7 @@ html, body {
       transform var(--duration-fast) var(--ease-ws), opacity var(--duration-fast) var(--ease-ws);
   }
   @media (pointer: coarse) {
-    .ws-btn-primary, .ws-btn-secondary, .ws-btn-danger { min-height: 2.5rem; border-radius: 10px; }
+    .ws-btn-primary, .ws-btn-secondary, .ws-btn-danger { min-height: 2.75rem; }
   }
   .ws-btn-primary, .ws-btn-dark { background: var(--ws-accent); color: var(--ws-accent-fg); }
   .ws-btn-primary:hover:not(:disabled), .ws-btn-dark:hover:not(:disabled) { background: var(--ws-accent-hover); }
@@ -296,12 +304,15 @@ html, body {
   .ws-btn-primary:active:not(:disabled), .ws-btn-dark:active:not(:disabled), .ws-btn-secondary:active:not(:disabled) { transform: scale(0.97); }
   .ws-btn-primary:disabled, .ws-btn-dark:disabled, .ws-btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; }
 
+  /* lucide's icons at the weight of ours (Icons.jsx), so the two sets read as one. */
+  .lucide { stroke-width: 1.75; }
+
   /* ---- Badges ---- */
   .ws-badge {
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
-    border-radius: 5px;
+    border-radius: var(--radius-md);
     padding: 0.1rem 0.45rem;
     font-size: var(--text-2xs);
     font-weight: 500;
@@ -322,7 +333,7 @@ html, body {
     background: var(--ws-surface-2);
     color: var(--ws-fg);
     border: 1px solid var(--ws-line-strong);
-    border-radius: 7px;
+    border-radius: var(--radius-lg);
     padding: 0.5rem 0.75rem;
     font-size: var(--text-sm);
     transition: border-color var(--duration-fast) var(--ease-ws), box-shadow var(--duration-fast) var(--ease-ws), background-color var(--duration-fast) var(--ease-ws);

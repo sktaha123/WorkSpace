@@ -9,7 +9,7 @@ WorkSphere is about **progress against time**, and the interface is built around
 - **The pace bar** is the signature: a bar (how much is done) with a marker (today, the share of time that has passed). Goals, key results, projects and the top bar all use it. A bar that reaches the mark is keeping pace.
 - **The threads** are the brand's second sign. Home opens with today as a bundle of threads (`components/home/DayStrand.jsx`): loose for what is still open, straight for what is done. Empty screens show a small drawing finished by one red thread (`components/ui/Scene.jsx`), and a success message carries a thread that ties itself into a tick (`components/ui/ThreadCheck.jsx`). Their colours are `--ws-strand-a` to `-d`, for threads only.
 - Flat neutral surfaces, hairline borders, tight corners taken from the angular logo mark.
-- One accent, deep red, for actions, selection and "today". Ordinary progress and stages are neutral, delete buttons are outlined, and slow, soft aurora curtains (red, amber, rose, violet, teal) (`components/Aurora.jsx`) drift behind the app; they hold still for reduced motion, and people can turn them and the see-through panels off (account menu, or Profile, Appearance). Green, amber and red only ever mean status.
+- One accent, deep red, for the brand and the main button. **Bright red only ever means late or wrong**, so it stands out. What is chosen and "today" are in ink (`fg`). Ordinary progress and stages are neutral, delete buttons are outlined, and slow, soft aurora curtains (red, amber, rose, violet, teal) (`components/Aurora.jsx`) drift behind the app; they hold still for reduced motion, and people can turn them and the see-through panels off (account menu, or Profile, Appearance). Green, amber and red only ever mean status.
 - Read `docs/redesign/anti-slop.md` before adding visuals or copy.
 
 ## Tokens
@@ -28,17 +28,20 @@ Use a Tailwind class, not a hex value. Each follows the theme.
 
 Themes: dark (default) and light, chosen in the account menu (`utils/theme.js`, stored as `ws_theme`).
 
-Radius: cards 10px (`rounded-2xl`), controls 7 to 8px (`rounded-xl`), badges 5px (`rounded-md`). Font: Lexend.
+Radius: badges 6px (`rounded-md`), controls 8px and 10px on phones (`rounded-lg`), menus and dialogs 12px (`rounded-2xl`).
+
+Text: Lexend in six sizes, 12, 13, 14, 16, 24, 36 (phones 12, 13, 15, 17, 22, 34). No sizes in brackets in the app.
 
 ## Components
 
 | Need | Use |
 |---|---|
-| Page title | `components/PageHeader.jsx` (title, one plain sentence, actions) |
+| Page title | `components/PageHeader.jsx` (title, one plain sentence, actions). Every page has one large title at the left edge |
+| Screens that belong together | `utils/sections.js`: one title, the name in the menu, with underlined tabs. Underlined tabs go to another screen |
 | Progress | `components/okr/ProgressBar.jsx` (`value`, `elapsed`, `health`) |
 | Goals on one time axis | `components/okr/PaceBoard.jsx` |
 | A person or company | `components/ui/Avatar.jsx` |
-| The parts of one page | `components/PageTabs.jsx` with `hooks/useView.js` (kept in the address as `?show=`) |
+| The parts of one page | `components/PageTabs.jsx`, the same switch as below, with `hooks/useView.js` (kept in the address as `?show=`) |
 | Switching views or filters | `components/ui/Segmented.jsx` |
 | A number with a label | `components/ui/Stat.jsx` |
 | Cards, buttons, badges, inputs | `ws-card`, `ws-btn-primary` / `-secondary` / `-dark` / `-danger` (destructive confirmations only), `ws-badge` + colour, `ws-input` |
@@ -46,9 +49,9 @@ Radius: cards 10px (`rounded-2xl`), controls 7 to 8px (`rounded-xl`), badges 5px
 | Counts per day, week or month | `components/report/WorkChart.jsx`: the same numbers as bars, a line that adds up, a calendar or a list. The person chooses and the device remembers. Touching a day puts its numbers in place of the total, so there is no floating box. A line only ever adds up: nothing happens between two days |
 | A report's answer | `components/report/Headline.jsx`: one sentence that answers the question, then the numbers behind it. Whatever needs attention comes first in the list under it |
 | Rows to compare | `components/ui/PartBar.jsx`, parts of one bar. A choice of chart is remembered with `hooks/useChoice.js` |
-| Parts of a whole, or one goal | `components/ui/Ring.jsx`, with the number in the middle and the red mark for today |
+| Parts of a whole, or one goal | `components/ui/Ring.jsx`, with the number in the middle and a line for today |
 | Loading | `components/Brand.jsx` (`Loader`, `Spinner`), `skeleton-shimmer` |
-| Icons | `components/Icons.jsx` for navigation: one smooth open line and one short "thread" that finishes it, like the logo's G. The thread is red only on the open tab. `lucide-react` elsewhere until redrawn |
+| Icons | `components/Icons.jsx` for navigation: one smooth open line and one short "thread" that finishes it, like the logo's G. The thread is red only on the open tab. `lucide-react` elsewhere, drawn at the same weight (`.lucide` in `index.css`) |
 | Notifications | `components/NoticeRow.jsx`: the picture of who did it with a small mark for the kind, one sentence, how long ago, and the photo of finished work. The company's picture when nobody did it. A new type gets its mark and its category in `utils/noticeKinds.js`, a message that starts with the person's name, and `actor_id` in `tell()` |
 | Dialogs and side panels | `components/Modal.jsx` |
 | A page edited once in a while | `components/settings/SettingsLayout.jsx` (one section open at a time; on a phone a list comes first and opens one; rows of label and control) |
@@ -60,7 +63,7 @@ Radius: cards 10px (`rounded-2xl`), controls 7 to 8px (`rounded-xl`), badges 5px
 - **Home answers "what needs me today?"** Your day, what is stuck, what to do, then the team, and goals or projects one at a time. Late work of the team is one line in Do next for whoever runs it.
 - **Numbers are in the text font**, bold when they matter. The serif is for page titles only, and there is no typewriter font in the app.
 - **A goal is measured when it is made** (`MeasureFields.jsx`). Its name fills in the amount (`utils/measure.js`), and measuring can wait, but the form asks.
-- **Say a name once.** Under section tabs the page title is only for screen readers (`PageHeader.jsx`), because the open tab already says it.
+- **Say a name once.** The section's title is large, the open tab says which screen, and the screen does not repeat it.
 - No boxed cards here either: flat, full-width rows and hairlines.
 - On a manager's Home the team is a row of faces, who is in first, with a ring for present or on leave.
 - A choice that staff make in a hurry has a picture beside its words (`StuckSheet.jsx`).
@@ -97,7 +100,7 @@ Pick by what the person is doing.
 |---|---|---|
 | Choosing one thing and acting on it | List on the left, the chosen item on the right | Departments, Reviews, Chat |
 | Deciding what is waiting | Waiting items first, then the record | Leave, Home |
-| Comparing people over days | A month sheet: people down, days across, "today" marked in deep red | Attendance |
+| Comparing people over days | A month sheet: people down, days across, a line for "today" | Attendance |
 | Reading what happened | One narrow column grouped by day | Notifications, Invitations |
 | Changing settings | Settings layout | Profile, Company profile, Verification |
 

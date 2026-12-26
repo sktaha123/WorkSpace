@@ -50,7 +50,7 @@ export default function SettingsLayout({ sections, header, children }) {
                     type="button" aria-current={current === id ? 'true' : undefined} onClick={() => open(id)}
                     className={`relative block w-full rounded-lg px-3 py-1.5 text-left text-sm transition-colors ${current === id ? 'bg-surface-2 font-medium text-fg' : 'text-fg-3 hover:text-fg'}`}
                   >
-                    {current === id && <span aria-hidden="true" className="absolute bottom-1.5 left-0 top-1.5 w-0.5 bg-accent-text" />}
+                    {current === id && <span aria-hidden="true" className="absolute bottom-1.5 left-0 top-1.5 w-0.5 bg-fg" />}
                     {label}
                   </button>
                 </li>

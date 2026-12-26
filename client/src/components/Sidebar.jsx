@@ -51,7 +51,7 @@ const FOOTER = [
 
 const isActive = (item, pathname) => {
   if (item.exact) return pathname === item.path;
-  const paths = item.section ? SECTIONS[item.section].map((tab) => tab.path) : [item.path];
+  const paths = item.section ? SECTIONS[item.section].tabs.map((tab) => tab.path) : [item.path];
   return paths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
 };
 
@@ -117,7 +117,7 @@ function CompanySwitcher() {
                   <span className="block truncate text-sm text-fg">{company.name}</span>
                   <span className="block text-2xs text-fg-3">{roleLabel(role)}</span>
                 </span>
-                {activeCompany.id === company.id && <Check className="h-4 w-4 shrink-0 text-accent-text" aria-label="Current" />}
+                {activeCompany.id === company.id && <Check className="h-4 w-4 shrink-0 text-fg" aria-label="Current" />}
               </button>
             ))}
           </div>

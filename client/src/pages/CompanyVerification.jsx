@@ -29,7 +29,7 @@ function Steps({ status }) {
     <ol className="ws-section grid gap-px overflow-hidden bg-line sm:grid-cols-3">
       {steps.map((step, i) => (
         <li key={step.title} aria-current={i === current ? 'step' : undefined} className="relative bg-surface p-4">
-          {i === current && <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-accent-text" />}
+          {i === current && <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-fg" />}
           <p className={`flex items-center gap-2 text-sm font-semibold ${i <= current ? 'text-fg' : 'text-fg-3'}`}>
             {i < current
               ? <Check className="h-4 w-4 text-ok" aria-label="Done" />
@@ -141,7 +141,7 @@ export default function CompanyVerification() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+    <div className="w-full max-w-4xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Verification"
         description={`${selectedCompany?.name || 'Your company'}: ${STATUS_LABEL[statusKey].toLowerCase()}.`}

@@ -186,7 +186,7 @@ export default function WorkChart({ points: raw, unit, period }) {
     <section aria-label="Finished work" className="min-w-0">
       <div aria-live="polite">
         <p className="flex items-baseline gap-2.5">
-          <span className="text-[2.75rem] font-semibold leading-none tracking-tight text-fg">{now.completed.toLocaleString()}</span>
+          <span className="text-3xl font-semibold leading-none tracking-tight text-fg">{now.completed.toLocaleString()}</span>
           <span className="flex items-center gap-1.5 text-base text-fg-2"><span className="h-2 w-2 rounded-full" style={{ background: FINISHED }} aria-hidden="true" />finished</span>
         </p>
         <p className="mt-1.5 text-sm text-fg-3">{!day ? period : adding ? `Up to ${day.name}` : day.name}</p>

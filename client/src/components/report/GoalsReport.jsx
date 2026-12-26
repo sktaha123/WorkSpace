@@ -50,7 +50,7 @@ function GoalRing({ goal, today }) {
           <span className="text-2xl font-semibold leading-none tracking-tight text-fg">{pct}%</span>
         </Ring>
         <span className="mt-3 line-clamp-2 text-sm font-medium text-fg">{goal.title}</span>
-        <span className={`mt-0.5 text-xs ${unmeasured ? 'text-fg-3' : health.text}`}>{unmeasured ? 'Not measured yet' : health.label}</span>
+        <span className={`mt-0.5 text-xs ${unmeasured ? 'text-fg-3' : health.text}`}>{unmeasured ? 'Not measured' : health.label}</span>
       </Link>
     </li>
   );
@@ -113,13 +113,13 @@ export default function GoalsReport() {
           <ul className="ws-stagger grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
             {shown.map((goal) => <GoalRing key={goal.id} goal={goal} today={timing ? timing.elapsed : null} />)}
           </ul>
-          {timing && <p className="mt-5 text-xs text-fg-3">The red mark is today.</p>}
+          {timing && <p className="mt-5 text-xs text-fg-3">The upright line is today.</p>}
         </div>
       ) : <section className="ws-section overflow-hidden" aria-label="Goals"><PaceBoard cycle={cycle} goals={shown} /></section>}
 
       <div className="flex items-center justify-between gap-3">
         <Segmented label="Chart" options={KINDS} value={kind} onChange={choose} />
-        <Link to="/okrs" className="inline-flex min-h-10 items-center gap-1 text-sm font-medium text-fg-2 hover:text-fg">
+        <Link to="/okrs" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-fg-2 hover:text-fg">
           {list.length > MOST ? `All ${list.length} goals` : 'Open Goals'}<ChevronRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>

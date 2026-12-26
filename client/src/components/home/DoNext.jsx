@@ -33,7 +33,7 @@ export default function DoNext({ items, failed, onCheckin }) {
     <section className="ws-section overflow-hidden" aria-labelledby="do-next">
       <div className="flex items-center justify-between border-b border-line px-4 py-3.5">
         <h2 id="do-next" className="text-sm font-semibold text-fg">Do next</h2>
-        {urgent > 0 && <span className="ws-badge ws-badge-neon">{urgent} today</span>}
+        {urgent > 0 && <span className="ws-badge ws-badge-gray">{urgent} today</span>}
       </div>
       {failed ? <p className="px-5 py-4 text-sm text-fg-3" role="alert">Your tasks did not load.</p> : items.length === 0 ? (
         <EmptyState small scene="rest" title="Nothing is assigned to you right now." />
