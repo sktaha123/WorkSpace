@@ -114,7 +114,7 @@ const more = [
   picture('Repeats by itself', 'A task that comes back on five days of the week', `<div class="m-week">${['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((day, k) => `<i class="${k < 5 ? 'on-day' : ''}" style="--k:${k}">${day}</i>`).join('')}</div><p class="m-line">Every weekday</p>`),
   picture('Monday summary', 'A summary of the week, day by day', `<div class="m-bars">${[55, 80, 60, 100, 75, 35].map((h, k) => `<i style="--h:${h}%;--k:${k}"></i>`).join('')}</div>`),
   picture('One Excel file', 'Tasks, people and leave as sheets of one file', `<div class="m-sheet">${list(20, (k) => `<i style="--k:${k}"></i>`)}</div><p class="m-file">Company.xlsx</p>`),
-  picture('Alerts on the phone', 'An alert: Meera gave you a task', `<p class="m-alert"><img src="/favicon.svg" width="40" height="40" alt="" loading="lazy"><span><b>New task</b><small>Meera: set up the waiting area.</small></span><time>now</time></p>`, 'wide low'),
+  picture('Alerts on the phone', 'An alert: Meera gave you a task', `<p class="m-alert"><img src="/favicon.svg" width="40" height="40" alt="" loading="lazy"><span><b>New task</b><small>Set up the waiting area</small></span><time>now</time></p>`, 'wide low'),
 ].join('');
 
 const QUESTIONS = [['Starting',[
