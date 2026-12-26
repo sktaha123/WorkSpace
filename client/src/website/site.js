@@ -1,4 +1,4 @@
-// What works on the website: the copy of the app, the steps of the job, the photos, and the cloth. The page can be read
+// What works on the website: the copy of the app, the parts as they are reached, and the cloth. The page can be read
 // without this file.
 const $ = (selector, inside = document) => inside.querySelector(selector);
 const all = (selector, inside = document) => [...inside.querySelectorAll(selector)];
@@ -31,16 +31,16 @@ const decide = (paper, yes) => {
   $('.decide', paper).hidden = true;
   const answer = $('.answer', paper);
   answer.classList.toggle('ok', yes);
-  answer.textContent = yes ? `Approved. ${paper.dataset.client} can see it now.` : 'Sent back. The task is open again.';
+  answer.textContent = yes ? `Approved. ${paper.dataset.says}` : 'Sent back. The task is open again.';
   picks[n].parentNode.hidden = true;
   const waiting = $('#waiting');
   waiting.textContent = papers.length - decided;
   waiting.hidden = decided === papers.length;
-  // A finished café is one more finished space, so the company's goal moves.
+  // One more project is finished, so the company's goal moves.
   if (yes && n === 0) {
     const goal = $('[data-count]', app);
     goal.dataset.count = 9;
-    $('.hint').textContent = 'Open Goals: the finished café moved the first bar past today’s line.';
+    $('.hint').textContent = 'Open Goals: the finished work moved the first bar further past today’s line.';
     goal.dataset.moves = '';
   }
 };
@@ -84,7 +84,7 @@ app.addEventListener('click', (event) => {
     button.textContent = done ? 'Done' : 'Mark done';
     button.disabled = done;
   } else if ('make' in dataset) {
-    addTask('Show the desk to Lotus Dental', 'Today, from the chat');
+    addTask('Send the price list to Sharma Traders', 'Today, from the chat');
     button.textContent = 'It is in My work';
     button.disabled = true;
   } else if ('in' in dataset) {
@@ -102,39 +102,18 @@ $('.say').addEventListener('submit', (event) => {
   field.value = '';
 });
 
-/* The customer's answer */
-$('#fine').addEventListener('click', () => {
-  $('.fine').hidden = true;
-  $('.thanks').textContent = 'Thank you. Nila Studio knows.';
-});
+/* The answers in the list of parts */
+all('button[data-says]').forEach((button) => button.addEventListener('click', () => {
+  button.parentNode.hidden = true;
+  $('.thanks', button.closest('.panel')).textContent = button.dataset.says;
+}));
 
-/* Before and after */
-const compare = $('.compare');
-const range = $('input', compare);
-const move = (value) => compare.style.setProperty('--at', value);
-let touched = calm;
-range.addEventListener('input', () => { touched = true; move(range.value); });
-// It moves once by itself, so everyone sees that it can be moved.
-const sweep = () => {
-  const start = performance.now();
-  const step = (now) => {
-    if (touched) return;
-    const t = Math.min(1, (now - start) / 2600);
-    const value = t < 1 ? 6 + 66 * (1 - (1 - t) ** 3) : 72;
-    move(value);
-    range.value = value;
-    if (t < 1) requestAnimationFrame(step);
-  };
-  requestAnimationFrame(step);
-};
-
-/* What is reached: the step plays, and the line beside the job fills. */
+/* What is reached plays once, and the line beside it fills. */
 const steps = $('.steps');
 const reached = new IntersectionObserver((entries) => entries.forEach((entry) => {
   if (!entry.isIntersecting) return;
   reached.unobserve(entry.target);
   entry.target.closest('li').classList.add('on');
-  if (entry.target === compare) sweep();
 }), { threshold: 0.35 });
 all('.panel', steps).forEach((panel) => reached.observe(panel));
 

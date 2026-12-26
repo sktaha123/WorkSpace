@@ -22,32 +22,32 @@ const PEOPLE = { RM: ['Ravi Menon', '#7a5a1c'], AN: ['Asha Nair', '#7a5a1c'], AK
 const face = (id) => `<span class="face" style="--c:${PEOPLE[id][1]}" aria-hidden="true">${id}</span>`;
 const first = (id) => PEOPLE[id][0].split(' ')[0];
 
-const PHOTOS = '<div class="photos"><figure><img src="/site/bare-800.webp" width="800" height="533" alt="Before: an empty room with bare concrete walls"><figcaption>Before</figcaption></figure><figure><img src="/site/ready-800.webp" width="800" height="533" alt="After: the finished café with a red wall, a wooden counter and tables"><figcaption>After, 11:40 am</figcaption></figure></div>';
+const PHOTO = (sizes) => `<img src="/site/proof-420.webp" srcset="/site/proof-420.webp 420w, /site/proof.webp 840w" sizes="${sizes}" width="840" height="630" alt="A round table with three chairs and a plant beside it">`;
 const REVIEWS = [
-  ['RM', 'Finish the café', 'Café Marigold', 'Everything is in place, the plants too. They can open tomorrow.', PHOTOS],
-  ['SR', 'Draw the reception desk', 'Lotus Dental', 'Two sizes, as the client asked.', '<p class="dim">No photo was asked for.</p>'],
+  ['RM', 'Set up the waiting area', 'Lotus Dental', 'The table and the chairs are in place.', `<figure class="photo">${PHOTO('(min-width: 1024px) 380px, 86vw')}<figcaption>Taken in the app, 11:40 am</figcaption></figure>`],
+  ['SR', 'Count the stock', 'the office', 'All 212 boxes are there. The list is in the task.', '<p class="dim">No photo was asked for.</p>'],
 ];
 const TASKS = [
-  ['Send the menu to the printer', 'Today', 'Café Marigold', 'AN'],
-  ['Order the missing floor tiles', 'Late, 25 Dec', 'Lotus Dental office', 'SR', 'late'],
-  ['Choose the lamps for the lobby', '27 Dec', 'Hotel Sunrise', 'DJ'],
-  ['Send the offer for the second floor', '28 Dec', 'Lotus Dental office', 'AK'],
+  ['Call back the new client', 'Today', 'Hotel Sunrise', 'AN'],
+  ['Pay the electricity bill', 'Late, 25 Dec', 'Office', 'FK', 'late'],
+  ['Plan the January shifts', '27 Dec', 'Office', 'DJ'],
+  ['Send the offer for the second floor', '28 Dec', 'Lotus Dental', 'AK'],
   ['Check the invoices of December', '30 Dec', 'Office', 'FK'],
 ];
 const TALK = [
-  ['AK', 'Good morning. Café Marigold is first today, they open tomorrow.', '8:42'],
-  ['RM', 'On my way. The last lamps are with me.', '8:47'],
-  ['', 'Thank you. Please send a photo when the room is ready.', '8:55'],
+  ['AK', 'Good morning. Lotus Dental is first today.', '8:42'],
+  ['RM', 'On my way. The chairs are with me.', '8:47'],
+  ['', 'Thank you. Please add a photo when it is done.', '8:55'],
   ['RM', 'Done, it is in the task.', '11:42'],
-  ['AK', 'Lotus Dental asks if they can see the desk before 4.', '11:46'],
+  ['AK', 'Sharma Traders need the price list by 4 pm.', '11:46'],
 ];
 const IN = [['SR', '9:05'], ['MR', '9:11'], ['AN', '9:16'], ['AK', '9:22'], ['RM', '9:33'], ['FK', '9:44'], ['DJ', '']];
-const GOALS = [['Finish 12 spaces this winter', 67, 'ok', 'On track', 8], ['Answer clients the same day', 78, 'ok', 'On track'], ['Win 8 new clients', 38, 'warn', 'At risk'], ['Open the studio in Pune', 20, 'bad', 'Off track']];
+const GOALS = [['Finish 12 projects this winter', 67, 'ok', 'On track', 8], ['Answer clients the same day', 78, 'ok', 'On track'], ['Win 8 new clients', 38, 'warn', 'At risk'], ['Open the studio in Pune', 20, 'bad', 'Off track']];
 export const goal = ([name, value, tone, word, count]) => `<li class="${tone}"${count ? ` data-count="${count}"` : ''}><b>${name}</b><span class="bar" style="--v:${value}%"><i></i></span><em>${word}</em></li>`;
 
 const VIEWS = [
   ['reviews', 'Reviews', 'Finished work waits here for your yes.', `<div class="split"><ul class="pick">${REVIEWS.map(([who, name, client], n) => `<li><button type="button" data-review="${n}"${n ? '' : ' aria-current="true"'}>${face(who)}<span><b>${name}</b><small>${first(who)}, ${client}</small></span></button></li>`).join('')}</ul>
-<div class="papers">${REVIEWS.map(([who, name, client, note, proof], n) => `<article class="paper" data-client="${client}"${n ? ' hidden' : ''}><h3>${name}</h3><p class="dim">Sent by ${PEOPLE[who][0]}, for ${client}</p><p class="note">${note}</p>${proof}<div class="decide"><button type="button" class="soft" data-back>Send back</button><button type="button" class="go" data-yes>${TICK}Approve and send</button></div><p class="answer" role="status"></p></article>`).join('')}<p class="empty" hidden>${TICK}Nothing is waiting for you.</p></div></div>`],
+<div class="papers">${REVIEWS.map(([who, name, client, note, proof], n) => `<article class="paper" data-says="${first(who)} gets a message."${n ? ' hidden' : ''}><h3>${name}</h3><p class="dim">Sent by ${PEOPLE[who][0]}, for ${client}</p><p class="note">${note}</p>${proof}<div class="decide"><button type="button" class="soft" data-back>Send back</button><button type="button" class="go" data-yes>${TICK}Approve</button></div><p class="answer" role="status"></p></article>`).join('')}<p class="empty" hidden>${TICK}Nothing is waiting for you.</p></div></div>`],
   ['work', 'My work', 'What to do, in order of what is due first.', `<ul class="tasks">${TASKS.map(([name, when, where, who, late]) => `<li><span class="${late || 'dot'}"></span><span><b>${name}</b><small><u class="${late || ''}">${when}</u>, ${where}</small></span>${face(who)}<button type="button" class="soft" data-task>Start</button></li>`).join('')}</ul>`],
   ['chat', 'Chat', '', `<p class="room">${face('MR')}<b>Everyone</b><small>7 people</small></p><ol class="talk" tabindex="0" aria-label="Messages">${TALK.map(([who, text, at]) => `<li${who ? '' : ' class="mine"'}>${who ? face(who) : ''}<p>${who ? `<small>${first(who)}</small>` : ''}${text} <time>${at}</time></p>${who === 'AK' && at === '11:46' ? '<button type="button" class="soft" data-make>Make a task</button>' : ''}</li>`).join('')}</ol><form class="say"><label class="hide" for="say">Message</label><input id="say" placeholder="Message Everyone" autocomplete="off" maxlength="120"><button class="go" type="submit">Send</button></form>`],
   ['time', 'Time', 'Who is in today. Touch a name to mark them.', `<p class="count"><b id="in">6</b> of 7 are in</p><ul class="team">${IN.map(([who, at]) => `<li><button type="button" aria-pressed="${!!at}" data-in>${face(who)}<b>${first(who)}</b><small>${at || 'Not in yet'}</small></button></li>`).join('')}</ul>`],
@@ -59,15 +59,18 @@ const app = () => `<div class="side"><p class="firm"><span class="face" style="-
 
 /* Real pictures of the app, light, with the same made-up company. */
 const SCREENS = [
-  ['time', 'Attendance and leave', 'Every day of the month, for everyone. Leave is asked for and answered in the same place.'],
-  ['reports', 'Reports', 'What got finished, what was sent back, and where work is stuck.'],
-  ['calendar', 'Calendar', 'What is due, who is away, and when you are closed.'],
   ['work', 'Work', 'Every open task with its person and its date, late ones first.'],
-  ['projects', 'Projects', 'Tasks under one deadline, with the time that has passed.'],
+  ['time', 'Attendance and leave', 'Every day of the month, for everyone.'],
+  ['calendar', 'Calendar', 'What is due, who is away, and when you are closed.'],
+  ['reports', 'Reports', 'What got finished, what was sent back, and where work is stuck.'],
 ];
 const screens = () => SCREENS.map(([id, name, text]) => `<li><picture><source media="(min-width: 700px)" srcset="/site/${id}-1100.webp 1100w, /site/${id}.webp 1800w" sizes="(min-width: 1400px) 1000px, 72vw" width="1800" height="1125"><img src="/site/m-${id}.webp" width="780" height="1688" loading="lazy" decoding="async" alt="${name} in Goalstrand, with an example company"></picture><h3>${name}</h3><p>${text}</p></li>`).join('\n');
 
 const LEVELS = [['Tasks with photos', 1], ['Pages for your customers', 1], ['Attendance and leave', 1], ['Chat', 1], ['Projects'], ['Departments'], ['Goals'], ['Reports']];
 const levels = () => LEVELS.map(([name, both]) => `<tr><th scope="row">${name}</th><td>${both ? `${TICK}<span class="hide">Yes</span>` : '<span class="hide">No</span>'}</td><td>${TICK}<span class="hide">Yes</span></td></tr>`).join('');
 
-export const parts = { logo: logo('small', 'a'), wordmark: logo('large', 'b'), app: app(), screens: screens(), levels: levels(), tick: TICK, ravi: face('RM'), arjun: face('AK') };
+/* Attendance in the list of what the app does: three people, the last twelve days. */
+const DAYS = [['AN', ''], ['RM', '4'], ['DJ', '7 8']];
+const days = () => DAYS.map(([who, away]) => `<li>${face(who)}<b>${first(who)}</b><span class="days" role="img" aria-label="${first(who)} was in on ${12 - away.split(' ').filter(Boolean).length} of 12 days">${Array.from({ length: 12 }, (_, n) => `<i${away.split(' ').includes(String(n)) ? ' class="off"' : ''}></i>`).join('')}</span></li>`).join('');
+
+export const parts = { logo: logo('small', 'a'), wordmark: logo('large', 'b'), app: app(), screens: screens(), levels: levels(), days: days(), goals: `<ul class="goals">${GOALS.slice(0, 3).map(goal).join('')}</ul>`, photo: PHOTO('(min-width: 1024px) 560px, 86vw').replace('<img', '<img loading="lazy" decoding="async"'), tick: TICK, ravi: face('RM'), arjun: face('AK'), asha: face('AN') };

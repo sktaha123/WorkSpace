@@ -39,7 +39,7 @@ These rules are a working checklist drawn from community catalogues ([ban list](
 - Page content sits directly on the page. Separate it with space, a heading and one thin line (`.ws-section`), never a bordered or filled box around each group.
 - Boxes are for things that float or move: dialogs, menus, sheets (`.ws-panel`) and tasks dragged on the optional board.
 - Phones have their own shell: top bar, tab bar, bottom sheets and one-line rows. Check both layouts for every change.
-- The website shows the product at work: a copy of the app that answers on the first screen, then one job from the first message to the opened café. White, ink and one red; the cloth woven from the strands is its only ornament. No scroll is taken over, no floating phones, no slogans, no invented customers or numbers, and the example says that it is made up. See `docs/speed-and-reliability.md` for how it is built.
+- The website shows the product at work: a copy of the app that answers on the first screen, then the parts of the software one by one, each as a plain benefit with the part itself beside it, then what each person gets. It explains the software, not a story about one trade. White, ink and one red; the cloth woven from the strands is its only ornament. No scroll is taken over, no floating phones, no slogans, no invented customers or numbers, and the example says that it is made up. See `docs/speed-and-reliability.md` for how it is built.
 - Landing page pictures are captures of the real app with example data, and the page says so. Retake them when a screen changes.
 
 ## Three fonts, three jobs (December 2026)
