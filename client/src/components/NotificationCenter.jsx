@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import useSwitchCompany from '../hooks/useSwitchCompany';
-import NoticeText from './NoticeText';
+import NoticeRow from './NoticeRow';
 import { useIsPhone } from '../hooks/useIsPhone';
 import useLive from '../hooks/useLive';
 import API from '../services/api';
@@ -115,12 +115,10 @@ export default function NotificationCenter() {
             {notifications.length === 0 ? (
               <p className="px-4 py-8 text-center text-sm text-fg-3">Nothing yet.</p>
             ) : (
-              <ul className="divide-y divide-line">
+              <ul>
                 {notifications.map((n) => (
                   <li key={n.id}>
-                    <button type="button" onClick={() => openNotice(n)} className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2/60">
-                      <NoticeText small notice={n} when={new Date(n.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} />
-                    </button>
+                    <NoticeRow notice={n} unread={!n.is_read} onOpen={() => openNotice(n)} className="w-full px-4 py-2.5 transition-colors hover:bg-surface-2/60" />
                   </li>
                 ))}
               </ul>

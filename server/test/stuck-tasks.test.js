@@ -52,7 +52,7 @@ test('the department manager and whoever gave the task are told, once each', asy
   assert.equal((await call(setStuck, RAVI, { reason: 'CUSTOMER', note: 'ignored' })).code, 200);
   assert.deepEqual(told(), [MAN, LEAD]);
   assert.equal(db.notifications[0].title, 'Ravi is stuck');
-  assert.equal(db.notifications[0].message, 'Repair the AC: The customer is not there');
+  assert.equal(db.notifications[0].message, "Ravi is stuck on 'Repair the AC': The customer is not there");
   assert.deepEqual(pushed.map((p) => p.ids.sort()), [[MAN, LEAD]]);
   assert.equal(db.tasks[0].stuck_reason, 'CUSTOMER');
   assert.equal(db.tasks[0].stuck_note, null);

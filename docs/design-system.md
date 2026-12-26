@@ -45,7 +45,7 @@ Radius: cards 10px (`rounded-2xl`), controls 7 to 8px (`rounded-xl`), badges 5px
 | Counts per day or month | `components/ui/ColumnChart.jsx`. Never a smooth line: nothing happens between two days |
 | Loading | `components/Brand.jsx` (`Loader`, `Spinner`), `skeleton-shimmer` |
 | Icons | `components/Icons.jsx` for navigation: one smooth open line and one short "thread" that finishes it, like the logo's G. The thread is red only on the open tab. `lucide-react` elsewhere until redrawn |
-| Notifications | `utils/noticeKinds.js`: every type has a word, an icon and a tone (green went well, amber waits for you, red is a problem, grey is news). Add new types there. `components/NoticeText.jsx` draws them on the page and under the bell |
+| Notifications | `components/NoticeRow.jsx`: the picture of who did it with a small mark for the kind, one sentence, how long ago, and the photo of finished work. The company's picture when nobody did it. A new type gets its mark in `utils/noticeKinds.js`, a message that starts with the person's name, and `actor_id` in `tell()` |
 | Dialogs and side panels | `components/Modal.jsx` |
 | A page edited once in a while | `components/settings/SettingsLayout.jsx` (section list, rows of label and control) |
 

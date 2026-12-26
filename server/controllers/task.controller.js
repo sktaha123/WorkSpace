@@ -52,7 +52,7 @@ const fieldsError = ({ title, description, deadline, dueDate, effortPoints }) =>
 
 /** Tells these people about a task, in the app and on their phones. Whoever did it is not told. */
 const tellAbout = (req, task, people, title, message, type, link = '/tasks') => tell(req.io, people.filter((id) => id !== req.user.id),
-  { company_id: req.company.id, title, message, type, link }, { related_entity_id: task.id, entity_type: 'TASK' });
+  { company_id: req.company.id, title, message, type, link }, { related_entity_id: task.id, entity_type: 'TASK', actor_id: req.user.id });
 
 const nameOf = (req) => req.user.name || req.user.username || 'Someone';
 
@@ -332,7 +332,7 @@ exports.createTask = async (req, res) => {
     if (projectId) await addProjectMembers(projectId, [assignedTo]).catch((e) => console.error('Add assignee to project:', e.message));
 
     await tellAbout(req, task, [assignedTo], 'New task',
-      `'${title}'${customer ? ` for ${customer}` : project ? ` in ${project.name}` : ''} is yours to do.`, 'TASK_ASSIGNED');
+      `${nameOf(req)} gave you '${title}'${customer ? ` for ${customer}` : project ? ` in ${project.name}` : ''}.`, 'TASK_ASSIGNED');
     req.io?.to(`company_${req.company.id}`).emit('task_created', stripProof(task));
 
     res.status(201).json({ success: true, message: 'Task created.', task, ...(note && { note }) });
@@ -347,10 +347,10 @@ exports.createTask = async (req, res) => {
 const tellAssignee = async (req, before, after) => {
   if (after.status === 'COMPLETED') return;
   const send = (userId, title, message) => tell(req.io, [userId === req.user.id ? null : userId],
-    { company_id: req.company.id, title, message, type: 'TASK_ASSIGNED', link: '/tasks' }, { related_entity_id: after.id, entity_type: 'TASK' });
+    { company_id: req.company.id, title, message, type: 'TASK_ASSIGNED', link: '/tasks' }, { related_entity_id: after.id, entity_type: 'TASK', actor_id: req.user.id });
   if (after.assigned_to !== before.assigned_to) {
-    await send(after.assigned_to, 'New task', `'${after.title}'${after.customer ? ` for ${after.customer}` : ''} is yours to do.`);
-    await send(before.assigned_to, 'Task given to someone else', `'${before.title}' is no longer yours.`);
+    await send(after.assigned_to, 'New task', `${nameOf(req)} gave you '${after.title}'${after.customer ? ` for ${after.customer}` : ''}.`);
+    await send(before.assigned_to, 'Task given to someone else', `${nameOf(req)} gave '${before.title}' to someone else.`);
     return;
   }
   const photo = (task) => Boolean(task.permissions?.requires_proof_of_work);
@@ -362,7 +362,7 @@ const tellAssignee = async (req, before, after) => {
     (before.description || '') !== (after.description || '') && 'description',
     photo(before) !== photo(after) && 'photo rule',
   ].filter(Boolean);
-  if (changed.length) await send(after.assigned_to, 'Task changed', `'${after.title}': see the new ${changed.join(', ').replace(/, ([^,]+)$/, ' and $1')}.`);
+  if (changed.length) await send(after.assigned_to, 'Task changed', `${nameOf(req)} changed the ${changed.join(', ').replace(/, ([^,]+)$/, ' and $1')} of '${after.title}'.`);
 };
 
 exports.updateTaskStatus = async (req, res) => {
@@ -521,7 +521,7 @@ exports.updateTaskStatus = async (req, res) => {
     if (finalStatus === 'COMPLETED' && existingTask.status !== 'COMPLETED') {
       const approved = existingTask.status === 'REVIEW';
       await tellAbout(req, task, [existingTask.created_by, task.assigned_to],
-        approved ? 'Work approved' : 'Task finished', `'${task.title}' is ${approved ? 'approved' : 'finished'}.`, 'TASK_COMPLETED');
+        approved ? 'Work approved' : 'Task finished', `${nameOf(req)} ${approved ? 'approved' : 'finished'} '${task.title}'.`, 'TASK_COMPLETED');
     }
 
     req.io?.to(`company_${req.company.id}`).emit('task_updated', stripProof(task));
@@ -557,7 +557,7 @@ exports.addTaskComment = async (req, res) => {
 
     const profile = { id: req.user.id, name: req.user.name, avatar_url: req.user.avatar_url || null };
     await tellAbout(req, task, [task.assigned_to, task.created_by], `Note on '${task.title}'`,
-      `${nameOf(req)}: ${content.slice(0, 300)}`, 'TASK_COMMENT_ADDED');
+      `${nameOf(req)} wrote on '${task.title}': ${content.slice(0, 300)}`, 'TASK_COMMENT_ADDED');
 
     res.status(201).json({ success: true, comment: { ...comment, profiles: profile } });
   } catch (error) {
@@ -603,7 +603,7 @@ exports.createSubtask = async (req, res) => {
 
     if (error) throw error;
 
-    if (assignedTo) await tellAbout(req, task, [assignedTo], 'Step for you', `'${title.trim()}' in '${task.title}'.`, 'SUBTASK_ASSIGNED');
+    if (assignedTo) await tellAbout(req, task, [assignedTo], 'Step for you', `${nameOf(req)} gave you the step '${title.trim()}' in '${task.title}'.`, 'SUBTASK_ASSIGNED');
 
     res.status(201).json({ success: true, message: 'Step added.', subtask });
   } catch (error) {
@@ -979,7 +979,7 @@ exports.reviewTaskVerification = async (req, res) => {
     }
 
     await tellAbout(req, task, [existingTask.assigned_to], isApproved ? 'Work approved' : 'Work sent back',
-      isApproved ? `'${task.title}' is approved.` : `'${task.title}': ${reason.trim()}`, isApproved ? 'TASK_COMPLETED' : 'TASK_REVIEW');
+      isApproved ? `${nameOf(req)} approved '${task.title}'.` : `${nameOf(req)} sent back '${task.title}': ${reason.trim()}`, isApproved ? 'TASK_COMPLETED' : 'TASK_REVIEW');
 
     req.io?.to(`company_${req.company.id}`).emit('task_updated', stripProof(task));
 

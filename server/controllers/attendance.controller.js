@@ -208,7 +208,8 @@ exports.addMissedDay = async (req, res) => {
           user_id: userId,
           company_id: req.company.id,
           title: 'Attendance corrected',
-          message: `You were marked present on ${date}.`,
+          message: `${req.user.name || 'A manager'} marked you present on ${shortDay(date)}.`,
+          actor_id: req.user.id,
           type: 'ATTENDANCE_CORRECTED',
           link: '/attendance',
           is_read: false,
@@ -373,7 +374,7 @@ exports.applyLeave = async (req, res) => {
       message: `${applicant?.name || 'A team member'} asks for ${type.toLowerCase()} leave ${days}.`,
       type: 'LEAVE_REQUEST',
       link: '/leaves',
-    });
+    }, { actor_id: req.user.id });
 
     res.status(201).json({ success: true, message: 'Leave request sent', leave });
   } catch (error) {
@@ -513,7 +514,8 @@ exports.reviewLeave = async (req, res) => {
         user_id: leave.user_id,
         company_id: req.company.id,
         title: status === 'APPROVED' ? 'Leave approved' : 'Leave not approved',
-        message: `Your leave ${leave.start_date === leave.end_date ? `on ${shortDay(leave.start_date)}` : `from ${shortDay(leave.start_date)} to ${shortDay(leave.end_date)}`} was ${status === 'APPROVED' ? 'approved' : 'not approved'}${leave.reviewer_comment ? `: ${leave.reviewer_comment}` : '.'}`,
+        actor_id: req.user.id,
+        message: `${req.user.name || 'A manager'} ${status === 'APPROVED' ? 'approved' : 'did not approve'} your leave ${leave.start_date === leave.end_date ? `on ${shortDay(leave.start_date)}` : `from ${shortDay(leave.start_date)} to ${shortDay(leave.end_date)}`}${leave.reviewer_comment ? `: ${leave.reviewer_comment}` : '.'}`,
         type: status === 'APPROVED' ? 'LEAVE_APPROVED' : 'LEAVE_REJECTED',
         link: '/leaves',
         is_read: false,

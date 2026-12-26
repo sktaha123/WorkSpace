@@ -14,12 +14,12 @@ const run = async (name, args) => {
 };
 
 /** Tells the owners and admins of a company. What happened is already saved, so this never throws. */
-const tellCompany = async (io, companyId, alert) => {
+const tellCompany = async (io, companyId, alert, related) => {
   try {
     const { data, error } = await supabaseAdmin.from('company_members').select('user_id')
       .eq('company_id', companyId).eq('status', 'ACTIVE').in('role', ['OWNER', 'ADMIN']);
     if (error) throw error;
-    await tell(io, data.map((m) => m.user_id), { company_id: companyId, link: '/members', ...alert });
+    await tell(io, data.map((m) => m.user_id), { company_id: companyId, link: '/members', ...alert }, related);
     ['company', 'tasks'].forEach((area) => announce(io, companyId, area));
   } catch (error) {
     console.error('Account notice error:', error.message);
@@ -55,7 +55,7 @@ exports.closeAccount = async (req, res) => {
         message: `${result.name} deleted their account.${tasks ? ` ${tasks === 1 ? '1 open task needs' : `${tasks} open tasks need`} a new person.` : ''}`,
         type: 'EMPLOYEE_REMOVED',
         ...(tasks && { link: '/dashboard' }),
-      });
+      }, { actor_id: req.user.id });
     }));
     req.io?.in(`user_${req.user.id}`).disconnectSockets(true);
     return res.status(200).json({ success: true, message: 'Your account is closed.' });
@@ -75,7 +75,7 @@ exports.keepAccount = async (req, res) => {
       const { data } = await supabaseAdmin.from('profiles').select('name').eq('id', req.user.id).maybeSingle();
       await Promise.all(result.companies.map((id) => tellCompany(req.io, id, {
         title: `${data?.name || 'Someone'} is back`, message: `${data?.name || 'Someone'} kept their account.`, type: 'EMPLOYEE_ADDED',
-      })));
+      }, { actor_id: req.user.id })));
     }
     return res.status(200).json({ success: true, message: 'Your account is back.' });
   } catch (error) {
@@ -106,7 +106,7 @@ exports.handOver = async (req, res) => {
       message: `${req.user.name || 'The owner'} handed the company over to you.`,
       type: 'ROLE_CHANGED',
       link: '/members',
-    });
+    }, { actor_id: req.user.id });
     return res.status(200).json({ success: true, message: 'The company is handed over.' });
   } catch (error) {
     console.error('Hand Over Error:', error.message);

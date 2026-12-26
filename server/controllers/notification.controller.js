@@ -1,5 +1,6 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { isUuid } = require('../utils/input');
+const { withPhotos } = require('../utils/notice-photos');
 
 // GET /api/notifications
 exports.getNotifications = async (req, res) => {
@@ -11,7 +12,7 @@ exports.getNotifications = async (req, res) => {
 
     let query = supabaseAdmin
       .from('notifications')
-      .select('*', { count: 'exact' })
+      .select('*, actor:profiles!notifications_actor_id_fkey(name, username, avatar_url), company:companies(name, logo)', { count: 'exact' })
       .eq('user_id', req.user.id)
       .order('created_at', { ascending: false })
       .range(offset, offset + limit - 1);
@@ -31,7 +32,7 @@ exports.getNotifications = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      notifications: notifications || [],
+      notifications: await withPhotos(req.user.id, notifications || []),
       total: count || 0,
       unreadCount: unreadCount || 0,
     });

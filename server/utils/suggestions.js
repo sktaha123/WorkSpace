@@ -52,8 +52,8 @@ const becameTask = async (req, suggestion, task) => {
   // Whoever gets the task is told about it already.
   if (suggestion.created_by !== task.assigned_to) {
     await tell(req.io, [suggestion.created_by], {
-      company_id: req.company.id, title: 'Your suggestion was accepted', message: `${task.title} is now a task.`, type: 'SUGGESTION_ACCEPTED', link: '/dashboard',
-    });
+      company_id: req.company.id, title: 'Your suggestion was accepted', message: `${req.user.name || 'A manager'} made your suggestion '${task.title}' a task.`, type: 'SUGGESTION_ACCEPTED', link: '/dashboard',
+    }, { actor_id: req.user.id });
   }
 };
 

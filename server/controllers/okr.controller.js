@@ -453,8 +453,8 @@ exports.createCheckin = handler('Failed to record the check-in.', async (req, re
 
   // D15: tell the objective's owner when it slips into AT_RISK or OFF_TRACK.
   if (after && ['AT_RISK', 'OFF_TRACK'].includes(after.health) && before?.health !== after.health) {
-    await notify(req, objective.owner_id, 'Objective needs attention',
-      `"${objective.title}" is now ${after.health === 'AT_RISK' ? 'at risk' : 'off track'} (${after.progress_pct}% done, ${after.elapsed_pct}% of the cycle elapsed).`,
+    await notify(req, objective.owner_id, 'Goal needs attention',
+      `"${objective.title}" is now ${after.health === 'AT_RISK' ? 'at risk' : 'off track'} (${Math.round(after.progress_pct)}% done, ${Math.round(after.elapsed_pct)}% of the time gone).`,
       `/okrs/${objective.id}`);
   }
   await logActivity(req, 'OKR_CHECKIN', `${keyResult.title}: ${v.value}`);
