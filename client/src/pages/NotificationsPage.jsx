@@ -8,21 +8,18 @@ import { announceChange } from '../hooks/useLive';
 import useLoad from '../hooks/useLoad';
 import useSwitchCompany from '../hooks/useSwitchCompany';
 import LoadFailed from '../components/LoadFailed';
-import NoticeIcon, { PEOPLE_NOTICES, TASK_NOTICES } from '../components/noticeIcons';
+import NoticeText from '../components/NoticeText';
+import { noticeKind } from '../utils/noticeKinds';
 import API from '../services/api';
-import { Check, Trash2 } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { PageSkeleton } from '../components/SkeletonLoader';
 
 const PAGE = 50;
 const MOST = 100; // the server sends no more at once
 
-const TABS = [
-  { id: 'ALL', label: 'All' },
-  { id: 'UNREAD', label: 'Unread' },
-  { id: 'TASKS', label: 'Tasks' },
-  { id: 'PEOPLE', label: 'People' },
-];
+// The kinds in utils/noticeKinds.js, in the order people look for them. Only those they have are offered.
+const GROUPS = [['TASKS', 'Tasks'], ['TIME', 'Time'], ['PEOPLE', 'People'], ['COMPANY', 'Company']];
 
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState([]);
@@ -69,18 +66,12 @@ export default function NotificationsPage() {
     try {
       await API.delete(`/notifications/${id}`);
       setNotifications((all) => all.filter((n) => n.id !== id));
+      setTotal((count) => count - 1);
       announceChange('notifications');
     } catch {
       toast.error('Could not delete that. Try again.');
     }
   };
-
-  const filtered = notifications.filter((n) => {
-    if (activeTab === 'UNREAD') return !n.is_read;
-    if (activeTab === 'TASKS') return TASK_NOTICES.has(n.type);
-    if (activeTab === 'PEOPLE') return PEOPLE_NOTICES.has(n.type);
-    return true;
-  });
 
   if (loading) {
     return <PageSkeleton width="max-w-3xl" />;
@@ -88,6 +79,14 @@ export default function NotificationsPage() {
   if (failed) return <LoadFailed onRetry={reload} />;
 
   const unread = notifications.filter((n) => !n.is_read).length;
+  const present = new Set(notifications.map((n) => noticeKind(n).group));
+  const tabs = [
+    { value: 'ALL', label: 'All' },
+    { value: 'UNREAD', label: unread ? `Unread ${unread}` : 'Unread' },
+    ...GROUPS.filter(([id]) => present.has(id)).map(([value, label]) => ({ value, label })),
+  ];
+  const tab = tabs.some((t) => t.value === activeTab) ? activeTab : 'ALL'; // the last one of a kind was deleted
+  const filtered = notifications.filter((n) => tab === 'ALL' || (tab === 'UNREAD' ? !n.is_read : noticeKind(n).group === tab));
   const dayLabel = (value) => {
     const date = new Date(value);
     const today = new Date();
@@ -118,38 +117,35 @@ export default function NotificationsPage() {
         )}
       />
 
-      <div className="overflow-x-auto">
-        <Segmented label="Filter notifications" value={activeTab} onChange={setActiveTab} options={TABS.map((tab) => ({ value: tab.id, label: tab.label }))} />
-      </div>
+      {notifications.length > 0 && (
+        <div className="-mx-4 overflow-x-auto px-4 scrollbar-none sm:mx-0 sm:px-0">
+          <Segmented label="Filter notifications" value={tab} onChange={setActiveTab} options={tabs} />
+        </div>
+      )}
 
       {groups.length === 0 && (
-        <EmptyState scene="inbox" title="Nothing here" description={activeTab === 'ALL' ? 'New notifications will appear here.' : 'Nothing matches this filter.'} />
+        <EmptyState
+          scene="inbox" title={tab === 'UNREAD' ? 'You have read everything' : 'Nothing here yet'}
+          description={tab === 'UNREAD' ? 'New ones appear here.' : 'New tasks, approvals and requests appear here.'}
+        />
       )}
 
       {groups.map((group) => (
         <section key={group.label} aria-label={group.label}>
-          <h2 className="px-1 pb-2 text-xs font-medium text-fg-3">{group.label}</h2>
-          <ul className="ws-section ws-stagger divide-y divide-line overflow-hidden">
+          <h2 className="border-b border-line pb-2 text-sm font-semibold text-fg">{group.label}</h2>
+          <ul className="ws-stagger divide-y divide-line">
             {group.items.map((n) => (
-              <li key={n.id} className="group flex items-start gap-1 pr-2 transition-colors hover:bg-surface-2/60">
-                <button type="button" onClick={() => open(n)} className="flex min-w-0 flex-1 items-start gap-3 py-3 pl-3 text-left sm:pl-4">
-                  <span aria-hidden="true" className={`mt-2 h-1.5 w-1.5 shrink-0 rounded-full ${n.is_read ? '' : 'bg-accent-text'}`} />
-                  <span className="mt-0.5 shrink-0 text-fg-3"><NoticeIcon type={n.type} /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className={`block text-sm ${n.is_read ? 'text-fg-2' : 'font-semibold text-fg'}`}>
-                      {!n.is_read && <span className="sr-only">Unread: </span>}{n.title}
-                    </span>
-                    <span className="mt-0.5 block text-sm leading-relaxed text-fg-3">{n.message}</span>
-                  </span>
-                  <span className="shrink-0 text-xs font-mono text-fg-3">{new Date(n.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+              <li key={n.id} className="group flex items-start transition-colors lg:hover:bg-surface-2/60">
+                <button type="button" onClick={() => open(n)} className="flex min-w-0 flex-1 items-start gap-3.5 py-4 text-left active:opacity-60 lg:pl-3">
+                  <NoticeText notice={n} when={new Date(n.created_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })} />
                 </button>
                 <button
                   type="button"
                   onClick={(e) => handleDelete(n.id, e)}
-                  className="mt-2.5 rounded-lg p-1.5 text-fg-3 transition-opacity hover:bg-bad-soft hover:text-bad focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
+                  className="-mr-2 mt-7 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-fg-3 transition-opacity hover:text-bad focus-visible:opacity-100 lg:mr-1 lg:opacity-0 lg:group-hover:opacity-100"
                   aria-label={`Delete notification: ${n.title}`}
                 >
-                  <Trash2 className="h-4 w-4" />
+                  <X className="h-4 w-4" />
                 </button>
               </li>
             ))}
