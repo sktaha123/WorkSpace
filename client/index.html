@@ -14,7 +14,7 @@
         } catch (e) { /* no storage: nobody is signed in */ }
       })();
     </script>
-    <title>Goalstrand: your company in one app</title>
+    <title>Goalstrand: your team, tasks and chats in one app</title>
     <meta name="description" content="See who is doing what, who is in, and what is really done, with a photo of it. Tasks, attendance, chat and goals for your whole company in one app. Free to use." />
     <meta name="theme-color" content="#8e1f2f" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -26,8 +26,8 @@
     <link rel="canonical" href="https://momentum-vert-chi.vercel.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Goalstrand" />
-    <meta property="og:title" content="Your company in one app" />
-    <meta property="og:description" content="See who is doing what, who is in, and what is really done, with a photo of it. Free to use." />
+    <meta property="og:title" content="Running a company should not feel like this" />
+    <meta property="og:description" content="Goalstrand puts your team, your tasks and your chats in one app. You know what is done without asking. Free to use." />
     <meta property="og:url" content="https://momentum-vert-chi.vercel.app/" />
     <meta property="og:image" content="https://momentum-vert-chi.vercel.app/og.jpg" />
     <meta property="og:image:width" content="1200" />
@@ -42,8 +42,7 @@
       <div class="wrap">
         <a class="logo" href="#main" aria-label="Goalstrand"><!-- logo --></a>
         <nav aria-label="Page">
-          <a href="#story">Why</a>
-          <a href="#day">A day</a>
+          <a href="#work">How it works</a>
           <a href="#screens">Screens</a>
           <a href="#levels">Simple or Team</a>
           <a href="#questions">Questions</a>
@@ -54,165 +53,93 @@
     </header>
 
     <main id="main">
-      <section class="hero" data-tone="red">
-        <canvas aria-hidden="true"></canvas>
-        <div class="wrap">
-          <h1>Your company in&nbsp;one&nbsp;app.</h1>
-          <div class="lead">
-            <p>Goalstrand shows you who is doing what, who is in, and what is really done.</p>
-            <div class="actions">
-              <a class="button" href="/register">Start free</a>
-              <a class="quiet" href="/r/example">See a customer’s page</a>
-            </div>
-          </div>
-
-          <ol class="job" data-step="review">
-            <li class="shots">
-              <h2>Your team sends photos</h2>
-              <div class="prints">
-                <figure><img src="/example/before-480.webp" srcset="/example/before-480.webp 480w, /example/before.webp 800w" sizes="(min-width: 1024px) 24vw, 1px" decoding="async" width="800" height="600" alt="Before: an empty room with bare concrete walls" /><figcaption>Before<time>1 June</time></figcaption></figure>
-                <figure><img src="/example/after-480.webp" srcset="/example/after-480.webp 480w, /example/after.webp 800w" sizes="(min-width: 1024px) 24vw, 1px" decoding="async" width="800" height="600" alt="After: a finished café with a red wall, a wooden counter, tables and plants" /><figcaption>After<time>30 June</time></figcaption></figure>
-              </div>
-            </li>
-            <li class="yours">
-              <h2>You approve</h2>
-              <div class="card">
-                <p class="title">Finish the café</p>
-                <p class="muted">Sent by Ravi Menon, for Café Marigold</p>
-                <div class="pair" aria-hidden="true">
-                  <img src="/example/before-480.webp" srcset="/example/before-480.webp 480w, /example/before.webp 800w" sizes="(min-width: 1024px) 1px, 42vw" decoding="async" width="800" height="600" alt="" /><img src="/example/after-480.webp" srcset="/example/after-480.webp 480w, /example/after.webp 800w" sizes="(min-width: 1024px) 1px, 42vw" decoding="async" width="800" height="600" alt="" />
-                </div>
-                <p class="note"><span class="muted">Note from Ravi</span>Everything is in place, the plants too. They can open tomorrow.</p>
-                <button type="button" class="button" id="approve">Approve and send to customer</button>
-                <p class="done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg><span id="status" role="status"></span></p>
-              </div>
-            </li>
-            <li class="theirs">
-              <h2>Your customer sees it</h2>
-              <div class="phone">
-                <div class="waiting"><p>The page for Café Marigold opens when you approve.</p></div>
-                <div class="page" inert>
-                  <p class="company">Nila Studio</p>
-                  <p class="title">Your café is ready</p>
-                  <p class="muted">For Café Marigold, today</p>
-                  <div class="pair">
-                    <img src="/example/before-480.webp" srcset="/example/before-480.webp 480w, /example/before.webp 800w" sizes="140px" decoding="async" width="800" height="600" alt="Before the work" /><img src="/example/after-480.webp" srcset="/example/after-480.webp 480w, /example/after.webp 800w" sizes="140px" decoding="async" width="800" height="600" alt="After the work" />
-                  </div>
-                  <dl><div><dt>Done by</dt><dd>Ravi Menon</dd></div><div><dt>Checked by</dt><dd>You</dd></div></dl>
-                  <p class="ask">Is everything fine?</p>
-                  <button type="button" class="button" id="fine">Looks good</button>
-                  <p class="thanks">Thank you. Nila Studio can see your answer.</p>
-                </div>
-              </div>
-            </li>
-          </ol>
-        </div>
-      </section>
-
       <section class="story" id="story" data-tone="red">
-        <div class="dusk" aria-hidden="true"><i></i></div>
+        <!-- before the first picture, so nothing moves when site.js starts -->
+        <script>document.currentScript.parentNode.classList.add('live')</script>
+        <div class="grounds" aria-hidden="true"><i class="light"></i><i class="dark"></i></div>
         <div class="scene">
           <canvas aria-hidden="true"></canvas>
           <div class="wrap">
             <ol class="steps">
-              <li><h2 class="big">You own a company.</h2><p>It started with a few people, and you knew about every job.</p></li>
-              <li><h2 class="big">It grows, and so does the mess.</h2><p>Now the work is in chats, calls, papers and people’s heads.</p></li>
-              <li><h2 class="big">You spend the day asking.</h2><p>You call, you wait, and you still do not know what is done.</p></li>
-              <li><h2 class="big">Put all of it in one place.</h2><p>Every job gets one person, one date, and a photo at the end.</p></li>
-              <li><h2 class="big">This is Goalstrand.</h2><p>Tasks, attendance, chat and goals for your whole company. Now you open one app, and you know.</p></li>
-            </ol>
-            <ul class="slips">
-              <li><p class="q"><b>Is that job done?</b><i>You, for the third time today</i></p><p class="a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg><span><b>The job is done</b><i>Ravi sent two photos</i></span></p></li>
-              <li><p class="q"><b>Who is in today?</b><i>On a paper, somewhere in the office</i></p><p class="a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg><span><b>9 of 10 are in</b><i>Deepak is on leave</i></span></p></li>
-              <li><p class="q"><b>Any news about our order?</b><i>A customer, two missed calls</i></p><p class="a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg><span><b>The customer is happy</b><i>They saw the photos and said so</i></span></p></li>
-              <li><p class="q"><b>Who said they would do it?</b><i>Somewhere in the chat, last week</i></p><p class="a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg><span><b>Sunil does it</b><i>Due today</i></span></p></li>
-              <li><p class="q"><b>Will we make it in time?</b><i>Nobody knows</i></p><p class="a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg><span><b>You are on track</b><i>Three weeks to go</i></span></p></li>
-            </ul>
-          </div>
-        </div>
-      </section>
-
-      <section class="day" id="day" data-tone="light">
-        <div class="dusk" aria-hidden="true"><i></i></div>
-        <div class="wrap">
-          <h2 class="big">Now your day looks like this.</h2>
-          <div class="hours">
-            <div class="thread" aria-hidden="true"><svg class="strands" viewBox="0 0 100 1000" preserveAspectRatio="none"><!-- strands --></svg></div>
-            <p class="clock" aria-hidden="true"><span>08:55</span></p>
-            <ol>
-              <li data-time="08:55">
-                <time>08:55</time>
-                <div class="say"><h3>You hand out the work</h3><p>Everyone sees their own list, so nobody has to call you.</p></div>
-                <ul class="piece rows">
-                  <li><span class="face" style="--c: #a33b59">RM</span><b>Finish the café</b><i>Ravi, today</i></li>
-                  <li><span class="face" style="--c: #7d6124">AN</span><b>Design the menu card</b><i>Asha, today</i></li>
-                  <li><span class="face" style="--c: #3453a4">AK</span><b>Send the offer to Lotus Dental</b><i>Arjun, tomorrow</i></li>
-                </ul>
+              <li class="now first">
+                <h1>Running a company should not feel like&nbsp;this.</h1>
+                <p>Goalstrand puts your team, your tasks and your chats in one app. You know what is done without asking.</p>
+                <div class="actions"><a class="button" href="/register">Start free</a><a class="quiet" href="#work">See how it works</a></div>
               </li>
-              <li data-time="09:11">
-                <time>09:11</time>
-                <div class="say"><h3>You see who is in</h3><p>People mark themselves present, and ask for leave in the same app.</p></div>
-                <ul class="piece team">
-                  <li><span class="face in" style="--c: #a33b59">RM</span>Ravi<i>9:02</i></li>
-                  <li><span class="face in" style="--c: #7d6124">AN</span>Asha<i>9:05</i></li>
-                  <li><span class="face in" style="--c: #3453a4">AK</span>Arjun<i>9:08</i></li>
-                  <li><span class="face in" style="--c: #586174">SR</span>Sunil<i>9:11</i></li>
-                  <li class="away"><span class="face" style="--c: #586174">DJ</span>Deepak<i>On leave</i></li>
-                </ul>
-              </li>
-              <li data-time="10:21">
-                <time>10:21</time>
-                <div class="say"><h3>Nothing gets lost in the chat</h3><p>Turn a message into a task, and nobody has to remember it.</p></div>
-                <div class="piece chat">
-                  <p class="bubble"><b>Arjun</b>Café Marigold would love plants by the window.</p>
-                  <p class="bubble mine">Nice idea. Sunil, can you find some?</p>
-                  <p class="made"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg><span><b>Buy plants for the window</b><i>New task for Sunil, today</i></span></p>
-                </div>
-              </li>
-              <li data-time="14:30">
-                <time>14:30</time>
-                <div class="say"><h3>You hear about problems early</h3><p>Someone is stuck and says why. There is still time to help.</p></div>
-                <div class="piece stuck">
-                  <p class="title">Design the menu card</p>
-                  <p class="muted">Asha Nair, for Café Marigold</p>
-                  <p class="warn">Stuck: the café has not sent the prices</p>
-                </div>
-              </li>
-              <li data-time="18:05" id="evening">
-                <time>18:05</time>
-                <div class="say"><h3>You go home and you know</h3><p>What got done, what is left and who was in, all on one page.</p></div>
-                <div class="piece evening">
-                  <p class="count">8 finished, 2 left</p>
-                  <svg viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><!-- evening --></svg>
-                  <ul class="rows">
-                    <li><b>Finish the café</b><i>Ravi, looks good to the customer</i></li>
-                    <li><b>Buy plants for the window</b><i>Sunil, approved</i></li>
-                    <li class="left"><b>Design the menu card</b><i>Asha, moved to tomorrow</i></li>
-                  </ul>
-                </div>
+              <li><h2 class="big">All you want to know is: is it done?</h2><p>The answer is somewhere in 86 messages, three calls and a piece of paper.</p></li>
+              <li><h2 class="big">Give every job one place.</h2><p>One person, one date, and a photo when it is done. That is Goalstrand.</p></li>
+              <li><h2 class="big">Everyone knows what to do.</h2><p>You hand out the work once. Each person opens their own list.</p></li>
+              <li><h2 class="big">You know who is in.</h2><p>Your team marks itself present, and asks for leave in the same app.</p></li>
+              <li><h2 class="big">Nothing gets lost in the chat.</h2><p>A message becomes a task, with a name and a date on it.</p></li>
+              <li><h2 class="big">You see that it is done.</h2><p>The photo comes with the work. You approve it, and your customer sees it.</p></li>
+              <li><h2 class="big">You know if you will make it.</h2><p>The line is today. What is behind it needs you now, not at the end of the month.</p></li>
+              <li>
+                <h2 class="big">9:40 pm. Your phone is quiet.</h2>
+                <p>Eight jobs are done and two are planned for tomorrow. You did not have to ask.</p>
+                <div class="actions"><a class="button" href="/register">Start free</a><a class="quiet" href="/r/example">See a customer’s page</a></div>
               </li>
             </ol>
-          </div>
-
-          <div class="goals">
-            <h2 class="big">And you see where it is going.</h2>
-            <p class="sub">The line is today. A bar that reaches it is where it should be.</p>
-            <div class="chart">
-              <ul>
-                <li style="--w: 70%; --c: var(--ok)"><b>Finish 12 spaces</b><i>On track</i><span></span></li>
-                <li style="--w: 78%; --c: var(--ok)"><b>Answer the same day</b><i>On track</i><span></span></li>
-                <li style="--w: 43%; --c: var(--warn)"><b>Win 8 new customers</b><i>At risk</i><span></span></li>
-                <li style="--w: 20%; --c: var(--bad)"><b>Open the studio in Pune</b><i>Off track</i><span></span></li>
-              </ul>
-              <p class="today">Today</p>
+            <div class="phone">
+              <div class="screen lock now" data-steps="0 1">
+                <p class="time">9:40</p>
+                <ul><li class="msg"><span class="face" style="--c: #a33b59">RM</span><span><b>Ravi</b>Is it today or tomorrow?</span><time>9:38</time></li><li class="msg"><span class="face" style="--c: #8e1f2f">3</span><span><b>Missed call</b>Customer, three times</span><time>9:35</time></li><li class="msg"><span class="face" style="--c: #586174">C</span><span><b>Customer</b>Any news about my order?</span><time>9:31</time></li><li class="msg"><span class="face" style="--c: #3453a4">86</span><span><b>Office group</b>86 new messages</span><time>9:40</time></li></ul>
+              </div>
+              <div class="screen brand" data-steps="2"><!-- logo --></div>
+              <div class="screen app" data-steps="3">
+                <p class="name">Today</p>
+                <ul class="rows ticks">
+                  <li><span class="face" style="--c: #a33b59">RM</span><span><b>Finish the front room</b><i>Ravi, today</i></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg></li>
+                  <li><span class="face" style="--c: #7d6124">AN</span><span><b>Send the price list</b><i>Asha, today</i></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg></li>
+                  <li><span class="face" style="--c: #586174">SR</span><span><b>Pick up the keys</b><i>Sunil, by 11:00</i></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg></li>
+                  <li><span class="face" style="--c: #3453a4">AK</span><span><b>Order the new chairs</b><i>Arjun, by 15:00</i></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg></li>
+                  <li class="open"><span class="face" style="--c: #a33b59">FK</span><span><b>Write the offer</b><i>Farah, today</i></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg></li>
+                  <li class="open"><span class="face" style="--c: #3453a4">AK</span><span><b>Call the new customer</b><i>Arjun, tomorrow</i></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg></li>
+                </ul>
+              </div>
+              <div class="screen app" data-steps="4">
+                <p class="name">8 of 9 are in</p>
+                <ul class="team"><li><span class="face" style="--c: #a33b59">RM</span><b>Ravi</b><i>9:02</i></li><li><span class="face" style="--c: #7d6124">AN</span><b>Asha</b><i>9:05</i></li><li><span class="face" style="--c: #3453a4">AK</span><b>Arjun</b><i>9:08</i></li><li><span class="face" style="--c: #586174">SR</span><b>Sunil</b><i>9:11</i></li><li><span class="face" style="--c: #a33b59">FK</span><b>Farah</b><i>9:12</i></li><li><span class="face" style="--c: #3453a4">NP</span><b>Neha</b><i>9:14</i></li><li><span class="face" style="--c: #7d6124">VS</span><b>Vikram</b><i>9:15</i></li><li class="away"><span class="face" style="--c: #dfe2e7">DJ</span><b>Deepak</b><i>On leave</i></li><li><span class="face" style="--c: #586174">KD</span><b>Kiran</b><i>9:20</i></li></ul>
+              </div>
+              <div class="screen app talk" data-steps="5">
+                <p class="name">Office group</p>
+                <p class="bubble"><b>Farah</b>The customer wants the sign before Friday.</p>
+                <p class="bubble mine">Sunil, can you do it?</p>
+                <p class="bubble"><b>Sunil</b>Yes, I will.</p>
+                <p class="made"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg><span><b>Put up the sign</b><i>Now a task for Sunil, by Friday</i></span></p>
+                <p class="bubble"><b>Farah</b>Great, I will tell the customer.</p>
+              </div>
+              <div class="screen app" data-steps="6">
+                <p class="name">Finish the front room</p>
+                <div class="wipe"><img data-src="/example/before.webp" width="800" height="600" alt="Before: an empty room with bare concrete walls" /><img class="after" data-src="/example/after.webp" width="800" height="600" alt="After: the finished room with a red wall, a wooden counter, tables and plants" /><i></i></div>
+                <p class="sent"><b>Ravi</b> sent two photos</p>
+                <button type="button" class="button" id="approve">Approve</button>
+                <p class="done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg><span id="status" role="status"></span></p>
+              </div>
+              <div class="screen app" data-steps="7">
+                <p class="name">Goals</p>
+                <div class="chart"><ul>
+                  <li style="--w: 81%; --c: var(--ok)"><b>Finish 12 projects</b><i>On track</i><span></span></li>
+                  <li style="--w: 76%; --c: var(--ok)"><b>Answer the same day</b><i>On track</i><span></span></li>
+                  <li style="--w: 38%; --c: var(--warn)"><b>Win 8 new customers</b><i>At risk</i><span></span></li>
+                  <li style="--w: 72%; --c: var(--ok)"><b>Train two new people</b><i>On track</i><span></span></li>
+                  <li style="--w: 22%; --c: var(--bad)"><b>Open a second office</b><i>Off track</i><span></span></li>
+                </ul><p class="today">Today</p></div>
+              </div>
+              <div class="screen lock calm" data-steps="8">
+                <p class="time">9:40</p>
+                <ul><li class="msg"><span class="face" style="--c: #8e1f2f">G</span><span><b>Goalstrand</b>8 finished, 2 for tomorrow. All good.</span><time>6:05</time></li></ul>
+              </div>
             </div>
           </div>
+          <ul class="pile" aria-hidden="true"><li class="msg"><span class="face" style="--c: #a33b59">RM</span><span><b>Ravi</b>Is it today or tomorrow?</span><time>9:38</time></li><li class="msg"><span class="face" style="--c: #8e1f2f">3</span><span><b>Missed call</b>Customer, three times</span><time>9:35</time></li><li class="msg"><span class="face" style="--c: #7d6124">AN</span><span><b>Asha</b>I am on leave today. I told Sunil.</span><time>8:02</time></li><li class="msg"><span class="face" style="--c: #586174">C</span><span><b>Customer</b>Any news about my order?</span><time>9:31</time></li><li class="msg"><span class="face" style="--c: #586174">SR</span><span><b>Sunil</b>Who has the keys?</span><time>9:40</time></li><li class="msg"><span class="face" style="--c: #3453a4">86</span><span><b>Office group</b>86 new messages</span><time>9:40</time></li><li class="msg"><span class="face" style="--c: #3453a4">AK</span><span><b>Arjun</b>Which file is the right one?</span><time>9:22</time></li><li class="msg"><span class="face" style="--c: #7d6124">DJ</span><span><b>Deepak</b>I finished that last week</span><time>9:27</time></li><li class="msg"><span class="face" style="--c: #a33b59">FK</span><span><b>Farah</b>Did you see my message?</span><time>9:39</time></li></ul>
         </div>
+        <span id="work"></span>
       </section>
 
       <section class="screens" id="screens" data-tone="light">
         <div class="wrap">
-          <h2 class="big">Have a look inside.</h2>
+          <svg class="thread" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><!-- strands --></svg>
+          <h2 class="big">There is more inside.</h2>
           <fieldset>
             <legend class="hide">Choose a screen</legend>
             <!-- screens -->
@@ -257,7 +184,7 @@
 
     <footer class="end" data-tone="red">
       <div class="wrap">
-        <p class="last">Leave the mess behind.</p>
+        <p class="last">Make tomorrow quieter.</p>
         <div class="actions">
           <a class="button" href="/register">Start free</a>
           <span>Free to use. No card needed.</span>

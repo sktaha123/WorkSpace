@@ -20,10 +20,11 @@ The menu's screens are listed in `pages/main.js` and their code is fetched when 
 
 ## The website is a page of its own
 
-"/" is `client/index.html`; every other address is the app, `client/app.html` (`vercel.json`, and the same in `vite.config.js` for development). The website is plain HTML with `src/website/site.css` and `site.js`, both written into the page at build time, so the words and the design arrive in the first answer: about 45 KB in all, against 513 KB when it was a screen of the app.
+"/" is `client/index.html`; every other address is the app, `client/app.html` (`vercel.json`, and the same in `vite.config.js` for development). The website is plain HTML with `src/website/site.css` and `site.js`, both written into the page at build time, so the words and the design arrive in the first answer: about 45 KB for the page itself, against 513 KB when it was a screen of the app.
 
-- The page turns dark in the evening by fading in one layer of the size of the screen (`.dusk`); the words change colour once, half way. Do not animate the ground of the whole section or its text: on phones that dropped frames. Scrolling only decides which part of the day is read, everything else is a CSS transition of position and opacity.
-- The page is one story told to an owner: you own a company, it gets messy, it gets better, this is your day now. In `.story` the screen stands still and `site.js` draws how tangled the strands are from how far the page has moved. Its last picture and `strands()` in `parts.js` share seven lines in the same place, so change them together.
+- The ground changes by fading in a layer of the size of the screen (`.grounds`); the words change colour once, half way. Do not animate the ground of the whole section or its text: on phones that dropped frames.
+- The page is one story on the owner's phone: it buzzes at 9:40 pm, the messages burst out of it, the strands pull them back, it becomes the app, and at 9:40 pm it is quiet. `.story` is one tall section with a picture that stands still. `site.js` turns how far the page is into a step from 0 to 8; `at` follows it with a little delay and moves the phone, the messages and the strands. What is inside the phone's screens is moved by CSS when a screen gets `now`. `data-steps` says which steps a screen belongs to.
+- The strands are drawn on a canvas that covers only the part of the screen they need, and drawing stops six seconds after the page does. Keep both: a full-screen canvas dropped frames on slow devices.
 - `src/website/parts.js` draws the logo, strands and screens into the comments of `index.html`. It runs at build time only.
 - A line at the top sends someone who is signed in, or coming back from Google, to the app. Google returns to "/", so keep that line.
 - Its fonts are the `-site` files, cut to plain letters. A new sign (a rupee, an accent) has to be added to them first.
