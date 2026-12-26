@@ -1,64 +1,41 @@
-import { AlarmClock, Check, Clock, FileText, Hand, HardDrive, Lightbulb, Mail, MessageSquare, Repeat, Smile, ThumbsDown, TriangleAlert, Undo2, UserMinus, UserPlus } from 'lucide-react';
-import { AttendanceIcon, BellIcon, ChatIcon, CompanyIcon, GoalsIcon, LeaveIcon, PeopleIcon, ProjectsIcon, ReportsIcon, ReviewIcon, ShieldIcon, TasksIcon } from '../components/Icons';
+import {
+  AlarmClock, BarChart3, Bell, Building2, CalendarDays, Check, ClipboardList, Clock, Eye, Hand, HardDrive, Lightbulb, Mail, MessageSquare, Pause, Shield, Target,
+  ThumbsDown, ThumbsUp, TriangleAlert, Undo2, UserMinus, UserPlus, X,
+} from 'lucide-react';
 
-// What each notification is about. `name` is the word people read above it, `group` the filter it falls under.
-// `tone`: 'ok' it went well, 'warn' it waits for you, 'bad' something is wrong; without one it is only news.
-const kind = (group, name, Icon, tone) => ({ group, name, Icon, tone });
-
-const SENT_BACK = kind('TASKS', 'Task', Undo2, 'bad');
+// The small mark on the picture of a notification: [icon, tone]. 'ok' it went well, 'warn' it waits for someone,
+// 'bad' something is wrong, and without a tone it is only news.
 const KINDS = {
-  TASK_ASSIGNED: kind('TASKS', 'Task', TasksIcon),
-  SUBTASK_ASSIGNED: kind('TASKS', 'Task', TasksIcon),
-  TASK_COMPLETED: kind('TASKS', 'Task', Check, 'ok'),
-  TASK_DUE: kind('TASKS', 'Task', Clock, 'warn'),
-  TASK_LATE: kind('TASKS', 'Task', AlarmClock, 'bad'),
-  TASK_STUCK: kind('TASKS', 'Task', Hand, 'warn'),
-  TASK_REPEAT_PAUSED: kind('TASKS', 'Task', Repeat, 'warn'),
-  TASK_REVIEW: kind('TASKS', 'Approval', ReviewIcon, 'warn'),
-  TASK_COMMENT_ADDED: kind('TASKS', 'Comment', MessageSquare),
-  TASK_SUGGESTED: kind('TASKS', 'Suggestion', Lightbulb, 'warn'),
-  SUGGESTION_ACCEPTED: kind('TASKS', 'Suggestion', Lightbulb, 'ok'),
-  SUGGESTION_DECLINED: kind('TASKS', 'Suggestion', Lightbulb),
-  CUSTOMER_GOOD: kind('TASKS', 'Customer', Smile, 'ok'),
-  CUSTOMER_WRONG: kind('TASKS', 'Customer', ThumbsDown, 'bad'),
-  PROJECT_COMPLETED: kind('TASKS', 'Project', ProjectsIcon, 'ok'),
-
-  LEAVE_REQUEST: kind('TIME', 'Leave', LeaveIcon, 'warn'),
-  LEAVE_APPROVED: kind('TIME', 'Leave', LeaveIcon, 'ok'),
-  LEAVE_REJECTED: kind('TIME', 'Leave', LeaveIcon, 'bad'),
-  ATTENDANCE_CORRECTED: kind('TIME', 'Attendance', AttendanceIcon),
-
-  JOIN_REQUEST: kind('PEOPLE', 'People', UserPlus, 'warn'),
-  JOIN_ACCEPTED: kind('PEOPLE', 'People', UserPlus, 'ok'),
-  JOIN_DECLINED: kind('PEOPLE', 'People', UserMinus, 'bad'),
-  EMPLOYEE_ADDED: kind('PEOPLE', 'People', UserPlus),
-  EMPLOYEE_REMOVED: kind('PEOPLE', 'People', UserMinus),
-  ROLE_CHANGED: kind('PEOPLE', 'Role', PeopleIcon),
-  FOLLOW_REQUEST: kind('PEOPLE', 'Follower', UserPlus, 'warn'),
-  NEW_FOLLOWER: kind('PEOPLE', 'Follower', UserPlus),
-  CHAT_GROUP: kind('PEOPLE', 'Chat', ChatIcon),
-  COMPANY_INVITATION: kind('PEOPLE', 'Invitation', Mail, 'warn'),
-  INVITE: kind('PEOPLE', 'Invitation', Mail, 'warn'), // from before COMPANY_INVITATION
-  INVITATION_ACCEPTED: kind('PEOPLE', 'Invitation', Mail, 'ok'),
-  INVITATION_REJECTED: kind('PEOPLE', 'Invitation', Mail),
-
-  OKR: kind('COMPANY', 'Goal', GoalsIcon, 'warn'),
-  DAY_SUMMARY: kind('COMPANY', 'Report', ReportsIcon),
-  WEEKLY_SUMMARY: kind('COMPANY', 'Report', ReportsIcon),
-  COMPANY_CLOSED: kind('COMPANY', 'Company', CompanyIcon, 'bad'),
-  COMPANY_OPENED: kind('COMPANY', 'Company', CompanyIcon, 'ok'),
-  COMPANY_VERIFICATION_SUBMITTED: kind('COMPANY', 'Verification', ShieldIcon, 'warn'),
-  COMPANY_VERIFICATION_APPROVED: kind('COMPANY', 'Verification', ShieldIcon, 'ok'),
-  COMPANY_VERIFICATION_REJECTED: kind('COMPANY', 'Verification', ShieldIcon, 'bad'),
-  STORAGE: kind('COMPANY', 'File space', HardDrive, 'warn'),
-  APP_ERROR: kind('COMPANY', 'App problem', TriangleAlert, 'bad'),
+  TASK_ASSIGNED: [ClipboardList], SUBTASK_ASSIGNED: [ClipboardList], TASK_COMPLETED: [Check, 'ok'], PROJECT_COMPLETED: [Check, 'ok'],
+  TASK_DUE: [Clock, 'warn'], TASK_LATE: [AlarmClock, 'bad'], TASK_STUCK: [Hand, 'warn'], TASK_REPEAT_PAUSED: [Pause, 'warn'],
+  TASK_REVIEW: [Eye, 'warn'], TASK_COMMENT_ADDED: [MessageSquare],
+  TASK_SUGGESTED: [Lightbulb, 'warn'], SUGGESTION_ACCEPTED: [Lightbulb, 'ok'], SUGGESTION_DECLINED: [Lightbulb],
+  CUSTOMER_GOOD: [ThumbsUp, 'ok'], CUSTOMER_WRONG: [ThumbsDown, 'bad'],
+  LEAVE_REQUEST: [CalendarDays, 'warn'], LEAVE_APPROVED: [CalendarDays, 'ok'], LEAVE_REJECTED: [CalendarDays, 'bad'], ATTENDANCE_CORRECTED: [Clock],
+  JOIN_REQUEST: [UserPlus, 'warn'], JOIN_ACCEPTED: [Check, 'ok'], JOIN_DECLINED: [X, 'bad'], EMPLOYEE_ADDED: [UserPlus], EMPLOYEE_REMOVED: [UserMinus],
+  ROLE_CHANGED: [Shield], FOLLOW_REQUEST: [UserPlus, 'warn'], INVITE: [UserPlus, 'warn'], NEW_FOLLOWER: [UserPlus], CHAT_GROUP: [MessageSquare],
+  COMPANY_INVITATION: [Mail, 'warn'], INVITATION_ACCEPTED: [Check, 'ok'], INVITATION_REJECTED: [X],
+  OKR: [Target, 'warn'], DAY_SUMMARY: [BarChart3], WEEKLY_SUMMARY: [BarChart3], COMPANY_CLOSED: [Building2, 'bad'], COMPANY_OPENED: [Building2, 'ok'],
+  COMPANY_VERIFICATION_SUBMITTED: [Shield, 'warn'], COMPANY_VERIFICATION_APPROVED: [Shield, 'ok'], COMPANY_VERIFICATION_REJECTED: [Shield, 'bad'],
+  STORAGE: [HardDrive, 'warn'], APP_ERROR: [TriangleAlert, 'bad'],
 };
 
-/** A type this list does not know still gets a fair name. */
-export function noticeKind({ type = '', link }) {
-  // The server uses one type for work that waits for a manager, and for work that came back to its person.
-  if (type === 'TASK_REVIEW' && !link?.includes('verifications')) return SENT_BACK;
-  if (KINDS[type]) return KINDS[type];
-  if (type.startsWith('TASK')) return kind('TASKS', 'Task', FileText);
-  return kind('COMPANY', 'News', BellIcon);
+export function noticeKind({ type, link }) {
+  // One type on the server for work that waits for a manager, and for work that came back to its person.
+  if (type === 'TASK_REVIEW' && !link?.includes('verifications')) return [Undo2, 'bad'];
+  if (type === 'ROLE_CHANGED' && link?.startsWith('/users/')) return KINDS.NEW_FOLLOWER; // how follows were saved before
+  return KINDS[type] || [Bell];
+}
+
+// Of these the message is a whole sentence. Of the others it only adds to the title.
+const SENTENCES = /^(TASK_ASSIGNED|SUBTASK_ASSIGNED|TASK_COMPLETED|TASK_REVIEW|LEAVE_|ATTENDANCE_|INVIT|COMPANY_INVITATION|ROLE_CHANGED|NEW_FOLLOWER|FOLLOW_|EMPLOYEE_|COMPANY_VERIFICATION_|STORAGE)/;
+
+/** What to write: { bold, text }. Bold is who did it, or what happened when nobody did. */
+export function noticeWords({ type, title, message, actor, meta }) {
+  if (!message) return { bold: '', text: title };
+  const names = [meta?.who, actor?.name, actor?.name?.replace(/ \(left\)$/, ''), actor?.username].filter(Boolean);
+  const who = names.find((name) => message.startsWith(`${name} `));
+  if (who) return { bold: who, text: message.slice(who.length) };
+  if (SENTENCES.test(type) && !/^['"]/.test(message)) return { bold: '', text: message };
+  return { bold: title, text: `: ${message}` };
 }

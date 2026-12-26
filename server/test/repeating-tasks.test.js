@@ -137,7 +137,7 @@ test('a task can be for a customer and without a project, also when it repeats',
   const body = { assignedTo: ANA, title: 'Clean the filters', deadline: today, customer: ' Sharma Clinic ', repeat: { frequency: 'WEEK', weekdays: [1, 2, 3, 4, 5, 6, 7] } };
   assert.equal((await call(createTask, { body })).code, 201);
   assert.deepEqual([db.tasks[0].customer, db.tasks[0].project_id], ['Sharma Clinic', null]);
-  assert.match(db.notifications[0].message, /for Sharma Clinic is yours to do\.$/);
+  assert.match(db.notifications[0].message, /gave you 'Clean the filters' for Sharma Clinic\.$/);
   await makeRepeatingTasks(null, at(addDays(today, 1)));
   assert.deepEqual(db.tasks.map((t) => [t.customer, t.project_id]), [['Sharma Clinic', null], ['Sharma Clinic', null]]);
   assert.equal(db.project_members.length, 0);
@@ -160,7 +160,7 @@ test('a manager corrects a task, and whoever has it is told', async () => {
   told();
   assert.equal((await edit({ title: ' Fix the fan ', deadline: '', customer: 'Green Cafe', projectId: PROJECT })).code, 200);
   assert.deepEqual([db.tasks[0].title, db.tasks[0].deadline, db.tasks[0].customer, db.tasks[0].project_id], ['Fix the fan', null, 'Green Cafe', PROJECT]);
-  assert.deepEqual(told(), [[ANA, 'Task changed', "'Fix the fan': see the new title, due date and customer."]]);
+  assert.deepEqual(told(), [[ANA, 'Task changed', "Someone changed the title, due date and customer of 'Fix the fan'."]]);
   assert.deepEqual(db.project_members.map((m) => m.user_id), [ANA]);
   await edit({ priority: 'HIGH' });
   assert.deepEqual(told(), []);

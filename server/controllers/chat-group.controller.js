@@ -54,10 +54,10 @@ const removePeople = async (chatId, userIds) => {
 const welcome = (req, chat, userIds) => tell(req.io, userIds, {
   company_id: req.company.id,
   title: `You were added to ${chat.name}`,
-  message: `${req.user.name || 'Someone'} added you to this group.`,
+  message: `${req.user.name || 'Someone'} added you to ${chat.name}.`,
   type: 'CHAT_GROUP',
   link: `/chat?chat=${chat.id}`,
-});
+}, { actor_id: req.user.id });
 const answer = async (req, res, code, chatId, message) => {
   const [chat] = await presentChats([await findChat(chatId, req.company.id)], req.user.id);
   res.status(code).json({ success: true, message, chat });

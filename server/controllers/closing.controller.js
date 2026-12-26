@@ -15,11 +15,11 @@ const run = async (name, args) => {
 };
 
 /** Tells everyone in it. What happened is already saved, so this never throws. The notice outlives the company, so it does not belong to it. */
-const tellEveryone = async (io, companyId, except, alert) => {
+const tellEveryone = async (io, companyId, by, alert) => {
   try {
     const { data, error } = await supabaseAdmin.from('company_members').select('user_id').eq('company_id', companyId).eq('status', 'ACTIVE');
     if (error) throw error;
-    await tell(io, data.map((m) => m.user_id).filter((id) => id !== except), { company_id: null, link: '/dashboard', ...alert });
+    await tell(io, data.map((m) => m.user_id).filter((id) => id !== by), { company_id: null, link: '/dashboard', ...alert }, { actor_id: by });
   } catch (error) {
     console.error('Closing notice error:', error.message);
   }
@@ -67,7 +67,7 @@ exports.reopenCompany = async (req, res) => {
     if (result.status === 'TOO_LATE') return res.status(410).json({ success: false, message: `The ${REOPEN_DAYS} days are over, so this company cannot come back.` });
     if (result.status === 'OPEN') {
       await tellEveryone(req.io, companyId, req.user.id, {
-        title: `${result.name} is open again`, message: 'Everything is as it was.', type: 'COMPANY_OPENED',
+        title: `${result.name} is open again`, message: `${req.user.name || 'The owner'} opened ${result.name} again. Everything is as it was.`, type: 'COMPANY_OPENED',
       });
     }
     return res.status(200).json({ success: true, message: 'The company is open.' }); // also when it already was

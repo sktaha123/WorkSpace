@@ -107,7 +107,7 @@ test('work is answered once, and the reason comes back with the task', async () 
   assert.equal((await answer({ action: 'REJECT', reason: 'It still leaks' })).code, 200);
   assert.equal((await answer({ action: 'APPROVE' }, OWNER)).code, 409); // the other manager was faster
   assert.equal(db.tasks[0].status, 'IN_PROGRESS');
-  assert.deepEqual(heard(), [[ANA, 'Work sent back', "'Fix pump': It still leaks"]]);
+  assert.deepEqual(heard(), [[ANA, 'Work sent back', "Ana sent back 'Fix pump': It still leaks"]]);
   assert.equal(db.task_comments[0].content, 'Sent back: It still leaks');
   assert.equal((await call(tasks.getTasks)).body.tasks[0].sent_back.reason, 'It still leaks');
 });
@@ -121,7 +121,7 @@ test('an approval by changing the status is told to whoever did the work', async
 test('a note on a task reaches the other side, whoever writes it', async () => {
   const note = (user, content) => call(tasks.addTaskComment, { user, role: user === ANA ? 'EMPLOYEE' : 'MANAGER', params: { taskId: TASK }, body: { content } });
   await note(ANA, 'Which pump?');
-  assert.deepEqual(heard(), [[LEAD, "Note on 'Fix pump'", 'Ana: Which pump?']]);
+  assert.deepEqual(heard(), [[LEAD, "Note on 'Fix pump'", "Ana wrote on 'Fix pump': Which pump?"]]);
   await note(LEAD, 'The blue one');
   assert.deepEqual(heard().map(([who]) => who), [ANA]);
 });

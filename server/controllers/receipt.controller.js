@@ -151,11 +151,11 @@ exports.settle = async (req, res) => {
       await tell(req.io, [task.assigned_to === req.user.id ? null : task.assigned_to], {
         company_id: req.company.id,
         title: `${receipt.customer} says something is wrong`,
-        message: `${task.title}: ${receipt.answer_note}`,
+        message: `${receipt.customer} says something is wrong with '${task.title}': ${receipt.answer_note}`,
         type: 'TASK_REVIEW',
         link: '/dashboard',
         urgency: 'high',
-      }, { related_entity_id: task.id, entity_type: 'TASK' });
+      }, { related_entity_id: task.id, entity_type: 'TASK', meta: { who: receipt.customer } });
     }
     res.status(200).json({ success: true, message: giveBack ? 'The task is open again.' : 'Marked as solved.' });
   } catch (error) {
@@ -257,11 +257,11 @@ exports.answerReceipt = async (req, res) => {
     await tell(req.io, [receipt.sent_by, ...(good ? [receipt.task?.assigned_to] : (owners || []).map((o) => o.user_id))], {
       company_id: receipt.company_id,
       title: good ? `${receipt.customer} is happy` : `${receipt.customer} says something is wrong`,
-      message: good ? receipt.title : `${receipt.title}: ${note}`,
+      message: good ? `${receipt.customer} is happy with '${receipt.title}'.` : `${receipt.customer} says something is wrong with '${receipt.title}': ${note}`,
       type: good ? 'CUSTOMER_GOOD' : 'CUSTOMER_WRONG',
       link: '/dashboard',
       urgency: good ? 'normal' : 'high',
-    }, { related_entity_id: receipt.task_id, entity_type: 'TASK' });
+    }, { related_entity_id: receipt.task_id, entity_type: 'TASK', meta: { who: receipt.customer } });
     announce(req.io, receipt.company_id, 'tasks');
     res.status(200).json({ success: true, answer });
   } catch (error) {

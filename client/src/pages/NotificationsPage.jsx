@@ -1,68 +1,65 @@
-import Segmented from '../components/ui/Segmented';
-import EmptyState from '../components/EmptyState';
-import PageHeader from '../components/PageHeader';
-import React, { useState, useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { X } from 'lucide-react';
+import toast from 'react-hot-toast';
+import API from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { announceChange } from '../hooks/useLive';
 import useLoad from '../hooks/useLoad';
 import useSwitchCompany from '../hooks/useSwitchCompany';
+import EmptyState from '../components/EmptyState';
 import LoadFailed from '../components/LoadFailed';
-import NoticeText from '../components/NoticeText';
-import { noticeKind } from '../utils/noticeKinds';
-import API from '../services/api';
-import { Check, X } from 'lucide-react';
-import toast from 'react-hot-toast';
+import NoticeRow from '../components/NoticeRow';
 import { PageSkeleton } from '../components/SkeletonLoader';
+import SwipeRow from '../components/phone/SwipeRow';
 
 const PAGE = 50;
 const MOST = 100; // the server sends no more at once
 
-// The kinds in utils/noticeKinds.js, in the order people look for them. Only those they have are offered.
-const GROUPS = [['TASKS', 'Tasks'], ['TIME', 'Time'], ['PEOPLE', 'People'], ['COMPANY', 'Company']];
+const midnight = () => new Date().setHours(0, 0, 0, 0);
+const spanOf = (value) => {
+  const days = Math.ceil((midnight() - new Date(value)) / 86400000);
+  if (days <= 0) return 'Today';
+  if (days === 1) return 'Yesterday';
+  return days <= 7 ? 'Last 7 days' : days <= 30 ? 'Last 30 days' : 'Older';
+};
 
+/** Newest first. Seeing the list is reading it; what was new keeps its dot until the page is left. */
 export default function NotificationsPage() {
   const [notifications, setNotifications] = useState([]);
   const [total, setTotal] = useState(0);
   const [size, setSize] = useState(PAGE);
-  const [activeTab, setActiveTab] = useState('ALL');
+  const [fresh, setFresh] = useState(() => new Set());
   const navigate = useNavigate();
   const { companies } = useAuth();
   const switchCompany = useSwitchCompany();
 
   const load = useCallback(async () => {
     const { data } = await API.get(`/notifications?limit=${size}`);
-    return () => { setNotifications(data.notifications || []); setTotal(data.total || 0); };
+    return () => {
+      const all = data.notifications || [];
+      setNotifications(all);
+      setTotal(data.total || 0);
+      const unread = all.filter((n) => !n.is_read).map((n) => n.id);
+      if (unread.length) setFresh((before) => new Set([...before, ...unread]));
+    };
   }, [size]);
   const { loading, failed, refreshing, reload } = useLoad(load, ['notifications']);
 
-  const markLocally = (match, fields) => setNotifications((all) => all.map((n) => (match(n) ? { ...n, ...fields } : n)));
+  const newest = notifications.find((n) => !n.is_read)?.id;
+  useEffect(() => {
+    if (!newest) return;
+    API.patch('/notifications/read-all').then(() => announceChange('notifications'), (err) => console.error('Mark read error:', err));
+  }, [newest]);
 
-  // Opens at once; that it was read is saved meanwhile.
   const open = async (notice) => {
-    if (!notice.is_read) {
-      markLocally((n) => n.id === notice.id, { is_read: true });
-      API.patch(`/notifications/${notice.id}/read`).then(() => announceChange('notifications'), (err) => console.error('Mark read error:', err));
-    }
     if (!notice.link) return;
     // The link is about one company, so it opens there.
     const entered = await switchCompany(companies.find((c) => c.companies?.id === notice.company_id)?.companies);
     if (entered) navigate(notice.link.startsWith('/') ? notice.link : `/${notice.link}`);
   };
 
-  const handleMarkAllAsRead = async () => {
-    try {
-      await API.patch('/notifications/read-all');
-      markLocally(() => true, { is_read: true });
-      announceChange('notifications');
-      toast.success('All marked as read');
-    } catch {
-      toast.error('Could not mark them as read. Try again.');
-    }
-  };
-
-  const handleDelete = async (id, e) => {
-    e.stopPropagation();
+  const remove = async (id) => {
     try {
       await API.delete(`/notifications/${id}`);
       setNotifications((all) => all.filter((n) => n.id !== id));
@@ -73,88 +70,41 @@ export default function NotificationsPage() {
     }
   };
 
-  if (loading) {
-    return <PageSkeleton width="max-w-3xl" />;
-  }
+  if (loading) return <PageSkeleton width="max-w-2xl" />;
   if (failed) return <LoadFailed onRetry={reload} />;
 
-  const unread = notifications.filter((n) => !n.is_read).length;
-  const present = new Set(notifications.map((n) => noticeKind(n).group));
-  const tabs = [
-    { value: 'ALL', label: 'All' },
-    { value: 'UNREAD', label: unread ? `Unread ${unread}` : 'Unread' },
-    ...GROUPS.filter(([id]) => present.has(id)).map(([value, label]) => ({ value, label })),
-  ];
-  const tab = tabs.some((t) => t.value === activeTab) ? activeTab : 'ALL'; // the last one of a kind was deleted
-  const filtered = notifications.filter((n) => tab === 'ALL' || (tab === 'UNREAD' ? !n.is_read : noticeKind(n).group === tab));
-  const dayLabel = (value) => {
-    const date = new Date(value);
-    const today = new Date();
-    const yesterday = new Date();
-    yesterday.setDate(today.getDate() - 1);
-    if (date.toDateString() === today.toDateString()) return 'Today';
-    if (date.toDateString() === yesterday.toDateString()) return 'Yesterday';
-    return date.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' });
-  };
-  // Newest first from the server, so days come out in order.
-  const groups = filtered.reduce((acc, n) => {
-    const label = dayLabel(n.created_at);
-    const last = acc[acc.length - 1];
-    if (last?.label === label) last.items.push(n);
-    else acc.push({ label, items: [n] });
-    return acc;
-  }, []);
+  const groups = [];
+  notifications.forEach((n) => {
+    const span = spanOf(n.created_at);
+    if (groups.at(-1)?.span === span) groups.at(-1).items.push(n);
+    else groups.push({ span, items: [n] });
+  });
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6">
-      <PageHeader
-        title="Notifications"
-        description={unread ? `${unread} unread. Choose one to open what it is about.` : 'You have read everything.'}
-        actions={unread > 0 && (
-          <button type="button" onClick={handleMarkAllAsRead} className="ws-btn-secondary">
-            <Check className="h-4 w-4" /> Mark all read
-          </button>
-        )}
-      />
-
-      {notifications.length > 0 && (
-        <div className="-mx-4 overflow-x-auto px-4 scrollbar-none sm:mx-0 sm:px-0">
-          <Segmented label="Filter notifications" value={tab} onChange={setActiveTab} options={tabs} />
-        </div>
-      )}
-
-      {groups.length === 0 && (
-        <EmptyState
-          scene="inbox" title={tab === 'UNREAD' ? 'You have read everything' : 'Nothing here yet'}
-          description={tab === 'UNREAD' ? 'New ones appear here.' : 'New tasks, approvals and requests appear here.'}
-        />
-      )}
-
-      {groups.map((group) => (
-        <section key={group.label} aria-label={group.label}>
-          <h2 className="border-b border-line pb-2 text-sm font-semibold text-fg">{group.label}</h2>
-          <ul className="ws-stagger divide-y divide-line">
-            {group.items.map((n) => (
-              <li key={n.id} className="group flex items-start transition-colors lg:hover:bg-surface-2/60">
-                <button type="button" onClick={() => open(n)} className="flex min-w-0 flex-1 items-start gap-3.5 py-4 text-left active:opacity-60 lg:pl-3">
-                  <NoticeText notice={n} when={new Date(n.created_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })} />
-                </button>
+    <div className="mx-auto w-full max-w-2xl space-y-6 py-4 sm:py-6">
+      <h1 className="sr-only">Notifications</h1>
+      {!groups.length && <EmptyState scene="inbox" title="Nothing here yet" description="When someone gives you work or answers you, you see it here." />}
+      {groups.map(({ span, items }) => (
+        <section key={span} aria-labelledby={`span-${span}`}>
+          <h2 id={`span-${span}`} className="px-4 pb-1 text-base font-semibold text-fg">{span}</h2>
+          <ul>
+            {items.map((n) => (
+              <SwipeRow key={n.id} action={{ label: 'Delete', run: () => remove(n.id) }} className="group relative flex items-center rounded-lg lg:hover:bg-surface-2/60">
+                <NoticeRow notice={n} unread={fresh.has(n.id)} onOpen={() => open(n)} className="px-4 py-2.5" />
+                {/* Phones swipe the row; this is for a mouse, a keyboard and a screen reader. */}
                 <button
-                  type="button"
-                  onClick={(e) => handleDelete(n.id, e)}
-                  className="-mr-2 mt-7 flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-fg-3 transition-opacity hover:text-bad focus-visible:opacity-100 lg:mr-1 lg:opacity-0 lg:group-hover:opacity-100"
-                  aria-label={`Delete notification: ${n.title}`}
+                  type="button" onClick={() => remove(n.id)} aria-label={`Delete: ${n.title}`}
+                  className="flex h-10 w-10 shrink-0 items-center justify-center text-fg-3 hover:text-fg max-lg:sr-only max-lg:focus-visible:not-sr-only lg:opacity-0 lg:focus-visible:opacity-100 lg:group-hover:opacity-100"
                 >
                   <X className="h-4 w-4" />
                 </button>
-              </li>
+              </SwipeRow>
             ))}
           </ul>
         </section>
       ))}
-
       {total > notifications.length && size < MOST && (
-        <button type="button" onClick={() => setSize(MOST)} disabled={refreshing} className="ws-btn-secondary w-full">Show older ones</button>
+        <button type="button" onClick={() => setSize(MOST)} disabled={refreshing} className="w-full py-3 text-sm font-medium text-fg-2 hover:text-fg">Show older ones</button>
       )}
     </div>
   );

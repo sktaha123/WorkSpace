@@ -388,10 +388,10 @@ exports.inviteUser = async (req, res) => {
     await tell(req.io, [target.id], {
       company_id: req.company.id,
       title: `Invitation to ${req.company.name}`,
-      message: `${sender} invited you to join as ${role.toLowerCase()}.${message ? ` "${message}"` : ''}`,
+      message: `${sender} invited you to join ${req.company.name} as ${role === 'EMPLOYEE' || role === 'ADMIN' || role === 'OWNER' ? 'an' : 'a'} ${role.toLowerCase()}.${message ? ` "${message}"` : ''}`,
       type: 'COMPANY_INVITATION',
       link: `/invites?token=${token}`, // only the recipient can read or use it
-    }, { related_entity_id: invitation.id, entity_type: 'INVITATION', meta: { invitationId: invitation.id, role } });
+    }, { related_entity_id: invitation.id, entity_type: 'INVITATION', actor_id: req.user.id, meta: { invitationId: invitation.id, role } });
 
     return res.status(201).json({
       success: true,
@@ -456,7 +456,7 @@ exports.respondToInvitation = async (req, res) => {
       message: `${name} ${accepting ? 'joined' : 'declined your invitation to join'} ${invitation.companies?.name}.`,
       type: accepting ? 'INVITATION_ACCEPTED' : 'INVITATION_REJECTED',
       link: '/members',
-    });
+    }, { actor_id: req.user.id });
 
     if (accepting) announce(req.io, invitation.company_id, 'company');
     return res.status(200).json({
@@ -529,10 +529,10 @@ exports.updateMemberRole = async (req, res) => {
       await tell(req.io, [member.user_id], {
         company_id: req.company.id,
         title: 'Your role changed',
-        message: `You are now ${updates.role === 'MANAGER' ? 'a' : 'an'} ${updates.role.toLowerCase()} at ${req.company.name}.`,
+        message: `${req.user.name || 'The owner'} made you ${updates.role === 'MANAGER' ? 'a' : 'an'} ${updates.role.toLowerCase()} at ${req.company.name}.`,
         type: 'ROLE_CHANGED',
         link: '/members',
-      });
+      }, { actor_id: req.user.id });
     }
 
     return res.status(200).json({ success: true, message: 'Member updated.', member });

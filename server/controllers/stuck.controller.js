@@ -33,11 +33,11 @@ const tellHelpers = async (req, task, why) => {
   await tell(req.io, helpers, {
     company_id: req.company.id,
     title: `${person?.name || person?.username || 'Someone'} is stuck`,
-    message: `${task.title}: ${why}`,
+    message: `${person?.name || person?.username || 'Someone'} is stuck on '${task.title}': ${why}`,
     type: 'TASK_STUCK',
     link: '/dashboard',
     urgency: 'high',
-  }, { related_entity_id: task.id, entity_type: 'TASK' });
+  }, { related_entity_id: task.id, entity_type: 'TASK', actor_id: task.assigned_to });
 };
 
 /** Only the person doing the task says whether they can go on. */

@@ -110,9 +110,14 @@ exports.decide = async (req, res) => {
     }
     if (!userId) return res.status(409).json({ success: false, message: 'Someone has already answered this.' });
 
-    await tell(req.io, [userId], accept
-      ? { company_id: req.company.id, title: `Welcome to ${req.company.name}`, message: 'You were accepted. Your work is on Home.', type: 'JOIN_ACCEPTED', link: '/dashboard' }
-      : { company_id: null, title: `${req.company.name} did not accept your request`, message: 'If this is a mistake, ask them for a new link.', type: 'JOIN_DECLINED', link: '/notifications' });
+    // Who said no is not told: only that the company did.
+    if (accept) {
+      await tell(req.io, [userId], {
+        company_id: req.company.id, title: `Welcome to ${req.company.name}`, message: `${nameOf(req.user)} accepted you at ${req.company.name}. Your work is on Home.`, type: 'JOIN_ACCEPTED', link: '/dashboard',
+      }, { actor_id: req.user.id });
+    } else {
+      await tell(req.io, [userId], { company_id: null, title: `${req.company.name} did not accept your request`, message: 'If this is a mistake, ask them for a new link.', type: 'JOIN_DECLINED', link: '/notifications' });
+    }
     res.status(200).json({ success: true, message: accept ? 'They are in.' : 'Declined.' });
   } catch (error) {
     failed(res, 'Decide join request', 'Could not save that. Please try again.', error);
@@ -169,10 +174,10 @@ exports.askToJoin = async (req, res) => {
       await tell(req.io, deciders.map((m) => m.user_id), {
         company_id: company.id,
         title: `${nameOf(req.user)} wants to join`,
-        message: `They used the link for ${company.name}. Accept or decline them.`,
+        message: `${nameOf(req.user)} asks to join ${company.name}.`,
         type: 'JOIN_REQUEST',
         link: '/members',
-      });
+      }, { actor_id: req.user.id });
       announce(req.io, company.id, 'company');
     }
     reply('ASKED');

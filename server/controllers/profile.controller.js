@@ -151,9 +151,9 @@ exports.followUser = async (req, res) => {
     await tell(req.io, [targetId], {
       title: isPublic ? 'New follower' : 'Follow request',
       message: isPublic ? `${who} follows you.` : `${who} asks to follow you.`,
-      type: isPublic ? 'ROLE_CHANGED' : 'INVITE',
+      type: isPublic ? 'NEW_FOLLOWER' : 'FOLLOW_REQUEST',
       link: isPublic ? `/users/${req.user.username}` : '/profile',
-    }, { related_entity_id: requesterId, entity_type: 'USER' });
+    }, { related_entity_id: requesterId, entity_type: 'USER', actor_id: requesterId });
 
     res.status(200).json({
       success: true,
@@ -233,9 +233,9 @@ exports.respondToFollowRequest = async (req, res) => {
     await tell(req.io, [connection.requester_id], {
       title: 'Follow request accepted',
       message: `${req.user.name || 'User'} accepted your follow request.`,
-      type: 'ROLE_CHANGED',
+      type: 'NEW_FOLLOWER',
       link: `/users/${req.user.username}`,
-    });
+    }, { actor_id: req.user.id });
 
     res.status(200).json({ success: true, message: 'Follow request accepted.', connection: updated });
   } catch (error) {

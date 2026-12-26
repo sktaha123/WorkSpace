@@ -143,7 +143,7 @@ test('no comes with a reason and deletes the photo', async () => {
   assert.equal((await call(decline, OWN, { params: { suggestionId: s.id }, body: { answer: 'x'.repeat(201) } })).code, 400);
   assert.equal((await call(decline, OWN, { params: { suggestionId: s.id }, body: { answer: ' Next week ' } })).code, 200);
   assert.deepEqual([s.status, s.answer, s.photo, bucket.size], ['DECLINED', 'Next week', null, 0]);
-  assert.equal(db.notifications.at(-1).message, 'Fix the pump: Next week');
+  assert.equal(db.notifications.at(-1).message, "A manager said not now to 'Fix the pump': Next week");
   assert.equal((await call(decline, MAN, { params: { suggestionId: s.id } })).code, 409);
 });
 

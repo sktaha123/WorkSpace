@@ -105,10 +105,10 @@ const tellDeciders = async (req, title) => {
   await tell(req.io, (near.length ? near : members.filter((m) => m.role === 'OWNER')).map((m) => m.user_id), {
     company_id: req.company.id,
     title: `${person?.name || person?.username || 'Someone'} suggests a task`,
-    message: title,
+    message: `${person?.name || person?.username || 'Someone'} suggests: ${title}`,
     type: 'TASK_SUGGESTED',
     link: '/dashboard',
-  });
+  }, { actor_id: req.user.id });
 };
 
 // DELETE /tasks/suggestions/:suggestionId   Your own, until someone has decided.
@@ -137,8 +137,8 @@ exports.decline = async (req, res) => {
       await dropFiles([suggestion.photo.path]);
     }
     await tell(req.io, [suggestion.created_by], {
-      company_id: req.company.id, title: 'Your suggestion: not now', message: `${suggestion.title}${answer ? `: ${answer}` : ''}`, type: 'SUGGESTION_DECLINED', link: '/dashboard',
-    });
+      company_id: req.company.id, title: 'Your suggestion: not now', message: `${req.user.name || 'A manager'} said not now to '${suggestion.title}'${answer ? `: ${answer}` : '.'}`, type: 'SUGGESTION_DECLINED', link: '/dashboard',
+    }, { actor_id: req.user.id });
     res.status(200).json({ success: true, message: 'They have been told.' });
   } catch (error) {
     failed(res, 'Decline suggestion', 'Could not save that. Please try again.', error);
