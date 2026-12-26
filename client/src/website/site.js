@@ -144,40 +144,51 @@ $('#approve').addEventListener('click', () => {
 });
 $('#fine').addEventListener('click', () => step('fine', 'Café Marigold: looks good', -2, -3));
 
-/* The clock runs from one hour to the next as the page moves, and the last one puts the lights out. */
+/* The day. The clock turns to the hour of the part that is read, and the last one puts the lights out. The page only says
+   which part that is; the browser moves the rest by itself, so nothing waits for the scrolling. */
 const day = $('.day');
 const hours = $('.hours');
-const clock = $('.clock span');
-const moments = [...document.querySelectorAll('.hours [data-time]')].map((el) => {
-  const [h, m] = el.dataset.time.split(':').map(Number);
-  return { el, minutes: h * 60 + m };
-});
+const thread = $('.thread');
+const strands = $('.strands');
+const moments = [...document.querySelectorAll('.hours [data-time]')];
 const top = $('.top');
 const grounds = [...document.querySelectorAll('[data-tone]:not(.top)')];
+document.documentElement.classList.add('running');
 day.classList.add('running');
+
+const clock = $('.clock span');
+clock.innerHTML = moments[0].dataset.time.replace(/\d/g, () => `<span class="wheel"><span>${'0123456789'.replace(/\d/g, '<i>$&</i>')}</span></span>`);
+const wheels = [...clock.querySelectorAll('.wheel > span')];
+const turn = (time) => [...time.replace(':', '')].forEach((digit, i) => { wheels[i].style.transform = `translateY(-${digit * 10}%)`; });
+
+let part = -1;
+let words = 0;
+const read = (next) => {
+  if (next === part) return;
+  part = next;
+  turn(moments[part].dataset.time);
+  const dark = part === moments.length - 1;
+  if (dark === day.classList.contains('dark')) return;
+  day.classList.toggle('dark', dark);
+  clearTimeout(words);
+  words = setTimeout(() => day.classList.toggle('night', dark), calm ? 0 : 230);
+};
 
 let asked = false;
 const look = () => {
   asked = false;
   // Read first, write after: the page is laid out once.
-  const line = innerHeight * 0.5;
-  const at = moments.map(({ el }) => { const b = el.getBoundingClientRect(); return b.top + Math.min(b.height / 2, innerHeight * 0.4); });
+  const height = innerHeight;
   const box = hours.getBoundingClientRect();
   const ground = grounds.findLast((el) => el.getBoundingClientRect().top <= 34) || grounds[0];
-  let minutes = moments[0].minutes;
-  for (let i = 1; i < at.length; i += 1) {
-    if (line < at[i - 1]) break;
-    // It rests at each hour for a while before it runs on.
-    const t = ease(clamp((clamp((line - at[i - 1]) / (at[i] - at[i - 1])) - 0.42) / 0.5));
-    minutes = moments[i - 1].minutes + (moments[i].minutes - moments[i - 1].minutes) * t;
+  const next = Math.max(0, moments.findLastIndex((el) => el.getBoundingClientRect().top <= height * 0.45));
+  const hidden = box.height - clamp(height * 0.9 - box.top, 0, box.height);
+  read(next);
+  if (box.top < height && box.bottom > 0) {
+    thread.style.transform = `translateY(${-hidden}px)`;
+    strands.style.transform = `translateY(${hidden}px)`;
   }
-  const shows = Math.round(minutes);
-  const text = `${String(Math.floor(shows / 60)).padStart(2, '0')}:${String(shows % 60).padStart(2, '0')}`;
-  const night = shows >= 1050;
-  if (clock.textContent !== text) clock.textContent = text;
-  day.classList.toggle('night', night);
-  hours.style.setProperty('--seen', `${clamp((line + innerHeight * 0.4 - box.top) / box.height) * 100}%`);
-  const tone = ground === day && night ? 'night' : ground.dataset.tone;
+  const tone = ground === day && part === moments.length - 1 ? 'night' : ground.dataset.tone;
   if (top.dataset.tone !== tone) {
     top.dataset.tone = tone;
     $('meta[name="theme-color"]').content = { red: '#8e1f2f', light: '#f4f5f7', night: '#0b0c0f' }[tone];
@@ -187,6 +198,23 @@ const ask = () => { if (!asked) { asked = true; requestAnimationFrame(look); } }
 addEventListener('scroll', ask, { passive: true });
 addEventListener('resize', ask);
 look();
+
+/* What plays when it is reached: a part of the day line by line, and the large words and lists further down. */
+const once = new IntersectionObserver((entries) => entries.forEach((entry) => {
+  if (!entry.isIntersecting) return;
+  entry.target.classList.add('on');
+  once.unobserve(entry.target);
+}), { rootMargin: '0px 0px -18% 0px' });
+moments.forEach((el) => {
+  const piece = el.querySelector('.piece');
+  const inside = piece.matches('.evening') ? piece.querySelectorAll('li') : piece.matches('.chat') ? piece.children : piece.querySelectorAll('li, .warn');
+  [...el.querySelector('.say').children, ...(piece.matches('.chat') ? [] : [piece]), ...inside].forEach((line, n) => {
+    line.classList.add('cue');
+    line.style.setProperty('--n', n);
+  });
+  once.observe(el);
+});
+document.querySelectorAll('.big, .goals .sub, .two > div, .questions details, .last').forEach((el) => { el.classList.add('cue'); once.observe(el); });
 
 new IntersectionObserver(([entry], watch) => {
   if (!entry.isIntersecting) return;
