@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import useSwitchCompany from '../hooks/useSwitchCompany';
-import NoticeIcon from './noticeIcons';
+import NoticeText from './NoticeText';
 import { useIsPhone } from '../hooks/useIsPhone';
 import useLive from '../hooks/useLive';
 import API from '../services/api';
@@ -119,13 +119,7 @@ export default function NotificationCenter() {
                 {notifications.map((n) => (
                   <li key={n.id}>
                     <button type="button" onClick={() => openNotice(n)} className="flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2/60">
-                      <span aria-hidden="true" className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${n.is_read ? '' : 'bg-accent-text'}`} />
-                      <span className="mt-0.5"><NoticeIcon type={n.type} /></span>
-                      <span className="min-w-0 flex-1">
-                        <span className={`block truncate text-sm ${n.is_read ? 'text-fg-2' : 'font-semibold text-fg'}`}>{n.title}</span>
-                        <span className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-fg-3">{n.message}</span>
-                      </span>
-                      <span className="shrink-0 text-2xs font-mono text-fg-3">{new Date(n.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span>
+                      <NoticeText small notice={n} when={new Date(n.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })} />
                     </button>
                   </li>
                 ))}
