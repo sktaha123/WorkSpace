@@ -13,8 +13,8 @@ export const exampleReceipt = () => {
     checked_by: 'Meera Patil',
     answer: null,
     photos: [
-      { id: 'before', kind: 'BEFORE', url: '/example/before.svg', taken_at: at(10, 12) },
-      { id: 'after', kind: 'AFTER', url: '/example/after.svg', taken_at: at(11, 40) },
+      { id: 'before', kind: 'BEFORE', url: '/example/before.webp', taken_at: at(10, 12) },
+      { id: 'after', kind: 'AFTER', url: '/example/after.webp', taken_at: at(11, 40) },
     ],
   };
 };
