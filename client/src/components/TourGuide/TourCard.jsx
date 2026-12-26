@@ -138,54 +138,13 @@ export default function TourCard({ step, stepIndex, totalSteps, onNext, onSkip, 
       }}
     >
       {committed.pos.arrowEl}
-      <div
-        style={{
-          background: 'var(--ws-surface-2)',
-          border: '1px solid var(--ws-line-strong)',
-          borderRadius: '16px',
-          padding: '18px 20px',
-          boxShadow: 'var(--ws-shadow-pop)',
-          fontFamily: "'Plus Jakarta Sans', 'Inter', sans-serif",
-        }}
-      >
-        <span
-          style={{
-            display: 'inline-block',
-            fontSize: '10px',
-            fontWeight: 700,
-            letterSpacing: '0.06em',
-            textTransform: 'uppercase',
-            color: 'var(--ws-accent-text)',
-            background: 'var(--ws-accent-soft)',
-            borderRadius: '99px',
-            padding: '2px 10px',
-            marginBottom: '10px',
-          }}
-        >
-          {committed.stepIndex + 1} of {totalSteps}
-        </span>
-
-        <h3 style={{ margin: '0 0 6px', fontSize: '14px', fontWeight: 700, color: 'var(--ws-fg)', lineHeight: 1.3 }}>
-          {committed.step.title}
-        </h3>
-
-        <p style={{ margin: '0 0 16px', fontSize: '12.5px', color: 'var(--ws-fg-2)', lineHeight: 1.6 }}>
-          {committed.step.body}
-        </p>
-
-        <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-          <button
-            onClick={onSkip}
-            style={{ fontSize: '12px', fontWeight: 600, color: 'var(--ws-fg-3)', background: 'none', border: 'none', cursor: 'pointer', padding: '6px 10px', borderRadius: '10px' }}
-          >
-            Skip tour
-          </button>
-          <button
-            onClick={onNext}
-            style={{ fontSize: '12px', fontWeight: 700, color: 'var(--ws-accent-fg)', background: 'var(--ws-accent)', border: 'none', cursor: 'pointer', padding: '6px 16px', borderRadius: '10px' }}
-          >
-            {isLast ? 'Done' : 'Next'}
-          </button>
+      <div role="dialog" aria-label={committed.step.title} className="rounded-xl border border-line-strong bg-surface-2 p-5" style={{ boxShadow: 'var(--ws-shadow-pop)' }}>
+        <p className="text-xs text-fg-3">{committed.stepIndex + 1} of {totalSteps}</p>
+        <h3 className="mt-1 text-base font-semibold text-fg">{committed.step.title}</h3>
+        <p className="mt-1 text-sm text-fg-2">{committed.step.body}</p>
+        <div className="mt-4 flex justify-end gap-2">
+          {!isLast && <button type="button" onClick={onSkip} className="ws-btn-secondary">Skip</button>}
+          <button type="button" onClick={onNext} className="ws-btn-primary">{isLast ? 'Done' : 'Next'}</button>
         </div>
       </div>
     </div>

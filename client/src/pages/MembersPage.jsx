@@ -285,6 +285,7 @@ export default function MembersPage() {
   if (failed) return <LoadFailed onRetry={reload} />;
 
   const inToday = members.filter((m) => attendanceMap[m.user_id]).length;
+  const alone = members.length === 1; // nothing to count, find or filter yet
   const openInvite = () => { setShowInvitePanel(true); setInviteQueue([]); setInviteSearch(''); setInviteSearchResults([]); };
   const roleCounts = Object.fromEntries(ROLES.map((r) => [r.id, members.filter((m) => m.role === r.id).length]));
 
@@ -302,17 +303,17 @@ export default function MembersPage() {
 
       {canInviteMembers && <JoinRequests companyId={companyId} onJoined={() => reload({ quiet: true })} />}
 
-      <Overview
+      {!alone && <Overview
         headline={canViewAllAttendance ? `${inToday} of ${members.length} in today` : `${members.length} ${members.length === 1 ? 'person' : 'people'} in ${activeCompany?.name}`}
         segments={canViewAllAttendance ? [
           { key: 'IN', label: 'Marked present', bar: 'bg-ok', value: inToday },
           { key: 'OUT', label: 'Not marked', bar: 'bg-fg-3', value: members.length - inToday },
         ] : []}
-      />
+      />}
 
       <div className={`grid grid-cols-1 items-start gap-y-8 ${beside.id ? '' : 'xl:grid-cols-[minmax(0,1fr)_300px] xl:gap-x-14'}`}>
         <section className="ws-section overflow-hidden" aria-label="People">
-          <div className="border-b border-line px-4 pb-4 sm:px-5">
+          {!alone && <div className="border-b border-line px-4 pb-4 sm:px-5">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3" />
               <input
@@ -332,16 +333,17 @@ export default function MembersPage() {
                 options={[{ value: 'ALL', label: 'Everyone' }, ...ROLES.filter((r) => roleCounts[r.id]).map((r) => ({ value: r.id, label: `${roleLabel(r.id)} ${roleCounts[r.id]}` }))]}
               />
             </div>
-          </div>
+          </div>}
           {filteredMembers.length === 0 ? (
             <EmptyState scene="people" title="No one matches" description="Try another name, or choose All roles." />
           ) : (
             <ul className="ws-stagger divide-y divide-line">{filteredMembers.map(memberRow)}</ul>
           )}
+          {alone && canInviteMembers && <EmptyState scene="people" title="Only you so far" description="Send your team one link on WhatsApp. You accept each person." />}
         </section>
 
         <aside className="space-y-4">
-          <section className={`ws-section p-2 max-lg:hidden ${beside.id ? 'hidden' : ''}`} aria-label="Filter by role">
+          <section className={`ws-section p-2 max-lg:hidden ${beside.id || alone ? 'hidden' : ''}`} aria-label="Filter by role">
             <h2 className="px-2 pb-1 pt-2 text-sm font-semibold text-fg">Roles</h2>
             {[{ id: 'ALL', can: null }, ...ROLES].map((r) => (
               <button

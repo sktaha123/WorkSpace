@@ -8,10 +8,10 @@ import { createThreads } from '../../utils/threads';
 // the canvas only draws the thread (see utils/threads.js).
 const TODAY = 57;
 const GOALS = [
-  { title: 'Launch the new website', pct: 64, state: 'On track', text: 'text-ok', loose: [196, 40, 62], tied: [53, 201, 130] },
-  { title: 'Ship the pricing page', pct: 75, state: 'On track', text: 'text-ok', loose: [236, 104, 66], tied: [53, 201, 130] },
-  { title: 'Win 40 paying teams', pct: 41, state: 'At risk', text: 'text-warn', loose: [128, 24, 44], tied: [244, 171, 60] },
-  { title: 'Publish customer stories', pct: 18, state: 'Off track', text: 'text-bad', loose: [240, 170, 160], tied: [244, 89, 95] },
+  { title: 'Finish 120 repairs', pct: 64, state: 'On track', text: 'text-ok', loose: [196, 40, 62], tied: [53, 201, 130] },
+  { title: 'Answer the same day', pct: 75, state: 'On track', text: 'text-ok', loose: [236, 104, 66], tied: [53, 201, 130] },
+  { title: 'Win 40 regular customers', pct: 41, state: 'At risk', text: 'text-warn', loose: [128, 24, 44], tied: [244, 171, 60] },
+  { title: 'Open the second shop', pct: 18, state: 'Off track', text: 'text-bad', loose: [240, 170, 160], tied: [244, 89, 95] },
 ];
 
 export default function ThreadHero({ calm, onMore }) {
@@ -78,6 +78,7 @@ export default function ThreadHero({ calm, onMore }) {
             <span className="ws-lp-mask block"><span data-rise className="block">Know where</span></span>
             <span className="ws-lp-mask block"><span data-rise className="block">the work stands.</span></span>
           </h1>
+          <p data-soft className="mt-5 max-w-[34ch] text-lead leading-snug text-fg-2 lg:max-w-[50ch] lg:mt-6">Your team sends a photo when a job is done. You approve it, and your customer can see it.</p>
           <div data-soft className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4 lg:mt-10">
             <Link to="/register" className="ws-lp-button">Start free</Link>
             <a href="#how" onClick={onMore} className="flex h-12 items-center text-lead underline-offset-4 hover:underline">See how it works</a>
@@ -90,7 +91,7 @@ export default function ThreadHero({ calm, onMore }) {
             <ul className="space-y-7 lg:space-y-[clamp(18px,3.4svh,36px)]">
               {GOALS.map((goal) => (
                 <li key={goal.title}>
-                  <span data-label className="mb-2 flex justify-between gap-4 text-lead"><span>{goal.title}</span><span className={goal.text}>{goal.state}</span></span>
+                  <span data-label className="mb-2 flex justify-between gap-4 text-lead"><span>{goal.title}</span><span className={`shrink-0 ${goal.text}`}>{goal.state}</span></span>
                   <span data-track className="block h-6 lg:h-[clamp(24px,4.4svh,42px)]">
                     {plain && <span data-label className="block h-full" style={{ width: `${goal.pct}%`, background: `rgb(${goal.tied})` }} />}
                   </span>

@@ -91,8 +91,8 @@ function Landing() {
             </Link>
             <nav aria-label="Page" className="hidden gap-7 text-base lg:flex">
               <a href="#how" onClick={jump('how')} className="underline-offset-4 hover:underline">How it works</a>
-              <a href="#screens" onClick={jump('screens')} className="underline-offset-4 hover:underline">Screens</a>
               <a href="#customers" onClick={jump('customers')} className="underline-offset-4 hover:underline">Customers</a>
+              <a href="#screens" onClick={jump('screens')} className="underline-offset-4 hover:underline">Screens</a>
               <a href="#phone" onClick={jump('phone')} className="underline-offset-4 hover:underline">Phone</a>
             </nav>
             <div className="ml-auto flex items-center gap-1 whitespace-nowrap">
@@ -105,8 +105,8 @@ function Landing() {
         <main>
           <ThreadHero calm={calm} onMore={jump('how')} />
           <Story calm={calm} />
-          <Reel calm={calm} />
           <Proof calm={calm} />
+          <Reel calm={calm} />
           <Pocket calm={calm} />
           <section id="questions" data-tone="paper" className="ws-light scroll-mt-16 ws-lp-paper py-20 text-fg lg:py-28">
             <div className="ws-lp-wrap">

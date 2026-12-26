@@ -1,23 +1,21 @@
-import { useCallback, useState } from 'react';
+import { lazy, useCallback, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import API from '../services/api';
 import useLoad from '../hooks/useLoad';
 import { RouteSkeleton } from './SkeletonLoader';
 import { useAuth } from '../context/AuthContext';
 import { needsCompany } from '../utils/sections';
-import PageHeader from './PageHeader';
-import SetupSteps from './SetupSteps';
-import ClosedCompanies from './account/ClosedCompanies';
+
+const CreateCompany = lazy(() => import('../pages/CreateCompany'));
 
 /** Asked to join with a link: say who they wait for. LiveProvider opens the company when they are accepted. */
 function NoCompany() {
-  const { closedCompanies } = useAuth();
   const [waiting, setWaiting] = useState([]);
   const load = useCallback(async () => {
     const { data } = await API.get('/join/mine');
     return () => setWaiting(data.requests || []);
   }, []);
-  const { loading } = useLoad(load, ['notifications']); // when it fails, the usual setup is still right
+  const { loading } = useLoad(load, ['notifications']); // when it fails, creating one is still right
   if (loading) return <RouteSkeleton />;
 
   if (waiting.length) {
@@ -31,22 +29,12 @@ function NoCompany() {
       </div>
     );
   }
-  return (
-    <div className="space-y-6 px-4 py-6 sm:px-6 lg:px-8">
-      <PageHeader
-        title="Welcome to Goalstrand"
-        description="A few small steps and your team can start."
-        actions={<Link to="/invites" className="ws-btn-secondary">I have an invitation</Link>}
-      />
-      {closedCompanies.length > 0 && <div className="ws-section divide-y divide-line"><ClosedCompanies /></div>}
-      <SetupSteps />
-    </div>
-  );
+  return <CreateCompany first />;
 }
 
 /**
  * Company screens cannot load without a company (they used to show placeholders forever).
- * A new account gets the workspace setup instead. A failed load says so and offers a retry.
+ * A new account names its company right there. A failed load says so and offers a retry.
  */
 export default function CompanyGate({ children }) {
   const { activeCompany, profileError, refreshProfile } = useAuth();

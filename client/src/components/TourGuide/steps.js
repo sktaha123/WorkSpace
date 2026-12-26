@@ -1,51 +1,12 @@
-// Steps ordered from most essential → least essential based on feature dependencies.
-// Without a Company, nothing else works — so it comes first.
+// What the menu holds, for someone who opens a company for the first time. A step without its menu item is left out.
 const TOUR_STEPS = [
-  {
-    target: '.tour-company',
-    title: 'Create Your Workspace',
-    body: 'Create or select a company. Everything else lives inside it.',
-    side: 'right',
-  },
-  {
-    target: '.tour-members',
-    title: 'Build Your Team',
-    body: 'Invite members to your company. You must have members before you can assign tasks or start projects.',
-    side: 'right',
-  },
-  {
-    target: '.tour-okrs',
-    feature: 'GOALS',
-    title: 'Set goals',
-    body: 'Set goals with measurable key results for the company, departments and individuals, then check in on progress each cycle.',
-    side: 'right',
-  },
-  {
-    target: '.tour-projects',
-    feature: 'PROJECTS',
-    title: 'Organize With Projects',
-    body: 'Create projects to group related tasks under one deadline and see how many are finished.',
-    side: 'right',
-  },
-  {
-    target: '.tour-tasks',
-    title: 'My work',
-    body: 'Create tasks, assign them and move them across the board.',
-    side: 'right',
-  },
-  {
-    target: '.tour-chat',
-    title: 'Communicate in Real Time',
-    body: 'Message your team. Channels are organized by company and department.',
-    side: 'right',
-  },
-  {
-    target: '.tour-verify',
-    owner: true,
-    title: 'Verify Your Company',
-    body: 'Submit your documents to get a verified badge on your company.',
-    side: 'right',
-  },
-];
+  { target: '.tour-company', title: 'Your company', body: 'Its name is always here. In more than one company, switch from here.' },
+  { target: '.tour-tasks', title: 'My work', body: 'What to do, in order of what is due first.' },
+  { target: '.tour-projects', feature: 'PROJECTS', title: 'Projects', body: 'Tasks that belong together, with one deadline.' },
+  { target: '.tour-okrs', feature: 'GOALS', title: 'Goals', body: 'What the company wants to reach, and how far it is.' },
+  { target: '.tour-members', title: 'People', body: 'Who is in the company, and how to reach them.' },
+  { target: '.tour-chat', title: 'Chat', body: 'Talk to one person, a group or everyone.' },
+  { target: '.tour-verify', owner: true, title: 'Settings', body: 'The company page, what is turned on, and getting verified.' },
+].map((step) => ({ side: 'right', ...step }));
 
 export default TOUR_STEPS;

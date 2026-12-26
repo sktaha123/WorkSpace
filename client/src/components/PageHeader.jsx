@@ -20,7 +20,7 @@ export default function PageHeader({ title, description, actions, more, keepDesc
         {named ? <h2 className="sr-only">{title}</h2> : beside ? <div className="flex items-start justify-between gap-3"><PageTitle>{title}</PageTitle>{more}</div> : <PageTitle>{title}</PageTitle>}
         {description && <p className={`text-sm text-fg-3 ${named ? '' : 'mt-1'} ${keepDescription ? '' : 'max-lg:hidden'}`}>{description}</p>}
       </div>
-      {(actions || (more && !beside)) && <div className="flex flex-wrap items-center gap-2 empty:hidden">{actions}{!beside && more}</div>}
+      {(actions || (more && !beside)) && <div className="flex flex-wrap items-center gap-2 empty:hidden">{actions}{!beside && more && <div className="max-lg:ml-auto">{more}</div>}</div>}
     </header>
   );
 }
