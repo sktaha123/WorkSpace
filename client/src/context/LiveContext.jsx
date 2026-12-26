@@ -42,8 +42,8 @@ export function LiveProvider({ children }) {
     // While the app is hidden, a phone with alerts on sounds by itself.
     const sound = () => { if (!document.hidden || !alertsAreOn(userId)) playSound(); };
     socket.on('notification', (notification) => {
-      // Accepted somewhere new: that company comes with the profile.
-      changed(notification?.type === 'JOIN_ACCEPTED' ? undefined : 'notifications');
+      // These change which companies there are, and those come with the profile.
+      changed(['JOIN_ACCEPTED', 'COMPANY_CLOSED', 'COMPANY_OPENED'].includes(notification?.type) ? undefined : 'notifications');
       sound();
     });
     socket.on('new_message', (message) => {

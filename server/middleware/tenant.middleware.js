@@ -46,6 +46,10 @@ const checkCompanyAccess = async (req, res, next) => {
       return res.status(403).json({ success: false, message: 'This company has been suspended.' });
     }
 
+    if (company.status === 'CLOSED' && !isSuperAdmin) {
+      return res.status(403).json({ success: false, code: 'COMPANY_CLOSED', message: 'This company is closed.' });
+    }
+
     // Super Admin bypass
     if (isSuperAdmin) {
       req.company = company;

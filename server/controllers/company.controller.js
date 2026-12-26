@@ -1,4 +1,5 @@
 const { supabaseAdmin } = require('../config/supabase');
+const { isOpen } = require('../config/closing');
 const { announce } = require('../utils/live');
 const { tell } = require('../utils/notify');
 const crypto = require('crypto');
@@ -211,7 +212,7 @@ exports.getUserCompanies = async (req, res) => {
       .eq('status', 'ACTIVE');
 
     if (error) throw error;
-    res.status(200).json({ success: true, memberships: redactMemberships(memberships) });
+    res.status(200).json({ success: true, memberships: redactMemberships(memberships).filter((m) => m.companies?.status !== 'CLOSED') });
   } catch (error) {
     console.error('Get My Companies Error:', error.message);
     res.status(500).json({ success: false, message: 'Could not load companies. Try again.' });
@@ -268,52 +269,6 @@ exports.getCompanyDetails = async (req, res) => {
   } catch (error) {
     console.error('Get Company Details Error:', error.message || error);
     res.status(500).json({ success: false, message: 'Could not load company details. Try again.' });
-  }
-};
-
-// PATCH /api/companies/:companyId/members/:memberId/directory-visibility
-exports.toggleDirectoryVisibility = async (req, res) => {
-  try {
-    const { memberId } = req.params;
-    const { directoryVisible } = req.body;
-
-    if (!isUuid(memberId)) {
-      return res.status(404).json({ success: false, message: 'Member not found.' });
-    }
-
-    if (typeof directoryVisible !== 'boolean') return res.status(400).json({ success: false, message: 'Say whether to show this person.' });
-
-    // Users can toggle their own visibility, or owners/admins can toggle
-    const { data: member } = await supabaseAdmin
-      .from('company_members')
-      .select('*')
-      .eq('id', memberId)
-      .eq('company_id', req.company.id)
-      .single();
-
-    if (!member) {
-      return res.status(404).json({ success: false, message: 'Member not found.' });
-    }
-
-    const isSelf = member.user_id === req.user.id;
-
-    if (!isSelf && !isOwnerOrAdmin(req)) {
-      return res.status(403).json({ success: false, message: 'Permission denied.' });
-    }
-
-    const { data: updated, error } = await supabaseAdmin
-      .from('company_members')
-      .update({ directory_visible: directoryVisible })
-      .eq('id', member.id)
-      .select()
-      .single();
-
-    if (error) throw error;
-
-    res.status(200).json({ success: true, message: 'Directory visibility updated.', member: updated });
-  } catch (error) {
-    console.error('Toggle Directory Visibility Error:', error.message);
-    res.status(500).json({ success: false, message: 'Could not update visibility. Try again.' });
   }
 };
 
@@ -681,7 +636,7 @@ exports.getMyInvitations = async (req, res) => {
   try {
     const { data, error } = await supabaseAdmin
       .from('invitations')
-      .select('*, companies(name, id, unique_id)')
+      .select('*, companies(name, id, unique_id, status)')
       .eq('recipient_user_id', req.user.id)
       .eq('status', 'PENDING')
       .gt('expires_at', new Date().toISOString())
@@ -689,7 +644,7 @@ exports.getMyInvitations = async (req, res) => {
 
     if (error) throw error;
 
-    res.status(200).json({ success: true, invitations: data || [] });
+    res.status(200).json({ success: true, invitations: data.filter((i) => isOpen(i.companies)) });
   } catch (error) {
     console.error('Get My Invitations Error:', error.message);
     res.status(500).json({ success: false, invitations: [], message: 'Could not load your invitations. Try again.' });
@@ -708,7 +663,7 @@ exports.getPublicCompany = async (req, res) => {
     const [{ data: company, error }, { count: memberCount, error: memberError }, { data: myMembership, error: mineError }] = await Promise.all([
       supabaseAdmin
         .from('companies')
-        .select('id, name, description, logo, industry, company_type, website, city, state, country, employee_count, social_links, verification_status, is_verified, created_at, unique_id')
+        .select('id, name, description, logo, industry, company_type, website, city, state, country, employee_count, social_links, verification_status, is_verified, created_at, unique_id, status')
         .eq('id', companyId)
         .maybeSingle(),
       // How many people it has, which everyone may see
@@ -726,12 +681,13 @@ exports.getPublicCompany = async (req, res) => {
         .maybeSingle(),
     ]);
     if (error || memberError || mineError) throw error || memberError || mineError;
-    if (!company) return res.status(404).json({ success: false, message: 'Company not found.' });
+    if (!isOpen(company)) return res.status(404).json({ success: false, message: 'Company not found.' });
 
+    const { status: _status, ...shown } = company;
     res.status(200).json({
       success: true,
       company: {
-        ...company,
+        ...shown,
         member_count: memberCount || 0,
         viewer_membership: myMembership || null,
       },

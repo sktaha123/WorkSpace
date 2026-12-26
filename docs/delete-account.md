@@ -24,9 +24,9 @@ The name stays on that work as "Ravi Patil (left)".
 
 ## Owners
 
-`close_account` refuses anyone who owns a company. They first hand it over: Company settings, "Hand over the company" (`POST /api/companies/:id/hand-over`). The new owner must be an active member, and the old one becomes an admin. This is the only way an owner's role can go down (`private.protect_owner_membership`).
+`close_account` refuses anyone who owns a company. They first hand it over, or close it (docs/close-company.md): Company settings, "Hand over the company" (`POST /api/companies/:id/hand-over`). The new owner must be an active member, and the old one becomes an admin. This is the only way an owner's role can go down (`private.protect_owner_membership`).
 
-Closing a whole company is not built. An owner with nobody to hand it to cannot delete their account in the app yet.
+A closed company does not count. If its owner deletes their account, only another owner can still open it again.
 
 ## Good to know
 

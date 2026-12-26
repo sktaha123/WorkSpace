@@ -1,4 +1,5 @@
 const { supabaseAdmin } = require('../config/supabase');
+const { isOpen } = require('../config/closing');
 const { isUuid } = require('../utils/input');
 const { isChatParticipant, chatMemberIds, WHOLE_CHAT } = require('../utils/access');
 const logger = require('../utils/logger');
@@ -20,7 +21,7 @@ const canEnterCompany = async (user, companyId) => {
   ]);
   if (!company) return false;
   if (user.isSuperAdmin) return true;
-  return company.status !== 'SUSPENDED' && member?.status === 'ACTIVE';
+  return isOpen(company) && member?.status === 'ACTIVE';
 };
 
 /** The chat, when this person may enter it. */
@@ -135,6 +136,15 @@ const initSocket = (io) => {
   });
 };
 
+/** Nobody hears anything from a company that closed. */
+const emptyCompany = async (io, companyId) => {
+  if (!io) return;
+  const { data: chats } = await supabaseAdmin.from('chats').select('id').eq('company_id', companyId);
+  const rooms = [`company_${companyId}`, ...(chats || []).map((c) => `chat_${c.id}`)];
+  io.in(rooms).socketsLeave(rooms);
+  for (const [socketId, info] of onlineUsers) if (info.companyId === companyId) onlineUsers.delete(socketId);
+};
+
 /** Remove a user from every room of a company after removal or deactivation. */
 const evictFromCompany = async (io, userId, companyId) => {
   if (!io) return;
@@ -149,4 +159,4 @@ const evictFromCompany = async (io, userId, companyId) => {
   publishPresence(io, companyId);
 };
 
-module.exports = { initSocket, evictFromCompany, messageRooms, typingRooms };
+module.exports = { initSocket, emptyCompany, evictFromCompany, messageRooms, typingRooms };

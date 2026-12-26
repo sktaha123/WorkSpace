@@ -2,6 +2,7 @@
 // (docs/join-by-link.md).
 const crypto = require('crypto');
 const { supabaseAdmin } = require('../config/supabase');
+const { isOpen } = require('../config/closing');
 const { isUuid } = require('../utils/input');
 const { announce } = require('../utils/live');
 const { tell } = require('../utils/notify');
@@ -31,7 +32,7 @@ const workingLink = async (token) => {
   const { data, error } = await supabaseAdmin
     .from('join_links').select('created_at, expires_at, created_by, companies(id, name, status)').eq('token', token).maybeSingle();
   if (error) throw error;
-  return data && new Date(data.expires_at) > new Date() && data.companies?.status !== 'SUSPENDED' ? data : null;
+  return data && new Date(data.expires_at) > new Date() && isOpen(data.companies) ? data : null;
 };
 
 // ---- The company's side (Owner / Admin)

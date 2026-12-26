@@ -14,6 +14,7 @@ import { shrinkPhoto } from '../utils/photo';
 import toast from 'react-hot-toast';
 import useUnsaved from '../hooks/useUnsaved';
 import { Spinner } from '../components/Brand';
+import ClosedCompanies from '../components/account/ClosedCompanies';
 import DeleteAccount from '../components/account/DeleteAccount';
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -27,7 +28,7 @@ const PRIVACY_TOGGLES = [
 ];
 
 export default function Profile() {
-  const { user, refreshProfile } = useAuth();
+  const { user, closedCompanies, refreshProfile } = useAuth();
   const { role } = usePermissions();
 
   const [formData, setFormData] = useState({
@@ -180,6 +181,7 @@ export default function Profile() {
     { id: 'details', label: 'Your details' },
     { id: 'privacy', label: 'Who can see it' },
     { id: 'appearance', label: 'Appearance' },
+    ...(closedCompanies.length ? [{ id: 'closed', label: 'Closed companies' }] : []),
     { id: 'delete', label: 'Delete my account' },
   ];
 
@@ -295,6 +297,7 @@ export default function Profile() {
           </SettingsRow>
         </SettingsSection>
 
+        {closedCompanies.length > 0 && <SettingsSection id="closed" title="Closed companies"><ClosedCompanies /></SettingsSection>}
         <DeleteAccount />
       </SettingsLayout>
     </div>

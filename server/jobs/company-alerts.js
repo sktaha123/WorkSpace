@@ -1,4 +1,5 @@
 const { supabaseAdmin } = require('../config/supabase');
+const { isOpen } = require('../config/closing');
 const { pushNotification } = require('../utils/push');
 const logger = require('../utils/logger');
 const { clock, mondayOf } = require('../utils/clock');
@@ -55,7 +56,7 @@ const companyAlert = ({ name, column, roles, from, until, onDay = () => true, ty
     try {
       const companies = await read(supabaseAdmin.from('companies').select(`id, name, status, level, extra_features, ${column}`)
         .or(`${column}.is.null,${column}.lt.${today}`));
-      for (const company of companies.filter((c) => c.status !== 'SUSPENDED' && (!feature || hasFeature(c, feature)))) {
+      for (const company of companies.filter((c) => isOpen(c) && (!feature || hasFeature(c, feature)))) {
         let claimed = false;
         try {
           claimed = await claim(company, today);

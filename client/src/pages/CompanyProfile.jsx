@@ -5,15 +5,15 @@ import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import {
-  Shield, Camera, Eye, EyeOff, ShieldCheck
+  Shield, Camera, ShieldCheck
 } from 'lucide-react';
-import { roleLabel } from '../utils/roles';
 import SettingsLayout, { SettingsSection, SettingsRow } from '../components/settings/SettingsLayout';
 import toast from 'react-hot-toast';
 import { shrinkPhoto } from '../utils/photo';
 import useUnsaved from '../hooks/useUnsaved';
 import SetupSection from '../components/settings/SetupSection';
 import HandOverSection from '../components/settings/HandOverSection';
+import CloseSection from '../components/settings/CloseSection';
 import StorageSection from '../components/settings/StorageSection';
 import AccessRestricted from '../components/AccessRestricted';
 import LoadFailed from '../components/LoadFailed';
@@ -28,21 +28,11 @@ const COMPANY_TYPES = [
 
 const SOCIAL_PLATFORMS = ['linkedin', 'twitter', 'facebook', 'instagram', 'youtube', 'website'];
 
-const getDisplayName = (person, fallback = 'User') => {
-  if (!person) return fallback;
-  return person.name?.trim() || person.username?.trim() || person.email?.split('@')[0] || fallback;
-};
-
-const getHandle = (person, fallback = 'user') => {
-  if (!person) return fallback;
-  return person.username?.trim() || person.email?.split('@')[0] || fallback;
-};
-
 const MAX_LOGO = 500 * 1024; // the server takes no more
 const LOGO_PIXELS = 512 * 512;
 
 function Settings() {
-  const { activeCompany, user, updateActiveCompany, refreshProfile } = useAuth();
+  const { activeCompany, updateActiveCompany, refreshProfile } = useAuth();
   const companyId = activeCompany?.id;
   // Owners and Admins edit the profile; the server enforces the same rule.
   const { canEditCompanyProfile: canManage, isOwner, isSuperAdmin } = usePermissions();
@@ -184,24 +174,6 @@ function Settings() {
     }
   };
 
-  const handleToggleMemberVisibility = async (memberId, currentVisible) => {
-    try {
-      const res = await API.patch(`/companies/${activeCompany.id}/members/${memberId}/directory-visibility`, {
-        directoryVisible: !currentVisible,
-      });
-
-      if (res.data.success) {
-        toast.success(currentVisible ? 'Hidden from the directory' : 'Listed in the directory');
-        setCompanyDetails(prev => ({
-          ...prev,
-          company_members: prev.company_members.map(m => m.id === memberId ? { ...m, directory_visible: !currentVisible } : m)
-        }));
-      }
-    } catch {
-      toast.error('Could not change that. Try again.');
-    }
-  };
-
   if (loading) {
     return <PageSkeleton shape="settings" width="max-w-5xl" />;
   }
@@ -236,8 +208,7 @@ function Settings() {
           { id: 'location', label: 'Location' },
           { id: 'links', label: 'Links' },
           ...(canManage ? [{ id: 'storage', label: 'File space' }] : []),
-          { id: 'directory', label: 'Directory' },
-          ...(isOwner ? [{ id: 'hand-over', label: 'Hand over' }] : []),
+          ...(isOwner ? [{ id: 'hand-over', label: 'Hand over' }, { id: 'data', label: 'Company data' }, { id: 'close', label: 'Close the company' }] : []),
         ]}
       >
         <SetupSection canChange={isOwner || isSuperAdmin} />
@@ -307,36 +278,8 @@ function Settings() {
 
         {canManage && <StorageSection companyId={companyId} />}
 
-        <SettingsSection id="directory" title="Directory" description="Choose who is listed for this company.">
-          {people.map((m) => {
-            const p = m.profiles || {};
-            const isVisible = m.directory_visible !== false;
-            const name = getDisplayName(p, 'Member');
-            return (
-              <div key={m.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
-                <Avatar name={p.name || p.username} src={p.avatar_url} size="md" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium text-fg">{name}</p>
-                  <p className="truncate text-xs text-fg-3">@{getHandle(p, 'user')} · {roleLabel(m.role)}</p>
-                </div>
-                <span className="hidden text-xs text-fg-3 sm:inline">{isVisible ? 'Listed' : 'Hidden'}</span>
-                {(m.user_id === user?.id || canManage) && (
-                  <button
-                    type="button"
-                    onClick={() => handleToggleMemberVisibility(m.id, isVisible)}
-                    className="rounded-lg p-1.5 text-fg-3 hover:bg-surface-2 hover:text-fg"
-                    aria-label={isVisible ? `Hide ${name} from the directory` : `List ${name} in the directory`}
-                    title={isVisible ? 'Hide from directory' : 'Show in directory'}
-                  >
-                    {isVisible ? <Eye className="h-4 w-4" /> : <EyeOff className="h-4 w-4" />}
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </SettingsSection>
-
         {isOwner && <HandOverSection people={people} />}
+        {isOwner && <CloseSection />}
       </SettingsLayout>
     </div>
   );

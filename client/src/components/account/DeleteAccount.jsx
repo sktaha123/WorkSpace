@@ -17,7 +17,7 @@ const List = ({ title, lines }) => (
 
 /** The end of the profile page (docs/delete-account.md). An owner hands the company over first. */
 export default function DeleteAccount() {
-  const { user, companies, activeCompany, logout } = useAuth();
+  const { user, companies, closedCompanies, activeCompany, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const owned = companies.filter((m) => m.role === 'OWNER').map((m) => m.companies).filter(Boolean);
 
@@ -31,9 +31,14 @@ export default function DeleteAccount() {
       <div className="space-y-3 px-4 py-4 sm:px-5">
         {owned.length > 0 ? (
           <>
-            <p className="max-w-prose text-sm text-fg-2">You own {owned.map((c) => c.name).join(' and ')}. Hand the company to someone else first, so the team keeps its work.</p>
+            <p className="max-w-prose text-sm text-fg-2">You own {owned.map((c) => c.name).join(' and ')}. Hand it to someone else first, so the team keeps its work. Or close it.</p>
             {owned.some((c) => c.id === activeCompany?.id)
-              ? <Link to="/company-profile#hand-over" className="ws-btn-secondary w-fit">Hand over {activeCompany.name}</Link>
+              ? (
+                <div className="flex flex-wrap gap-2">
+                  <Link to="/company-profile#hand-over" className="ws-btn-secondary">Hand over {activeCompany.name}</Link>
+                  <Link to="/company-profile#close" className="ws-btn-secondary">Close {activeCompany.name}</Link>
+                </div>
+              )
               : <p className="text-sm text-fg-3">Switch to that company, then open Company settings.</p>}
           </>
         ) : (
@@ -47,6 +52,7 @@ export default function DeleteAccount() {
         <List title="What is deleted" lines={GOES} />
         <List title="What your company keeps" lines={STAYS} />
         <p className="text-sm text-fg-2">Your name stays on that work, shown as “{user?.name} (left)”.</p>
+        {closedCompanies.length > 0 && <p className="text-sm text-fg-2">You cannot open {closedCompanies.map((c) => c.name).join(' and ')} again once your account is gone.</p>}
         <p className="text-sm text-fg-2">This signs you out everywhere. Sign in within 7 days to keep your account. After that it cannot come back.</p>
       </ProveItModal>
     </SettingsSection>

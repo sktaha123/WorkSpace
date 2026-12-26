@@ -3,6 +3,7 @@ const { supabaseAdmin, createAuthClient } = require('../config/supabase');
 const { escapeLike, hasStar, safeFileName, words } = require('../utils/input');
 const { redactMemberships } = require('../utils/access');
 const { closesOn } = require('../config/account');
+const { erasedOn } = require('../config/closing');
 const { forgetUser } = require('../utils/signed-in');
 
 const findProfileByUsername = async (username) => {
@@ -95,7 +96,12 @@ exports.getProfile = async (req, res) => {
       success: true,
       user: { ...person, email: req.user.email, closes_on: closingAt ? closesOn(closingAt) : null },
       memberships: redactMemberships(memberships)
+        .filter((m) => m.companies?.status !== 'CLOSED')
         .map((m) => ({ ...m, manages_department: managing.has(m.company_id) })),
+      // For their owners, who can open them again (docs/close-company.md)
+      closed_companies: memberships.filter((m) => m.role === 'OWNER' && m.companies?.status === 'CLOSED')
+        .map(({ companies: c }) => ({ id: c.id, name: c.name, logo: c.logo, erased_on: erasedOn(c.closed_at) }))
+        .filter((c) => new Date(c.erased_on) > new Date()),
     });
   } catch (error) {
     // Never an empty list instead: the app would tell someone that they have no company.

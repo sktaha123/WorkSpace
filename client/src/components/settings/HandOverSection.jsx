@@ -31,7 +31,7 @@ export default function HandOverSection({ people }) {
   return (
     <SettingsSection id="hand-over" title="Hand over the company" description="Someone else becomes the owner, and you become an admin.">
       {others.length === 0 ? (
-        <p className="px-4 py-4 text-sm text-fg-2 sm:px-5">Nobody else is in the company yet. Invite the person who should take over first.</p>
+        <p className="px-4 py-4 text-sm text-fg-2 sm:px-5">Nobody else is in the company yet. Invite the person who should take over first, or close the company below.</p>
       ) : (
         <SettingsRow label="New owner" htmlFor="new-owner">
           <div className="flex max-w-md flex-wrap items-center gap-2">

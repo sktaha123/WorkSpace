@@ -7,9 +7,11 @@ import { useAuth } from '../context/AuthContext';
 import { needsCompany } from '../utils/sections';
 import PageHeader from './PageHeader';
 import SetupSteps from './SetupSteps';
+import ClosedCompanies from './account/ClosedCompanies';
 
 /** Asked to join with a link: say who they wait for. LiveProvider opens the company when they are accepted. */
 function NoCompany() {
+  const { closedCompanies } = useAuth();
   const [waiting, setWaiting] = useState([]);
   const load = useCallback(async () => {
     const { data } = await API.get('/join/mine');
@@ -36,6 +38,7 @@ function NoCompany() {
         description="A few small steps and your team can start."
         actions={<Link to="/invites" className="ws-btn-secondary">I have an invitation</Link>}
       />
+      {closedCompanies.length > 0 && <div className="ws-section divide-y divide-line"><ClosedCompanies /></div>}
       <SetupSteps />
     </div>
   );

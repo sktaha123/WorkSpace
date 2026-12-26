@@ -1,5 +1,6 @@
 import React from 'react';
 import { AlertTriangle } from 'lucide-react';
+import { reportCrash } from '../services/crashes';
 
 /**
  * Catches errors thrown while rendering its children so one broken screen cannot blank the whole app.
@@ -24,8 +25,8 @@ export default class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, info) {
-    // Surfaces in the browser console and any error monitoring added later.
     console.error('UI error caught by ErrorBoundary:', error, info?.componentStack);
+    reportCrash(error);
   }
 
   render() {

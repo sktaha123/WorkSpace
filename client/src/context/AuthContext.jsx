@@ -18,6 +18,7 @@ export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [session, setSession] = useState(null);
   const [companies, setCompanies] = useState([]);
+  const [closedCompanies, setClosedCompanies] = useState([]); // that this person closed and can open again
   const [activeCompany, setActiveCompany] = useState(null);
   const [loading, setLoading] = useState(true);
   // True when the workspace list could not be loaded, so "no company" is not mistaken for a new account.
@@ -26,10 +27,11 @@ export const AuthProvider = ({ children }) => {
   const loadedFor = useRef(null); // whose profile is on screen
   const leaving = useRef(false); // signing out right now
 
-  const showProfile = ({ user: person, memberships = [] }) => {
+  const showProfile = ({ user: person, memberships = [], closed_companies: closed = [] }) => {
     setUser(keep(person));
     loadedFor.current = person.id;
     setCompanies(keep(memberships));
+    setClosedCompanies(keep(closed));
 
     // The company that was open last, or the first.
     const savedId = localStorage.getItem('worksphere_active_company_id');
@@ -127,6 +129,7 @@ export const AuthProvider = ({ children }) => {
           clearSaved();
           setUser(null);
           setCompanies([]);
+          setClosedCompanies([]);
           setActiveCompany(null);
         }
         setLoading(false);
@@ -263,11 +266,11 @@ export const AuthProvider = ({ children }) => {
     if (error) toast.error(error.message);
   };
 
-  // The account was closed on another device: show that, instead of screens that all fail.
+  // The account was closed on another device, or the owner closed the company: show that, instead of screens that all fail.
   useEffect(() => {
     const onClosing = () => { if (!leaving.current && session?.access_token) fetchProfile(session.access_token, session.user); };
-    window.addEventListener('ws:account-closing', onClosing);
-    return () => window.removeEventListener('ws:account-closing', onClosing);
+    window.addEventListener('ws:closed', onClosing);
+    return () => window.removeEventListener('ws:closed', onClosing);
   });
 
   // Logout
@@ -282,6 +285,7 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
     setSession(null);
     setCompanies([]);
+    setClosedCompanies([]);
     setActiveCompany(null);
     leaving.current = false;
     toast.success(message);
@@ -344,6 +348,7 @@ export const AuthProvider = ({ children }) => {
         user,
         session,
         companies,
+        closedCompanies,
         activeCompany,
         loading,
         profileError,
