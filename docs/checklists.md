@@ -23,5 +23,5 @@ any task. The person doing it ticks them off, and whoever checks the work sees w
 
 Code: `checklists`, `subtasks.done_at` and `done_by` (migration 35), `tasks.permissions.requires_steps`,
 `server/utils/steps.js`, `server/controllers/checklist.controller.js`, `client/src/components/tasks/Checklists.jsx`,
-`NewSteps.jsx`, `StepsEditor.jsx`, `StepRows.jsx`, and `Steps` in `components/phone/StaffHome.jsx`.
+`NewSteps.jsx`, `StepsEditor.jsx`, `StepRows.jsx`, and `Steps` in `components/home/StaffHome.jsx`.
 The column `tasks.checklists` is older and not used.

@@ -5,16 +5,16 @@ import toast from 'react-hot-toast';
 import API from '../../services/api';
 import useStuck from '../../hooks/useStuck';
 import { stuckText } from '../../utils/stuck';
-import DayStrand from '../home/DayStrand';
 import EmptyState from '../EmptyState';
 import { dueOf, stepsLeftText, stepsToTick, subtaskCount } from '../tasks/taskMeta';
 import SentBack from '../tasks/SentBack';
 import StuckSheet from '../tasks/StuckSheet';
 import SendWork from '../photos/SendWork';
 import { CameraIcon } from '../Icons';
-import { Day, KeyResults, Section } from './PhoneHome';
+import { Day, HomeFrame, KeyResults, Section, Standing } from './HomeScreen';
+import { useIsPhone } from '../../hooks/useIsPhone';
 
-const BIG = 'min-h-[54px] w-full !text-base';
+const BIG = 'min-h-[54px] w-full !text-base lg:min-h-11 lg:w-auto lg:!px-6 lg:!text-sm'; // made for a thumb
 const toneOf = (due) => (due?.late ? 'text-bad' : due?.text === 'Due today' ? 'text-warn' : 'text-fg-3');
 
 /** The steps that must all be ticked, big enough for a thumb. */
@@ -68,7 +68,7 @@ function NowTask({ task: saved, companyId, busy, onDone, onPhoto, onStuck, onCha
       <Link to="/tasks" state={{ openTask: task.id }} className="inline-flex min-h-11 items-center gap-1 text-sm text-fg-3 active:opacity-60">
         {steps.total > 0 ? `${steps.done} of ${steps.total} steps done` : 'Open the task'}<ChevronRight className="h-4 w-4" aria-hidden="true" />
       </Link>
-      <div className="mt-1 space-y-3">
+      <div className="mt-1 space-y-3 lg:mt-2 lg:flex lg:flex-wrap lg:items-center lg:gap-3 lg:space-y-0">
         {!mayFinish ? <p className="text-sm text-fg-3">Your manager marks this one done.</p> : needsPhoto ? (
           <button type="button" disabled={left > 0} onClick={() => onPhoto(task)} className={`ws-btn-primary ${BIG}`}><CameraIcon className="h-[22px] w-[22px]" /> Done, take photo</button>
         ) : (
@@ -91,7 +91,7 @@ function TaskRows({ tasks, onPick }) {
         const due = dueOf(task);
         return (
           <li key={task.id}>
-            <button type="button" onClick={() => onPick(task)} className="flex w-full items-center gap-3 px-4 py-3.5 text-left active:bg-surface-2 sm:px-5">
+            <button type="button" onClick={() => onPick(task)} className="flex w-full items-center gap-3 px-4 py-3.5 text-left transition-colors active:bg-surface-2 lg:hover:bg-surface-2 sm:px-5">
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-medium text-fg">{task.title}</span>
                 <span className={`block text-xs ${due?.late ? 'text-bad' : 'text-fg-3'}`}>{due?.text || 'No date'}</span>
@@ -106,10 +106,11 @@ function TaskRows({ tasks, onPick }) {
 }
 
 /**
- * Home on a phone for people who only do the work (docs/staff-screen.md): one task with its buttons, then the rest of
- * today. `items` is the ordered list of homeData.js. Work without a hurry, projects and goals are a tap away.
+ * Home for people who only do the work (docs/staff-screen.md): one task with its buttons, then the rest of
+ * today. `items` is the ordered list of homeData.js. Work without a hurry, projects and goals are a tap away; on a computer they stand beside it.
  */
-export default function StaffHome({ title, note, strand, companyId, items, inReview, tasksFailed, day, suggest, onChanged, onCheckin }) {
+export default function StaffHome({ title, note, strand, companyId, items, inReview, tasksFailed, day, suggest, onChanged, onCheckin, projects }) {
+  const isPhone = useIsPhone();
   const [picked, setPicked] = useState(null);
   const [sending, setSending] = useState(null); // { task, before }
   const [stuckTask, setStuckTask] = useState(null);
@@ -121,10 +122,12 @@ export default function StaffHome({ title, note, strand, companyId, items, inRev
   const stuck = open.filter((i) => i.task.stuck_reason).map((i) => i.task);
   const now = (free.find((i) => i.task.id === picked) || free[0])?.task;
   const rest = free.filter((i) => i.task !== now);
-  const today = rest.filter((i) => i.urgent).map((i) => i.task);
-  const later = rest.length - today.length;
+  const dueToday = rest.filter((i) => i.urgent).map((i) => i.task);
+  const later = rest.length - dueToday.length;
   const nowIsDue = free.some((i) => i.task === now && i.urgent);
   const checkins = items.filter((i) => i.keyResult).map((i) => ({ keyResult: i.keyResult, note: i.meta }));
+  const today = <Day {...day} />;
+  const results = checkins.length > 0 && <KeyResults list={checkins} onCheckin={onCheckin} />;
 
   const setStatus = (task, status) => API.patch(`/companies/${companyId}/tasks/${task.id}/status`, { status });
   const undo = async (task) => {
@@ -159,18 +162,11 @@ export default function StaffHome({ title, note, strand, companyId, items, inRev
   };
 
   return (
-    <div className="space-y-8 px-4 py-4 sm:px-6">
-      <header>
-        <h1 className="font-display text-4xl font-medium leading-[1.1] tracking-[-0.025em] text-fg">{title}</h1>
-        {!tasksFailed && (
-          <>
-            <p className="mt-1 text-sm text-fg-3">{note}</p>
-            <DayStrand {...strand} className="mb-3 mt-2" />
-          </>
-        )}
-        <Day {...day} />
-      </header>
-
+    <HomeFrame
+      title={title} note={!tasksFailed && note} strand={!tasksFailed && strand}
+      side={!isPhone && <>{today}{suggest}{results}<Standing projects={projects} /></>}
+    >
+      {isPhone && today}
       {tasksFailed ? <p role="alert" className="text-sm text-fg-3">Your tasks did not load.</p> : (
         <>
           {now ? (
@@ -179,7 +175,7 @@ export default function StaffHome({ title, note, strand, companyId, items, inRev
             </Section>
           ) : !stuck.length && <EmptyState scene="rest" title="You have no open tasks" description="New ones appear here." />}
 
-          {today.length > 0 && <Section id="after" title={nowIsDue && now.id !== picked ? 'After that' : 'Also today'}><TaskRows tasks={today} onPick={pick} /></Section>}
+          {dueToday.length > 0 && <Section id="after" title={nowIsDue && now.id !== picked ? 'After that' : 'Also today'}><TaskRows tasks={dueToday} onPick={pick} /></Section>}
 
           {stuck.length > 0 && (
             <Section id="my-stuck" title="Waiting for help">
@@ -206,13 +202,13 @@ export default function StaffHome({ title, note, strand, companyId, items, inRev
         </>
       )}
 
-      {suggest}
-      {checkins.length > 0 && <KeyResults list={checkins} onCheckin={onCheckin} />}
+      {isPhone && suggest}
+      {isPhone && results}
 
       {stuckTask && <StuckSheet task={stuckTask} busy={busy} onSend={setStuck} onClose={() => setStuckTask(null)} />}
       {sending && (
         <SendWork task={sending.task} before={sending.before} companyId={companyId} onClose={() => setSending(null)} onSuccess={onChanged} />
       )}
-    </div>
+    </HomeFrame>
   );
 }

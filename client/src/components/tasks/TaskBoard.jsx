@@ -5,7 +5,7 @@ import DoneRows from './DoneRows';
 import { STAGES, dueOf, placeOf, priorityOf, subtaskCount } from './taskMeta';
 
 /** Desktop board: drag a task to its next stage. Dropping runs the same change as the list, so the same rules apply. */
-export default function TaskBoard({ tasks, decides, onOpen, onMove, older = 0, onOlder }) {
+export default function TaskBoard({ tasks, openId, decides, onOpen, onMove, older = 0, onOlder }) {
   const [dragId, setDragId] = useState(null);
   const [over, setOver] = useState(null);
   const dragged = tasks.find((t) => t.id === dragId);
@@ -26,7 +26,7 @@ export default function TaskBoard({ tasks, decides, onOpen, onMove, older = 0, o
         draggable
         onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', task.id); setDragId(task.id); }}
         onDragEnd={() => { setDragId(null); setOver(null); }}
-        className={`relative cursor-grab rounded-lg bg-surface p-3 transition-colors hover:bg-surface-2 active:cursor-grabbing ${dragId === task.id ? 'opacity-40' : ''}`}
+        className={`relative cursor-grab rounded-lg p-3 transition-colors hover:bg-surface-2 active:cursor-grabbing ${task.id === openId ? 'bg-surface-2' : 'bg-surface'} ${dragId === task.id ? 'opacity-40' : ''}`}
       >
         <button type="button" onClick={() => onOpen(task.id)} className="block w-full text-left text-sm leading-snug text-fg after:absolute after:inset-0">{task.title}</button>
         <p className="mt-1 truncate text-xs text-fg-3">{[placeOf(task), total > 0 && `${done} of ${total} steps`].filter(Boolean).join(' · ')}</p>

@@ -24,6 +24,7 @@ import { joining } from '../services/joining';
 import { clearComeBack, comeBackTo } from '../services/comeBack';
 import AccountClosing from '../components/account/AccountClosing';
 import { fetchPages } from '../pages/main';
+import { SIDE_HOST } from '../components/ui/SidePanel';
 import Aurora from '../components/Aurora';
 
 export default function MainLayout() {
@@ -114,6 +115,9 @@ export default function MainLayout() {
 
           {isPhone && <PhoneTabBar />}
         </div>
+
+        {/* What was opened from a list, beside it (components/ui/SidePanel.jsx). Empty otherwise. */}
+        {!isPhone && <div id={SIDE_HOST} className="relative z-20 shrink-0" />}
 
         <CommandPalette isOpen={isCommandOpen} onClose={closeCommand} />
 

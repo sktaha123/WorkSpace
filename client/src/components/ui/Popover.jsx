@@ -47,7 +47,7 @@ function Panel({ anchor, onClose, label, menu, width, children }) {
 
   return createPortal(
     <div
-      ref={ref} role={menu ? 'menu' : 'group'} aria-label={label} onKeyDown={onKeyDown}
+      ref={ref} role={menu ? 'menu' : 'group'} aria-label={label} data-popover onKeyDown={onKeyDown}
       onBlur={(e) => { if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && e.relatedTarget !== anchor.current) onClose(); }}
       className={`fixed z-[60] rounded-2xl border border-line bg-surface shadow-pop ${width} ${at ? 'animate-slide-down' : 'opacity-0'}`}
       style={at || { left: 0, top: 0 }}

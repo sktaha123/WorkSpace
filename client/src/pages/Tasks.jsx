@@ -79,6 +79,7 @@ export default function Tasks() {
   const [scope, setScope] = useState(() => location.state?.scope || null); // 'MINE' | 'ALL'; null picks for you
   const [layout, setLayout] = useState(savedLayout);
   const [openId, setOpenId] = useState(null);
+  const closeTask = useCallback(() => setOpenId(null), []);
   const [stage, setStage] = useState(null); // phones: the overview filters the list by stage
   const navigate = useNavigate();
 
@@ -376,7 +377,7 @@ export default function Tasks() {
             actions={
               <>
                 {seesOthers && (
-                  <Segmented label="Whose tasks" value={activeScope} onChange={setScope} options={[{ value: 'MINE', label: isPhone ? 'Mine' : 'Assigned to me' }, { value: 'ALL', label: leadsDepartment ? 'My team' : 'Everyone' }]} />
+                  <Segmented label="Whose tasks" value={activeScope} onChange={setScope} options={[{ value: 'MINE', label: 'Mine' }, { value: 'ALL', label: leadsDepartment ? 'My team' : 'Everyone' }]} />
                 )}
                 {!isPhone && (
                   <Segmented label="Layout" value={layout} onChange={chooseLayout} options={[{ value: 'LIST', label: 'List' }, { value: 'BOARD', label: 'Board' }]} />
@@ -409,7 +410,7 @@ export default function Tasks() {
           />
 
           <div aria-busy={refreshing} className={`transition-opacity delay-150 ${refreshing ? 'opacity-50' : ''}`}>
-            <View tasks={listed} showPerson={showsOthers} decides={decides} onOpen={setOpenId} onMove={handleUpdateStatus} older={older} onOlder={() => setWithOlder(true)} />
+            <View tasks={listed} openId={openId} showPerson={showsOthers} decides={decides} onOpen={setOpenId} onMove={handleUpdateStatus} older={older} onOlder={() => setWithOlder(true)} />
           </div>
         </div>
 
@@ -424,7 +425,7 @@ export default function Tasks() {
         isMine={!isOwner && openTask?.assigned_to === user?.id}
         onStuck={setStuckTask}
         onGoOn={goOn}
-        onClose={() => setOpenId(null)}
+        onClose={closeTask}
         onMove={handleUpdateStatus}
         onAddSubtask={handleAddSubtask}
         onToggleSubtask={handleToggleSubtask}

@@ -8,10 +8,12 @@ import {
 import toast from 'react-hot-toast';
 import useLoad from '../hooks/useLoad';
 import LoadFailed from '../components/LoadFailed';
-import { ProfileSkeleton } from '../components/SkeletonLoader';
+import { ProfileSkeleton, SkeletonBody } from '../components/SkeletonLoader';
 
-export default function PublicProfile() {
-  const { username } = useParams();
+/** One person. As a page of its own, or beside the list of people: then `name` says who. */
+export default function PublicProfile({ name }) {
+  const params = useParams();
+  const username = name || params.username;
   const navigate = useNavigate();
 
   const [profile, setProfile] = useState(null);
@@ -65,7 +67,7 @@ export default function PublicProfile() {
   };
 
   if (loading) {
-    return <ProfileSkeleton />;
+    return name ? <SkeletonBody rows={3} /> : <ProfileSkeleton />;
   }
   if (failed) return <LoadFailed onRetry={reload} />;
 
@@ -74,7 +76,7 @@ export default function PublicProfile() {
       <div className="mx-auto max-w-md px-4 py-12 text-center">
         <p className="text-base font-semibold text-fg">Person not found</p>
         <p className="mt-1 text-sm text-fg-3">There is no one with the username @{username}.</p>
-        <button type="button" onClick={() => navigate('/dashboard')} className="ws-btn-primary mt-4">Back to Home</button>
+        {!name && <button type="button" onClick={() => navigate('/dashboard')} className="ws-btn-primary mt-4">Back to Home</button>}
       </div>
     );
   }
@@ -89,15 +91,15 @@ export default function PublicProfile() {
     : (Array.isArray(profile.skills) ? profile.skills : []);
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
-      <button type="button" onClick={() => navigate(-1)} className="max-lg:hidden inline-flex items-center gap-1.5 text-xs text-fg-3 hover:text-fg">
+    <div className={name ? 'space-y-6' : 'mx-auto w-full max-w-3xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8'}>
+      {!name && <button type="button" onClick={() => navigate(-1)} className="max-lg:hidden inline-flex items-center gap-1.5 text-xs text-fg-3 hover:text-fg">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
-      </button>
+      </button>}
 
       <header className="flex flex-wrap items-center gap-4">
-        <Avatar name={profile.name} src={profile.avatar_url} size="2xl" />
+        <Avatar name={profile.name} src={profile.avatar_url} size={name ? 'xl' : '2xl'} />
         <div className="min-w-0 flex-1">
-          <h1 className="break-words font-display font-medium text-4xl leading-[1.1] tracking-[-0.025em] text-fg">{profile.name}</h1>
+          <h1 className={`break-words font-display font-medium ${name ? 'text-2xl' : 'text-4xl'} leading-[1.1] tracking-[-0.025em] text-fg`}>{profile.name}</h1>
           <p className="text-sm text-fg-3">@{profile.username}{!profile.is_public && ' · Private account'}</p>
           <p className="mt-1 text-sm text-fg-2">
             <strong className="font-semibold text-fg">{profile.followers_count}</strong> followers

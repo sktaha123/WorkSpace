@@ -10,11 +10,14 @@ import API from '../services/api';
 import {
   Check, MoreHorizontal, Trash2, Send, Search, UserPlus, X
 } from 'lucide-react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import Modal from '../components/Modal';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../context/confirmStore';
 import { RouteSkeleton } from '../components/SkeletonLoader';
+import useBeside from '../hooks/useBeside';
+import SidePanel from '../components/ui/SidePanel';
+import PublicProfile from './PublicProfile';
 import PageHeader from '../components/PageHeader';
 import Overview from '../components/phone/Overview';
 import Segmented from '../components/ui/Segmented';
@@ -49,6 +52,7 @@ export default function MembersPage() {
   const { canManageMembers, canInviteMembers, canViewAllAttendance } = usePermissions();
   const navigate = useNavigate();
   const location = useLocation();
+  const beside = useBeside('person');
   const roles = assignableRoles(userRole, isSuperAdmin);
 
   const [members, setMembers] = useState([]);
@@ -226,11 +230,11 @@ export default function MembersPage() {
     const showsDay = canViewAllAttendance || m.user_id === user?.id;
 
     return (
-      <li key={m.id || m.user_id} className="flex items-center gap-x-3 px-4 py-3 transition-colors hover:bg-surface-2/60 sm:gap-x-4 sm:px-5">
+      <li key={m.id || m.user_id} className={`relative flex items-center gap-x-3 px-4 py-3 transition-colors hover:bg-surface-2/60 sm:gap-x-4 sm:px-5 ${beside.id && beside.id === getHandle(profile, '') ? 'bg-surface-2' : ''}`}>
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <Avatar name={profile.name || profile.username} src={profile.avatar_url} size="md" />
           <div className="min-w-0">
-            <Link to={`/users/${getHandle(profile, '')}`} className="block truncate text-sm font-medium text-fg hover:underline">
+            <Link to={`/users/${getHandle(profile, '')}`} onClick={beside.onLink(getHandle(profile, ''))} aria-current={beside.id === getHandle(profile, '') || undefined} className="block truncate text-sm font-medium text-fg after:absolute after:inset-0">
               {name}{m.user_id === user?.id && <span className="font-normal text-fg-3"> (you)</span>}
             </Link>
             <p className="truncate text-xs text-fg-3">
@@ -261,9 +265,9 @@ export default function MembersPage() {
         </div>
 
         <div className="ml-auto flex shrink-0 items-center gap-1">
-          <span className="text-xs text-fg-3">{roleLabel(m.role)}</span>
+          <span className="text-xs text-fg-3 sm:w-16">{roleLabel(m.role)}</span>
           {removingId === m.id ? <span className="flex w-11 justify-center"><Spinner className="w-4" /></span> : !locked && canManageMembers ? (
-            <button type="button" onClick={() => setManaging(m.id)} className="-mr-3 flex h-11 w-11 items-center justify-center rounded-lg text-fg-3 hover:text-fg active:opacity-50" aria-label={`Manage ${name}`}>
+            <button type="button" onClick={() => setManaging(m.id)} className="relative z-10 -mr-3 flex h-11 w-11 items-center justify-center rounded-lg text-fg-3 hover:text-fg active:opacity-50" aria-label={`Manage ${name}`}>
               <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
             </button>
           ) : <span className="w-8" />}
@@ -276,6 +280,7 @@ export default function MembersPage() {
   const managed = members.find((m) => m.id === managing);
   const managedEditable = managed && canManageMembers && (roles.includes('ADMIN') || managed.role !== 'ADMIN');
 
+  if (beside.id && !beside.wide) return <Navigate to={`/users/${beside.id}`} replace />;
   if (loading) return <RouteSkeleton />;
   if (failed) return <LoadFailed onRetry={reload} />;
 
@@ -305,7 +310,7 @@ export default function MembersPage() {
         ] : []}
       />
 
-      <div className="grid grid-cols-1 items-start gap-y-8 xl:gap-x-14 xl:grid-cols-[minmax(0,1fr)_300px]">
+      <div className={`grid grid-cols-1 items-start gap-y-8 ${beside.id ? '' : 'xl:grid-cols-[minmax(0,1fr)_300px] xl:gap-x-14'}`}>
         <section className="ws-section overflow-hidden" aria-label="People">
           <div className="border-b border-line px-4 pb-4 sm:px-5">
             <div className="relative">
@@ -336,7 +341,7 @@ export default function MembersPage() {
         </section>
 
         <aside className="space-y-4">
-          <section className="ws-section p-2 max-lg:hidden" aria-label="Filter by role">
+          <section className={`ws-section p-2 max-lg:hidden ${beside.id ? 'hidden' : ''}`} aria-label="Filter by role">
             <h2 className="px-2 pb-1 pt-2 text-sm font-semibold text-fg">Roles</h2>
             {[{ id: 'ALL', can: null }, ...ROLES].map((r) => (
               <button
@@ -370,6 +375,12 @@ export default function MembersPage() {
           )}
         </aside>
       </div>
+
+      {beside.id && (
+        <SidePanel title="Person" to={`/users/${beside.id}`} onClose={beside.close}>
+          <PublicProfile key={beside.id} name={beside.id} />
+        </SidePanel>
+      )}
 
       <Modal isOpen={Boolean(managed)} onClose={() => setManaging(null)} title={managed ? getDisplayName(managed.profiles || managed.profile, 'Member') : ''}>
         {managed && (

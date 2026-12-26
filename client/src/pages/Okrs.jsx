@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Plus, CalendarRange, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import MoreMenu from '../components/ui/MoreMenu';
 import Filters, { FilterField } from '../components/ui/Filters';
+import useBeside from '../hooks/useBeside';
+import SidePanel from '../components/ui/SidePanel';
+import ObjectiveDetail from './ObjectiveDetail';
 import PageHeader from '../components/PageHeader';
 import GoalMap from '../components/okr/GoalMap';
 import useLive from '../hooks/useLive';
@@ -73,6 +76,7 @@ export default function Okrs() {
   const lookups = useLookups(companyId);
   const location = useLocation();
   const navigate = useNavigate();
+  const beside = useBeside('goal');
   // The list shows alignment and pace together; the map is the second view. The choice is remembered.
   const [layout, setLayout] = useState(() => localStorage.getItem('ws_goal_layout') || 'LIST');
   const chooseLayout = (next) => { setLayout(next); localStorage.setItem('ws_goal_layout', next); };
@@ -180,6 +184,8 @@ export default function Okrs() {
     navigate(location.pathname, { replace: true, state: null });
   }, [location.state, cyclesLoaded, state.loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  if (beside.id && !beside.wide) return <Navigate to={`/okrs/${beside.id}`} replace />;
+
   const chosen = [cycleId !== pickDefaultCycle(cycles) && cycle?.name, view === 'ALL' && layout === 'LIST' && level !== 'ALL' && LEVEL_LABELS[level]].filter(Boolean).join(', ');
 
   return (
@@ -223,7 +229,7 @@ export default function Okrs() {
               {isPhone && view === 'ALL' && <FilterField label="Show as"><Segmented label="Layout" value={layout} onChange={chooseLayout} options={LAYOUTS} className="!flex" /></FilterField>}
             </Filters>
           )}
-          <p className="ml-auto hidden text-xs text-fg-3 lg:block">{cycle.name}, {formatRange(cycle)}</p>
+          <p className={`ml-auto hidden text-xs text-fg-3 ${beside.id ? '' : 'lg:block'}`}>{cycle.name}, {formatRange(cycle)}</p>
         </div>
       )}
 
@@ -266,7 +272,7 @@ export default function Okrs() {
           )}
         </EmptyState>
       ) : view === 'MINE' ? (
-        <MineView mine={mine} cycle={cycle} cycleStatus={cycle?.status} canCheckin={!closed || ownerOverride} canCreate={canCreateGoals && (!closed || ownerOverride)} onCheckin={setCheckinFor} onNew={openCreate} />
+        <MineView mine={mine} beside={beside} cycle={cycle} cycleStatus={cycle?.status} canCheckin={!closed || ownerOverride} canCreate={canCreateGoals && (!closed || ownerOverride)} onCheckin={setCheckinFor} onNew={openCreate} />
       ) : showMap && mapObjectives.length > 0 ? (
         <>
           <GoalMap key={cycleId} objectives={mapObjectives} companyName={activeCompany?.name} />
@@ -286,10 +292,16 @@ export default function Okrs() {
       ) : (
         <>
           <section className="ws-section overflow-hidden" aria-label="Goals">
-            <PaceBoard cycle={cycle} goals={listed.ordered} depths={listed.depths} detail />
+            <PaceBoard cycle={cycle} goals={listed.ordered} depths={listed.depths} detail beside={beside} />
           </section>
           {truncated && <p className="text-xs text-fg-3">Showing the first 500 goals. Narrow the list with a level.</p>}
         </>
+      )}
+
+      {beside.id && (
+        <SidePanel title="Goal" to={`/okrs/${beside.id}`} onClose={beside.close}>
+          <ObjectiveDetail key={beside.id} id={beside.id} onClose={beside.close} onGoal={beside.onLink} />
+        </SidePanel>
       )}
 
       {canManageCycles && (
@@ -306,7 +318,7 @@ export default function Okrs() {
   );
 }
 
-function MineView({ mine, cycle, cycleStatus, canCheckin, canCreate, onCheckin, onNew }) {
+function MineView({ mine, beside, cycle, cycleStatus, canCheckin, canCreate, onCheckin, onNew }) {
   if (mine.objectives.length === 0 && mine.keyResults.length === 0) {
     return (
       <EmptyState title="Nothing assigned to you in this cycle" body="Goals you own and key results assigned to you appear here.">
@@ -326,7 +338,7 @@ function MineView({ mine, cycle, cycleStatus, canCheckin, canCreate, onCheckin, 
             Goals I own <span className="font-normal text-fg-3">{mine.objectives.length}</span>
           </h2>
           {/* /me returns only the caller's own goals and no owner profile, so label them "You". */}
-          <PaceBoard cycle={cycle} goals={mine.objectives.map((o) => ({ ...o, owner: { name: 'You' } }))} detail />
+          <PaceBoard cycle={cycle} goals={mine.objectives.map((o) => ({ ...o, owner: { name: 'You' } }))} detail beside={beside} />
         </section>
       )}
       {mine.keyResults.length > 0 && (

@@ -15,7 +15,7 @@ import EmptyState from '../components/EmptyState';
 import LoadFailed from '../components/LoadFailed';
 import PageHeader from '../components/PageHeader';
 import { SkeletonBody } from '../components/SkeletonLoader';
-import { Section } from '../components/phone/PhoneHome';
+import { Section } from '../components/home/HomeScreen';
 import ProofPhoto from '../components/photos/ProofPhoto';
 import SendDay from '../components/receipts/SendDay';
 import { dayPageUrl } from '../components/receipts/receiptUrl';
