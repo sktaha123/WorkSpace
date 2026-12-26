@@ -100,7 +100,7 @@ export default function PublicCompanyPage() {
   const role = company.viewer_membership?.role;
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6">
+    <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <button type="button" onClick={() => navigate(-1)} className="max-lg:hidden inline-flex items-center gap-1.5 text-xs text-fg-3 hover:text-fg">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
       </button>

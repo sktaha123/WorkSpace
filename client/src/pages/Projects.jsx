@@ -126,7 +126,7 @@ export default function Projects() {
               <ul className="ws-stagger divide-y divide-line">
                 {listed.map((proj) => (isPhone ? <ProjectItem key={proj.id} project={proj} withPeople /> : <ProjectRow key={proj.id} project={proj} />))}
               </ul>
-              <p className="border-t border-line px-4 py-2.5 text-xs text-fg-3 sm:px-5">{isPhone ? 'The red mark is today.' : 'The marker is how much of the time to the deadline has passed. The bar is how much of the work is done.'}</p>
+              <p className="border-t border-line px-4 py-2.5 text-xs text-fg-3 sm:px-5">{isPhone ? 'The upright line is today.' : 'The upright line is how much of the time to the deadline has passed. The bar is how much of the work is done.'}</p>
             </section>
             </>
           )}

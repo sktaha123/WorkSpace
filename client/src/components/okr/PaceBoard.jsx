@@ -8,7 +8,7 @@ import { GoalItem } from '../phone/ProgressRow';
 import { useIsPhone } from '../../hooks/useIsPhone';
 
 const clamp = (n) => Math.max(0, Math.min(100, Number(n) || 0));
-const COLUMNS = 'sm:grid sm:grid-cols-[minmax(0,5fr)_minmax(0,5fr)_44px_84px] sm:items-stretch sm:gap-4';
+const COLUMNS = 'sm:grid sm:grid-cols-[minmax(0,5fr)_minmax(0,5fr)_44px_112px] sm:items-stretch sm:gap-4';
 
 /** Who owns it, what level it is and how it is measured: the line under a goal's name. */
 function Detail({ goal }) {
@@ -42,7 +42,7 @@ export default function PaceBoard({ cycle, goals, depths, detail = false }) {
         <ul className="ws-stagger divide-y divide-line">
           {goals.map((goal) => <GoalItem key={goal.id} goal={goal} elapsed={today} supports={(depths?.get(goal.id) || 0) > 0} />)}
         </ul>
-        <p className="border-t border-line px-4 py-2.5 text-xs text-fg-3 sm:px-5">The red mark is today.</p>
+        <p className="border-t border-line px-4 py-2.5 text-xs text-fg-3 sm:px-5">The upright line is today.</p>
       </>
     );
   }
@@ -54,7 +54,7 @@ export default function PaceBoard({ cycle, goals, depths, detail = false }) {
         <span className="relative block h-10">
           <span className="absolute bottom-1 left-0">{formatDate(cycle?.start_date)}</span>
           <span className="absolute bottom-1 right-0">{formatDate(cycle?.end_date)}</span>
-          <span className="absolute top-0 -translate-x-1/2 rounded-[4px] bg-accent px-1.5 py-px text-2xs font-medium text-accent-fg" style={{ left: `${Math.max(6, Math.min(94, today))}%` }}>Today</span>
+          <span className="absolute top-0 -translate-x-1/2 rounded-[4px] bg-inverse px-1.5 py-px text-2xs font-medium text-inverse-fg" style={{ left: `${Math.max(6, Math.min(94, today))}%` }}>Today</span>
         </span>
       </div>
       <ul className="ws-stagger border-t border-line">
@@ -75,7 +75,7 @@ export default function PaceBoard({ cycle, goals, depths, detail = false }) {
                   <span className="relative block h-2.5 w-full rounded-[2px] bg-surface-3">
                     <span className={`ws-fill block h-full rounded-[2px] ${healthMeta(goal.progress?.health).bar}`} style={{ width: `${pct}%` }} />
                   </span>
-                  <span className="ws-today absolute -bottom-px -top-px w-0.5 bg-accent-text ring-1 ring-surface" style={{ left: `calc(${today}% - 1px)` }} />
+                  <span className="ws-today absolute -bottom-px -top-px w-0.5 bg-fg ring-1 ring-surface" style={{ left: `calc(${today}% - 1px)` }} />
                 </span>
                 <span className="flex items-center justify-between gap-3 sm:contents">
                   <span className="self-center tabular-nums text-xs text-fg-2 sm:text-right">{pct}%<span className="font-sans text-fg-3 sm:hidden"> done, {Math.round(today)}% of the time gone</span></span>
@@ -86,7 +86,7 @@ export default function PaceBoard({ cycle, goals, depths, detail = false }) {
           );
         })}
       </ul>
-      <p className="border-t border-line px-4 py-2.5 text-xs text-fg-3 sm:px-5">The marker is today. A bar that reaches it is keeping pace.</p>
+      <p className="border-t border-line px-4 py-2.5 text-xs text-fg-3 sm:px-5">The upright line is today. A bar that reaches it is keeping pace.</p>
     </div>
   );
 }

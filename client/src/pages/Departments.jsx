@@ -186,7 +186,7 @@ export default function Departments() {
             <div className="flex items-start justify-between gap-3 border-b border-line p-4 sm:p-5">
               <div className="min-w-0">
               <h2 id="department-name" tabIndex={-1} data-autofocus className="outline-none font-display text-2xl font-medium leading-tight tracking-[-0.02em] text-fg">{selected.name}</h2>
-              <p className="mt-1 text-sm text-fg-3">{selected.description || 'No description.'}</p>
+              {selected.description && <p className="mt-1 text-sm text-fg-3">{selected.description}</p>}
               </div>
               {canManageDepartments && (
                 <button type="button" onClick={() => openEdit(selected)} className="ws-btn-secondary shrink-0"><Pencil className="h-4 w-4" /> Edit</button>
@@ -307,7 +307,7 @@ export default function Departments() {
                     onClick={() => { setSelectedId(dep.id); setSelectedUserId(''); setSelectedUserRole(''); }}
                     className={`relative flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left sm:px-5 lg:rounded-lg lg:px-3 lg:py-2.5 transition-colors ${active ? 'bg-surface-2' : 'hover:bg-surface-2/60'}`}
                   >
-                    {active && <span aria-hidden="true" className="absolute bottom-2 left-0 top-2 w-0.5 bg-accent-text" />}
+                    {active && <span aria-hidden="true" className="absolute bottom-2 left-0 top-2 w-0.5 bg-fg" />}
                     <span className="min-w-0 max-lg:flex-1">
                       <span className="block truncate text-sm font-medium text-fg">{dep.name}</span>
                       <span className={`block truncate text-xs ${dep.manager?.name ? 'text-fg-3' : 'text-fg-3 max-lg:text-warn'}`}>{dep.manager?.name ? `Managed by ${dep.manager.name}` : 'No manager'}</span>

@@ -11,7 +11,7 @@ export const HEALTH = {
   AT_RISK: { label: 'At risk', badge: 'ws-badge-amber', bar: 'bg-warn', text: 'text-warn' },
   OFF_TRACK: { label: 'Off track', badge: 'ws-badge-red', bar: 'bg-bad', text: 'text-bad' },
 };
-export const healthMeta = (health) => HEALTH[health] || { label: 'No data yet', badge: 'ws-badge-gray', bar: 'bg-surface-3', text: 'text-fg-3' };
+export const healthMeta = (health) => HEALTH[health] || { label: 'Not measured', badge: 'ws-badge-gray', bar: 'bg-surface-3', text: 'text-fg-3' };
 
 /** Convenience only: which levels to offer in the create form. The server still decides. */
 export const levelsForRole = (role) => {

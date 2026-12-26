@@ -2,7 +2,7 @@ const SIZE = 100;
 
 /**
  * Parts of a whole as a ring. parts: [{ key, value, color }] with `color` a CSS colour; `total` when they do not fill it.
- * today: 0..100, a deep red mark at the share of time that has passed. The middle holds the children.
+ * today: 0..100, a mark at the share of time that has passed. The middle holds the children.
  */
 export default function Ring({ parts, total, today = null, width = 9, className = 'h-36 w-36', label, children }) {
   const r = (SIZE - width) / 2 - 2;
@@ -25,7 +25,7 @@ export default function Ring({ parts, total, today = null, width = 9, className 
         {today !== null && (
           <line
             x1={SIZE / 2 + r - width / 2 - 2} x2={SIZE / 2 + r + width / 2 + 2} y1={SIZE / 2} y2={SIZE / 2}
-            transform={`rotate(${today * 3.6} ${SIZE / 2} ${SIZE / 2})`} strokeWidth="2.5" className="stroke-accent-text"
+            transform={`rotate(${today * 3.6} ${SIZE / 2} ${SIZE / 2})`} strokeWidth="2.5" className="stroke-fg"
           />
         )}
       </svg>

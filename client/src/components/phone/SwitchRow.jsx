@@ -11,8 +11,8 @@ export default function SwitchRow({ label, hint, on = false, busy = false, onTog
         {children}
       </span>
       {onToggle && (
-        <button type="button" role="switch" aria-checked={on} aria-labelledby={id} disabled={busy} onClick={onToggle} className={`h-7 w-12 shrink-0 rounded-full p-1 transition-colors disabled:opacity-60 ${on ? 'bg-accent' : 'bg-surface-3'}`}>
-          <span className={`block h-5 w-5 rounded-full transition-transform ${on ? 'translate-x-5 bg-accent-fg' : 'bg-white'}`} />
+        <button type="button" role="switch" aria-checked={on} aria-labelledby={id} disabled={busy} onClick={onToggle} className={`h-7 w-12 shrink-0 rounded-full p-1 transition-colors disabled:opacity-60 ${on ? 'bg-inverse' : 'bg-surface-3'}`}>
+          <span className={`block h-5 w-5 rounded-full transition-transform ${on ? 'translate-x-5 bg-inverse-fg' : 'bg-white'}`} />
         </button>
       )}
     </li>

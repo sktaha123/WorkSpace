@@ -200,7 +200,7 @@ export default function LeavesPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6">
+    <div className="w-full max-w-4xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Leave"
         description={canApproveLeave ? 'Decide what is waiting, and look back at earlier requests.' : 'Ask for time off and see where your requests stand.'}

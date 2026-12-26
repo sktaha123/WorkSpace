@@ -1,3 +1,4 @@
+import PageHeader from '../components/PageHeader';
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
@@ -102,8 +103,8 @@ export default function NotificationsPage() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-6 py-4 sm:py-6">
-      <h1 className="sr-only">Notifications</h1>
+    <div className="w-full max-w-2xl space-y-6 py-4 sm:px-2 sm:py-6 lg:px-4">
+      <PageHeader title="Notifications" />
       <div className="px-4"><PageTabs views={VIEWS} view={show} onChange={choose} /></div>
       {!arrived && failedFor === show && <LoadFailed onRetry={reload} />}
       {arrived && !groups.length && (

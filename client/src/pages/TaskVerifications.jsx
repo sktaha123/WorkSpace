@@ -198,7 +198,7 @@ export default function TaskVerifications() {
                     onClick={() => setSelectedId(task.id)}
                     className={`relative flex w-full items-center gap-3 px-4 py-3 text-left transition-colors sm:px-5 lg:rounded-lg lg:px-3 lg:py-2.5 ${active ? 'bg-surface-2' : 'hover:bg-surface-2/60'}`}
                   >
-                    {active && <span aria-hidden="true" className="absolute bottom-2 left-0 top-2 w-0.5 bg-accent-text" />}
+                    {active && <span aria-hidden="true" className="absolute bottom-2 left-0 top-2 w-0.5 bg-fg" />}
                     <Avatar name={who(task)} src={task.assignee?.avatar_url} size="sm" />
                     <span className="min-w-0 max-lg:flex-1">
                       <span className="block truncate text-sm text-fg">{task.title}</span>

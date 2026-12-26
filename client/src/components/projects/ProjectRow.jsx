@@ -19,7 +19,7 @@ export default function ProjectRow({ project }) {
             <span className="truncate text-sm font-medium text-fg">{project.name}</span>
             {urgent && <span className={`ws-badge ${project.priority === 'CRITICAL' ? 'ws-badge-red' : 'ws-badge-amber'}`}>{project.priority === 'CRITICAL' ? 'Critical' : 'High'}</span>}
           </span>
-          <span className="mt-0.5 block truncate text-xs text-fg-3">{project.description || 'No description.'}</span>
+          {project.description && <span className="mt-0.5 block truncate text-xs text-fg-3">{project.description}</span>}
           <span className="mt-1.5 flex flex-wrap gap-x-3 text-xs text-fg-3">
             <span>{count} task{count === 1 ? '' : 's'}</span>
             {Number(project.budget) > 0 && <span>Budget <span className="tabular-nums">{Number(project.budget).toLocaleString()}</span></span>}

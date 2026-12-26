@@ -1,4 +1,5 @@
 import { useLocation } from 'react-router-dom';
+import useSection from '../hooks/useSection';
 
 // Placeholders shaped like the page that is about to appear, so nothing jumps when the data lands.
 // The sweep itself is `skeleton-shimmer` in index.css.
@@ -111,10 +112,11 @@ export function SkeletonBody({ shape = 'rows', rows, overview = false }) {
 /** Placeholder for a whole page: title, sentence, content. `width` matches the page's own max width. */
 export function PageSkeleton({ shape = 'rows', rows, width = '', overview = false }) {
   const Shape = SHAPES[shape];
+  const named = useSection(); // its title is on screen already
   return (
-    <div role="status" aria-label="Loading" className={`mx-auto w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8 ${width}`}>
-      <div className="space-y-2 pb-1">
-        <Bone className="h-9 w-44 lg:h-7" />
+    <div role="status" aria-label="Loading" className={`w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8 ${width}`}>
+      <div className={`space-y-2 pb-1 ${named ? 'max-lg:hidden' : ''}`}>
+        {!named && <Bone className="h-9 w-44" />}
         <Bone className="h-3.5 w-72 max-w-full max-lg:hidden" />
       </div>
       {overview && <OverviewBones />}
@@ -155,7 +157,7 @@ export function RouteSkeleton() {
 
 export function ProfileSkeleton() {
   return (
-    <div role="status" aria-label="Loading" className="mx-auto w-full max-w-4xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6">
+    <div role="status" aria-label="Loading" className="w-full max-w-4xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6">
       <div className="ws-section flex items-center gap-4 p-5">
         <Bone className="h-20 w-20 shrink-0 !rounded-full" />
         <div className="space-y-2">

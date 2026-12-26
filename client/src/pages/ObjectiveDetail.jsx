@@ -133,7 +133,7 @@ export default function ObjectiveDetail() {
   const p = objective.progress;
   const timing = cycleTiming(cycle);
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+    <div className="w-full max-w-5xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <Link to="/okrs" className="max-lg:hidden inline-flex items-center gap-1.5 text-xs font-bold text-fg-3 hover:text-fg">
         <ArrowLeft className="w-4 h-4" aria-hidden="true" /> All goals
       </Link>
@@ -261,7 +261,7 @@ export default function ObjectiveDetail() {
                   </div>
                   <button
                     type="button" aria-expanded={open}
-                    className="mt-3 inline-flex items-center gap-1 text-xs font-bold max-lg:-mb-2 max-lg:mt-1 max-lg:min-h-10 text-fg-3 hover:text-fg"
+                    className="mt-3 inline-flex items-center gap-1 text-xs font-bold max-lg:-mb-2 max-lg:mt-1 max-lg:min-h-11 text-fg-3 hover:text-fg"
                     onClick={() => setExpanded((e) => ({ ...e, [k.id]: !e[k.id] }))}
                   >
                     {open ? <ChevronDown className="w-4 h-4" aria-hidden="true" /> : <ChevronRight className="w-4 h-4" aria-hidden="true" />}

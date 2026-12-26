@@ -133,7 +133,7 @@ function Goals({ goals, cycle }) {
               <ProgressRow
                 key={goal.id} to={`/okrs/${goal.id}`} title={goal.title} bar={health.bar} elapsed={gone}
                 value={Math.round(Math.max(0, Math.min(100, Number(goal.progress?.progress_pct) || 0)))}
-                note={<><span className={health.text}>{goal.progress?.key_result_count === 0 ? 'Not measured yet' : health.label}</span>{gone != null && `, ${Math.round(gone)}% of the time gone`}</>}
+                note={<><span className={health.text}>{health.label}</span>{gone != null && `, ${Math.round(gone)}% of the time gone`}</>}
               />
             );
           })}

@@ -186,7 +186,7 @@ export default function Profile() {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+    <div className="w-full max-w-5xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <SettingsLayout sections={sections} header={(
       <PageHeader
         title="Your profile"
@@ -268,9 +268,9 @@ export default function Profile() {
               aria-checked={isPublic}
               aria-label="Public profile"
               onClick={() => setIsPublic((v) => !v)}
-              className={`h-6 w-11 rounded-full p-1 transition-colors ${isPublic ? 'bg-accent' : 'bg-surface-3'}`}
+              className={`h-6 w-11 rounded-full p-1 transition-colors ${isPublic ? 'bg-inverse' : 'bg-surface-3'}`}
             >
-              <span className={`block h-4 w-4 rounded-full transition-transform ${isPublic ? 'translate-x-5 bg-accent-fg' : 'bg-white'}`} />
+              <span className={`block h-4 w-4 rounded-full transition-transform ${isPublic ? 'translate-x-5 bg-inverse-fg' : 'bg-white'}`} />
             </button>
           </SettingsRow>
           {PRIVACY_TOGGLES.map((item) => (

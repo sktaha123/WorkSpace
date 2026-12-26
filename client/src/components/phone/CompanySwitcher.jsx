@@ -37,7 +37,7 @@ export default function CompanySwitcher({ compact }) {
                   <span className="block truncate text-sm font-medium text-fg">{company.name}</span>
                   <span className="block text-xs text-fg-3">{roleLabel(role)}</span>
                 </span>
-                {company.id === activeCompany?.id && <Check className="h-5 w-5 shrink-0 text-accent-text" aria-hidden="true" />}
+                {company.id === activeCompany?.id && <Check className="h-5 w-5 shrink-0 text-fg" aria-hidden="true" />}
               </button>
             </li>
           ))}

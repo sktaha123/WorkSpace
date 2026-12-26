@@ -116,7 +116,7 @@ export default function ProjectDetail() {
 
       <PageHeader
         title={project.name}
-        description={project.description || 'No description.'}
+        description={project.description}
         keepDescription={Boolean(project.description)}
         actions={(
           <>
@@ -142,7 +142,7 @@ export default function ProjectDetail() {
           <p className="text-xs text-fg-3">{Number(project.budget) > 0 && <span>Budget <span className="tabular-nums">{Number(project.budget).toLocaleString()}</span> · </span>}{deadline ? `Due ${shortDate(deadline)}` : 'No deadline'}</p>
         </div>
         <div className="mt-3"><ProgressBar value={completionPercentage} elapsed={elapsed} tone="bg-fg-2" label="Project progress" /></div>
-        {elapsed !== null && <p className="mt-3 text-xs text-fg-3"><span className="lg:hidden">The red mark is today.</span><span className="max-lg:hidden">The marker is today. The bar is how much of the work is done.</span></p>}
+        {elapsed !== null && <p className="mt-3 text-xs text-fg-3"><span className="lg:hidden">The upright line is today.</span><span className="max-lg:hidden">The upright line is today. The bar is how much of the work is done.</span></p>}
         <dl className="mt-4 grid grid-cols-4 gap-3 border-t border-line pt-4">
           {counts.map(([label, value, tone]) => (
             <div key={label}>
