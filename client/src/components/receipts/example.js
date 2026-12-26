@@ -2,7 +2,7 @@
 export const EXAMPLE = 'example';
 
 export const exampleReceipt = () => {
-  const at = (hour, minute) => { const day = new Date(); day.setHours(hour, minute, 0, 0); return day.toISOString(); };
+  const at = (hour, minute, daysAgo = 0) => { const day = new Date(); day.setDate(day.getDate() - daysAgo); day.setHours(hour, minute, 0, 0); return day.toISOString(); };
   return {
     company: { name: 'Nila Studio', logo: null },
     customer: 'Café Marigold',
@@ -13,8 +13,8 @@ export const exampleReceipt = () => {
     checked_by: 'Meera Rao',
     answer: null,
     photos: [
-      { id: 'before', kind: 'BEFORE', url: '/story/empty-small.webp', taken_at: at(10, 12) },
-      { id: 'after', kind: 'AFTER', url: '/story/ready-small.webp', taken_at: at(11, 40) },
+      { id: 'before', kind: 'BEFORE', url: '/example/before.webp', taken_at: at(10, 12, 29) },
+      { id: 'after', kind: 'AFTER', url: '/example/after.webp', taken_at: at(11, 40) },
     ],
   };
 };
