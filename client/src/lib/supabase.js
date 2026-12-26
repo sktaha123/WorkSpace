@@ -1,4 +1,4 @@
-import { createClient } from '@supabase/supabase-js';
+import { AuthClient } from '@supabase/auth-js';
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -7,13 +7,20 @@ if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error('Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY in client/.env');
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: {
+// Only signing in goes to Supabase from here; the data comes from our own server. So this is its sign-in client alone,
+// a third of the whole library, set up as the whole one does it (same stored session, same links).
+const { href, hostname } = new URL('auth/v1', `${supabaseUrl.replace(/\/+$/, '')}/`);
+export const supabase = {
+  auth: new AuthClient({
+    url: href,
+    headers: { Authorization: `Bearer ${supabaseAnonKey}`, apikey: supabaseAnonKey },
+    storageKey: `sb-${hostname.split('.')[0]}-auth-token`,
     persistSession: true,
     autoRefreshToken: true,
     detectSessionInUrl: true,
-  },
-});
+    flowType: 'implicit',
+  }),
+};
 
 const storedKey = () => Object.keys(localStorage).find((name) => /^sb-.+-auth-token$/.test(name));
 const storedSession = () => { try { return JSON.parse(localStorage.getItem(storedKey())); } catch { return null; } };

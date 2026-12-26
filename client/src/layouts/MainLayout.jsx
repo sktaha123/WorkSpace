@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef, lazy, Suspense } from 'react';
 import { Outlet, Navigate, useLocation, useNavigationType } from 'react-router-dom';
 import ErrorBoundary from '../components/ErrorBoundary';
 import Navbar from '../components/Navbar';
@@ -9,13 +9,11 @@ import PullToRefresh from '../components/phone/PullToRefresh';
 import SavedNotice from '../components/phone/SavedNotice';
 import Welcome from '../components/phone/Welcome';
 import SectionTabs from '../components/SectionTabs';
-import CommandPalette from '../components/CommandPalette';
 import CompanyGate from '../components/CompanyGate';
 import { useAuth } from '../context/AuthContext';
 import { TourProvider } from '../context/TourContext';
 import TourGuide from '../components/TourGuide';
 import { useIsPhone } from '../hooks/useIsPhone';
-import { useLenisSmoothScroll } from '../hooks/useLenisSmoothScroll';
 import useAlertLinks from '../hooks/useAlertLinks';
 import StartingUp from '../components/StartingUp';
 import { RouteSkeleton } from '../components/SkeletonLoader';
@@ -26,6 +24,8 @@ import AccountClosing from '../components/account/AccountClosing';
 import { fetchPages } from '../pages/main';
 import { SIDE_HOST } from '../components/ui/SidePanel';
 import Aurora from '../components/Aurora';
+
+const CommandPalette = lazy(() => import('../components/CommandPalette'));
 
 export default function MainLayout() {
   const { user, loading, activeCompany } = useAuth();
@@ -42,6 +42,8 @@ export default function MainLayout() {
     !isPhone ? 'animate-fade-in' : move === 'POP' && begun.current ? 'ws-screen-back' : isDetail ? 'ws-screen-push' : 'animate-fade-in'
   ), [location.pathname, isPhone]); // eslint-disable-line react-hooks/exhaustive-deps
   const [isCommandOpen, setIsCommandOpen] = useState(false);
+  const [searched, setSearched] = useState(false); // fetched with the first search
+  if (isCommandOpen && !searched) setSearched(true);
   const openCommand = useCallback(() => setIsCommandOpen(true), []);
   const closeCommand = useCallback(() => setIsCommandOpen(false), []);
 
@@ -60,7 +62,6 @@ export default function MainLayout() {
   // Once, for the screen the app opened with: the others follow by themselves.
   useEffect(() => { fetchPages(window.location.pathname); }, []);
 
-  useLenisSmoothScroll(mainContentRef);
   useAlertLinks();
 
   // Back where they were before signing in with Google again.
@@ -104,7 +105,7 @@ export default function MainLayout() {
             id="main-content"
             style={{ WebkitOverflowScrolling: 'touch' }}
           >
-            {/* The outer element stays put (the smooth-scroll library measures it); only the inner one re-animates per page. */}
+            {/* The outer element stays put; only the inner one re-animates per page. */}
             <div className={`w-full ${isChat ? 'h-full' : 'mx-auto min-h-full max-w-[1280px]'}`}>
               <SectionTabs />
               {/* A new company is a new screen: nothing from the last one may stay, or arrive late. */}
@@ -126,7 +127,7 @@ export default function MainLayout() {
         {/* What was opened from a list, beside it (components/ui/SidePanel.jsx). Empty otherwise. */}
         {!isPhone && <div id={SIDE_HOST} className="relative z-20 shrink-0" />}
 
-        <CommandPalette isOpen={isCommandOpen} onClose={closeCommand} />
+        {searched && <Suspense fallback={null}><CommandPalette isOpen={isCommandOpen} onClose={closeCommand} /></Suspense>}
 
         {/* The tour points at the sidebar, so it is desktop only. Phones get a few steps of their own. */}
         {isPhone ? activeCompany && <Welcome /> : <TourGuide />}
