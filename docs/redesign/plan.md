@@ -44,7 +44,7 @@ First run, before anything else: create workspace → invite → first company g
 
 - **Colour:** plain greys, one restrained accent, no gradients and no glows. **Graphite** (recommended) is black and white, so colour only ever means status (green on track, amber at risk, red off track). **Steel** adds a muted blue; **Copper** is warm stone with a muted copper. Each has light and dark; light is the default.
 - **Why:** blue-violet accents on tinted dark backgrounds with gradients are widely seen as the default look of generated interfaces ([example](https://dev.to/alanwest/why-every-ai-built-website-looks-the-same-blame-tailwinds-indigo-500-3h2p)). Vercel's [Geist colours](https://vercel.com/geist/colors.md) rely on grey scales with fixed roles; Linear's [2026 refresh](https://linear.app/now/behind-the-latest-design-refresh) moved away from cool, blue-tinted greys and toned down colour.
-- **Type:** Lexend.
+- **Type:** Instrument Sans.
 - **Icons:** our own SVG set. Signature detail: each icon carries one accent "node" that reacts on hover.
 - **Loading:** the logo's two strokes, nothing else. Buttons use the same two strokes at small size. Skeletons for page content.
 - **Signature visuals:** on sign-in, an example goal receiving a check-in (it follows the real progress rules); the goal alignment map.
@@ -65,7 +65,7 @@ Each stage is its own branch and pull request, leaving the app usable.
 ## 6. Technical notes
 
 - No new runtime dependency is needed: CSS, SVG and one `<canvas>`.
-- Fonts: Lexend and Newsreader, our own copies in `client/src/assets/fonts` (see docs/speed-and-reliability.md).
+- Fonts: Instrument Sans, our own copy in `client/src/assets/fonts` (see docs/speed-and-reliability.md).
 - No database or API change for R1 to R2. Home may need one small "my work today" endpoint in R3; it will be proposed then.
 - Old addresses are unchanged, so saved links keep working. Related screens are joined by tabs, not moved.
 - Not yet checked: colour contrast of every pair, screen reader use, performance on a low-end phone.

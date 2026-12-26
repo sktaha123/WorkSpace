@@ -38,7 +38,7 @@ export default function JoinLink({ company }) {
 
   return (
     <section aria-labelledby="join-link">
-      <h3 id="join-link" tabIndex={-1} data-autofocus className="outline-none text-sm font-semibold text-fg">Invite by link</h3>
+      <h3 id="join-link" tabIndex={-1} data-autofocus className="outline-none ws-h">Invite by link</h3>
       <p className="mt-1 text-sm text-fg-2">Anyone you send this to can ask to join as an employee. You accept each person.</p>
 
       {loading ? (

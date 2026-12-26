@@ -136,7 +136,7 @@ function Panel({ field, focus, onDone }) {
   }, [field, focus]);
 
   return createPortal(
-    <div ref={ref} data-field-picker className={`fixed z-[70] rounded-2xl border border-line bg-surface shadow-pop ${at ? 'animate-slide-down' : 'opacity-0'}`} style={{ left: 0, top: 0, ...at, ...(isList && { minWidth: Math.max(160, field.offsetWidth), maxWidth: Math.max(320, field.offsetWidth) }) }}>
+    <div ref={ref} data-field-picker className={`fixed z-[70] rounded-2xl bg-surface shadow-pop ${at ? 'animate-slide-down' : 'opacity-0'}`} style={{ left: 0, top: 0, ...at, ...(isList && { minWidth: Math.max(160, field.offsetWidth), maxWidth: Math.max(320, field.offsetWidth) }) }}>
       {isList ? <Choices field={field} onDone={onDone} /> : <Month field={field} onDone={onDone} />}
     </div>,
     document.body,

@@ -18,7 +18,7 @@ export default function GoalWork({ work }) {
 
   return (
     <section aria-labelledby="work-heading" className="space-y-3">
-      <h2 id="work-heading" className="text-sm font-semibold text-fg">Work behind this goal</h2>
+      <h2 id="work-heading" className="ws-h">Work behind this goal</h2>
       {projectCount === 0 && taskCount === 0 ? (
         <div className="ws-section p-8 text-center">
           <p className="mb-1 text-sm font-semibold text-fg">No work linked yet</p>

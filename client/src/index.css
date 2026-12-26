@@ -2,10 +2,8 @@
 
 /* Our own copies of the fonts, cut to the weights used here (assets/fonts). The "ext" files hold accented letters and
    signs such as the rupee, and are fetched only by a page that has one. */
-@font-face { font-family: 'Lexend'; font-weight: 400 600; font-display: swap; src: url('./assets/fonts/lexend-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family: 'Lexend'; font-weight: 400 600; font-display: swap; src: url('./assets/fonts/lexend.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
-@font-face { font-family: 'Newsreader'; font-weight: 400 500; font-display: swap; src: url('./assets/fonts/newsreader-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
-@font-face { font-family: 'Newsreader'; font-weight: 400 500; font-display: swap; src: url('./assets/fonts/newsreader.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: 'Instrument Sans'; font-weight: 400 700; font-display: swap; src: url('./assets/fonts/instrument-ext.woff2') format('woff2'); unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Instrument Sans'; font-weight: 400 700; font-display: swap; src: url('./assets/fonts/instrument.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
 
 
 /* ==========================================================================
@@ -21,7 +19,6 @@
 :root, .ws-dark {
   color-scheme: dark;
   --ws-canvas: #0b0c0f;
-  --ws-rail: #070809;
   --ws-surface: #131519;
   --ws-surface-2: #1b1e24;
   --ws-surface-3: #262a32;
@@ -52,13 +49,10 @@
   --ws-accent-fg: #ffffff;
   --ws-accent-text: #d9808a;
 
-  /* The brand's four threads (DayStrand, Scene). */
+  /* The thread in the small drawings (Scene). */
   --ws-strand-a: #d23a50;
-  --ws-strand-b: #ec6842;
-  --ws-strand-c: #a32739;
-  --ws-strand-d: #f0aaa0;
 
-  /* Aurora behind the app: red, amber and gold, softened with rose, violet and teal. */
+  /* Lights behind the product tour. */
   --ws-glow-a: rgb(170 30 50 / 0.42);
   --ws-glow-b: rgb(196 76 28 / 0.30);
   --ws-glow-c: rgb(214 150 46 / 0.20);
@@ -70,7 +64,6 @@
 .ws-light, :root[data-theme="light"] {
   color-scheme: light;
   --ws-canvas: #f4f5f7;
-  --ws-rail: #e9ebef;
   --ws-surface: #ffffff;
   --ws-surface-2: #f2f3f6;
   --ws-surface-3: #e5e7ec;
@@ -95,9 +88,6 @@
   --ws-accent-fg: #ffffff;
   --ws-accent-text: #8b1a2b;
   --ws-strand-a: #c4283e;
-  --ws-strand-b: #e2673c;
-  --ws-strand-c: #8b1a2b;
-  --ws-strand-d: #dc8f86;
   --ws-glow-a: rgb(175 32 52 / 0.20);
   --ws-glow-b: rgb(226 104 40 / 0.20);
   --ws-glow-c: rgb(238 176 48 / 0.24);
@@ -114,7 +104,6 @@
 /* Tailwind tokens: bg-surface, text-fg-2, border-line, bg-accent, text-ok, ... follow the theme. */
 @theme inline {
   --color-canvas: var(--ws-canvas);
-  --color-rail: var(--ws-rail);
   --color-surface: var(--ws-surface);
   --color-surface-2: var(--ws-surface-2);
   --color-surface-3: var(--ws-surface-3);
@@ -143,21 +132,19 @@
 }
 
 @theme {
-  --font-sans: 'Lexend', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  /* Newsreader for titles only. Numbers are in Lexend. Geist Mono is for the error screen's code. */
-  --font-display: 'Newsreader', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: ui-monospace, 'SF Mono', Consolas, monospace;
 
   /* The only text sizes in the app. Phones get slightly larger small text and slightly smaller titles
      (see the :root block below), so a component names one size and is right on every screen. */
   --text-2xs: 0.75rem;    /* 12: group labels, badges, times */
-  --text-xs: 0.8125rem;   /* 13: details under a row */
-  --text-sm: 0.875rem;    /* 14: rows, buttons, fields, section headings */
+  --text-xs: 0.875rem;   /* 14: details under a row */
+  --text-sm: 0.9375rem;    /* 15: rows, buttons, fields, section headings */
   --text-base: 1rem;      /* 16: sentences people read */
   --text-lg: 1rem;        /* 16: kept equal to base */
   --text-2xl: 1.5rem;     /* 24: the open item, a number among others */
-  --text-3xl: 2.25rem;    /* 36: the one big number */
-  --text-4xl: 2.25rem;    /* 36: page title */
+  --text-3xl: 2.75rem;    /* 44: the one big number */
+  --text-4xl: 2.75rem;    /* 44: page title (36 on phones) */
   --text-2xs--line-height: 1.4;
   --text-xs--line-height: 1.4;
   --text-sm--line-height: 1.45;
@@ -168,17 +155,17 @@
   --text-section: clamp(2.375rem, min(1.6rem + 3vw, 11svh), 4.5rem);
   --text-hero: clamp(3rem, min(1.7rem + 5.2vw, 16svh), 7rem);
 
-  /* Nothing heavier than bold: Lexend at 800 or 900 shouts. */
+  /* Nothing heavier than semibold: big and medium reads calmer than small and black. */
   --font-weight-bold: 600;
   --font-weight-extrabold: 600;
   --font-weight-black: 700;
 
   /* Badges, controls (10 on phones), pictures of companies, menus and dialogs. */
   --radius-md: 6px;
-  --radius-lg: 8px;
-  --radius-xl: 10px;
-  --radius-2xl: 12px;
-  --radius-3xl: 16px;
+  --radius-lg: 9px;
+  --radius-xl: 12px;
+  --radius-2xl: 14px;
+  --radius-3xl: 18px;
 
   --ease-ws: cubic-bezier(0.22, 1, 0.36, 1);     /* decelerate: entrances, hover */
   --ease-spring: cubic-bezier(0.34, 1.2, 0.64, 1); /* a slight overshoot: toggles and new items */
@@ -208,7 +195,7 @@ html, body {
     text-rendering: optimizeLegibility;
   }
 
-  h1, h2, h3 { letter-spacing: -0.02em; }
+  h1, h2, h3 { letter-spacing: -0.02em; word-spacing: 0.06em; }
   ::selection { background: var(--ws-accent-ring); }
   *, *::before, *::after { border-color: var(--ws-line); }
 
@@ -233,13 +220,13 @@ html, body {
 }
 @media (max-width: 1023px) {
   :root {
-    --text-sm: 0.9375rem;   /* 15 */
+    --text-sm: 1rem;   /* 16 */
     --text-base: 1.0625rem; /* 17 */
     --text-lg: 1.0625rem;
     --text-2xl: 1.375rem;   /* 22 */
-    --text-3xl: 2.125rem;   /* 34 */
-    --text-4xl: 2.125rem;
-    --radius-lg: 10px;
+    --text-3xl: 2.75rem;
+    --text-4xl: 2.25rem;
+    --radius-lg: 11px;
   }
 }
 @media (pointer: coarse) {
@@ -259,23 +246,20 @@ html, body {
    ========================================================================== */
 
 @layer components {
-  /* The aurora itself is drawn by components/Aurora.jsx behind each shell. */
   body { background-color: var(--ws-canvas); }
   .ws-ambient { background-color: var(--ws-canvas); isolation: isolate; }
-  .ws-aurora { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; pointer-events: none; }
-  /* Inside the app it is a faint glow at the top edge, so it never sits behind text people read. */
-  .ws-app .ws-aurora { opacity: 0.3; -webkit-mask-image: linear-gradient(#000, transparent 42%); mask-image: linear-gradient(#000, transparent 42%); }
 
-  /* A block of a page. It has no box: space, a heading and hairlines separate it. It reaches past the
-     page margin by the padding of its rows, so row text lines up with the page title. */
-  .ws-section { margin-inline: -1rem; }
-  @media (min-width: 640px) { .ws-section { margin-inline: -1.25rem; } }
+  /* A block of a page: a plain card on the grey page, with no border and no shadow. Its title is .ws-h, and
+     .ws-big is the one number it is about. */
+  .ws-section { background: var(--ws-surface); border-radius: 14px; overflow: hidden; }
+  .ws-h { font-size: 1.3125rem; font-weight: 500; letter-spacing: -0.03em; word-spacing: 0.06em; line-height: 1.15; color: var(--ws-fg); }
+  .ws-big { font-size: 2.75rem; font-weight: 500; letter-spacing: -0.055em; word-spacing: 0.08em; line-height: 0.95; color: var(--ws-fg); }
+  @media (min-width: 1024px) { .ws-h { font-size: 1.5rem; } .ws-big { font-size: 3.5rem; } }
 
   /* Something that floats over the page: dialogs. */
   .ws-panel {
     background: var(--ws-surface);
-    border: 1px solid var(--ws-line);
-    border-radius: 12px;
+    border-radius: 18px;
   }
 
   /* ---- Buttons ---- */
@@ -339,7 +323,7 @@ html, body {
     width: 100%;
     background: var(--ws-surface-2);
     color: var(--ws-fg);
-    border: 1px solid var(--ws-line-strong);
+    border: 1px solid var(--ws-line);
     border-radius: var(--radius-lg);
     padding: 0.5rem 0.75rem;
     font-size: var(--text-sm);
@@ -544,11 +528,6 @@ select:disabled { background-image: none; }
   animation: sendingPulse 1s ease-in-out infinite;
 }
 
-/* The sidebar is a darker rail, so the page needs no frame of its own. */
-@media (min-width: 1024px) {
-  .ws-sidebar { background: var(--ws-rail); }
-}
-
 /* Sign-in film: soft light behind it, and the bar that shows how far each chapter is. */
 .ws-tour-light {
   position: absolute; inset: 0; pointer-events: none; transition: opacity 1.4s var(--ease-ws);
@@ -587,40 +566,11 @@ select:disabled { background-image: none; }
 @keyframes filmClick { 0% { opacity: 0.9; transform: scale(0.3); } 100% { opacity: 0; transform: scale(1.3); } }
 @media (prefers-reduced-motion: reduce) { .ws-tilt { transform: none; } .ws-film-cursor, .ws-film-click { display: none; } }
 /* The sign-in form sits on its own panel once there is room around it. */
-@media (min-width: 640px) {
-  .ws-auth-panel {
-    border: 1px solid var(--ws-line); border-radius: 20px;
-    background: color-mix(in srgb, var(--ws-surface) var(--ws-card-mix, 82%), transparent);
-    box-shadow: 0 30px 80px -40px rgb(0 0 0 / 0.6);
-  }
-}
-/* Sign-in motion: the page arrives once, top to bottom, and a light follows the pointer around the
-   form panel. Nothing here loops. */
-@keyframes authRise { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-.ws-rise, .ws-enter > * { animation: authRise 0.6s var(--ease-ws) both; }
-.ws-enter > *:nth-child(2) { animation-delay: 60ms; }
-.ws-enter > *:nth-child(3) { animation-delay: 110ms; }
-.ws-enter > *:nth-child(4) { animation-delay: 160ms; }
-.ws-enter > *:nth-child(5) { animation-delay: 210ms; }
-.ws-enter > *:nth-child(6) { animation-delay: 260ms; }
-.ws-enter > *:nth-child(7) { animation-delay: 310ms; }
-@media (min-width: 640px) {
-  .ws-auth-panel { position: relative; }
-  .ws-auth-panel::before {
-    content: ''; position: absolute; inset: -1px; border-radius: inherit; padding: 1px; pointer-events: none;
-    background: radial-gradient(240px circle at var(--mx, 50%) var(--my, 0px), var(--ws-accent-text), transparent 70%);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
-    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-    opacity: 0; transition: opacity 0.35s var(--ease-ws);
-  }
-  .ws-auth-panel:hover::before { opacity: 0.7; }
-}
-:root[data-effects="off"] .ws-auth-panel::before { display: none; }
 @media (prefers-reduced-motion: reduce) { .ws-rise, .ws-enter > * { animation: none; } }
 /* Big desktop screens: scale the whole column up so it does not float in empty space. */
 @media (min-width: 1700px) and (min-height: 1100px) { .ws-tour-column { zoom: 1.2; } }
 /* Phones: a flat window reads better than a fixed angle. */
 @media (max-width: 639px) { .ws-tilt { transform: none; } }
-/* Background effects switched off (Profile, Appearance): no aurora, every panel solid. */
+/* Background effects switched off (Profile, Appearance): every panel solid. */
 :root[data-effects="off"] { --ws-card-mix: 100%; }
 :root[data-effects="off"] .ws-auth-aside { background: var(--ws-surface-2); }

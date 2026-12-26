@@ -98,26 +98,26 @@ export default function ObjectiveFormModal({
     <Modal isOpen={isOpen} onClose={onClose} title={editing ? 'Edit goal' : 'New goal'} maxWidth="max-w-xl">
       <form onSubmit={submit} className="space-y-4">
         <div>
-          <label htmlFor="obj-title" className="block text-xs font-bold text-fg-2 mb-1.5">Goal</label>
+          <label htmlFor="obj-title" className="block text-sm font-medium text-fg-2 mb-1.5">Goal</label>
           <input id="obj-title" className="ws-input w-full" required maxLength={200} placeholder="Earn ₹1,00,000 this month" value={form.title || ''} onChange={setTitle} />
         </div>
         {!editing && (
           <div>
-            <p className="mb-1.5 text-xs font-bold text-fg-2">How will you measure it?</p>
+            <p className="mb-1.5 text-sm font-medium text-fg-2">How will you measure it?</p>
             <MeasureFields value={measure} onChange={(next) => { setMeasure(next); setTouched(true); }} later />
           </div>
         )}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {!editing && (
             <div>
-              <label htmlFor="obj-level" className="block text-xs font-bold text-fg-2 mb-1.5">Whose goal is it?</label>
+              <label htmlFor="obj-level" className="block text-sm font-medium text-fg-2 mb-1.5">Whose goal is it?</label>
               <select id="obj-level" className="ws-input w-full" value={form.level || ''} onChange={setLevel}>
                 {offered.map((l) => <option key={l} value={l}>{WHOSE[l]}</option>)}
               </select>
             </div>
           )}
           <div>
-            <label htmlFor="obj-owner" className="block text-xs font-bold text-fg-2 mb-1.5">Owner</label>
+            <label htmlFor="obj-owner" className="block text-sm font-medium text-fg-2 mb-1.5">Owner</label>
             <select id="obj-owner" className="ws-input w-full" value={form.owner_id || ''} onChange={set('owner_id')}>
               {ownerChoices.length === 0 && form.owner_id && <option value={form.owner_id}>Loading...</option>}
               {ownerChoices.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
@@ -126,7 +126,7 @@ export default function ObjectiveFormModal({
         </div>
         {!editing && form.level === 'DEPARTMENT' && (
           <div>
-            <label htmlFor="obj-dept" className="block text-xs font-bold text-fg-2 mb-1.5">Department</label>
+            <label htmlFor="obj-dept" className="block text-sm font-medium text-fg-2 mb-1.5">Department</label>
             <select id="obj-dept" className="ws-input w-full" required value={form.department_id || ''} onChange={set('department_id')}>
               <option value="">Select a department</option>
               {departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
@@ -137,18 +137,18 @@ export default function ObjectiveFormModal({
           <summary className="cursor-pointer py-2 text-sm font-medium text-fg-2">More options</summary>
           <div className="mt-2 space-y-4">
             <div>
-              <label htmlFor="obj-desc" className="block text-xs font-bold text-fg-2 mb-1.5">Description (optional)</label>
+              <label htmlFor="obj-desc" className="block text-sm font-medium text-fg-2 mb-1.5">Description (optional)</label>
               <textarea id="obj-desc" className="ws-input w-full" rows={3} maxLength={2000} value={form.description || ''} onChange={set('description')} />
             </div>
             <div>
-              <label htmlFor="obj-status" className="block text-xs font-bold text-fg-2 mb-1.5">Status</label>
+              <label htmlFor="obj-status" className="block text-sm font-medium text-fg-2 mb-1.5">Status</label>
               <select id="obj-status" className="ws-input w-full" value={form.status || 'DRAFT'} onChange={set('status')}>
                 {Object.entries(STATUS_LABELS).filter(([k]) => editing || k !== 'ARCHIVED').map(([k, v]) => <option key={k} value={k}>{v}</option>)}
               </select>
             </div>
             {level !== 'COMPANY' && (
               <div>
-                <label htmlFor="obj-parent" className="block text-xs font-bold text-fg-2 mb-1.5">Supports (optional)</label>
+                <label htmlFor="obj-parent" className="block text-sm font-medium text-fg-2 mb-1.5">Supports (optional)</label>
                 <select id="obj-parent" className="ws-input w-full" value={form.parent_id || ''} onChange={set('parent_id')}>
                   <option value="">No parent goal</option>
                   {parents.map((o) => <option key={o.id} value={o.id}>{LEVEL_LABELS[o.level]}: {o.title}</option>)}
@@ -157,7 +157,7 @@ export default function ObjectiveFormModal({
             )}
             {editing && (
               <div>
-                <label htmlFor="obj-health" className="block text-xs font-bold text-fg-2 mb-1.5">Health</label>
+                <label htmlFor="obj-health" className="block text-sm font-medium text-fg-2 mb-1.5">Health</label>
                 <select id="obj-health" className="ws-input w-full" value={form.health_override || ''} onChange={set('health_override')}>
                   <option value="">Automatic (from progress and time)</option>
                   {Object.entries(HEALTH).map(([k, v]) => <option key={k} value={k}>{v.label} (manual)</option>)}

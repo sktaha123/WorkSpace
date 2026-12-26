@@ -27,7 +27,7 @@ export default function CustomerAnswers({ companyId, answers, onChanged }) {
     <div className="space-y-4">
       {wrong.length > 0 && (
         <section className="ws-section" aria-labelledby="customers">
-          <h2 id="customers" className="border-b border-line px-4 pb-3 text-sm font-semibold text-fg sm:px-5">{wrong.length === 1 ? 'A customer needs you' : `${wrong.length} customers need you`}</h2>
+          <h2 id="customers" className="ws-h px-4 pb-2 pt-4 sm:px-5 sm:pt-5">{wrong.length === 1 ? 'A customer needs you' : `${wrong.length} customers need you`}</h2>
           <ul className="divide-y divide-line">
             {wrong.map((r) => (
               <li key={r.id} className="px-4 py-4 sm:px-5">

@@ -17,6 +17,7 @@ import Modal from '../components/Modal';
 import { Spinner } from '../components/Brand';
 import { MyDaysLeft, TeamDaysLeft } from '../components/leave/DaysLeft';
 import { LeaveRules, PersonDays } from '../components/leave/LeaveSettings';
+import Boxes from '../components/ui/Boxes';
 import LeavePreview from '../components/leave/LeavePreview';
 import Holidays from '../components/leave/Holidays';
 import { LEAVE_TYPES, dayCount, leaveName } from '../utils/leave';
@@ -165,17 +166,19 @@ export default function LeavesPage() {
 
     return (
       <li key={l.id} className="flex flex-wrap items-start gap-3 px-4 py-3.5 sm:flex-nowrap sm:px-5">
-        <Avatar name={name} src={emp.avatar_url} size="md" />
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium text-fg">{name}{l.user_id === user?.id && <span className="font-normal text-fg-3"> (you)</span>}</p>
-          <p className="mt-0.5 text-sm text-fg-2">
+        {l.user_id !== user?.id && <Avatar name={name} src={emp.avatar_url} size="lg" />}
+        <div className={`min-w-0 flex-1 ${l.status === 'PENDING' && l.user_id === user?.id ? 'max-sm:basis-full' : ''}`}>
+          {l.user_id !== user?.id && <p className="text-base font-medium text-fg">{name}</p>}
+          <p className={l.user_id === user?.id ? 'text-base font-medium text-fg' : 'mt-0.5 text-sm text-fg-2'}>
             {shortDate(l.start_date)}{l.end_date !== l.start_date ? ` to ${shortDate(l.end_date)}` : ''}
             {Number.isInteger(l.days) && <span className="whitespace-nowrap text-fg-3">, {dayCount(l.days)}</span>}
           </p>
           <p className="mt-0.5 break-words text-sm text-fg-3">{leaveName(l.leave_type || 'CASUAL')} leave{l.reason && `: ${l.reason}`}</p>
           {balance && (
-            <p className={`mt-0.5 text-sm ${balance.over > 0 ? 'text-warn' : 'text-fg-3'}`}>
-              {balance.over > 0 ? `${dayCount(balance.over)} more than the ${balance.left} left` : `${balance.left} of ${balance.limit} left before this`}
+            <div className="mt-2.5 max-w-56"><Boxes small left={Math.max(0, balance.left)} asked={Math.min(l.days || 0, Math.max(0, balance.left))} limit={balance.limit} label="Days left, and the days asked for" /></div>)}
+          {balance && (
+            <p className={`mt-1.5 text-sm ${balance.over > 0 ? 'text-warn' : 'text-fg-3'}`}>
+              {balance.over > 0 ? `${dayCount(balance.over)} more than the ${balance.left} left` : `${Math.max(0, balance.left - (l.days || 0))} of ${balance.limit} left after this`}
             </p>
           )}
         </div>
@@ -191,7 +194,7 @@ export default function LeavesPage() {
         )}
         {answered && <span className={config.cls}>{config.label}</span>}
         {l.status === 'PENDING' && l.user_id === user?.id && (
-          <button type="button" onClick={() => handleCancelLeave(l.id)} disabled={reviewingId === l.id} className="ws-btn-secondary">
+          <button type="button" onClick={() => handleCancelLeave(l.id)} disabled={reviewingId === l.id} className="ws-btn-secondary max-sm:w-full">
             {reviewingId === l.id && <Spinner className="w-4" />} Cancel request
           </button>
         )}
@@ -200,7 +203,7 @@ export default function LeavesPage() {
   };
 
   return (
-    <div className="w-full max-w-4xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+    <div className="w-full max-w-5xl space-y-3 px-4 py-4 [&>header]:mb-5 lg:space-y-4 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Leave"
         description={canApproveLeave ? 'Decide what is waiting, and look back at earlier requests.' : 'Ask for time off and see where your requests stand.'}
@@ -217,15 +220,15 @@ export default function LeavesPage() {
         <>
           {!canApproveLeave && balances?.me && <MyDaysLeft types={balances.me} year={balances.year} />}
           {groups.map(({ title, items, decide }) => (
-            <section key={title} aria-label={title}>
-              <h2 className="text-sm font-semibold text-fg">{title} <span className="font-normal text-fg-3">{items.length}</span></h2>
-              <ul className="ws-section divide-y divide-line">{items.map((l) => row(l, { decide }))}</ul>
+            <section key={title} aria-label={title} className="ws-section">
+              <h2 className="ws-h px-4 pb-1.5 pt-4 sm:px-5 lg:pt-5">{title} <span className="font-normal text-fg-3">{items.length}</span></h2>
+              <ul className="divide-y divide-line">{items.map((l) => row(l, { decide }))}</ul>
             </section>
           ))}
           {earlier.length > 0 && (
-            <section aria-label="Earlier">
-              <h2 className="text-sm font-semibold text-fg">Earlier</h2>
-              <ul className="ws-section divide-y divide-line">{earlier.slice(0, allEarlier ? undefined : FIRST).map((l) => row(l, { answered: true }))}</ul>
+            <section aria-label="Earlier" className="ws-section">
+              <h2 className="ws-h px-4 pb-1.5 pt-4 sm:px-5 lg:pt-5">Earlier</h2>
+              <ul className="divide-y divide-line">{earlier.slice(0, allEarlier ? undefined : FIRST).map((l) => row(l, { answered: true }))}</ul>
               {earlier.length > FIRST && !allEarlier && (
                 <button type="button" onClick={() => setAllEarlier(true)} className="min-h-11 w-full text-left text-sm font-medium text-fg-2 hover:text-fg">Show {earlier.length - FIRST} more</button>
               )}

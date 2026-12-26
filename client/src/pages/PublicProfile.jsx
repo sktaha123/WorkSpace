@@ -91,7 +91,7 @@ export default function PublicProfile({ name }) {
     : (Array.isArray(profile.skills) ? profile.skills : []);
 
   return (
-    <div className={name ? 'space-y-6' : 'mx-auto w-full max-w-3xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8'}>
+    <div className={name ? 'space-y-6' : 'mx-auto w-full max-w-3xl space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8'}>
       {!name && <button type="button" onClick={() => navigate(-1)} className="max-lg:hidden inline-flex items-center gap-1.5 text-xs text-fg-3 hover:text-fg">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
       </button>}
@@ -99,7 +99,7 @@ export default function PublicProfile({ name }) {
       <header className="flex flex-wrap items-center gap-4">
         <Avatar name={profile.name} src={profile.avatar_url} size={name ? 'xl' : '2xl'} />
         <div className="min-w-0 flex-1">
-          <h1 className={`break-words font-display font-medium ${name ? 'text-2xl' : 'text-4xl'} leading-[1.1] tracking-[-0.025em] text-fg`}>{profile.name}</h1>
+          <h1 className={`break-words font-medium ${name ? 'text-2xl' : 'text-4xl'} leading-[1.05] tracking-[-0.045em] text-fg`}>{profile.name}</h1>
           <p className="text-sm text-fg-3">@{profile.username}{!profile.is_public && ' · Private account'}</p>
           <p className="mt-1 text-sm text-fg-2">
             <strong className="font-semibold text-fg">{profile.followers_count}</strong> followers
@@ -127,12 +127,12 @@ export default function PublicProfile({ name }) {
       {profile.canViewFull && (
         <div className="ws-section divide-y divide-line">
           <section className="p-4 sm:p-5">
-            <h2 className="text-sm font-semibold text-fg">About</h2>
+            <h2 className="ws-h">About</h2>
             <p className="mt-2 text-sm leading-relaxed text-fg-2">{profile.bio || 'Nothing written yet.'}</p>
           </section>
           {skillsList.length > 0 && (
             <section className="p-4 sm:p-5">
-              <h2 className="text-sm font-semibold text-fg">Skills</h2>
+              <h2 className="ws-h">Skills</h2>
               <ul className="mt-2 flex flex-wrap gap-1.5">
                 {skillsList.map((skill, i) => <li key={i} className="ws-badge ws-badge-gray">{String(skill)}</li>)}
               </ul>
@@ -140,7 +140,7 @@ export default function PublicProfile({ name }) {
           )}
           {profile.sharedCompanies?.length > 0 && (
             <section className="p-4 sm:p-5">
-              <h2 className="text-sm font-semibold text-fg">{isSelf ? 'Your companies' : 'Companies you are both in'}</h2>
+              <h2 className="ws-h">{isSelf ? 'Your companies' : 'Companies you are both in'}</h2>
               <ul className="mt-2 grid gap-2 sm:grid-cols-2">
                 {profile.sharedCompanies.map((c) => (
                   <li key={c.id}>

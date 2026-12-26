@@ -133,7 +133,7 @@ export default function ObjectiveDetail({ id, onClose, onGoal }) {
   if (state.error) {
     return (
       <div className="px-4 sm:px-6 lg:px-8 py-10 text-center" role="alert">
-        <p className="text-sm font-bold text-fg mb-1">Something went wrong</p>
+        <p className="ws-h mb-1">Something went wrong</p>
         <p className="text-xs text-fg-3 mb-4">{state.error}</p>
         <button type="button" className="ws-btn-secondary" onClick={() => { setState({ loading: true, error: null, notFound: false }); load(); }}>Try again</button>
       </div>
@@ -143,7 +143,7 @@ export default function ObjectiveDetail({ id, onClose, onGoal }) {
   const p = objective.progress;
   const timing = cycleTiming(cycle);
   return (
-    <div className={`@container w-full space-y-6 ${beside ? '' : 'max-w-5xl px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8'}`}>
+    <div className={`@container w-full space-y-6 ${beside ? '' : 'max-w-5xl px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8'}`}>
       {!beside && <Link to="/okrs" className="max-lg:hidden inline-flex items-center gap-1.5 text-xs font-bold text-fg-3 hover:text-fg">
         <ArrowLeft className="w-4 h-4" aria-hidden="true" /> All goals
       </Link>}
@@ -159,16 +159,16 @@ export default function ObjectiveDetail({ id, onClose, onGoal }) {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             {objective.parent && (
-              <Link to={`/okrs/${objective.parent.id}`} onClick={onGoal?.(objective.parent.id)} className="text-xs font-bold text-fg-3 hover:text-fg block mb-1 truncate">
+              <Link to={`/okrs/${objective.parent.id}`} onClick={onGoal?.(objective.parent.id)} className="text-sm text-fg-3 hover:text-fg block mb-1 truncate">
                 Supports: {objective.parent.title}
               </Link>
             )}
-            {beside ? <h3 className="break-words font-display text-2xl font-medium leading-[1.12] tracking-[-0.02em] text-fg">{objective.title}</h3> : <PageTitle>{objective.title}</PageTitle>}
+            {beside ? <h3 className="break-words text-2xl font-medium leading-[1.1] tracking-[-0.04em] text-fg">{objective.title}</h3> : <PageTitle>{objective.title}</PageTitle>}
             <div className="flex flex-wrap items-center gap-2 mt-2">
               <span className="ws-badge ws-badge-gray">{LEVEL_LABELS[objective.level]}</span>
               {objective.status !== 'ACTIVE' && <span className="ws-badge ws-badge-gray">{STATUS_LABELS[objective.status]}</span>}
               <HealthBadge health={p?.health} />
-              {objective.health_override && <span className="text-2xs text-fg-3 font-semibold">set manually</span>}
+              {objective.health_override && <span className="text-xs text-fg-3">set manually</span>}
             </div>
           </div>
           {canManage && (
@@ -183,9 +183,9 @@ export default function ObjectiveDetail({ id, onClose, onGoal }) {
           )}
         </div>
 
-        <div>
+        <div className={beside ? '' : 'ws-section p-4 sm:p-5'}>
           <div className="flex items-baseline justify-between gap-3">
-            <p className="text-3xl font-semibold tracking-tight text-fg">{formatPct(p?.progress_pct ?? 0)}</p>
+            <p className="ws-big">{formatPct(p?.progress_pct ?? 0)}</p>
             {timing && <p className="text-xs text-fg-3">{timing.text}</p>}
           </div>
           <div className="mt-3"><ProgressBar value={p?.progress_pct ?? 0} elapsed={p?.elapsed_pct ?? timing?.elapsed} health={p?.health} label="Goal progress" /></div>
@@ -201,7 +201,7 @@ export default function ObjectiveDetail({ id, onClose, onGoal }) {
       <PageTabs views={views} view={view} onChange={open} />
 
       {view === 'results' && <section aria-labelledby="kr-heading" className="space-y-3">
-        <h2 id="kr-heading" className={views.length > 1 ? 'sr-only' : 'text-sm font-semibold text-fg'}>Key results</h2>
+        <h2 id="kr-heading" className={views.length > 1 ? 'sr-only' : 'ws-h'}>Key results</h2>
 
         {objective.keyResults.length === 0 ? (
           <EmptyState scene="goals" title="How will you know it is done?" description={canEditStructure ? 'This goal stays at 0% until it has something to measure.' : 'This goal is not measured yet.'} action={canEditStructure && <button type="button" className="ws-btn-primary" onClick={() => openKr()}>Set how it is measured</button>} />
@@ -213,16 +213,16 @@ export default function ObjectiveDetail({ id, onClose, onGoal }) {
               const raw = k.progress?.achieved_pct;
               const showRaw = raw !== undefined && raw !== null && (Number(raw) > 100 || Number(raw) < 0);
               return (
-                <div key={k.id} className="p-4">
+                <div key={k.id} className="p-4 sm:p-5">
                   <div className="flex flex-col @xl:flex-row @xl:items-center gap-3 justify-between">
                     <div className="min-w-0 flex-1">
-                      <p className="text-sm font-bold text-fg break-words">{k.title}</p>
-                      <p className="text-2xs text-fg-3 font-semibold mt-0.5">
+                      <p className="text-base font-medium leading-snug text-fg break-words">{k.title}</p>
+                      <p className="mt-0.5 text-xs text-fg-3">
                         {KR_TYPE_LABELS[k.type]}{Number(k.weight) !== 1 && ` · weight ${k.weight}`}
                         {k.owner?.name ? ` · ${k.owner.name}` : ''}
                         {k.due_date ? ` · due ${formatDate(k.due_date)}` : ''}
                       </p>
-                      <p className="text-2xs text-fg-3 font-semibold mt-1 flex items-center gap-2 flex-wrap">
+                      <p className="mt-1 text-xs text-fg-3 flex items-center gap-2 flex-wrap">
                         <span>{checkinAgeLabel(k)}</span>
                         {needsUpdate(k, { objectiveStatus: objective.status, cycleStatus: cycle?.status }) && (
                           <span className="ws-badge ws-badge-amber whitespace-nowrap">Needs update</span>
@@ -232,10 +232,10 @@ export default function ObjectiveDetail({ id, onClose, onGoal }) {
                     </div>
                     <div className="flex items-center gap-3 shrink-0 flex-wrap">
                       <div className="text-left max-@xl:mr-auto @xl:text-right">
-                        <p className="text-xs font-semibold text-fg">
+                        <p className="text-base font-medium text-fg">
                           {formatValue(k, k.current_value)} <span className="font-normal text-fg-3">/ {formatValue(k, k.target_value)}</span>
                         </p>
-                        <p className="text-2xs text-fg-3 font-semibold">
+                        <p className="text-xs text-fg-3">
                           {formatPct(pct)}{showRaw ? ` (${formatPct(raw)} raw)` : ''}
                         </p>
                       </div>
@@ -252,7 +252,7 @@ export default function ObjectiveDetail({ id, onClose, onGoal }) {
                   </div>
                   <button
                     type="button" aria-expanded={open}
-                    className="mt-3 inline-flex items-center gap-1 text-xs font-bold max-lg:-mb-2 max-lg:mt-1 max-lg:min-h-11 text-fg-3 hover:text-fg"
+                    className="mt-3 inline-flex items-center gap-1 text-sm font-medium max-lg:-mb-2 max-lg:mt-1 max-lg:min-h-11 text-fg-3 hover:text-fg"
                     onClick={() => setExpanded((e) => ({ ...e, [k.id]: !e[k.id] }))}
                   >
                     {open ? <ChevronDown className="w-4 h-4" aria-hidden="true" /> : <ChevronRight className="w-4 h-4" aria-hidden="true" />}
@@ -275,18 +275,18 @@ export default function ObjectiveDetail({ id, onClose, onGoal }) {
 
       {view === 'support' && (
         <section aria-labelledby="child-heading" className="space-y-3">
-          <h2 id="child-heading" className="text-sm font-semibold text-fg">
+          <h2 id="child-heading" className="ws-h">
             Supported by <span className="font-normal text-fg-3">{objective.children.length}</span>
           </h2>
           <div className="ws-section divide-y divide-line">
             {objective.children.map((c) => (
               <Link key={c.id} to={`/okrs/${c.id}`} onClick={onGoal?.(c.id)} className="p-4 flex items-center justify-between gap-3 hover:bg-surface-2 transition">
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-fg truncate">{c.title}</p>
+                  <p className="text-base font-medium text-fg truncate">{c.title}</p>
                   <p className="text-2xs text-fg-3 font-semibold">{LEVEL_LABELS[c.level]}{c.owner?.name ? ` · ${c.owner.name}` : ''}</p>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
-                  <span className="text-xs font-bold text-fg-2">{formatPct(c.progress?.progress_pct ?? 0)}</span>
+                  <span className="text-sm font-medium text-fg-2">{formatPct(c.progress?.progress_pct ?? 0)}</span>
                   <HealthBadge health={c.progress?.health} />
                 </div>
               </Link>

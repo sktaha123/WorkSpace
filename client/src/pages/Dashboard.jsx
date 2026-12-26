@@ -71,7 +71,7 @@ export default function Dashboard() {
   const exportMenu = view === 'people' && chart.teamMatrix?.length > 0 && <MoreMenu items={[{ label: 'Save as a spreadsheet', icon: Download, onClick: () => exportCSV(chart.teamMatrix) }]} />;
 
   return (
-    <div className="space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+    <div className="space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Reports"
         description={`What got done at ${activeCompany?.name}, and where work is stuck.`}
@@ -116,9 +116,9 @@ export default function Dashboard() {
       ) : !data ? (
         <SkeletonBody shape="cards" overview />
       ) : (
-        <div aria-busy={refreshing} className={`space-y-6 transition-opacity sm:space-y-8 ${refreshing ? 'opacity-50' : ''}`}>
+        <div aria-busy={refreshing} className={`transition-opacity ${refreshing ? 'opacity-50' : ''}`}>
           {view === 'overview' && (
-            <div className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-14">
+            <div className="grid items-start gap-3 lg:gap-4 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
               <WorkChart key={`${range}-${from}-${to}-${project}`} points={points} unit={unit} period={period} />
               <RightNow stats={stats} distribution={chart.taskDistribution || []} isManager={isManager} />
             </div>

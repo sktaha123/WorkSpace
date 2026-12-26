@@ -9,7 +9,7 @@ import { Spinner } from '../Brand';
 import { WriteIcon } from '../Icons';
 import SuggestTask from '../tasks/SuggestTask';
 
-const TITLE = 'border-b border-line px-4 pb-3 text-sm font-semibold text-fg sm:px-5';
+const TITLE = 'ws-h px-4 pb-2 pt-4 sm:px-5 sm:pt-5';
 const nameOf = (person) => person?.name || person?.username || 'Member';
 
 function SayNo({ companyId, suggestion, onSaved, onClose }) {
@@ -117,7 +117,7 @@ export function MySuggestions({ companyId, suggestions, onChanged }) {
     <section className="ws-section" aria-labelledby="my-suggestions">
       <h2 id="my-suggestions" className={TITLE}>Seen something that needs doing?</h2>
       {mine.length > 0 && (
-        <ul className="divide-y divide-line border-b border-line">
+        <ul className="divide-y divide-line">
           {mine.map((s) => (
             <li key={s.id} className="flex min-h-14 items-center gap-3 px-4 py-3 sm:px-5">
               <span className="min-w-0 flex-1">
@@ -129,7 +129,7 @@ export function MySuggestions({ companyId, suggestions, onChanged }) {
           ))}
         </ul>
       )}
-      <div className="px-4 pt-4 sm:px-5">
+      <div className="px-4 pb-4 pt-3 sm:px-5 sm:pb-5">
         <button type="button" onClick={() => setOpen(true)} className="ws-btn-secondary max-lg:min-h-12 max-lg:w-full"><WriteIcon className="h-5 w-5" /> Suggest a task</button>
       </div>
       {open && <SuggestTask companyId={companyId} onClose={() => setOpen(false)} onSent={onChanged} />}

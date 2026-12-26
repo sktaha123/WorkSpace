@@ -27,7 +27,7 @@ export default function CycleChip({ companyId }) {
   if (!timing) return null;
 
   return (
-    <Link to="/okrs" className="hidden items-center gap-3 rounded-lg px-2 py-1 text-xs text-fg-3 hover:bg-surface-2 md:flex" title={`${cycle.name}: ${Math.round(timing.elapsed)}% of the cycle has passed`}>
+    <Link to="/okrs" className="hidden items-center gap-3 rounded-lg px-2 py-1 text-xs text-fg-3 hover:bg-surface md:flex" title={`${cycle.name}: ${Math.round(timing.elapsed)}% of the cycle has passed`}>
       <span className="max-w-[160px] truncate font-medium text-fg-2">{cycle.name}</span>
       <span className="relative h-1 w-24 rounded-[2px] bg-surface-3" aria-hidden="true">
         <span className="absolute inset-y-0 left-0 rounded-[2px] bg-fg-3" style={{ width: `${timing.elapsed}%` }} />

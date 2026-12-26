@@ -48,26 +48,26 @@ export default function KeyResultFormModal({ isOpen, onClose, companyId, objecti
     <Modal isOpen={isOpen} onClose={onClose} title={editing ? 'Edit key result' : 'New key result'} maxWidth="max-w-xl">
       <form onSubmit={submit} className="space-y-4">
         <div>
-          <label htmlFor="kr-title" className="block text-xs font-bold text-fg-2 mb-1.5">What are you counting?</label>
+          <label htmlFor="kr-title" className="block text-sm font-medium text-fg-2 mb-1.5">What are you counting?</label>
           <input id="kr-title" className="ws-input w-full" required maxLength={200} placeholder="Money earned" value={form.title || ''} onChange={set('title')} />
         </div>
         <div>
-          <p className="mb-1.5 text-xs font-bold text-fg-2">{editing ? KR_TYPE_LABELS[form.type] : 'How is it measured?'}</p>
+          <p className="mb-1.5 text-sm font-medium text-fg-2">{editing ? KR_TYPE_LABELS[form.type] : 'How is it measured?'}</p>
           <MeasureFields value={form} onChange={setForm} locked={editing} />
         </div>
         <details>
           <summary className="cursor-pointer py-2 text-sm font-medium text-fg-2">More options</summary>
         <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div>
-            <label htmlFor="kr-weight" className="block text-xs font-bold text-fg-2 mb-1.5">Weight</label>
+            <label htmlFor="kr-weight" className="block text-sm font-medium text-fg-2 mb-1.5">Weight</label>
             <input id="kr-weight" type="number" step="any" min="0.01" max="100" className="ws-input w-full" required value={form.weight ?? 1} onChange={set('weight')} />
           </div>
           <div>
-            <label htmlFor="kr-due" className="block text-xs font-bold text-fg-2 mb-1.5">Due date</label>
+            <label htmlFor="kr-due" className="block text-sm font-medium text-fg-2 mb-1.5">Due date</label>
             <input id="kr-due" type="date" className="ws-input w-full" value={form.due_date || ''} onChange={set('due_date')} />
           </div>
           <div>
-            <label htmlFor="kr-owner" className="block text-xs font-bold text-fg-2 mb-1.5">Owner</label>
+            <label htmlFor="kr-owner" className="block text-sm font-medium text-fg-2 mb-1.5">Owner</label>
             <select id="kr-owner" className="ws-input w-full" value={form.owner_id || ''} onChange={set('owner_id')}>
               <option value="">No owner</option>
               {members.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}

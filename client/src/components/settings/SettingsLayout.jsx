@@ -22,12 +22,12 @@ export default function SettingsLayout({ sections, header, children }) {
   const open = (id) => setParams({ show: id }, { replace: !isPhone });
 
   return (
-    <div ref={top} className="space-y-6 sm:space-y-8">
+    <div ref={top} className="space-y-4 sm:space-y-6">
       {(!isPhone || !current) && header}
-      <div className="grid items-start gap-y-6 lg:grid-cols-[180px_minmax(0,1fr)] lg:gap-14">
+      <div className="grid items-start gap-y-6 lg:grid-cols-[180px_minmax(0,1fr)] lg:gap-6">
         {isPhone ? !current && (
           <nav aria-label="Sections on this page">
-            <ul className="ws-section divide-y divide-line border-y border-line">
+            <ul className="ws-section divide-y divide-line">
               {sections.map(({ id, label, hint }) => (
                 <li key={id}>
                   <button type="button" onClick={() => open(id)} className="flex min-h-[60px] w-full items-center gap-3 px-4 py-2.5 text-left active:bg-surface-2 sm:px-5">
@@ -48,9 +48,8 @@ export default function SettingsLayout({ sections, header, children }) {
                 <li key={id}>
                   <button
                     type="button" aria-current={current === id ? 'true' : undefined} onClick={() => open(id)}
-                    className={`relative block w-full rounded-lg px-3 py-1.5 text-left text-sm transition-colors ${current === id ? 'bg-surface-2 font-medium text-fg' : 'text-fg-3 hover:text-fg'}`}
+                    className={`relative block w-full rounded-xl px-3 py-2 text-left text-sm transition-colors ${current === id ? 'bg-surface font-medium text-fg' : 'text-fg-2 hover:text-fg'}`}
                   >
-                    {current === id && <span aria-hidden="true" className="absolute bottom-1.5 left-0 top-1.5 w-0.5 bg-fg" />}
                     {label}
                   </button>
                 </li>
@@ -70,12 +69,12 @@ export function SettingsSection({ id, title, description, footer, children }) {
   const Title = useIsPhone() && open === id ? 'h1' : 'h2'; // there it is a page of its own
   return (
     <section id={id} hidden={open !== undefined && open !== id} aria-labelledby={`${id}-title`} className="ws-section overflow-hidden">
-      <header className="border-b border-line px-4 py-3 sm:px-5">
-        <Title id={`${id}-title`} className="text-base font-semibold text-fg">{title}</Title>
-        {description && <p className="mt-0.5 text-xs text-fg-3">{description}</p>}
+      <header className="px-4 pb-1 pt-4 sm:px-5 sm:pt-5">
+        <Title id={`${id}-title`} className="ws-h">{title}</Title>
+        {description && <p className="mt-1 text-xs text-fg-3">{description}</p>}
       </header>
       <div className="divide-y divide-line">{children}</div>
-      {footer && <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-line bg-surface-2/50 px-4 py-3 sm:px-5">{footer}</footer>}
+      {footer && <footer className="flex flex-wrap items-center justify-end gap-2 border-t border-line px-4 py-3 sm:px-5">{footer}</footer>}
     </section>
   );
 }

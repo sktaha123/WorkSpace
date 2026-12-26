@@ -110,7 +110,7 @@ function TaskRows({ tasks, onPick }) {
  * Home for people who only do the work (docs/staff-screen.md): one task with its buttons, then the rest of
  * today. `items` is the ordered list of homeData.js. Work without a hurry, projects and goals are a tap away; on a computer they stand beside it.
  */
-export default function StaffHome({ title, note, strand, companyId, items, inReview, tasksFailed, day, suggest, onChanged, onCheckin, projects }) {
+export default function StaffHome({ title, note, companyId, items, inReview, tasksFailed, day, suggest, onChanged, onCheckin, projects }) {
   const isPhone = useIsPhone();
   const [picked, setPicked] = useState(null);
   const [sending, setSending] = useState(null); // { task, before }
@@ -159,7 +159,7 @@ export default function StaffHome({ title, note, strand, companyId, items, inRev
 
   return (
     <HomeFrame
-      title={title} note={!tasksFailed && note} strand={!tasksFailed && strand}
+      title={title} note={!tasksFailed && note}
       side={!isPhone && <>{today}{suggest}{results}<Standing projects={projects} /></>}
     >
       {isPhone && today}
@@ -190,7 +190,7 @@ export default function StaffHome({ title, note, strand, companyId, items, inRev
           )}
 
           {(later > 0 || inReview > 0) && (
-            <Link to="/tasks" className="flex min-h-11 items-center justify-between gap-3 text-sm text-fg-2 active:opacity-60">
+            <Link to="/tasks" className="ws-section flex min-h-14 items-center justify-between gap-3 px-4 text-base font-medium text-fg active:opacity-60 sm:px-5">
               {[later > 0 && `${later} for later`, inReview > 0 && `${inReview} with your manager`].filter(Boolean).join(', ')}
               <ChevronRight className="h-4 w-4 shrink-0 text-fg-3" aria-hidden="true" />
             </Link>

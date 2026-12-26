@@ -18,7 +18,7 @@ export default function NoticeRow({ notice, unread, onOpen, className = '' }) {
       {unread && <span className="absolute left-1 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-accent-text"><span className="sr-only">New</span></span>}
       <span className="relative shrink-0">
         <Avatar name={person || company?.name || 'Goalstrand'} src={person ? actor?.avatar_url : company?.logo} square={!person} className="!h-11 !w-11 !text-sm" />
-        <span className={`absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full ring-2 ring-canvas ${MARK[tone] || 'bg-fg-3 text-canvas'}`}>
+        <span className={`absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full ring-2 ring-surface ${MARK[tone] || 'bg-fg-3 text-canvas'}`}>
           <Icon className="h-3 w-3" strokeWidth={2.5} aria-hidden="true" />
         </span>
       </span>

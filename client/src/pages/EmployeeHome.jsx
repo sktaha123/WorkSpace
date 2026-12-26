@@ -52,7 +52,6 @@ export default function EmployeeHome() {
 
   const title = `${greeting}${firstName ? `, ${firstName}` : ''}`;
   const finished = doneToday(data.tasks, user?.id, today);
-  const strand = { done: finished, total: finished + urgent };
   const note = dayNote(finished, urgent);
   const stuckList = leadsDepartment && <><CustomerAnswers companyId={companyId} answers={data.customers} onChanged={refresh} />{stuck.length > 0 && <StuckList companyId={companyId} tasks={stuck} onChanged={refresh} />}<SuggestionList companyId={companyId} suggestions={data.suggestions} onChanged={refresh} /></>;
   const suggest = <MySuggestions companyId={companyId} suggestions={data.suggestions} onChanged={refresh} />;
@@ -62,7 +61,7 @@ export default function EmployeeHome() {
   if (!leadsDepartment) {
     return (
       <>
-        <StaffHome title={title} note={note} strand={strand} companyId={companyId} items={items} inReview={inReview || 0} tasksFailed={data.tasks === null} day={day} suggest={suggest} onChanged={refresh} onCheckin={setCheckinFor} projects={has('PROJECTS') ? data.projects : undefined} />
+        <StaffHome title={title} note={note} companyId={companyId} items={items} inReview={inReview || 0} tasksFailed={data.tasks === null} day={day} suggest={suggest} onChanged={refresh} onCheckin={setCheckinFor} projects={has('PROJECTS') ? data.projects : undefined} />
         {checkin}
       </>
     );
@@ -72,7 +71,7 @@ export default function EmployeeHome() {
       <HomeScreen
         title={title}
         note={note}
-        strand={strand}
+
         day={day}
         stuck={stuckList}
         items={items}

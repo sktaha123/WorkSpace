@@ -12,7 +12,7 @@ export default function Stat({ label, value, suffix = '', sub, icon: Icon, tone 
         <span className="truncate text-xs font-medium text-fg-3">{label}</span>
         {Icon && <Icon className="h-4 w-4 shrink-0 text-fg-3 max-lg:hidden" />}
       </span>
-      <span className={`mt-2 block text-3xl font-semibold !leading-none tracking-tight ${TONES[tone]}`}>
+      <span className={`mt-2 block ws-big ${TONES[tone]}`}>
         {value === null || value === undefined ? '–' : <>{shown.toLocaleString()}{suffix}</>}
       </span>
       {sub && <span className="mt-2 block truncate text-xs text-fg-3">{sub}</span>}
@@ -24,5 +24,5 @@ export default function Stat({ label, value, suffix = '', sub, icon: Icon, tone 
 }
 
 export function StatRow({ children }) {
-  return <div className="ws-stagger grid grid-cols-2 gap-x-6 gap-y-6 border-y border-line py-5 xl:grid-cols-4">{children}</div>;
+  return <div className="ws-section ws-stagger grid grid-cols-2 gap-6 p-4 sm:p-5 xl:grid-cols-4">{children}</div>;
 }

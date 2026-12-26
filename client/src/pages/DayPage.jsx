@@ -35,7 +35,7 @@ export default function DayPage() {
     <CustomerPage company={page?.company} loading={loading} failed={failed} gone={gone} onRetry={() => reload()}>
       {page && (
         <>
-          <h1 className="mt-6 break-words font-display text-4xl font-medium leading-[1.1] tracking-[-0.025em]">{dayText(page.day, { weekday: 'long', day: 'numeric', month: 'long' })}</h1>
+          <h1 className="mt-6 break-words text-4xl font-medium leading-none tracking-[-0.05em]">{dayText(page.day, { weekday: 'long', day: 'numeric', month: 'long' })}</h1>
           <p className="mt-2 text-base text-fg-2">Work for {page.customer}</p>
           {page.message && <p className="mt-4 whitespace-pre-line break-words text-base">{page.message}</p>}
           <ul className="mt-6 divide-y divide-line border-y border-line">

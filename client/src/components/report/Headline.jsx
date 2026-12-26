@@ -2,8 +2,8 @@
 export default function Headline({ children, note, keys = [] }) {
   const shown = keys.filter((k) => k.value > 0);
   return (
-    <section aria-label="Overview">
-      <p className="text-2xl font-semibold tracking-tight text-fg">{children}</p>
+    <section aria-label="Overview" className="ws-section p-4 sm:p-5">
+      <p className="ws-h">{children}</p>
       {note && <p className="mt-1 text-sm text-fg-3">{note}</p>}
       {shown.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-fg-3">

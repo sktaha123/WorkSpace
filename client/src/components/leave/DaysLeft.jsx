@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ChevronRight } from 'lucide-react';
 import Avatar from '../ui/Avatar';
+import Boxes from '../ui/Boxes';
 import { dayCount, leaveName, worthShowing } from '../../utils/leave';
 
 const FIRST = 20;
@@ -13,19 +14,20 @@ export function MyDaysLeft({ types, year }) {
   if (!shown.length) return null;
   const waiting = shown.filter((t) => t.waiting > 0).map((t) => `${dayCount(t.waiting)} of ${leaveName(t.type).toLowerCase()} leave`);
   return (
-    <section className="ws-section px-4 sm:px-5" aria-labelledby="days-left">
+    <section aria-labelledby="days-left">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 id="days-left" className="text-sm font-semibold text-fg">Your days left</h2>
-        <p className="text-xs text-fg-3">Until {lastDay(year.end)}</p>
+        <h2 id="days-left" className="sr-only">Your days left</h2>
+        <p className="hidden">Until {lastDay(year.end)}</p>
       </div>
-      <dl className={`mt-4 grid gap-3 ${COLUMNS[shown.length]}`}>
+      <dl className={`grid gap-3 lg:gap-4 ${shown.length === 1 ? COLUMNS[1] : `grid-cols-2 ${shown.length > 2 ? 'lg:grid-cols-3' : ''}`} ${shown.length === 3 ? 'max-lg:[&>*:first-child]:col-span-2' : ''}`}>
         {shown.map((t) => (
-          <div key={t.type}>
-            <dt className="text-xs text-fg-3">{leaveName(t.type)}</dt>
-            <dd className={`mt-1 flex flex-wrap items-baseline gap-x-1.5 text-xs ${t.left < 0 ? 'text-bad' : 'text-fg-3'}`}>
-              <span className={`text-3xl font-semibold tabular-nums ${t.left < 0 ? '' : 'text-fg'}`}>{Math.max(0, t.left)}</span>
-              of {t.limit}{t.left < 0 && `, ${-t.left} over`}
+          <div key={t.type} className="ws-section p-4 lg:p-5">
+            <dt className="ws-h">{leaveName(t.type)}</dt>
+            <dd className={`mb-4 mt-5 flex flex-wrap items-baseline gap-x-2 text-base ${t.left < 0 ? 'text-bad' : 'text-fg-3'}`}>
+              <span className="ws-big">{Math.max(0, t.left)}</span>
+              {t.left < 0 ? `days left, ${-t.left} over` : 'days left'}
             </dd>
+            <dd><Boxes left={Math.max(0, t.left)} limit={t.limit} label={`${Math.max(0, t.left)} of ${t.limit} days left`} /></dd>
           </div>
         ))}
       </dl>
@@ -61,7 +63,7 @@ export function TeamDaysLeft({ people, onEdit }) {
   };
   return (
     <section className="ws-section overflow-hidden" aria-labelledby="team-days-left">
-      <h2 id="team-days-left" className="border-b border-line px-4 py-3 text-sm font-semibold text-fg sm:px-5">Team</h2>
+      <h2 id="team-days-left" className="ws-h px-4 pb-1.5 pt-4 sm:px-5">Team</h2>
       <ul className="divide-y divide-line">
         {shown.map((person) => (
           <li key={person.id}>

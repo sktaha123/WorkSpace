@@ -70,6 +70,6 @@ Home usable after about 2.7 s (was 3.2).
   address in `FIRST`), and an early connection to our server (`early-connection`).
 - A screen is made with `screen()` from `utils/screens.jsx`, not `lazy()`. One that was fetched ahead opens at once, without
   its loading picture.
-- The fonts are our own files in `src/assets/fonts`, cut to the weights 400 to 600 (Newsreader 400 to 500, sizes from 28 px) and to
-  Latin letters. Other weights or a small serif need new files. Phones keep them for use without a connection.
+- The fonts are our own files in `src/assets/fonts`, Instrument Sans only, cut to the weights 400 to 700 and to
+  Latin letters. Other weights need new files. Phones keep them for use without a connection.
 - `lib/supabase.js` holds only Supabase's sign-in client. Data goes through our own server.

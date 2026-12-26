@@ -25,7 +25,7 @@ export default function CheckinHistory({ companyId, keyResult, refreshKey }) {
       {state.items.map((c) => (
         <li key={c.id} className="py-2.5 flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="text-xs font-bold text-fg">
+            <p className="text-sm font-medium text-fg">
               {formatValue(keyResult, c.value)}
               {c.confidence && <span className="ml-2 font-semibold text-fg-3">({healthMeta(c.confidence).label})</span>}
             </p>

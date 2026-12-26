@@ -187,7 +187,7 @@ export default function AttendancePage() {
   const inToday = [...people.keys()].filter((id) => todayLogs.some((log) => log.user_id === id)).length;
 
   return (
-    <div className="w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+    <div className="w-full space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Attendance"
         description={seesOthers ? 'Mark yourself present, and see who was in on any day.' : 'Mark yourself present, and look back at your own days.'}
@@ -221,7 +221,7 @@ export default function AttendancePage() {
       {seesOthers && (
       <section className="ws-section p-4 sm:p-5" aria-live="polite">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-sm font-semibold text-fg">
+          <h2 className="ws-h">
             {selectedDate === localToday ? 'Present today' : `Present on ${longDate(selectedDate)}`}{' '}
             <span className="font-normal text-fg-3">{dayLogs.length}</span>
           </h2>
@@ -275,7 +275,7 @@ export default function AttendancePage() {
             <button type="button" onClick={() => shiftMonth(-1)} className="rounded-lg p-1.5 text-fg-3 hover:bg-surface-2 hover:text-fg" aria-label="Previous month">
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <h2 className="w-36 text-center text-sm font-semibold text-fg">
+            <h2 className="ws-h w-56 text-center">
               {new Date(month.y, month.m, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}
             </h2>
             <button type="button" onClick={() => shiftMonth(1)} disabled={isThisMonth} className="rounded-lg p-1.5 text-fg-3 hover:bg-surface-2 hover:text-fg disabled:opacity-30" aria-label="Next month">

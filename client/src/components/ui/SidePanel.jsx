@@ -43,13 +43,13 @@ export default function SidePanel({ title, onClose, to, footer, children }) {
 
   return createPortal(
     <section ref={panel} role="dialog" aria-labelledby={titleId} tabIndex={-1} className="animate-side-in flex h-full w-[400px] flex-col border-l border-line bg-surface outline-none min-[1400px]:w-[440px] 2xl:w-[520px]">
-      <div className="flex h-14 shrink-0 items-center gap-1 border-b border-line pl-5 pr-3">
+      <div className="flex h-16 shrink-0 items-center gap-1 pl-5 pr-3">
         <h2 id={titleId} className="min-w-0 flex-1 truncate text-sm font-medium text-fg-2">{title}</h2>
         {to && <Link to={to} aria-label="Open as a full page" title="Open as a full page" className="rounded-lg p-2.5 text-fg-3 transition-colors hover:bg-surface-2 hover:text-fg"><Maximize2 className="h-4 w-4" aria-hidden="true" /></Link>}
         <button type="button" onClick={onClose} aria-label="Close" title="Close" className="rounded-lg p-2.5 text-fg-3 transition-colors hover:bg-surface-2 hover:text-fg"><X className="h-4 w-4" aria-hidden="true" /></button>
       </div>
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5" data-lenis-prevent>{children}</div>
-      {footer && <div className="flex shrink-0 items-center justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5 pt-1" data-lenis-prevent>{children}</div>
+      {footer && <div className="flex shrink-0 items-center justify-end gap-2 px-5 py-4">{footer}</div>}
     </section>,
     host,
   );

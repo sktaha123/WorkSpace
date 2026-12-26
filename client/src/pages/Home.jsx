@@ -81,12 +81,11 @@ function ManagerHome() {
 
   const title = `${greeting}${firstName ? `, ${firstName}` : ''}`;
   const finished = doneToday(data.tasks, user?.id, today);
-  const strand = { done: finished, total: finished + urgent };
   const note = dayNote(finished, urgent);
   const joinRequests = canInviteMembers && <JoinRequests companyId={companyId} onJoined={refresh} />;
   const setup = showSetup && (
     <section aria-labelledby="setup" className="space-y-3">
-      <h2 id="setup" className="text-sm font-semibold text-fg">Finish setting up</h2>
+      <h2 id="setup" className="ws-h">Finish setting up</h2>
       <SetupSteps
         done={done}
         values={{
@@ -109,7 +108,6 @@ function ManagerHome() {
         note={fresh ? 'A few small steps and your team can start.' : note}
         fresh={fresh}
         setup={<>{joinRequests}{setup}</>}
-        strand={fresh ? undefined : strand}
         evening={!fresh && evening}
         day={{ companyId, failed: data.attendance === null, log: myLog, closed, onMarked: refresh }}
         stuck={stuckList}

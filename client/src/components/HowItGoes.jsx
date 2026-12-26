@@ -10,7 +10,7 @@ const STEPS = [
 export default function HowItGoes() {
   return (
     <section aria-labelledby="how-it-goes">
-      <h2 id="how-it-goes" className="text-sm font-semibold text-fg">How it goes</h2>
+      <h2 id="how-it-goes" className="ws-h">How it goes</h2>
       <ol className="relative mt-4 space-y-7">
         <svg className="absolute left-0 top-2 h-[calc(100%-1rem)] w-12" viewBox="0 0 48 200" preserveAspectRatio="none" fill="none" aria-hidden="true">
           <path d="M24 0c-14 30 14 40 0 68s14 38 0 66 8 40 0 66" pathLength="1" strokeWidth="2.5" vectorEffect="non-scaling-stroke" className="ws-scene-thread" />

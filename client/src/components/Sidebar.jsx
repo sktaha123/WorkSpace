@@ -92,7 +92,7 @@ function CompanySwitcher() {
 
   return (
     <div className="relative min-w-0 flex-1" ref={ref}>
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="tour-company flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors hover:bg-surface-2">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="tour-company flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors hover:bg-surface">
         <Avatar name={activeCompany.name} src={activeCompany.logo} size="md" square />
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-1 text-sm font-semibold text-fg">
@@ -105,7 +105,7 @@ function CompanySwitcher() {
       </button>
 
       {open && (
-        <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-xl border border-line-strong bg-surface p-1 shadow-pop animate-slide-down">
+        <div className="absolute left-0 right-0 top-full z-50 mt-1 rounded-2xl bg-surface p-1.5 shadow-pop animate-slide-down">
           <p className="px-2 py-1.5 text-2xs text-fg-3">Your companies</p>
           <div className="max-h-64 overflow-y-auto" data-lenis-prevent>
             {companies.map(({ companies: company, role }) => company && (
@@ -142,13 +142,13 @@ function AccountMenu() {
 
   return (
     <div className="relative p-2" ref={ref}>
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors hover:bg-surface-2">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className="flex w-full items-center gap-2.5 rounded-lg p-1.5 text-left transition-colors hover:bg-surface">
         <Avatar name={name} src={user?.avatar_url} size="sm" />
         <span className="min-w-0 flex-1 truncate text-sm text-fg-2">{name}</span>
         <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-fg-3" />
       </button>
       {open && (
-        <div className="absolute bottom-full left-2 right-2 z-50 mb-1 rounded-xl border border-line-strong bg-surface p-1 shadow-pop animate-slide-down">
+        <div className="absolute bottom-full left-2 right-2 z-50 mb-1 rounded-2xl bg-surface p-1.5 shadow-pop animate-slide-down">
           <p className="truncate px-2.5 py-1.5 text-2xs text-fg-3">{user?.email}</p>
           <div className="border-y border-line"><AppearancePanel /></div>
           {isSuperAdmin && (
@@ -174,15 +174,13 @@ function NavItem({ item, active, count }) {
     <Link
       to={item.path}
       aria-current={active ? 'page' : undefined}
-      className={`relative flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-sm transition-colors ${
-        active ? 'bg-surface-2 font-medium text-fg' : 'text-fg-3 hover:bg-surface-2/60 hover:text-fg'
+      className={`relative flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors ${
+        active ? 'bg-surface font-medium text-fg [--ws-ic-thread:var(--ws-accent-text)]' : 'text-fg-2 hover:bg-surface/60 hover:text-fg'
       } ${item.tourClass || ''}`}
     >
-      {/* The same mark that means "today" marks where you are. */}
-      {active && <span aria-hidden="true" className="animate-pop-in absolute -left-3 top-1.5 bottom-1.5 w-0.5 bg-accent-text" />}
-      <Icon className="h-[17px] w-[17px] shrink-0" />
+      <Icon className="h-[19px] w-[19px] shrink-0" />
       <span className="flex-1 truncate">{item.label}</span>
-      {count > 0 && <span className="rounded-md bg-surface-3 px-1.5 text-2xs tabular-nums text-fg">{count > 99 ? '99+' : count}</span>}
+      {count > 0 && <span className="min-w-5 rounded-full bg-accent px-1.5 text-center text-2xs font-medium leading-5 tabular-nums text-accent-fg">{count > 99 ? '99+' : count}</span>}
     </Link>
   );
 }
@@ -198,13 +196,13 @@ function SidebarBody({ counts, onSearch }) {
 
   const { activeCompany } = useAuth();
   return (
-    <div className="flex h-full min-w-0 flex-1 flex-col ws-sidebar">
+    <div className="flex h-full min-w-0 flex-1 flex-col">
       <div className="flex px-2 pt-3"><CompanySwitcher /></div>
 
       <button
         type="button"
         onClick={onSearch}
-        className="mx-3 mt-2 flex items-center gap-2 rounded-lg bg-surface px-2.5 py-1.5 text-sm text-fg-3 transition-colors hover:bg-surface-2 hover:text-fg-2"
+        className="mx-3 mt-2 flex items-center gap-2.5 rounded-xl bg-surface px-3 py-2 text-sm text-fg-3 transition-colors hover:bg-surface-2 hover:text-fg-2"
       >
         <SearchIcon className="h-4 w-4" />
         Search
@@ -222,7 +220,7 @@ function SidebarBody({ counts, onSearch }) {
           if (!items.length) return null;
           return (
             <div key={group.title || 'top'} className="mb-2 space-y-px">
-              {group.title && <p className="px-2.5 pb-1 pt-1 text-2xs text-fg-3">{group.title}</p>}
+              {group.title && <p className="px-3 pb-1 pt-2 text-2xs text-fg-3">{group.title}</p>}
               {items.map(item)}
             </div>
           );

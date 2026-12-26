@@ -290,7 +290,7 @@ export default function MembersPage() {
   const roleCounts = Object.fromEntries(ROLES.map((r) => [r.id, members.filter((m) => m.role === r.id).length]));
 
   return (
-    <div className="w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+    <div className="w-full space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Members"
         description={`${members.length} ${members.length === 1 ? 'person' : 'people'} in ${activeCompany?.name}.${canViewAllAttendance ? ` ${inToday} marked present today.` : ''}`}
@@ -311,9 +311,9 @@ export default function MembersPage() {
         ] : []}
       />}
 
-      <div className={`grid grid-cols-1 items-start gap-y-8 ${beside.id ? '' : 'xl:grid-cols-[minmax(0,1fr)_300px] xl:gap-x-14'}`}>
+      <div className={`grid grid-cols-1 items-start gap-y-3 lg:gap-y-4 ${beside.id ? '' : 'xl:grid-cols-[minmax(0,1fr)_300px] xl:gap-x-4'}`}>
         <section className="ws-section overflow-hidden" aria-label="People">
-          {!alone && <div className="border-b border-line px-4 pb-4 sm:px-5">
+          {!alone && <div className="border-b border-line px-4 py-4 sm:px-5">
             <div className="relative">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-3" />
               <input
@@ -343,8 +343,8 @@ export default function MembersPage() {
         </section>
 
         <aside className="space-y-4">
-          <section className={`ws-section p-2 max-lg:hidden ${beside.id || alone ? 'hidden' : ''}`} aria-label="Filter by role">
-            <h2 className="px-2 pb-1 pt-2 text-sm font-semibold text-fg">Roles</h2>
+          <section className={`ws-section p-3 max-lg:hidden ${beside.id || alone ? 'hidden' : ''}`} aria-label="Filter by role">
+            <h2 className="px-2 pb-1 pt-2 ws-h">Roles</h2>
             {[{ id: 'ALL', can: null }, ...ROLES].map((r) => (
               <button
                 key={r.id}
@@ -364,7 +364,7 @@ export default function MembersPage() {
 
           {canManageMembers && pendingInvites.length > 0 && (
             <section className="ws-section p-4" aria-label="Invitations waiting">
-              <h2 className="text-sm font-semibold text-fg">Invited, not joined yet</h2>
+              <h2 className="ws-h">Invited, not joined yet</h2>
               <ul className="mt-2 space-y-2">
                 {pendingInvites.map((invite) => (
                   <li key={invite.id} className="flex items-center justify-between gap-2 text-sm">
@@ -425,7 +425,7 @@ export default function MembersPage() {
           <JoinLink company={activeCompany} />
 
           <div className="border-t border-line pt-5">
-            <h3 className="text-sm font-semibold text-fg">Invite someone who has an account</h3>
+            <h3 className="ws-h">Invite someone who has an account</h3>
             <p className="mt-1 text-sm text-fg-2">Find them, choose their role, then send.</p>
           </div>
 
@@ -464,7 +464,7 @@ export default function MembersPage() {
 
           {inviteQueue.length > 0 && (
             <div>
-              <h3 className="text-sm font-semibold text-fg">To invite ({inviteQueue.length})</h3>
+              <h3 className="ws-h">To invite ({inviteQueue.length})</h3>
               <ul className="mt-2 divide-y divide-line rounded-lg border border-line">
                 {inviteQueue.map(({ user: u, role }) => (
                   <li key={u.id} className="flex items-center gap-3 px-3 py-2">

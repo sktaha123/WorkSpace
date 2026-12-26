@@ -186,7 +186,7 @@ export default function Profile() {
   ];
 
   return (
-    <div className="w-full max-w-5xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+    <div className="w-full max-w-5xl space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
       <SettingsLayout sections={sections} header={(
       <PageHeader
         title="Your profile"
@@ -292,7 +292,7 @@ export default function Profile() {
           <SettingsRow label="Theme">
             <div><ThemeSwitch /></div>
           </SettingsRow>
-          <SettingsRow label="Background effects" description="The moving aurora and see-through panels. Turn off for a plain, still background.">
+          <SettingsRow label="See-through bars" description="The top and bottom of a chat let the messages shine through. Turn off for solid bars.">
             <div><EffectsSwitch /></div>
           </SettingsRow>
         </SettingsSection>

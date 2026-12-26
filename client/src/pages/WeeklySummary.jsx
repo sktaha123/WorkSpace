@@ -42,8 +42,8 @@ const lateSub = ({ lateCount, late }) => {
 function Section({ title, link, to, children }) {
   return (
     <section className="ws-section overflow-hidden">
-      <div className="flex items-baseline justify-between gap-3 border-b border-line px-4 py-3.5 sm:px-5">
-        <h2 className="text-sm font-semibold text-fg">{title}</h2>
+      <div className="flex items-baseline justify-between gap-3 px-4 pb-2 pt-4 sm:px-5 sm:pt-5">
+        <h2 className="ws-h">{title}</h2>
         <Link to={to} className="-my-3 shrink-0 py-3 text-xs font-medium text-fg-3 hover:text-fg">{link}</Link>
       </div>
       {children}
@@ -157,7 +157,7 @@ function Summary() {
   const show = (value) => !isPhone || view === value;
 
   return (
-    <div className="space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+    <div className="space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader title="Weekly summary" description={summary ? `Last week, ${weekText(summary.week)}, and where things stand now.` : 'Last week, and where things stand now.'} keepDescription />
       {failed ? <LoadFailed onRetry={reload} /> : loading || !summary ? <SkeletonBody shape="cards" /> : (
         <>
@@ -168,9 +168,9 @@ function Summary() {
             <Stat label="Due this week" value={summary.dueCount} sub="Still open, until Sunday" />
           </StatRow>
           {isPhone && <PageTabs views={views} view={view} onChange={open} />}
-          <div className={`grid grid-cols-1 items-start gap-y-8 lg:gap-x-14 ${goals ? 'lg:grid-cols-2' : ''}`}>
+          <div className={`grid grid-cols-1 items-start gap-y-3 lg:gap-y-4 lg:gap-x-4 ${goals ? 'lg:grid-cols-2' : ''}`}>
             {goals && show('goals') && <Goals summary={summary} />}
-            <div className="min-w-0 space-y-8">
+            <div className="min-w-0 space-y-3 lg:space-y-4">
               {show('late') && <Late groups={summary.late} />}
               {show('finished') && <Finished summary={summary} />}
             </div>

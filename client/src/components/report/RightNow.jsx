@@ -20,12 +20,12 @@ export default function RightNow({ stats, distribution, isManager }) {
   ].filter(Boolean);
 
   return (
-    <section aria-labelledby="right-now" className="min-w-0">
-      <h2 id="right-now" className="text-sm font-semibold text-fg">{isManager ? 'All tasks right now' : 'Your tasks right now'}</h2>
+    <section aria-labelledby="right-now" className="ws-section min-w-0 px-4 pb-1 pt-4 sm:px-5 sm:pt-5">
+      <h2 id="right-now" className="ws-h">{isManager ? 'All tasks right now' : 'Your tasks right now'}</h2>
       {stats.totalTasks > 0 ? (
         <div className="mt-4 flex items-center gap-6">
           <Ring parts={parts} label={parts.map((p) => `${p.value} ${p.label.toLowerCase()}`).join(', ')}>
-            <span className="text-3xl font-semibold leading-none tracking-tight text-fg">{stats.taskCompletionRate ?? 0}%</span>
+            <span className="text-[2rem] font-medium leading-none tracking-[-0.05em] text-fg">{stats.taskCompletionRate ?? 0}%</span>
             <span className="mt-1 text-xs text-fg-3">done</span>
           </Ring>
           <ul className="min-w-0 flex-1 space-y-2.5 text-sm">

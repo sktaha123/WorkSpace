@@ -50,7 +50,7 @@ const external = (url) => (url.startsWith('http') ? url : `https://${url}`);
 
 function CompanySkeleton() {
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6 sm:space-y-8 sm:px-6">
+    <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-6 sm:space-y-6 sm:px-6">
       <div className="skeleton-shimmer h-14 w-72 rounded-lg" />
       <div className="skeleton-shimmer h-48 rounded-2xl" />
     </div>
@@ -100,7 +100,7 @@ export default function PublicCompanyPage() {
   const role = company.viewer_membership?.role;
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+    <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
       <button type="button" onClick={() => navigate(-1)} className="max-lg:hidden inline-flex items-center gap-1.5 text-xs text-fg-3 hover:text-fg">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> Back
       </button>
@@ -108,7 +108,7 @@ export default function PublicCompanyPage() {
       <header className="flex flex-wrap items-center gap-4">
         <Avatar name={company.name} src={company.logo} size="xl" square />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate font-display font-medium text-4xl leading-[1.1] tracking-[-0.025em] text-fg">{company.name}</h1>
+          <h1 className="truncate text-4xl font-medium leading-none tracking-[-0.05em] text-fg">{company.name}</h1>
           <p className="mt-0.5 text-sm text-fg-3">{[company.industry, location].filter(Boolean).join(' · ') || 'Company'}</p>
         </div>
         <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
@@ -128,14 +128,14 @@ export default function PublicCompanyPage() {
         ))}
       </dl>
 
-      <div className="grid gap-y-8 md:grid-cols-[1fr_300px] md:gap-x-14">
+      <div className="grid gap-y-3 lg:gap-y-4 md:grid-cols-[1fr_300px] md:gap-x-4">
         <section className="ws-section p-4 sm:p-5">
-          <h2 className="text-sm font-semibold text-fg">About</h2>
+          <h2 className="ws-h">About</h2>
           <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-fg-2">{company.description || 'No description yet.'}</p>
         </section>
 
         <section className="ws-section p-4 sm:p-5">
-          <h2 className="text-sm font-semibold text-fg">Contact</h2>
+          <h2 className="ws-h">Contact</h2>
           {!hasContact && <p className="mt-2 text-sm text-fg-3">No public contact details.</p>}
           <ul className="mt-2 space-y-2 text-sm text-fg-2">
             {company.website && (

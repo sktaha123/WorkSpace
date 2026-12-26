@@ -62,12 +62,12 @@ export default function InvitesPage() {
   if (failed) return <LoadFailed onRetry={reload} />;
 
   return (
-    <div className="w-full max-w-3xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+    <div className="w-full max-w-3xl space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader title="Invitations" description="Companies that asked you to join. Accept one to work there." />
 
       {invites.length === 0 ? (
         <div className="ws-section px-6 py-12 text-center">
-          <p className="text-sm font-semibold text-fg">No invitations waiting</p>
+          <p className="ws-h">No invitations waiting</p>
           <p className="mt-1 text-sm text-fg-3">When a company invites you, it appears here. If someone sent you a link, open that link again and tap Ask to join.</p>
         </div>
       ) : (
@@ -76,7 +76,7 @@ export default function InvitesPage() {
             <li key={invite.id} className="flex flex-wrap items-center gap-3 px-4 py-4 sm:px-5">
               <Avatar name={invite.companies?.name || 'Company'} src={invite.companies?.logo} size="lg" square />
               <div className="min-w-0 flex-1">
-                <h2 className="truncate text-sm font-semibold text-fg">{invite.companies?.name || 'Company'}</h2>
+                <h2 className="truncate ws-h">{invite.companies?.name || 'Company'}</h2>
                 <p className="text-xs text-fg-3">
                   Join as {String(invite.role || 'EMPLOYEE').toLowerCase()}
                   {invite.created_at && ` · sent ${new Date(invite.created_at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}`}

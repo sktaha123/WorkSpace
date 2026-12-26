@@ -39,7 +39,7 @@ const Panel = ({ lines = 4 }) => (
 
 // Phones: list screens open with a sentence, a bar and its counts (components/phone/Overview.jsx).
 const OverviewBones = () => (
-  <div className="lg:hidden">
+  <div className="ws-section p-4 lg:hidden">
     <Bone className="h-4 w-52" />
     <Bone className="mt-4 h-2.5 w-full !rounded-[2px]" />
     <div className="mt-4 flex gap-8">
@@ -53,14 +53,14 @@ const SHAPES = {
   rows: ({ rows }) => <Rows rows={rows} />,
   // List on the left, the chosen item on the right
   split: () => (
-    <div className="grid items-start gap-y-8 lg:gap-x-14 lg:grid-cols-[300px_minmax(0,1fr)]">
+    <div className="grid items-start gap-y-3 lg:gap-y-4 lg:gap-x-4 lg:grid-cols-[300px_minmax(0,1fr)]">
       <Rows rows={3} />
       <Panel lines={6} />
     </div>
   ),
   // Main column with a side column
   columns: () => (
-    <div className="grid items-start gap-y-8 lg:gap-x-14 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <div className="grid items-start gap-y-3 lg:gap-y-4 lg:gap-x-4 lg:grid-cols-[minmax(0,1fr)_340px]">
       <Rows rows={4} />
       <Panel lines={5} />
     </div>
@@ -114,7 +114,7 @@ export function PageSkeleton({ shape = 'rows', rows, width = '', overview = fals
   const Shape = SHAPES[shape];
   const named = useSection(); // its title is on screen already
   return (
-    <div role="status" aria-label="Loading" className={`w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8 ${width}`}>
+    <div role="status" aria-label="Loading" className={`w-full space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8 ${width}`}>
       <div className={`space-y-2 pb-1 ${named ? 'max-lg:hidden' : ''}`}>
         {!named && <Bone className="h-9 w-44" />}
         <Bone className="h-3.5 w-72 max-w-full max-lg:hidden" />
@@ -157,7 +157,7 @@ export function RouteSkeleton() {
 
 export function ProfileSkeleton() {
   return (
-    <div role="status" aria-label="Loading" className="w-full max-w-4xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6">
+    <div role="status" aria-label="Loading" className="w-full max-w-4xl space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6">
       <div className="ws-section flex items-center gap-4 p-5">
         <Bone className="h-20 w-20 shrink-0 !rounded-full" />
         <div className="space-y-2">

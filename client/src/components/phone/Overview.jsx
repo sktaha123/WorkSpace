@@ -10,20 +10,20 @@ export default function Overview({ headline, note, segments = [], selected = nul
 
   const count = (s) => (
     <>
-      <span className="flex items-center gap-1.5 text-lg font-medium leading-none tabular-nums text-fg">
-        <span className={`h-2 w-2 shrink-0 rounded-[2px] ${s.bar}`} aria-hidden="true" />{s.value}
+      <span className="flex items-center gap-1.5 text-[1.625rem] font-medium leading-none tracking-[-0.04em] text-fg">
+        <span className={`h-2 w-2 shrink-0 rounded-[3px] ${s.bar}`} aria-hidden="true" />{s.value}
       </span>
       <span className="mt-1.5 block text-xs leading-tight text-fg-3">{s.label}</span>
     </>
   );
 
   return (
-    <section aria-label="Overview" className="lg:hidden">
-      {headline && <p className="text-base font-medium text-fg">{headline}</p>}
+    <section aria-label="Overview" className="ws-section p-4 pb-2 lg:hidden">
+      {headline && <p className="ws-h">{headline}</p>}
       {note && <p className={`text-sm text-fg-3 ${headline ? 'mt-0.5' : ''}`}>{note}</p>}
       {total > 0 && (
         <>
-          <div className={`flex h-2.5 ${headline || note ? 'mt-3' : ''} gap-0.5 overflow-hidden rounded-[2px]`} aria-hidden="true">
+          <div className={`flex h-4 ${headline || note ? 'mt-4' : ''} gap-1 overflow-hidden rounded-[4px]`} aria-hidden="true">
             {segments.filter((s) => s.value > 0).map((s) => (
               <span key={s.key} className={`h-full transition-[flex-grow,opacity] duration-300 ease-ws ${s.bar} ${selected && selected !== s.key ? 'opacity-30' : ''}`} style={{ flexGrow: s.value, flexBasis: 0 }} />
             ))}
@@ -36,7 +36,7 @@ export default function Overview({ headline, note, segments = [], selected = nul
                 aria-pressed={selected === s.key}
                 disabled={s.value === 0 && selected !== s.key}
                 onClick={() => onSelect(selected === s.key ? null : s.key)}
-                className={`border-b-2 py-2.5 text-left active:opacity-60 ${selected === s.key ? 'border-fg' : 'border-transparent'}`}
+                className={`flex flex-col border-b-2 py-2.5 text-left active:opacity-60 ${selected === s.key ? 'border-fg' : 'border-transparent'}`}
               >
                 {count(s)}
               </button>

@@ -8,10 +8,12 @@ import { messageText, shortTime } from '../../utils/chat';
 
 const sentAt = (chat) => chat.last_message?.created_at || '';
 
+const LIST = { true: 'ws-section mx-4 divide-y divide-line sm:mx-6', false: 'space-y-0.5 px-2' };
+
 function Row({ icon, name, message, unread = 0, mentioned = false, muted = false, active = false, onClick }) {
   return (
     <li>
-      <button type="button" onClick={onClick} aria-current={active || undefined} className={`relative flex min-h-[68px] w-full items-center gap-3.5 rounded-[16px] px-2 py-2.5 text-left transition-colors active:bg-fg/5 sm:px-4 lg:min-h-16 lg:gap-3 lg:px-2.5 ${active ? 'bg-surface-3/70' : 'lg:hover:bg-fg/5'}`}>
+      <button type="button" onClick={onClick} aria-current={active || undefined} className={`relative flex min-h-[68px] w-full items-center gap-3.5 px-4 py-2.5 text-left transition-colors active:bg-fg/5 lg:min-h-16 lg:gap-3 lg:rounded-xl lg:px-2.5 ${active ? 'bg-surface' : 'lg:hover:bg-fg/5'}`}>
         {icon}
         <span className="min-w-0 flex-1">
           <span className="flex items-baseline gap-3">
@@ -60,7 +62,7 @@ export default function ConversationList({ state, chats, members, me, company, a
     <section className="scrollbar-thin flex min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-6 lg:w-80 lg:flex-none lg:border-r lg:border-line" aria-label="Conversations" data-lenis-prevent>
       {isPhone && (
         <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-4 sm:px-6">
-          <h1 className="font-display text-4xl font-medium leading-[1.1] tracking-[-0.025em] text-fg">Chat</h1>
+          <h1 className="text-4xl font-medium leading-none tracking-[-0.05em] text-fg">Chat</h1>
           {onNewGroup && <button type="button" onClick={onNewGroup} className="ws-btn-secondary min-h-11 shrink-0 !rounded-full !px-4"><UsersRound className="h-4 w-4" aria-hidden="true" />New group</button>}
         </div>
       )}
@@ -76,12 +78,12 @@ export default function ConversationList({ state, chats, members, me, company, a
       ) : (
         <>
           <div className="px-4 pb-4 sm:px-6 lg:flex lg:items-center lg:gap-1 lg:px-3 lg:py-3">
-            <div className="min-w-0 flex-1"><SearchInput value={query} onChange={onQuery} placeholder="Find a person or message" inputClassName="!rounded-full !border-transparent !bg-fg/5 focus:!border-line-strong" /></div>
+            <div className="min-w-0 flex-1"><SearchInput value={query} onChange={onQuery} placeholder="Find a person or message" inputClassName="!rounded-full !border-transparent !bg-surface focus:!border-line-strong" /></div>
             {!isPhone && onNewGroup && <button type="button" onClick={onNewGroup} aria-label="New group" title="New group" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-fg-2 hover:bg-surface-2 hover:text-fg"><UsersRound className="h-[18px] w-[18px]" aria-hidden="true" /></button>}
           </div>
           {isPhone && <AlertsPrompt />}
           {conversations.length > 0 && (
-            <ul className="space-y-0.5 px-2">
+            <ul className={LIST[isPhone]}>
               {conversations.map((chat) => (
                 <Row
                   key={chat.id}
@@ -99,8 +101,8 @@ export default function ConversationList({ state, chats, members, me, company, a
           )}
           {others.length > 0 && (
             <>
-              <h2 className="px-4 pb-1.5 pt-6 text-xs text-fg-3 sm:px-6 lg:px-4">Start a conversation</h2>
-              <ul className="space-y-0.5 px-2">
+              <h2 className="px-4 pb-2 pt-6 text-sm font-medium text-fg-2 sm:px-6 lg:text-xs">Start a conversation</h2>
+              <ul className={LIST[isPhone]}>
                 {others.map((m) => (
                   <Row key={m.user_id} active={Boolean(activeId) && chats.some((c) => c.id === activeId && c.recipient_user_id === m.user_id)} icon={<PersonFace name={m.profiles?.name} src={m.profiles?.avatar_url} online={online.has(m.user_id)} />} name={m.profiles?.name || 'Team member'} message={{ text: m.profiles?.username ? `@${m.profiles.username}` : '' }} onClick={() => onOpenPerson(m.user_id, m.profiles?.name || 'Member')} />
                 ))}

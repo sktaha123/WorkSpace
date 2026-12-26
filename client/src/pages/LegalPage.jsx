@@ -79,15 +79,15 @@ export default function LegalPage({ page }) {
   const top = useScrollTop(page);
   return (
     // The page root never scrolls (see index.css), so this does.
-    <div ref={top} className="fixed inset-0 overflow-y-auto bg-canvas text-fg">
+    <div ref={top} className="fixed inset-0 overflow-y-auto bg-surface text-fg">
       <div className="mx-auto max-w-2xl px-5 pb-16 pt-5 sm:px-8">
         <a href="/" className="inline-flex min-h-11 items-center" aria-label="Goalstrand home"><Logo className="h-[1.375rem]" /></a>
         <main>
-          <h1 className="mt-10 font-display text-4xl font-medium tracking-[-0.025em]">{title}</h1>
+          <h1 className="mt-10 text-4xl font-medium leading-none tracking-[-0.05em]">{title}</h1>
           <p className="mt-2 text-lg text-fg-2">{intro}</p>
           {parts.map(([heading, lines]) => (
             <section key={heading} className="mt-10 border-t border-line pt-5">
-              <h2 className="text-lg font-semibold">{heading}</h2>
+              <h2 className="ws-h">{heading}</h2>
               <ul className="mt-3 space-y-3 text-base leading-relaxed text-fg-2">{lines.map((line) => <li key={line}>{line}</li>)}</ul>
             </section>
           ))}

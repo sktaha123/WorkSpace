@@ -103,20 +103,20 @@ export default function NotificationsPage() {
   });
 
   return (
-    <div className="w-full max-w-2xl space-y-6 py-4 sm:px-2 sm:py-6 lg:px-4">
+    <div className="w-full max-w-2xl space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader title="Notifications" />
-      <div className="px-4"><PageTabs views={VIEWS} view={show} onChange={choose} /></div>
+      <div><PageTabs views={VIEWS} view={show} onChange={choose} /></div>
       {!arrived && failedFor === show && <LoadFailed onRetry={reload} />}
       {arrived && !groups.length && (
         <EmptyState scene="inbox" title={category ? `Nothing in ${category.label}` : 'Nothing here yet'} description={category ? 'New ones appear here.' : 'When someone gives you work or answers you, you see it here.'} />
       )}
       {groups.map(({ span, items }) => (
         <section key={span} aria-labelledby={`span-${span}`}>
-          <h2 id={`span-${span}`} className="px-4 pb-1 text-base font-semibold text-fg">{span}</h2>
-          <ul>
+          <h2 id={`span-${span}`} className="ws-h pb-2.5">{span}</h2>
+          <ul className="ws-section divide-y divide-line">
             {items.map((n) => (
-              <SwipeRow key={n.id} action={{ label: 'Delete', run: () => remove(n.id) }} className="group relative flex items-center rounded-lg lg:hover:bg-surface-2/60">
-                <NoticeRow notice={n} unread={fresh.has(n.id)} onOpen={() => openNotice(n)} className="px-4 py-2.5" />
+              <SwipeRow key={n.id} action={{ label: 'Delete', run: () => remove(n.id) }} className="group relative flex items-center lg:hover:bg-surface-2/60">
+                <NoticeRow notice={n} unread={fresh.has(n.id)} onOpen={() => openNotice(n)} className="px-4 py-3 sm:px-5" />
                 {/* Phones swipe the row; this is for a mouse, a keyboard and a screen reader. */}
                 <button
                   type="button" onClick={() => remove(n.id)} aria-label={`Delete: ${n.title}`}

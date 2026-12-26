@@ -102,7 +102,7 @@ export default function TaskVerifications() {
   const detail = selected && (
     <>
             <div className="border-b border-line p-4 sm:p-5">
-              <h2 className="font-display text-2xl font-medium leading-tight tracking-[-0.02em] text-fg">{selected.title}</h2>
+              <h2 className="text-2xl font-medium leading-[1.1] tracking-[-0.04em] text-fg">{selected.title}</h2>
               <p className="mt-1 text-sm text-fg-3">
                 Sent by {who(selected)}{selected.customer ? `, for ${selected.customer}` : selected.projects?.name ? ` in ${selected.projects.name}` : ''}
               </p>
@@ -159,7 +159,7 @@ export default function TaskVerifications() {
   );
 
   return (
-    <div className="w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+    <div className="w-full space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Reviews"
         description="Finished work waiting for your decision. Approve it, or send it back with a reason."
@@ -180,8 +180,8 @@ export default function TaskVerifications() {
           selected={waitCount(wait) ? wait : null}
           onSelect={setWait}
         />
-        <div className="grid grid-cols-1 items-start gap-y-8 lg:gap-x-14 lg:grid-cols-[320px_minmax(0,1fr)]">
-          <ul className="ws-section ws-stagger max-lg:divide-y max-lg:divide-line max-lg:border-y max-lg:border-line lg:space-y-px lg:p-2" aria-label="Waiting for review">
+        <div className="grid grid-cols-1 items-start gap-y-3 lg:gap-y-4 lg:gap-x-4 lg:grid-cols-[320px_minmax(0,1fr)]">
+          <ul className="ws-section ws-stagger max-lg:divide-y max-lg:divide-line lg:space-y-px lg:p-2" aria-label="Waiting for review">
             {listed.map((task) => {
               const active = task.id === selected?.id;
               const waited = waitOf(task);
@@ -193,7 +193,6 @@ export default function TaskVerifications() {
                     onClick={() => setSelectedId(task.id)}
                     className={`relative flex w-full items-center gap-3 px-4 py-3 text-left transition-colors sm:px-5 lg:rounded-lg lg:px-3 lg:py-2.5 ${active ? 'bg-surface-2' : 'hover:bg-surface-2/60'}`}
                   >
-                    {active && <span aria-hidden="true" className="absolute bottom-2 left-0 top-2 w-0.5 bg-fg" />}
                     <Avatar name={who(task)} src={task.assignee?.avatar_url} size="sm" />
                     <span className="min-w-0 max-lg:flex-1">
                       <span className="block truncate text-sm text-fg">{task.title}</span>

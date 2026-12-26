@@ -15,11 +15,11 @@ export default function PhoneAttendance({ month, days, rows, present, today, sel
   const daysIn = (id) => days.filter((day) => present.has(`${id}|${dateKey(day)}`)).length;
 
   return (
-    <div className="space-y-6">
-      <section aria-label="Choose a day">
-        <div className="-mx-3 flex items-center justify-between">
+    <div className="space-y-3">
+      <section aria-label="Choose a day" className="ws-section p-4">
+        <div className="-mx-3 -mt-2 flex items-center justify-between">
           <button type="button" onClick={() => onShift(-1)} className="flex h-11 w-11 items-center justify-center text-fg-2 active:opacity-50" aria-label="Previous month"><ChevronLeft className="h-5 w-5" /></button>
-          <h2 className="text-sm font-semibold text-fg">{new Date(month.y, month.m, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
+          <h2 className="ws-h">{new Date(month.y, month.m, 1).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
           <button type="button" onClick={() => onShift(1)} disabled={isThisMonth} className="flex h-11 w-11 items-center justify-center text-fg-2 active:opacity-50 disabled:opacity-30" aria-label="Next month"><ChevronRight className="h-5 w-5" /></button>
         </div>
         <div className="grid grid-cols-7 text-center text-2xs text-fg-3" aria-hidden="true">
@@ -57,9 +57,9 @@ export default function PhoneAttendance({ month, days, rows, present, today, sel
       </section>
 
       <section className="ws-section" aria-label={longDate(selected)}>
-        <h2 className="px-4 pb-3 text-sm font-semibold text-fg sm:px-5">{selected === today ? 'Today' : longDate(selected)}{closedFor(selected) && <span className="font-normal text-fg-3">, closed for {closedFor(selected)}</span>}</h2>
+        <h2 className="ws-h px-4 pb-3 pt-4 sm:px-5">{selected === today ? 'Today' : longDate(selected)}{closedFor(selected) && <span className="font-normal text-fg-3">, closed for {closedFor(selected)}</span>}</h2>
         {seesOthers && <div className="px-4 pb-3 sm:px-5">{search}</div>}
-        <ul className="divide-y divide-line border-y border-line">
+        <ul className="divide-y divide-line border-t border-line">
           {people.map(([id, person]) => {
             const here = present.has(`${id}|${selected}`);
             const total = daysIn(id);

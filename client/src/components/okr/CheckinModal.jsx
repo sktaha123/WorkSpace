@@ -49,7 +49,7 @@ export default function CheckinModal({ isOpen, onClose, companyId, keyResult, on
           </p>
         </div>
         <div>
-          <label htmlFor="ci-value" className="block text-xs font-bold text-fg-2 mb-1.5">
+          <label htmlFor="ci-value" className="block text-sm font-medium text-fg-2 mb-1.5">
             {isBinary ? 'Status' : `New value${keyResult.unit ? ` (${keyResult.unit})` : isPercent ? ' (0 to 100)' : ''}`}
           </label>
           {isBinary ? (
@@ -62,11 +62,11 @@ export default function CheckinModal({ isOpen, onClose, companyId, keyResult, on
           )}
         </div>
         <div>
-          <label htmlFor="ci-note" className="block text-xs font-bold text-fg-2 mb-1.5">Note (optional)</label>
+          <label htmlFor="ci-note" className="block text-sm font-medium text-fg-2 mb-1.5">Note (optional)</label>
           <textarea id="ci-note" className="ws-input w-full" rows={3} maxLength={2000} placeholder="What changed since the last check-in?" value={note} onChange={(e) => setNote(e.target.value)} />
         </div>
         <div>
-          <label htmlFor="ci-conf" className="block text-xs font-bold text-fg-2 mb-1.5">How confident are you? (optional)</label>
+          <label htmlFor="ci-conf" className="block text-sm font-medium text-fg-2 mb-1.5">How confident are you? (optional)</label>
           <select id="ci-conf" className="ws-input w-full" value={confidence} onChange={(e) => setConfidence(e.target.value)}>
             <option value="">Not stated</option>
             {Object.entries(HEALTH).map(([k, v]) => <option key={k} value={k}>{v.label}</option>)}

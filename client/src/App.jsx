@@ -86,12 +86,11 @@ function Screens() {
         <AppToaster
           toastOptions={{
             style: {
-              background: 'var(--ws-surface-2)',
-              color: 'var(--ws-fg)',
-              border: '1px solid var(--ws-line-strong)',
-              borderRadius: '12px',
+              background: 'var(--ws-inverse)',
+              color: 'var(--ws-inverse-fg)',
+              borderRadius: '14px',
               fontFamily: 'var(--font-sans)',
-              fontSize: '13px',
+              fontSize: '15px',
               fontWeight: 500,
               boxShadow: 'var(--ws-shadow-pop)',
             },

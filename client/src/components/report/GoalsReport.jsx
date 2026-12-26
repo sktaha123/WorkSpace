@@ -98,18 +98,18 @@ export default function GoalsReport() {
   const shown = list.slice(0, MOST);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 lg:space-y-4">
       <Headline note={`${cycle.name}${timing ? `, ${timing.text.toLowerCase()}` : ''}`} keys={counts}>{headlineFor(list)}</Headline>
 
       {waiting > 0 && (
-        <Link to="/okrs" className="flex min-h-12 items-center gap-2 border-y border-line text-sm text-fg transition-opacity hover:opacity-75">
+        <Link to="/okrs" className="ws-section flex min-h-14 items-center gap-2 px-4 text-sm font-medium sm:px-5 text-fg transition-opacity hover:opacity-75">
           <span className="flex-1">{waiting === 1 ? '1 of your key results needs' : `${waiting} of your key results need`} an update</span>
           <ChevronRight className="h-4 w-4 shrink-0 text-fg-3" aria-hidden="true" />
         </Link>
       )}
 
       {kind === 'rings' ? (
-        <div>
+        <div className="ws-section p-5">
           <ul className="ws-stagger grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
             {shown.map((goal) => <GoalRing key={goal.id} goal={goal} today={timing ? timing.elapsed : null} />)}
           </ul>

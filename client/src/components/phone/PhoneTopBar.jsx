@@ -34,7 +34,7 @@ export default function PhoneTopBar({ scrollRef, onSearch }) {
   };
 
   return (
-    <header className={`relative z-20 flex shrink-0 items-center gap-1 border-b px-2 pt-[env(safe-area-inset-top)] transition-colors ${scrolled ? 'border-line bg-rail' : 'border-transparent'}`}>
+    <header className={`relative z-20 flex shrink-0 items-center gap-1 border-b px-2 pt-[env(safe-area-inset-top)] transition-colors ${scrolled ? 'border-line bg-canvas' : 'border-transparent'}`}>
       {isRoot ? (
         <CompanySwitcher compact={scrolled} />
       ) : (

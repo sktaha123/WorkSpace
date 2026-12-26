@@ -5,7 +5,7 @@ export const BIG = 'min-h-[54px] w-full !text-base';
 function Note({ title, children }) {
   return (
     <div className="flex min-h-[60vh] flex-col items-center justify-center text-center">
-      <h1 className="font-display text-2xl font-medium">{title}</h1>
+      <h1 className="text-2xl font-medium leading-[1.1] tracking-[-0.04em]">{title}</h1>
       <div className="mt-2 max-w-xs text-base text-fg-2">{children}</div>
     </div>
   );
