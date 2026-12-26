@@ -43,7 +43,8 @@ Radius: cards 10px (`rounded-2xl`), controls 7 to 8px (`rounded-xl`), badges 5px
 | A number with a label | `components/ui/Stat.jsx` |
 | Cards, buttons, badges, inputs | `ws-card`, `ws-btn-primary` / `-secondary` / `-dark` / `-danger` (destructive confirmations only), `ws-badge` + colour, `ws-input` |
 | Nothing here yet | `components/EmptyState.jsx` with a `scene`. `small` inside a section. Add a drawing to `Scene.jsx`: one grey outline, one red thread |
-| Counts per day or month | `components/ui/ColumnChart.jsx`. Never a smooth line: nothing happens between two days |
+| Counts per day, week or month | `components/report/WorkChart.jsx`: the same numbers as bars, a line that adds up, a calendar or a list. The person chooses and the device remembers. Touching a day puts its numbers in place of the total, so there is no floating box. A line only ever adds up: nothing happens between two days |
+| Parts of a whole, or one goal | `components/ui/Ring.jsx`, with the number in the middle and the red mark for today |
 | Loading | `components/Brand.jsx` (`Loader`, `Spinner`), `skeleton-shimmer` |
 | Icons | `components/Icons.jsx` for navigation: one smooth open line and one short "thread" that finishes it, like the logo's G. The thread is red only on the open tab. `lucide-react` elsewhere until redrawn |
 | Notifications | `components/NoticeRow.jsx`: the picture of who did it with a small mark for the kind, one sentence, how long ago, and the photo of finished work. The company's picture when nobody did it. A new type gets its mark and its category in `utils/noticeKinds.js`, a message that starts with the person's name, and `actor_id` in `tell()` |
