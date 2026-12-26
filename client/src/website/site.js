@@ -1,5 +1,5 @@
-// What moves on the website: the strands behind the first screen, the job you can approve, and the clock of the day.
-// Everything can be read and used without this file, except approving the job.
+// What moves on the website: the strands behind the first screen, the job you can approve, the story of a company that
+// gets out of its mess, and the clock of the day. Everything can be read and used without this file, except approving the job.
 const $ = (selector) => document.querySelector(selector);
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (n, low = 0, high = 1) => Math.min(high, Math.max(low, n));
@@ -144,6 +144,166 @@ $('#approve').addEventListener('click', () => {
 });
 $('#fine').addEventListener('click', () => step('fine', 'Café Marigold: looks good', -2, -3));
 
+/* The story. How far the page has moved through it says how tangled the strands are, and where the slips of paper lie:
+   nowhere, all over the place, or in a row. Everything follows the page with a little delay, so a mouse wheel looks as
+   smooth as a finger. */
+const story = $('.story');
+const scene = $('.scene');
+const web = scene.querySelector('canvas');
+const ink = web.getContext('2d');
+const steps = [...document.querySelectorAll('.steps li')];
+const slips = [...document.querySelectorAll('.slips li')];
+const MESS = [[0.42, 0.1, -6], [0.66, 0.29, 5], [0.4, 0.5, 6], [0.64, 0.69, -5], [0.46, 0.89, 4]];
+const STARTS = [0, 0.13, 0.36, 0.57, 0.77];
+const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+const LOOSE = COLORS.map(rgb);
+const TIDY = ['#d23a50', '#ec6842', '#a32739', '#f0aaa0'].map(rgb);
+const mix = (a, b, t) => a + (b - a) * t;
+const span = (t, from, to) => ease(clamp((t - from) / (to - from)));
+story.classList.add('live');
+slips.forEach((el, n) => el.style.setProperty('--n', n));
+
+let room = { w: 0, h: 0 };
+const plan = () => {
+  // Moving lines do not need every pixel of a sharp screen, and slow phones cannot draw them all in time.
+  const ratio = Math.min(devicePixelRatio || 1, 1.5);
+  const wide = innerWidth >= 1024;
+  room = { w: scene.clientWidth, h: scene.clientHeight, wide };
+  web.width = Math.round(room.w * ratio);
+  web.height = Math.round(room.h * ratio);
+  ink.setTransform(ratio, 0, 0, ratio, 0, 0);
+  const box = scene.getBoundingClientRect();
+  const inner = $('.hours').getBoundingClientRect();
+  room.left = inner.left - box.left;
+  room.inner = inner.width;
+  room.middle = room.left + inner.width / 2;
+  // Where the slips may lie about: beside the words, or under them.
+  const words = $('.steps');
+  const list = $('.slips');
+  const high = scene.querySelector('.wrap').clientHeight;
+  const area = wide ? { x: room.middle, y: high * 0.13, w: room.w - room.middle, h: high * 0.8 } : { x: 0, y: words.offsetTop + words.offsetHeight + 16, w: room.w, h: high - words.offsetTop - words.offsetHeight - 32 };
+  room.slips = slips.map((el, i) => ({
+    x: area.x + area.w * MESS[i][0] - (list.getBoundingClientRect().left - box.left + el.offsetWidth / 2),
+    y: area.y + area.h * MESS[i][1] - (el.offsetTop + el.offsetHeight / 2),
+  }));
+};
+
+const weave = (p, time) => {
+  const tidy = span(p, 0.57, 0.75);
+  const mess = span(p, 0.1, 0.5) * (1 - tidy);
+  const { w, h, wide, middle, inner } = room;
+  ink.clearRect(0, 0, w, h);
+  ink.lineWidth = mix(1.25, 1.5, tidy);
+  ink.lineJoin = 'round';
+  const lines = wide ? 18 : 12;
+  const points = wide ? 56 : 44;
+  for (let line = 0; line < lines; line += 1) {
+    const slot = line % 7;
+    const u = line / (lines - 1) - 0.5;
+    // The last place of each line is where the day begins: see strands() in parts.js.
+    const end = middle + inner * 0.01 * (slot - 3) * 0.35 * Math.cos(slot * 0.12);
+    const enter = wide ? 0 : point(size.h, Math.round(line * (LINES - 1) / (lines - 1)), now);
+    const s1 = Math.sin(line * 12.9) * 6;
+    const s2 = Math.sin(line * 78.2) * 6;
+    let px = 0;
+    let py = 0;
+    ink.beginPath();
+    for (let i = 0; i <= points; i += 1) {
+      const t = i / points;
+      const arch = Math.sin(t * Math.PI);
+      const free = arch ** 0.6;
+      // Loose: in from the side (or from above on phones), once around, and out at the bottom.
+      const turn = Math.cos(t * 7 + line * 0.03);
+      let x = wide ? mix(w + 60, end, ease(t)) + arch * w * 0.12 * Math.sin(t * 5) : mix(enter, end, ease(t)) + arch * w * 0.3 * Math.sin(t * 7.5);
+      let y = wide ? mix(h * 0.16, h + 10, t ** 1.3) : t * (h + 10);
+      x += u * free * (wide ? 150 : 80) * turn;
+      y += u * (wide ? 90 * (1 - t) + 60 * free : 0) * turn;
+      if (mess && tidy < 1) {
+        const reach = mess * free;
+        const cx = wide ? w * 0.74 : w * 0.5;
+        const cy = wide ? h * 0.52 : h * 0.62;
+        x = mix(x, cx + w * (wide ? 0.21 : 0.42) * (Math.sin(t * (9 + (line % 5) * 2) + s1 + time * 0.16) + 0.35 * Math.sin(t * 23 + s2)), reach);
+        y = mix(y, cy + h * (wide ? 0.3 : 0.27) * (Math.cos(t * (8 + (line % 4) * 2.3) + s2 + time * 0.13) + 0.35 * Math.cos(t * 21 + s1)), reach);
+      }
+      x = mix(x, end, tidy);
+      y = mix(y, t * (h + 10), tidy);
+      x += Math.sin(time * 0.7 + line * 0.7 + t * 6) * 4 * free * (1 - tidy);
+      // Curves through the middle of each piece: round with few points.
+      if (i) ink.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2); else ink.moveTo(x, y);
+      px = x;
+      py = y;
+    }
+    ink.lineTo(px, py);
+    const from = LOOSE[line % 4];
+    const to = TIDY[slot % 4];
+    ink.globalAlpha = mix(0.45 + 0.5 * Math.abs(Math.sin(line * 2.4)), 1, tidy);
+    ink.strokeStyle = `rgb(${from.map((c, k) => Math.round(mix(c, to[k], tidy))).join()})`;
+    ink.stroke();
+  }
+};
+
+const place = (p) => slips.forEach((el, i) => {
+  const here = span(p, 0.15 + i * 0.065, 0.23 + i * 0.065);
+  const row = span(p, 0.58 + i * 0.012, 0.72 + i * 0.012);
+  const { x, y } = room.slips[i];
+  const lift = (1 - here) * 60;
+  el.style.opacity = here;
+  el.style.transform = `translate(${x * (1 - row)}px, ${(y + lift) * (1 - row)}px) rotate(${MESS[i][2] * (1 - row)}deg) scale(${mix(0.84, 1, row)})`;
+});
+
+let goal = 0;     // where the page is, 0 to 1
+let at = 0;       // where the picture is
+let told = -1;
+let clear = false;
+let seen = false;
+let turning = 0;
+let before = 0;
+let moved = 0;
+let swaying = 0;
+let later = 0;
+const tell = () => {
+  const next = STARTS.findLastIndex((from) => goal >= from);
+  if (next !== told) {
+    told = next;
+    steps.forEach((el, i) => { el.classList.toggle('now', i === next); el.classList.toggle('past', i < next); });
+    story.classList.toggle('solved', next === 4);
+  }
+  if (clear !== goal > 0.62) {
+    clear = !clear;
+    story.classList.toggle('clear', clear);
+    clearTimeout(later);
+    later = setTimeout(() => story.classList.toggle('night', clear), calm ? 0 : 230);
+  }
+};
+const play = (ms) => {
+  const passed = Math.min(0.05, (ms - before) / 1000);
+  before = ms;
+  at = calm ? goal : at + (goal - at) * (1 - Math.exp(-passed * 9));
+  if (Math.abs(goal - at) < 0.0005) at = goal;
+  swaying += calm ? 0 : passed;
+  weave(at, swaying);
+  place(at);
+  // They sway for a moment after the page stops, then rest.
+  turning = seen && (at !== goal || (!calm && ms - moved < 4000 && at < 0.7)) ? requestAnimationFrame(play) : 0;
+};
+const move = () => {
+  if (!turning && seen) { before = performance.now(); turning = requestAnimationFrame(play); }
+};
+const follow = (box, height) => {
+  const to = clamp(-box.top / (box.height - height));
+  if (to === goal && told >= 0) return;
+  goal = to;
+  moved = performance.now();
+  tell();
+  move();
+};
+new ResizeObserver(() => { plan(); at = goal; weave(at, swaying); place(at); }).observe(scene);
+new IntersectionObserver(([entry]) => {
+  seen = entry.isIntersecting;
+  moved = performance.now();
+  move();
+}, { rootMargin: '20% 0px' }).observe(story);
+
 /* The day. The clock turns to the hour of the part that is read, and the last one puts the lights out. The page only says
    which part that is; the browser moves the rest by itself, so nothing waits for the scrolling. */
 const day = $('.day');
@@ -180,15 +340,22 @@ const look = () => {
   // Read first, write after: the page is laid out once.
   const height = innerHeight;
   const box = hours.getBoundingClientRect();
+  const tale = story.getBoundingClientRect();
+  // The strands of the day begin at the very top of it, where those of the story end.
+  const lift = box.top - day.getBoundingClientRect().top;
   const ground = grounds.findLast((el) => el.getBoundingClientRect().top <= 34) || grounds[0];
   const next = Math.max(0, moments.findLastIndex((el) => el.getBoundingClientRect().top <= height * 0.45));
-  const hidden = box.height - clamp(height * 0.9 - box.top, 0, box.height);
+  const full = box.height + lift;
+  const drawn = height - (box.top - lift);
+  const hidden = full - clamp(drawn - height * 0.1 * clamp(drawn / height - 0.5), 0, full);
+  follow(tale, height);
   read(next);
-  if (box.top < height && box.bottom > 0) {
+  if (box.top - lift < height && box.bottom > 0) {
+    thread.style.top = `${-lift}px`;
     thread.style.transform = `translateY(${-hidden}px)`;
     strands.style.transform = `translateY(${hidden}px)`;
   }
-  const tone = ground === day && part === moments.length - 1 ? 'night' : ground.dataset.tone;
+  const tone = ground === day && part === moments.length - 1 ? 'night' : ground === story && clear ? 'light' : ground.dataset.tone;
   if (top.dataset.tone !== tone) {
     top.dataset.tone = tone;
     $('meta[name="theme-color"]').content = { red: '#8e1f2f', light: '#f4f5f7', night: '#0b0c0f' }[tone];
@@ -214,7 +381,7 @@ moments.forEach((el) => {
   });
   once.observe(el);
 });
-document.querySelectorAll('.big, .goals .sub, .two > div, .questions details, .last').forEach((el) => { el.classList.add('cue'); once.observe(el); });
+document.querySelectorAll('.wrap > .big, .goals .sub, .two > div, .questions details, .last').forEach((el) => { el.classList.add('cue'); once.observe(el); });
 
 new IntersectionObserver(([entry], watch) => {
   if (!entry.isIntersecting) return;

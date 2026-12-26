@@ -11,9 +11,11 @@ const logo = (size, id) => {
 
 const line = (count, at) => `M${Array.from({ length: count + 1 }, (_, i) => at(i / count).map((n) => n.toFixed(1)).join(' ')).join('L')}`;
 
-// Down the whole day, on the side of the clock, now together and now apart.
+const soft = (t) => { const n = Math.min(1, Math.max(0, t)); return n * n * (3 - 2 * n); };
+// Down the whole day, on the side of the clock, now together and now apart. They start where the story before it ends:
+// in the middle, `site.js` draws the same seven lines there.
 const strands = () => Array.from({ length: 7 }, (_, k) => {
-  const d = line(200, (t) => [25 + 17 * Math.sin(t * 21 + 1.2) + (k - 3) * (0.35 + 1.4 * Math.sin(t * 24) ** 2) * Math.cos(t * 13 + k * 0.12), t * 1000]);
+  const d = line(200, (t) => [50 + (17 * Math.sin(t * 21 + 1.2) - 25) * soft((t - 0.06) / 0.12) + (k - 3) * (0.35 + 1.4 * Math.sin(t * 24) ** 2) * Math.cos(t * 13 + k * 0.12), t * 1000]);
   return `<path stroke="${COLORS[k % 4]}" d="${d}"/>`;
 }).join('');
 

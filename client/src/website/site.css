@@ -56,7 +56,7 @@ button { font: inherit; cursor: pointer; }
 .hero { position: relative; background: var(--red); color: #fff; overflow: clip; padding-block: clamp(2rem, 5svh, 4rem) 5rem; }
 .hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hero .wrap { position: relative; }
-h1 { font-size: clamp(3.5rem, 1.2rem + 8.4vw, 8.75rem); line-height: 0.92; letter-spacing: -0.045em; }
+h1 { font-size: clamp(3.5rem, 1.2rem + 7.6vw, 8.25rem); line-height: 0.92; letter-spacing: -0.045em; }
 .lead { margin-top: 1.5rem; font-size: clamp(1.125rem, 1rem + 0.5vw, 1.375rem); line-height: 1.4; }
 .lead p { max-width: 36ch; }
 .lead .actions { margin-top: 1.5rem; font-size: 1.0625rem; }
@@ -94,6 +94,42 @@ dt { color: var(--muted); }
 .job[data-step='fine'] .page .button { display: none; }
 .job[data-step='fine'] .thanks { display: block; }
 
+/* The story before the day: you own a company, it gets messy, it gets better. The screen stands still while the strands
+   tangle and come straight again. Without the script it is a plain list. */
+.story { position: relative; background: var(--red); color: #fff; }
+.scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.story:not(.live) .steps li, .story:not(.live) .slips { margin-bottom: 3rem; }
+.story .wrap { position: relative; }
+.steps p { margin-top: 1rem; max-width: 30ch; font-size: clamp(1.125rem, 1rem + 0.6vw, 1.5rem); line-height: 1.4; }
+.slips { display: grid; gap: 0.625rem; color: var(--ink); }
+.slips li { display: grid; align-items: center; min-height: 4rem; padding: 0.5rem 1.125rem; border-radius: 0.875rem; background: #fff; box-shadow: 0 1px 2px rgb(20 22 26 / 0.12), 0 16px 32px -16px rgb(20 22 26 / 0.45); }
+.slips b, .slips i { display: block; line-height: 1.35; }
+.slips i { font-size: 0.9375rem; color: var(--muted); }
+.slips .a { display: flex; align-items: center; gap: 0.875rem; }
+.slips .a svg { flex: none; width: 1.375rem; fill: none; stroke: var(--ok); stroke-width: 2.25; stroke-linecap: round; stroke-linejoin: round; }
+.live.story { height: 560svh; }
+.live .scene { position: sticky; top: 0; height: 100lvh; overflow: clip; }
+.live .scene .wrap { display: grid; align-content: space-between; height: 100svh; padding-block: 5.75rem 1.5rem; }
+/* On phones the strands go behind the words, not through them. */
+.live .steps { position: relative; z-index: 1; display: grid; margin: -5.75rem calc(var(--gut) * -1) 0; padding: 5.75rem var(--gut) 1rem; background: var(--red); transition: background-color 0.5s linear; }
+.live.clear .steps { background: #f4f5f7; }
+.live .steps li { grid-area: 1 / 1; opacity: 0; transform: translateY(1.25rem); visibility: hidden; transition: opacity 0.2s, transform 0.2s, visibility 0s 0.2s; }
+.live .steps li.past { transform: translateY(-1.25rem); }
+.live .steps li.now { opacity: 1; transform: none; visibility: visible; transition: opacity 0.45s 0.15s, transform 0.6s 0.15s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.live .slips li { will-change: transform; opacity: 0; }
+.live .slips p { grid-area: 1 / 1; transition: opacity 0.35s calc(var(--n) * 90ms), transform 0.5s calc(var(--n) * 90ms) cubic-bezier(0.2, 0.8, 0.2, 1); }
+.live .slips .a, .live.solved .slips .q { opacity: 0; }
+.live .slips .a { transform: translateY(0.75rem); }
+.live.solved .slips .q { transform: translateY(-0.75rem); }
+.live.solved .slips .a { opacity: 1; transform: none; }
+.live .slips path { stroke-dasharray: 26; stroke-dashoffset: 26; transition: stroke-dashoffset 0.4s calc(0.2s + var(--n) * 90ms) ease-out; }
+.live.solved .slips path { stroke-dashoffset: 0; }
+.story .dusk i { background: #f4f5f7; }
+.story.clear .dusk i { opacity: 1; }
+.story.night { color: var(--ink); }
+.story.night .steps p { color: var(--muted); }
+@media (max-width: 63.99rem) and (max-height: 40rem) { .live .slips li:last-child { display: none; } .live .scene .wrap { padding-top: 5rem; } .live .steps { margin-top: -5rem; padding-top: 5rem; } }
+
 /* One day. The clock runs as the page moves, and in the evening the lights go out. */
 .day { position: relative; background: var(--bg); color: var(--fg); padding-block: clamp(5rem, 11vw, 9rem); overflow: clip; }
 /* Dusk. A dark layer as large as the screen fades in, which costs the browser nothing. Small grounds change with it at
@@ -111,7 +147,7 @@ dt { color: var(--muted); }
 .strands { width: 100%; height: 100%; fill: none; }
 .running .thread, .running .strands { will-change: transform; }
 .strands path, .piece.evening path { vector-effect: non-scaling-stroke; stroke-width: 1.5; fill: none; }
-.day .big { max-width: 11ch; }
+.day .big { position: relative; z-index: 1; width: fit-content; max-width: 11ch; background: var(--bg); }
 .hours { margin-top: 3rem; }
 .clock { display: none; }
 .running .clock { position: sticky; z-index: 2; top: 4.25rem; display: block; margin-inline: calc(var(--gut) * -1); padding: 0.25rem var(--gut); background: var(--bg); font-size: 3.5rem; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; transition: background-color 0.5s linear; }
@@ -207,6 +243,7 @@ details p { max-width: 54ch; padding-bottom: 1.5rem; color: var(--muted); }
   .top nav { display: flex; gap: 1.75rem; margin-right: auto; margin-left: 1rem; }
   .logo { margin-right: 0; }
   .logo svg { height: 1.4375rem; }
+  h1 { font-size: min(7.4vw, 6.75rem); white-space: nowrap; }
   .lead { display: flex; align-items: center; justify-content: space-between; gap: 2rem; }
   .lead .actions { margin: 0; }
   .job { grid-template-columns: 0.95fr 1fr 0.85fr; gap: clamp(3rem, 8vw, 8.5rem); align-items: start; margin-top: clamp(2.5rem, 7svh, 5rem); }
@@ -223,7 +260,13 @@ details p { max-width: 54ch; padding-bottom: 1.5rem; color: var(--muted); }
   .prints figure + figure { position: absolute; z-index: 2; top: 0; right: 0; transform: rotate(3deg); }
   .prints img { width: 100%; height: auto; }
   .prints figcaption { display: flex; justify-content: space-between; padding: 0.5rem 0.25rem; font-size: 0.9375rem; }
-  .day .big { max-width: 14ch; }
+  .live .scene .wrap { grid-template-columns: 1fr 1fr; gap: 4rem; align-content: center; align-items: center; padding-block: 4.25rem 0; }
+  .story .big { font-size: clamp(3.5rem, 6vw, 6.25rem); }
+  .steps p { margin-top: 1.5rem; }
+  .live .steps, .live.clear .steps { margin: 0; padding: 0; background: none; }
+  .slips { gap: 0.875rem; max-width: 30rem; }
+  .slips li { min-height: 5rem; padding-inline: 1.5rem; font-size: 1.1875rem; }
+  .day .big { max-width: 14ch; background: none; }
   .goals .big { max-width: none; }
   .hours { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; margin-top: 2rem; }
   .hours > ol { grid-column: 2; }
