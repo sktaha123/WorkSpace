@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const { supabaseAdmin, createAuthClient } = require('../config/supabase');
 const { escapeLike, hasStar, safeFileName, words } = require('../utils/input');
 const { redactMemberships } = require('../utils/access');
+const { closesOn } = require('../config/account');
 const { forgetUser } = require('../utils/signed-in');
 
 const findProfileByUsername = async (username) => {
@@ -87,11 +88,12 @@ exports.getProfile = async (req, res) => {
       supabaseAdmin.from('departments').select('company_id').eq('manager_id', req.user.id),
     ]);
     if (error || managedError) throw error || managedError;
+    const { closing: _undo, erased_at: _erased, closing_at: closingAt, ...person } = profile;
     const managing = new Set(managed.map((d) => d.company_id));
 
     res.status(200).json({
       success: true,
-      user: { ...profile, email: req.user.email },
+      user: { ...person, email: req.user.email, closes_on: closingAt ? closesOn(closingAt) : null },
       memberships: redactMemberships(memberships)
         .map((m) => ({ ...m, manages_department: managing.has(m.company_id) })),
     });

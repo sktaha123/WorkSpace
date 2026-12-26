@@ -89,7 +89,7 @@ export default function PhoneMenu() {
         <SoundRow />
         <li className="flex min-h-[52px] items-center justify-between gap-4 px-4 text-sm text-fg sm:px-6">Theme <ThemeSwitch /></li>
         <li className="flex min-h-[52px] items-center justify-between gap-4 px-4 text-sm text-fg sm:px-6">Background effects <EffectsSwitch /></li>
-        <li><button type="button" onClick={logout} className="block min-h-12 w-full px-4 text-left text-sm text-bad sm:px-6">Sign out</button></li>
+        <li><button type="button" onClick={() => logout()} className="block min-h-12 w-full px-4 text-left text-sm text-bad sm:px-6">Sign out</button></li>
       </ul>
     </div>
   );

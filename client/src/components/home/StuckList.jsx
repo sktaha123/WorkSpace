@@ -6,7 +6,7 @@ import Avatar from '../ui/Avatar';
 import Modal from '../Modal';
 import { Spinner } from '../Brand';
 import { ago } from '../../utils/ago';
-import { stuckText } from '../../utils/stuck';
+import { needsPerson, stuckText } from '../../utils/stuck';
 
 function NewDate({ companyId, task, onSaved, onClose }) {
   const [day, setDay] = useState(String(task.deadline || '').slice(0, 10));
@@ -76,8 +76,14 @@ export default function StuckList({ companyId, tasks, onChanged }) {
                 <p className="mt-0.5 text-xs text-fg-3">{name}, {ago(task.stuck_at)}</p>
                 <p className="mt-1 break-words text-sm text-warn">{stuckText(task)}</p>
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <button type="button" onClick={() => setMoving(task)} className="ws-btn-secondary whitespace-nowrap max-lg:flex-1">Change date</button>
-                  <button type="button" onClick={() => message(task)} disabled={opening === task.id} className="ws-btn-primary min-w-0 max-lg:flex-1"><span className="truncate">Message {name.split(' ')[0]}</span></button>
+                  {needsPerson(task) ? (
+                    <button type="button" onClick={() => navigate('/tasks', { state: { openTask: task.id, edit: true } })} className="ws-btn-primary max-lg:flex-1">Choose a person</button>
+                  ) : (
+                    <>
+                      <button type="button" onClick={() => setMoving(task)} className="ws-btn-secondary whitespace-nowrap max-lg:flex-1">Change date</button>
+                      <button type="button" onClick={() => message(task)} disabled={opening === task.id} className="ws-btn-primary min-w-0 max-lg:flex-1"><span className="truncate">Message {name.split(' ')[0]}</span></button>
+                    </>
+                  )}
                 </div>
               </div>
             </li>

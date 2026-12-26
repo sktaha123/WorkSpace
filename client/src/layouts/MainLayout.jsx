@@ -22,6 +22,8 @@ import StartingUp from '../components/StartingUp';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 import { LiveProvider } from '../context/LiveContext';
 import { joining } from '../services/joining';
+import { clearComeBack, comeBackTo } from '../services/comeBack';
+import AccountClosing from '../components/account/AccountClosing';
 import { fetchPages } from '../pages/main';
 import Aurora from '../components/Aurora';
 
@@ -55,6 +57,9 @@ export default function MainLayout() {
   useLenisSmoothScroll(mainContentRef);
   useAlertLinks();
 
+  // Back where they were before signing in with Google again.
+  useEffect(() => { if (user && comeBackTo() === location.pathname) clearComeBack(); }, [user, location.pathname]);
+
   // Each screen starts at its top.
   useEffect(() => { mainContentRef.current?.scrollTo?.(0, 0); }, [location.pathname, activeCompany?.id]);
 
@@ -66,9 +71,13 @@ export default function MainLayout() {
     return <Navigate to="/login" replace />;
   }
 
+  if (user.closes_on) return <AccountClosing />;
+
   // Signed in on the way to joining a company: back to the invite link.
   const invite = joining();
   if (invite) return <Navigate to={`/join/${invite.token}`} replace />;
+  const back = comeBackTo();
+  if (back && back !== location.pathname) return <Navigate to={back} replace />;
 
   return (
     <LiveProvider>

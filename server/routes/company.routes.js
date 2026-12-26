@@ -1,12 +1,13 @@
 const express = require('express');
 const router = express.Router();
 const companyController = require('../controllers/company.controller');
+const accountController = require('../controllers/account.controller');
 const joinController = require('../controllers/join.controller');
 const storageController = require('../controllers/storage.controller');
 const { authenticateToken } = require('../middleware/auth.middleware');
 const { checkCompanyAccess, authorizeRoles } = require('../middleware/tenant.middleware');
 const { logoUpload } = require('../middleware/upload.middleware');
-const { uploadLimiter } = require('../middleware/rate-limit.middleware');
+const { loginLimiter, uploadLimiter } = require('../middleware/rate-limit.middleware');
 
 router.post('/', authenticateToken, uploadLimiter, logoUpload.single('logo'), companyController.createCompany);
 router.get('/my-companies', authenticateToken, companyController.getUserCompanies);
@@ -34,6 +35,9 @@ router.put(
 
 // How much of the app the company sees. It changes everyone's screens, so only the Owner decides.
 router.patch('/:companyId/setup', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER'), companyController.updateSetup);
+
+// The Owner gives the company to another member and becomes an Admin.
+router.post('/:companyId/hand-over', loginLimiter, authenticateToken, checkCompanyAccess, authorizeRoles('OWNER'), accountController.handOver);
 
 // File space
 router.get('/:companyId/storage', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER', 'ADMIN'), storageController.getStorage);

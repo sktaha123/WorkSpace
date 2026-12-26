@@ -6,7 +6,7 @@ const { whoIs, unverifiedSubject } = require('../utils/signed-in');
  * Super Admin is a platform role stored in profiles.system_role;
  * clients cannot change it (see supabase/migrations).
  */
-const authenticateToken = async (req, res, next) => {
+const authenticate = ({ closing = false } = {}) => async (req, res, next) => {
   try {
     const authHeader = req.headers['authorization'];
     const token = authHeader && authHeader.startsWith('Bearer ')
@@ -28,6 +28,10 @@ const authenticateToken = async (req, res, next) => {
       });
     }
     const { user, profile } = known;
+    if (profile?.erased_at) return res.status(401).json({ success: false, message: 'This account was deleted.' });
+    if (profile?.closing_at && !closing) {
+      return res.status(403).json({ success: false, code: 'ACCOUNT_CLOSING', message: 'This account is being deleted. Open Goalstrand to keep it.' });
+    }
 
     req.accessToken = token;
     req.user = {
@@ -46,10 +50,14 @@ const authenticateToken = async (req, res, next) => {
   }
 };
 
+const authenticateToken = authenticate();
+/** Also lets someone in who is deleting their account: only to see that, and to change their mind. */
+const authenticateClosing = authenticate({ closing: true });
+
 const requireSuperAdmin = (req, res, next) => (
   req.user?.system_role === 'SUPER_ADMIN'
     ? next()
     : res.status(403).json({ success: false, message: 'Super Admin access required.' })
 );
 
-module.exports = { authenticateToken, requireSuperAdmin, unverifiedSubject };
+module.exports = { authenticateToken, authenticateClosing, requireSuperAdmin, unverifiedSubject };

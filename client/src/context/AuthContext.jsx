@@ -4,6 +4,7 @@ import API from '../services/api';
 import { turnOffAlerts } from '../services/push';
 import { clearSaved, peekSaved } from '../services/savedData';
 import { clearOutbox } from '../services/outbox';
+import { setComeBack } from '../services/comeBack';
 import { stopJoining } from '../services/joining';
 import { withRetry } from '../utils/retry';
 import toast from 'react-hot-toast';
@@ -23,6 +24,7 @@ export const AuthProvider = ({ children }) => {
   const [profileError, setProfileError] = useState(false);
   const [unreadNotifications, setUnreadNotifications] = useState(0);
   const loadedFor = useRef(null); // whose profile is on screen
+  const leaving = useRef(false); // signing out right now
 
   const showProfile = ({ user: person, memberships = [] }) => {
     setUser(keep(person));
@@ -251,8 +253,26 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
+  /** Google once more, for people who have no password to type (components/account/ProveItModal.jsx). */
+  const signInAgain = async (path) => {
+    setComeBack(path);
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin, queryParams: { prompt: 'select_account' } },
+    });
+    if (error) toast.error(error.message);
+  };
+
+  // The account was closed on another device: show that, instead of screens that all fail.
+  useEffect(() => {
+    const onClosing = () => { if (!leaving.current && session?.access_token) fetchProfile(session.access_token, session.user); };
+    window.addEventListener('ws:account-closing', onClosing);
+    return () => window.removeEventListener('ws:account-closing', onClosing);
+  });
+
   // Logout
-  const logout = async () => {
+  const logout = async ({ message = 'Signed out' } = {}) => {
+    leaving.current = true;
     await turnOffAlerts();
     await signOut();
     stopJoining();
@@ -263,7 +283,8 @@ export const AuthProvider = ({ children }) => {
     setSession(null);
     setCompanies([]);
     setActiveCompany(null);
-    toast.success('Signed out');
+    leaving.current = false;
+    toast.success(message);
   };
 
   // Company tenant switching
@@ -331,6 +352,7 @@ export const AuthProvider = ({ children }) => {
         unreadNotifications,
         login,
         loginWithGoogle,
+        signInAgain,
         register,
         logout,
         switchCompany,

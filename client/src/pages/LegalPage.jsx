@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom';
 import { Logo } from '../components/Brand';
 import useScrollTop from '../hooks/useScrollTop';
 
-const CHANGED = '25 December 2026';
+const CHANGED = '26 December 2026';
 
 // Each line says what the app really does. Change it in the same pull request as the behaviour.
 const PAGES = {
@@ -35,7 +35,9 @@ const PAGES = {
       ['How long', [
         'Work stays while the company uses Goalstrand. An owner can clear old chat files, and people who may delete a task delete its photos with it.',
         'An owner can remove you from the company at any time. The work you did there stays with the company.',
-        'You cannot delete your whole account in the app yet.',
+        'You can delete your account in your profile. It closes at once, and you have 7 days to change your mind. Then your login, email address, phone number, photo, bio, skills, notifications and followers are removed for good.',
+        'Work you did stays with the company after that: tasks, photos, approvals, attendance, leave and messages. Your name stays on it, marked as left.',
+        'If you own a company, hand it to someone else before you delete your account.',
       ]],
     ],
   },
