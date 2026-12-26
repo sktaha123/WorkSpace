@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import useLoad from '../hooks/useLoad';
+import Problems from '../components/Problems';
 import LoadFailed from '../components/LoadFailed';
 import { useConfirm } from '../context/confirmStore';
 import { PageSkeleton } from '../components/SkeletonLoader';
@@ -116,6 +117,7 @@ export default function SuperAdmin() {
         options={[
           { value: 'companies', label: `Companies (${companies.length})` },
           { value: 'verifications', label: `Verification requests (${verifications.length})` },
+          { value: 'problems', label: 'Problems' },
         ]}
       />
 
@@ -161,12 +163,14 @@ export default function SuperAdmin() {
                         </span>
                       </td>
                       <td className="p-4">
-                        <button
-                          onClick={() => handleToggleStatus(c.id, c.status)}
-                          className={`ws-btn-secondary ${isActive ? 'text-bad' : ''}`}
-                        >
-                          {isActive ? 'Suspend' : 'Activate'}
-                        </button>
+                        {c.status !== 'CLOSED' && (
+                          <button
+                            onClick={() => handleToggleStatus(c.id, c.status)}
+                            className={`ws-btn-secondary ${isActive ? 'text-bad' : ''}`}
+                          >
+                            {isActive ? 'Suspend' : 'Activate'}
+                          </button>
+                        )}
                       </td>
                     </tr>
                   );
@@ -270,6 +274,8 @@ export default function SuperAdmin() {
           </div>
         </div>
       )}
+
+      {activeTab === 'problems' && <Problems />}
 
       {/* Rejection Modal */}
       {rejectingId && (

@@ -1,4 +1,5 @@
 const { supabaseAdmin } = require('../config/supabase');
+const { isOpen } = require('../config/closing');
 const { pushNotification } = require('../utils/push');
 const logger = require('../utils/logger');
 const { clock, dayOf, addDays } = require('../utils/clock');
@@ -64,7 +65,7 @@ const findDue = async (today) => {
     closedOn(companyIds, [today]),
   ]);
   const active = new Set(members.map((m) => `${m.company_id}|${m.user_id}`));
-  const suspended = new Set(companies.filter((c) => c.status === 'SUSPENDED').map((c) => c.id));
+  const suspended = new Set(companies.filter((c) => !isOpen(c)).map((c) => c.id));
   // On a closed day nobody hears that a task is late, as long as another day is left to say it.
   const canWait = (t) => t.kind === 'LATE' && t.dueOn > addDays(today, -LATE_DAYS) && closed(t.company_id, today);
   return due.filter((t) => !canWait(t) && active.has(`${t.company_id}|${t.assigned_to}`) && !suspended.has(t.company_id));

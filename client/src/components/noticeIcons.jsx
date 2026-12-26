@@ -1,5 +1,5 @@
 import {
-  AlertCircle, BarChart3, Bell, CalendarDays, CheckCircle2, Clock, FileText, Mail, MessageSquare, Search, ShieldCheck, UserPlus,
+  AlertCircle, BarChart3, Bell, Building2, CalendarDays, CheckCircle2, Clock, FileText, Mail, MessageSquare, Search, ShieldCheck, UserPlus,
 } from 'lucide-react';
 
 const TASKS = [
@@ -13,12 +13,13 @@ const TASKS = [
 const COMPANY = [
   [Mail, ['COMPANY_INVITATION', 'INVITATION_ACCEPTED', 'INVITATION_REJECTED']],
   [UserPlus, ['JOIN_REQUEST', 'JOIN_ACCEPTED', 'JOIN_DECLINED', 'EMPLOYEE_ADDED', 'EMPLOYEE_REMOVED', 'ROLE_CHANGED', 'FOLLOW_REQUEST', 'NEW_FOLLOWER', 'CHAT_GROUP']],
+  [Building2, ['COMPANY_CLOSED', 'COMPANY_OPENED']],
 ];
 const OTHERS = [
   [CheckCircle2, ['PROJECT_COMPLETED']],
   [BarChart3, ['DAY_SUMMARY', 'WEEKLY_SUMMARY']],
   [ShieldCheck, ['COMPANY_VERIFICATION_SUBMITTED', 'COMPANY_VERIFICATION_APPROVED']],
-  [AlertCircle, ['COMPANY_VERIFICATION_REJECTED']],
+  [AlertCircle, ['COMPANY_VERIFICATION_REJECTED', 'APP_ERROR']],
 ];
 const typesOf = (groups) => new Set(groups.flatMap(([, types]) => types));
 const ICONS = Object.fromEntries([...TASKS, ...COMPANY, ...OTHERS].flatMap(([Icon, types]) => types.map((type) => [type, Icon])));

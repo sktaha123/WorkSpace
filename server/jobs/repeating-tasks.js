@@ -1,4 +1,5 @@
 const { supabaseAdmin } = require('../config/supabase');
+const { isOpen } = require('../config/closing');
 const { pushNotification } = require('../utils/push');
 const { addProjectMembers } = require('../utils/projects');
 const { readGoalLink } = require('../utils/goals');
@@ -134,7 +135,7 @@ const makeRepeatingTasks = async (io, now = new Date()) => {
     const repeats = await read(supabaseAdmin.from('task_repeats').select('*').eq('paused', false).lte('next_on', today));
     if (!repeats.length) return 0;
     const companies = await read(supabaseAdmin.from('companies').select('id, status').in('id', [...new Set(repeats.map((r) => r.company_id))]));
-    const suspended = new Set(companies.filter((c) => c.status === 'SUSPENDED').map((c) => c.id));
+    const suspended = new Set(companies.filter((c) => !isOpen(c)).map((c) => c.id));
     for (const repeat of repeats.filter((r) => !suspended.has(r.company_id))) {
       try {
         const task = await run(io, repeat, today);

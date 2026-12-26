@@ -1,6 +1,7 @@
 // The page a customer gets when work is done, and their answer (docs/work-receipts.md).
 const crypto = require('crypto');
 const { supabaseAdmin } = require('../config/supabase');
+const { isOpen } = require('../config/closing');
 const { findInCompany } = require('../utils/access');
 const { isManager } = require('../utils/roles');
 const { manages } = require('../utils/departments');
@@ -194,7 +195,7 @@ const workingReceipt = async (token) => {
   const { data, error } = await supabaseAdmin.from('receipts')
     .select(`${FIELDS}, company_id, sent_by, done_by, checked_by, companies(name, logo, status), task:tasks(title, assigned_to)`).eq('token', token).maybeSingle();
   if (error) throw error;
-  return data && !data.turned_off_at && new Date(data.expires_at) > new Date() && data.companies?.status !== 'SUSPENDED' ? data : null;
+  return data && !data.turned_off_at && new Date(data.expires_at) > new Date() && isOpen(data.companies) ? data : null;
 };
 
 // GET /api/receipts/:token   `?preview=1`: the company is looking, not the customer.

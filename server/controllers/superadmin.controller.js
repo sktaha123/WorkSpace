@@ -65,10 +65,12 @@ exports.toggleCompanyStatus = async (req, res) => {
       .from('companies')
       .update({ status, updated_at: new Date().toISOString() })
       .eq('id', companyId)
+      .neq('status', 'CLOSED') // only its owner opens it again
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
+    if (!company) return res.status(409).json({ success: false, message: 'The owner closed this company.' });
 
     res.status(200).json({ success: true, message: `Company status changed to ${status}.`, company });
   } catch (error) {

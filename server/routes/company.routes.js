@@ -2,12 +2,13 @@ const express = require('express');
 const router = express.Router();
 const companyController = require('../controllers/company.controller');
 const accountController = require('../controllers/account.controller');
+const closingController = require('../controllers/closing.controller');
 const joinController = require('../controllers/join.controller');
 const storageController = require('../controllers/storage.controller');
 const { authenticateToken } = require('../middleware/auth.middleware');
 const { checkCompanyAccess, authorizeRoles } = require('../middleware/tenant.middleware');
 const { logoUpload } = require('../middleware/upload.middleware');
-const { loginLimiter, uploadLimiter } = require('../middleware/rate-limit.middleware');
+const { loginLimiter, lookupLimiter, uploadLimiter } = require('../middleware/rate-limit.middleware');
 
 router.post('/', authenticateToken, uploadLimiter, logoUpload.single('logo'), companyController.createCompany);
 router.get('/my-companies', authenticateToken, companyController.getUserCompanies);
@@ -39,17 +40,14 @@ router.patch('/:companyId/setup', authenticateToken, checkCompanyAccess, authori
 // The Owner gives the company to another member and becomes an Admin.
 router.post('/:companyId/hand-over', loginLimiter, authenticateToken, checkCompanyAccess, authorizeRoles('OWNER'), accountController.handOver);
 
+// Closing the company, and taking its data along (docs/close-company.md)
+router.get('/:companyId/export', lookupLimiter, authenticateToken, checkCompanyAccess, authorizeRoles('OWNER'), closingController.exportCompany);
+router.post('/:companyId/close', loginLimiter, authenticateToken, checkCompanyAccess, authorizeRoles('OWNER'), closingController.closeCompany);
+router.post('/:companyId/reopen', loginLimiter, authenticateToken, closingController.reopenCompany);
+
 // File space
 router.get('/:companyId/storage', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER', 'ADMIN'), storageController.getStorage);
 router.post('/:companyId/storage/clear-chat', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER', 'ADMIN'), storageController.clearChat);
-
-// Toggle Directory Visibility
-router.patch(
-  '/:companyId/members/:memberId/directory-visibility',
-  authenticateToken,
-  checkCompanyAccess,
-  companyController.toggleDirectoryVisibility
-);
 
 // Approved B3: only Owners and Admins invite.
 router.get('/:companyId/search-users', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER', 'ADMIN'), companyController.searchUsersToInvite);

@@ -14,6 +14,7 @@ const PAGES = {
         'Your account: name, email address and username, and a photo, phone number and short bio if you add them.',
         'Your password is stored only in scrambled form. If you sign in with Google, we get your name, email address and picture from Google, never your password.',
         'Your company’s work: goals, projects, tasks, photos of finished work, messages, voice messages, files, attendance and leave.',
+        'When a screen crashes: the kind of error, the place in our code, the page and the kind of phone or browser. Not who you are, and nothing you wrote.',
         'For customers: the name the company typed, when their page was first opened, and what they answered.',
       ]],
       ['What we do not do', [
@@ -37,7 +38,8 @@ const PAGES = {
         'An owner can remove you from the company at any time. The work you did there stays with the company.',
         'You can delete your account in your profile. It closes at once, and you have 7 days to change your mind. Then your login, email address, phone number, photo, bio, skills, notifications and followers are removed for good.',
         'Work you did stays with the company after that: tasks, photos, approvals, attendance, leave and messages. Your name stays on it, marked as left.',
-        'If you own a company, hand it to someone else before you delete your account.',
+        'If you own a company, hand it to someone else or close it before you delete your account.',
+        'When an owner closes a company, nobody can open it any more. The owner has 30 days to open it again. Then its tasks, photos, chats, goals, attendance and files are deleted for good.',
       ]],
     ],
   },

@@ -1,4 +1,5 @@
 const { supabaseAdmin, createUserClient } = require('../config/supabase');
+const { isOpen } = require('../config/closing');
 const { escapeLike, hasStar, isUuid } = require('../utils/input');
 const { tell } = require('../utils/notify');
 const { forgetUser } = require('../utils/signed-in');
@@ -60,7 +61,7 @@ exports.getUserProfile = async (req, res) => {
         .eq('recipient_id', profile.id)
         .maybeSingle(),
       active(req.user.id, 'company_id'),
-      active(profile.id, 'role, companies(id, name, logo, industry)'),
+      active(profile.id, 'role, companies(id, name, logo, industry, status)'),
     ]);
     const failed = connection.error || mine.error || theirs.error;
     if (failed) throw failed;
@@ -69,8 +70,8 @@ exports.getUserProfile = async (req, res) => {
     const isFollower = ['FOLLOWING', 'ACCEPTED'].includes(connectionStatus);
     const myCompanies = new Set(mine.data.map((m) => m.company_id));
     const sharedCompanies = theirs.data
-      .filter((m) => m.companies && myCompanies.has(m.companies.id))
-      .map((m) => ({ ...m.companies, role: m.role }));
+      .filter((m) => isOpen(m.companies) && myCompanies.has(m.companies.id))
+      .map(({ role, companies: { status: _status, ...company } }) => ({ ...company, role }));
 
     // Apply privacy settings if profile is private and viewer is not self and not an accepted follower
     const privacy = profile.privacy_settings || {};

@@ -12,7 +12,7 @@ const TABLES = [
   'okr_cycles', 'objectives', 'projects', 'project_members', 'task_repeats', 'tasks', 'subtasks', 'proof_of_work', 'task_rejections',
   'task_comments', 'task_files', 'task_photos', 'task_suggestions', 'checklists', 'receipts', 'day_pages', 'leaves', 'leave_rules', 'leave_allowances', 'holidays', 'attendance', 'chats', 'chat_members', 'messages', 'poll_votes', 'notifications',
   'activity_logs', 'profile_connections',
-  'key_results', 'okr_checkins', 'chat_reads', 'push_subscriptions', 'task_reminders', 'message_hides',
+  'key_results', 'okr_checkins', 'chat_reads', 'push_subscriptions', 'task_reminders', 'message_hides', 'app_errors',
 ];
 
 const BUCKETS = ['worksphere-avatars', 'worksphere-files', 'worksphere-private'];

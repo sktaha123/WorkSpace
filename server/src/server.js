@@ -27,11 +27,12 @@ const { autoClosePreviousDayAttendance } = require('../controllers/attendance.co
 const { sendDeadlineReminders } = require('../jobs/deadline-reminders');
 const { sendWeeklySummaries, sendDaySummaries } = require('../jobs/company-alerts');
 const { eraseAccounts } = require('../jobs/erase-accounts');
+const { eraseCompanies } = require('../jobs/erase-companies');
 const { makeRepeatingTasks } = require('../jobs/repeating-tasks');
 const { initSocket } = require('./socket');
 const { supabaseAdmin } = require('../config/supabase');
 const { requestId, accessLog } = require('../middleware/request-log.middleware');
-const { apiLimiter } = require('../middleware/rate-limit.middleware');
+const { apiLimiter, answerLimiter } = require('../middleware/rate-limit.middleware');
 
 const app = express();
 const server = http.createServer(app);
@@ -114,6 +115,7 @@ app.use('/api/companies/:companyId/communication', chatRoutes);
 app.use('/api/companies/:companyId/dashboard', dashboardRoutes);
 app.use('/api/companies/:companyId/calendar', calendarRoutes);
 app.use('/api/superadmin', superAdminRoutes);
+app.post('/api/crashes', answerLimiter, require('../controllers/crash.controller').report);
 
 // Scheduled Task: Run attendance auto-close check every hour & on startup
 // (Idempotent: it only touches rows whose clock_out is still empty, so a second instance is harmless.)
@@ -127,8 +129,9 @@ autoClosePreviousDayAttendance();
 // Deadline reminders: at startup, because a daily timer in the database wakes this server at 9:00
 // (docs/deadline-reminders.md), and every 5 minutes for a server that is already awake.
 // The Monday summary for managers goes the same way (docs/weekly-summary.md), and so do repeating tasks
-// (docs/repeating-tasks.md). Accounts that were deleted a week ago lose their details (docs/delete-account.md).
-const sendDue = () => { makeRepeatingTasks(io); sendDeadlineReminders(io); sendWeeklySummaries(io); sendDaySummaries(io); eraseAccounts(); };
+// (docs/repeating-tasks.md). Accounts that were deleted a week ago lose their details (docs/delete-account.md),
+// and companies closed 30 days ago are deleted (docs/close-company.md).
+const sendDue = () => { makeRepeatingTasks(io); sendDeadlineReminders(io); sendWeeklySummaries(io); sendDaySummaries(io); eraseAccounts(); eraseCompanies(); };
 const reminderTimer = setInterval(sendDue, 5 * 60 * 1000);
 sendDue();
 

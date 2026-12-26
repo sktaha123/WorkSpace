@@ -1,6 +1,7 @@
 // One customer's day for the company, and the page about it that the customer gets (docs/site-diary.md).
 const crypto = require('crypto');
 const { supabaseAdmin } = require('../config/supabase');
+const { isOpen } = require('../config/closing');
 const { isManager } = require('../utils/roles');
 const { clock, addDays } = require('../utils/clock');
 const { isDay, isUuid } = require('../utils/input');
@@ -118,7 +119,7 @@ exports.openDayPage = async (req, res) => {
     const { data: page, error } = await supabaseAdmin.from('day_pages')
       .select(`${FIELDS}, company_id, turned_off_at, companies(name, logo, status)`).eq('token', token).maybeSingle();
     if (error) throw error;
-    if (!page || page.turned_off_at || new Date(page.expires_at) <= new Date() || page.companies?.status === 'SUSPENDED') return refuse(res, 404, NOT_WORKING);
+    if (!page || page.turned_off_at || new Date(page.expires_at) <= new Date() || !isOpen(page.companies)) return refuse(res, 404, NOT_WORKING);
 
     const ids = page.work.flatMap((w) => w.photos);
     const { data: photos, error: photoError } = ids.length

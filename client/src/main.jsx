@@ -3,8 +3,10 @@ import ReactDOM from 'react-dom/client'
 import App from './App.jsx'
 import './index.css'
 import { applyTheme } from './utils/theme'
+import { watchCrashes } from './services/crashes'
 
 applyTheme()
+watchCrashes()
 
 // A new version replaces the files of the old one, so an app left open may ask for a screen that is gone: load the new version.
 const RELOADED = 'ws:screen-gone';
