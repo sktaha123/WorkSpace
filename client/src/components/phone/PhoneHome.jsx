@@ -9,10 +9,12 @@ import { Spinner } from '../Brand';
 import { ProgressRow, ProjectItem } from './ProgressRow';
 import { shortDate } from '../../utils/project';
 import Avatar from '../ui/Avatar';
+import Segmented from '../ui/Segmented';
+import useChoice from '../../hooks/useChoice';
 import DayStrand from '../home/DayStrand';
-import EmptyState from '../EmptyState';
 
 const FIRST = 4;
+const FEW = 3; // goals and projects have pages of their own
 const clock = (value) => timeOf(value).replace(/^0/, '');
 export function Section({ id, title, note, to, link = 'See all', children }) {
   return (
@@ -85,7 +87,7 @@ function NextRow({ item, onCheckin }) {
       {body}<span className="ws-btn-secondary shrink-0 !min-h-0 !px-2.5 !py-1 !text-xs">Check in</span>
     </button>
   ) : (
-    <Link to={item.to} className={className}>{body}<ChevronRight className="h-4 w-4 shrink-0 text-fg-3" aria-hidden="true" /></Link>
+    <Link to={item.to} state={item.state} className={className}>{body}<ChevronRight className="h-4 w-4 shrink-0 text-fg-3" aria-hidden="true" /></Link>
   );
 }
 
@@ -93,7 +95,7 @@ function DoNext({ items, failed, onCheckin }) {
   const [all, setAll] = useState(false);
   return (
     <Section id="do-next" title="Do next">
-      {failed ? <Quiet role="alert">Your tasks did not load.</Quiet> : items.length === 0 ? <EmptyState small scene="rest" title="Nothing is assigned to you right now." /> : (
+      {failed ? <Quiet role="alert">Your tasks did not load.</Quiet> : items.length === 0 ? <Quiet>Nothing is assigned to you right now.</Quiet> : (
         <ul className="divide-y divide-line">
           {(all ? items : items.slice(0, FIRST)).map((item) => <li key={item.key}><NextRow item={item} onCheckin={onCheckin} /></li>)}
           {!all && items.length > FIRST && (
@@ -107,11 +109,11 @@ function DoNext({ items, failed, onCheckin }) {
 
 function Projects({ projects }) {
   return (
-    <Section id="my-projects" title="My projects" to="/projects">
+    <>
       {projects === null ? <Quiet role="alert">Projects did not load.</Quiet> : projects.length === 0 ? <Quiet>Projects appear here once you are added to one.</Quiet> : (
-        <ul className="divide-y divide-line">{projects.slice(0, FIRST).map((project) => <ProjectItem key={project.id} project={project} />)}</ul>
+        <ul className="divide-y divide-line">{projects.slice(0, FEW).map((project) => <ProjectItem key={project.id} project={project} />)}</ul>
       )}
-    </Section>
+    </>
   );
 }
 
@@ -119,25 +121,46 @@ function Projects({ projects }) {
 function Goals({ goals, cycle }) {
   const timing = cycleTiming(cycle);
   return (
-    <Section id="goal-pace" title="Company goals" to="/okrs" note={cycle && [cycle.name, timing?.text.toLowerCase()].filter(Boolean).join(', ')}>
+    <>
       {goals === null ? <Quiet role="alert">Goals did not load.</Quiet> : goals.length === 0 ? (
         <Quiet>No company goal in this cycle yet. A company goal says what everyone is working towards.</Quiet>
       ) : (
         <ul className="divide-y divide-line">
-          {goals.slice(0, FIRST).map((goal) => {
+          {goals.slice(0, FEW).map((goal) => {
             const health = healthMeta(goal.progress?.health);
             const gone = goal.progress?.elapsed_pct ?? timing?.elapsed;
             return (
               <ProgressRow
                 key={goal.id} to={`/okrs/${goal.id}`} title={goal.title} bar={health.bar} elapsed={gone}
                 value={Math.round(Math.max(0, Math.min(100, Number(goal.progress?.progress_pct) || 0)))}
-                note={<><span className={health.text}>{health.label}</span>{gone != null && `, ${Math.round(gone)}% of the time gone`}</>}
+                note={<><span className={health.text}>{goal.progress?.key_result_count === 0 ? 'Not measured yet' : health.label}</span>{gone != null && `, ${Math.round(gone)}% of the time gone`}</>}
               />
             );
           })}
         </ul>
       )}
-    </Section>
+    </>
+  );
+}
+
+const STANDING = { goals: { label: 'Goals', to: '/okrs' }, projects: { label: 'Projects', to: '/projects' } };
+
+/** How things stand, after what needs doing: goals or projects, one at a time. Remembers which one was open. */
+function Standing({ goals, projects, cycle }) {
+  const kinds = [goals !== undefined && 'goals', projects !== undefined && 'projects'].filter(Boolean);
+  const [kind, choose] = useChoice('ws_home_standing', kinds);
+  if (!kind) return null;
+  const { label, to } = STANDING[kind];
+  return (
+    <section aria-label="How things stand" className="ws-section">
+      <div className="flex min-h-11 items-center justify-between gap-4 border-b border-line px-4 pb-3 sm:px-5">
+        {kinds.length > 1
+          ? <Segmented label="How things stand" options={kinds.map((value) => ({ value, label: STANDING[value].label }))} value={kind} onChange={choose} />
+          : <h2 className="text-sm font-semibold text-fg">{label}</h2>}
+        <Link to={to} className="-my-3 shrink-0 py-3 text-xs font-medium text-fg-3 active:opacity-60">See all</Link>
+      </div>
+      {kind === 'goals' ? <Goals goals={goals} cycle={cycle} /> : <Projects projects={projects} />}
+    </section>
   );
 }
 
@@ -190,7 +213,8 @@ export function KeyResults({ list, onCheckin }) {
 }
 
 /**
- * Home on a phone, for everyone: your day, what to do, then how things stand. Every block is one
+ * Home on a phone, for everyone. It answers "what needs me today?" first: your day, what is stuck, what to do.
+ * Then the team, and how goals and projects stand. Every block is one
  * heading, one line and its rows, and a row says each thing once.
  * strand: { done, total } of today. evening: a link under it. counts: [{ label, value, to, tone }]. counts, projects, goals, team, keyResults and stuck are left out when not passed.
  */
@@ -206,26 +230,23 @@ export default function PhoneHome({ title, note, strand, evening, setup, counts,
 
       {setup}
 
-      <div className="space-y-3">
-        <Day {...day} />
-        {team && <Team people={team} closed={Boolean(day.closed?.today)} />}
-        {counts && <ul aria-label="At a glance" className="grid auto-cols-fr grid-flow-col gap-x-3 border-y border-line">
+      <Day {...day} />
+      {stuck}
+      <DoNext items={items} failed={tasksFailed} onCheckin={onCheckin} />
+      {keyResults?.length > 0 && <KeyResults list={keyResults} onCheckin={onCheckin} />}
+
+      {team && <Team people={team} closed={Boolean(day.closed?.today)} />}
+      {counts && <ul aria-label="At a glance" className="grid auto-cols-fr grid-flow-col gap-x-3 border-y border-line">
           {counts.map(({ label, value, to, tone = 'text-fg' }) => (
             <li key={label}>
               <Link to={to} className="flex flex-col gap-2 py-4 active:opacity-60">
-                <span className={`font-display text-3xl font-medium !leading-none tracking-tight tabular-nums ${value ? tone : 'text-fg-3'}`}>{value ?? '–'}</span>
+                <span className={`text-3xl font-semibold !leading-none tracking-tight tabular-nums ${value ? tone : 'text-fg-3'}`}>{value ?? '–'}</span>
                 <span className="text-xs text-fg-3">{label}</span>
               </Link>
             </li>
           ))}
         </ul>}
-      </div>
-
-      {stuck}
-      <DoNext items={items} failed={tasksFailed} onCheckin={onCheckin} />
-      {projects !== undefined && <Projects projects={projects} />}
-      {goals !== undefined && <Goals goals={goals} cycle={cycle} />}
-      {keyResults?.length > 0 && <KeyResults list={keyResults} onCheckin={onCheckin} />}
+      <Standing goals={goals} projects={projects} cycle={cycle} />
     </div>
   );
 }

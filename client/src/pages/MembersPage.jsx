@@ -375,7 +375,7 @@ export default function MembersPage() {
               >
                 <span className="flex items-center justify-between text-sm font-medium text-fg">
                   {r.id === 'ALL' ? 'All roles' : roleLabel(r.id)}
-                  <span className="font-normal font-mono text-fg-3">{r.id === 'ALL' ? members.length : roleCounts[r.id]}</span>
+                  <span className="font-normal tabular-nums text-fg-3">{r.id === 'ALL' ? members.length : roleCounts[r.id]}</span>
                 </span>
                 {r.can && <span className="mt-0.5 block text-xs leading-relaxed text-fg-3">{r.can}</span>}
               </button>

@@ -31,6 +31,7 @@ export const formatPct = (n) => `${trim(n)}%`;
 export function formatValue(kr, value) {
   if (kr.type === 'BINARY') return Number(value) >= 1 ? 'Done' : 'Not done';
   if (kr.type === 'PERCENT') return formatPct(value);
+  if (/^[$₹€£]$/.test(kr.unit || '')) return `${kr.unit}${Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
   return `${trim(value)}${kr.unit ? ` ${kr.unit}` : ''}`;
 }
 

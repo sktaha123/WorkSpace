@@ -69,7 +69,7 @@ function Goals({ summary }) {
                 <ProgressBar thin value={goal.progress?.progress_pct} elapsed={goal.progress?.elapsed_pct} health={goal.progress?.health} label={`Progress of ${goal.title}`} />
                 <span className="flex justify-between gap-3 text-xs text-fg-3">
                   <span className="min-w-0 truncate">{movedText(goal, since)}{goal.owner ? `, ${goal.owner.name}` : ''}</span>
-                  <span className="shrink-0 font-mono">{formatPct(Math.round(goal.progress?.progress_pct || 0))}</span>
+                  <span className="shrink-0 tabular-nums">{formatPct(Math.round(goal.progress?.progress_pct || 0))}</span>
                 </span>
               </Link>
             </li>

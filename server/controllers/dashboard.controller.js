@@ -142,7 +142,7 @@ exports.getDashboardStats = async (req, res) => {
       // Bug fix: em.submitted previously double-counted (once in COMPLETED block, once in submitted_at block)
       if (t.assigned_to) {
         if (!employeeTaskMap[t.assigned_to]) {
-          employeeTaskMap[t.assigned_to] = { total: 0, completed: 0, firstPass: 0, rejected: 0, late: 0, onTime: 0, submitted: 0 };
+          employeeTaskMap[t.assigned_to] = { total: 0, completed: 0, firstPass: 0, rejected: 0, late: 0, onTime: 0, submitted: 0, dated: 0, overdue: 0 };
         }
         const em = employeeTaskMap[t.assigned_to];
         em.total++;
@@ -151,12 +151,15 @@ exports.getDashboardStats = async (req, res) => {
         }
         if ((t.rejection_count || 0) > 0) em.rejected++;
         if (t.is_late) em.late++;
+        if (isOverdue) em.overdue++;
         // Single source of truth for submitted
         const memberWentThroughReview = !!(t.submitted_at || (t.verification_status && t.verification_status !== 'NONE'));
         if (memberWentThroughReview) {
           em.submitted++;
           if (t.status === 'COMPLETED' && (t.rejection_count || 0) === 0) em.firstPass++;
+          // Only work with a due date can be on time or late.
           if (t.submitted_at && (t.due_date || t.deadline)) {
+            em.dated++;
             if (!isLate(t, t.submitted_at)) em.onTime++;
           }
         }
@@ -184,7 +187,7 @@ exports.getDashboardStats = async (req, res) => {
         const em = employeeTaskMap[p.id] || {};
         const firstPassRate = em.submitted > 0 ? Math.round((em.firstPass / em.submitted) * 100) : (em.completed > 0 ? 100 : 0);
         const rejectionRate = em.total > 0 ? Math.round((em.rejected / em.total) * 100) : 0;
-        const onTimeRate = em.submitted > 0 ? Math.round((em.onTime / em.submitted) * 100) : 0;
+        const onTimeRate = em.dated > 0 ? Math.round((em.onTime / em.dated) * 100) : null;
         return {
           id: p.id,
           name: p.name || p.username || 'Unknown',
@@ -192,6 +195,8 @@ exports.getDashboardStats = async (req, res) => {
           role: memberRoleMap[p.id] || 'EMPLOYEE',
           assignedTasks: em.total || 0,
           completed: em.completed || 0,
+          overdue: em.overdue || 0,
+          checked: em.submitted || 0,
           firstPassRate,
           rejectionRate,
           onTimeRate,

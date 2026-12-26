@@ -74,7 +74,7 @@ export default function Tasks() {
   const [showChecklists, setShowChecklists] = useState(false);
 
   // Whose tasks, how they are laid out and which one is open. Employees only ever receive their own tasks.
-  const [scope, setScope] = useState(null); // 'MINE' | 'ALL'; null picks for you
+  const [scope, setScope] = useState(() => location.state?.scope || null); // 'MINE' | 'ALL'; null picks for you
   const [layout, setLayout] = useState(savedLayout);
   const [openId, setOpenId] = useState(null);
   const [stage, setStage] = useState(null); // phones: the overview filters the list by stage

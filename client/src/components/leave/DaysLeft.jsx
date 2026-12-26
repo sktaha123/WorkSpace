@@ -23,7 +23,7 @@ export function MyDaysLeft({ types, year }) {
           <div key={t.type}>
             <dt className="text-xs text-fg-3">{leaveName(t.type)}</dt>
             <dd className={`mt-1 flex flex-wrap items-baseline gap-x-1.5 text-xs ${t.left < 0 ? 'text-bad' : 'text-fg-3'}`}>
-              <span className={`font-display text-3xl font-medium tabular-nums ${t.left < 0 ? '' : 'text-fg'}`}>{Math.max(0, t.left)}</span>
+              <span className={`text-3xl font-semibold tabular-nums ${t.left < 0 ? '' : 'text-fg'}`}>{Math.max(0, t.left)}</span>
               of {t.limit}{t.left < 0 && `, ${-t.left} over`}
             </dd>
           </div>
@@ -50,7 +50,7 @@ export function TeamDaysLeft({ people, onEdit }) {
             {types.length === 0 && 'No limit'}
             {types.map((t) => (
               <span key={t.type} className={t.left < 0 ? 'text-bad' : ''}>
-                {leaveName(t.type)} <span className={`font-mono ${t.left < 0 ? '' : 'text-fg-2'}`}>{Math.max(0, t.left)}</span> of <span className="font-mono">{t.limit}</span>{t.left < 0 && `, ${-t.left} over`}
+                {leaveName(t.type)} <span className={`tabular-nums ${t.left < 0 ? '' : 'text-fg-2'}`}>{Math.max(0, t.left)}</span> of <span className="tabular-nums">{t.limit}</span>{t.left < 0 && `, ${-t.left} over`}
               </span>
             ))}
           </span>

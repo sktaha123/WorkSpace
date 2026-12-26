@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Segmented from '../ui/Segmented';
+import useChoice from '../../hooks/useChoice';
 import { weekdayIndex } from '../../utils/report';
 
 const KEY = 'ws_report_chart';
@@ -7,7 +8,6 @@ const KINDS = [
   { value: 'bars', label: 'Bars' }, { value: 'line', label: 'Line' },
   { value: 'calendar', label: 'Calendar' }, { value: 'list', label: 'List' },
 ];
-const savedKind = () => { try { const kind = localStorage.getItem(KEY); return KINDS.some((k) => k.value === kind) ? kind : 'bars'; } catch { return 'bars'; } };
 const HEIGHT = 190;
 const FOOT = 24; // room for the dates
 
@@ -145,7 +145,7 @@ const Key = ({ color, value, children }) => (
  * (remembered on this device). Touching a day puts that day's numbers in place of the total.
  */
 export default function WorkChart({ points: raw, unit, period }) {
-  const [kind, setKind] = useState(savedKind);
+  const [kind, setKind] = useChoice(KEY, KINDS.map((k) => k.value));
   const [picked, setPicked] = useState(null);
   const [box, width] = useWidth();
 
@@ -167,7 +167,6 @@ export default function WorkChart({ points: raw, unit, period }) {
   const choose = (value) => {
     setKind(value);
     setPicked(null);
-    try { localStorage.setItem(KEY, value); } catch { /* private mode: lasts for this visit only */ }
   };
   const move = (event) => {
     const rect = event.currentTarget.getBoundingClientRect();

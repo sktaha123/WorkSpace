@@ -13,7 +13,7 @@ import { AttendanceIcon, CalendarIcon, ChatIcon, GoalsIcon, LeaveIcon, PeopleIco
 
 const roleLabel = (role) => String(role || 'member').toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
-const Count = ({ n, className = '' }) => (n > 0 ? <span className={`font-mono text-xs text-accent-text ${className}`}>{n > 99 ? '99+' : n}</span> : null);
+const Count = ({ n, className = '' }) => (n > 0 ? <span className={`tabular-nums text-xs text-accent-text ${className}`}>{n > 99 ? '99+' : n}</span> : null);
 
 /** A place to go: its icon, with the name small under it. */
 function Place({ to, icon: Icon, label, count = 0 }) {

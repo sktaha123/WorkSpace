@@ -23,7 +23,7 @@ function DoNextRow({ item, onCheckin }) {
       </button>
     );
   }
-  return <Link to={item.to} className={className}>{body}</Link>;
+  return <Link to={item.to} state={item.state} className={className}>{body}</Link>;
 }
 
 /** The "Do next" card: the most urgent things first, with a way into the rest. */

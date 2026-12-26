@@ -59,7 +59,7 @@ function Finished({ tasks, isToday }) {
                 <li key={t.id} className="w-40 shrink-0">
                   <Link to="/tasks" state={{ openTask: t.id }} className="block active:opacity-70">
                     <img src={t.photo.url} alt={`Finished: ${t.title}`} className="aspect-[4/3] w-full rounded-xl bg-surface-2 object-cover" />
-                    <span className="mt-1.5 block truncate text-xs text-fg-2">{firstName(t.person)}, <span className="font-mono">{takenText(t.photo.taken_at)}</span></span>
+                    <span className="mt-1.5 block truncate text-xs text-fg-2">{firstName(t.person)}, <span className="tabular-nums">{takenText(t.photo.taken_at)}</span></span>
                   </Link>
                 </li>
               ))}

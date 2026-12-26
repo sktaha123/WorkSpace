@@ -39,7 +39,7 @@ export default function MessageResults({ search, chats, me, onOpen }) {
                 <span className="min-w-0 flex-1">
                   <span className="flex items-baseline gap-3">
                     <span className="min-w-0 flex-1 truncate text-sm font-medium text-fg">{place(message)}</span>
-                    <span className="shrink-0 font-mono text-2xs text-fg-3">{shortTime(message.created_at)}</span>
+                    <span className="shrink-0 tabular-nums text-2xs text-fg-3">{shortTime(message.created_at)}</span>
                   </span>
                   <span className="mt-0.5 line-clamp-2 break-words text-sm text-fg-3 lg:text-xs">
                     {message.sender_id === me ? 'You' : (message.sender.name || 'Team member').split(' ')[0]}: {message.file_name && <><Marked text={message.file_name} words={words} />{message.content ? ', ' : ''}</>}

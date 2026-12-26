@@ -44,6 +44,8 @@ Radius: cards 10px (`rounded-2xl`), controls 7 to 8px (`rounded-xl`), badges 5px
 | Cards, buttons, badges, inputs | `ws-card`, `ws-btn-primary` / `-secondary` / `-dark` / `-danger` (destructive confirmations only), `ws-badge` + colour, `ws-input` |
 | Nothing here yet | `components/EmptyState.jsx` with a `scene`. `small` inside a section. Add a drawing to `Scene.jsx`: one grey outline, one red thread |
 | Counts per day, week or month | `components/report/WorkChart.jsx`: the same numbers as bars, a line that adds up, a calendar or a list. The person chooses and the device remembers. Touching a day puts its numbers in place of the total, so there is no floating box. A line only ever adds up: nothing happens between two days |
+| A report's answer | `components/report/Headline.jsx`: one sentence that answers the question, then the numbers behind it. Whatever needs attention comes first in the list under it |
+| Rows to compare | `components/ui/PartBar.jsx`, parts of one bar. A choice of chart is remembered with `hooks/useChoice.js` |
 | Parts of a whole, or one goal | `components/ui/Ring.jsx`, with the number in the middle and the red mark for today |
 | Loading | `components/Brand.jsx` (`Loader`, `Spinner`), `skeleton-shimmer` |
 | Icons | `components/Icons.jsx` for navigation: one smooth open line and one short "thread" that finishes it, like the logo's G. The thread is red only on the open tab. `lucide-react` elsewhere until redrawn |
@@ -55,6 +57,9 @@ Radius: cards 10px (`rounded-2xl`), controls 7 to 8px (`rounded-xl`), badges 5px
 
 - **Say what is going on first.** List screens open with `components/phone/Overview.jsx`: one sentence, then the whole list as one bar with a count per part. Pressing a part filters the list. My work splits by stage, Goals by health, Projects by pace (`utils/project.js`), Members by who is in, Departments by who has one, Reviews by how long work has waited (`utils/review.js`). Projects and Goals leave the sentence out, because it would only repeat the counts. Reports separates what is true now from what happened in the chosen period.
 - **One question per screen.** A page with more than one kind of thing shows one part at a time (`PageTabs`), instead of stacking sections. A group without anything in it is left out, and a page has at most one empty drawing. Reports, Leave, a project and a goal do this on computers too; Today and Weekly summary show all parts there, because they fit.
+- **Home answers "what needs me today?"** Your day, what is stuck, what to do, then the team, and goals or projects one at a time. Late work of the team is one line in Do next for whoever runs it.
+- **Numbers are in the text font**, bold when they matter. The serif is for page titles only, and there is no typewriter font in the app.
+- **A goal is measured when it is made** (`MeasureFields.jsx`). Its name fills in the amount (`utils/measure.js`), and measuring can wait, but the form asks.
 - **Say a name once.** Under section tabs the page title is only for screen readers (`PageHeader.jsx`), because the open tab already says it.
 - No boxed cards here either: flat, full-width rows and hairlines.
 - On a manager's Home the team is a row of faces, who is in first, with a ring for present or on leave.

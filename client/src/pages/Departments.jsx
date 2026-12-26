@@ -312,7 +312,7 @@ export default function Departments() {
                       <span className="block truncate text-sm font-medium text-fg">{dep.name}</span>
                       <span className={`block truncate text-xs ${dep.manager?.name ? 'text-fg-3' : 'text-fg-3 max-lg:text-warn'}`}>{dep.manager?.name ? `Managed by ${dep.manager.name}` : 'No manager'}</span>
                     </span>
-                    <span className="shrink-0 text-xs font-mono text-fg-3">{count} {count === 1 ? 'person' : 'people'}</span>
+                    <span className="shrink-0 text-xs tabular-nums text-fg-3">{count} {count === 1 ? 'person' : 'people'}</span>
                     <ChevronRight className="h-4 w-4 shrink-0 text-fg-3 lg:hidden" aria-hidden="true" />
                   </button>
                 </li>

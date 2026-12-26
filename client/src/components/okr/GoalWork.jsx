@@ -27,7 +27,7 @@ export default function GoalWork({ work }) {
       ) : (
         <div className="ws-section divide-y divide-line">
           <div className="px-4 pb-4 sm:px-5">
-            <p className="font-display text-2xl font-medium tabular-nums text-fg">{taskCount ? `${doneCount} of ${count(taskCount, 'task')} done` : 'No tasks yet'}</p>
+            <p className="text-2xl font-semibold tabular-nums text-fg">{taskCount ? `${doneCount} of ${count(taskCount, 'task')} done` : 'No tasks yet'}</p>
             <p className="mt-1 text-xs text-fg-3">
               {lateCount > 0 && <span className="text-bad">{lateCount} late. </span>}
               Finished tasks do not change the goal's progress. Check-ins do.
@@ -39,7 +39,7 @@ export default function GoalWork({ work }) {
                 <span className="block truncate text-sm font-medium text-fg">{p.name}</span>
                 <span className="block text-xs text-fg-3">Project</span>
               </span>
-              <span className="shrink-0 font-mono text-xs text-fg-2">{p.progress || 0}%</span>
+              <span className="shrink-0 tabular-nums text-xs text-fg-2">{p.progress || 0}%</span>
             </Link>
           ))}
           {shown.map((t) => {

@@ -27,7 +27,7 @@ export default function Pinned({ pins, me, mayPin, onGo, onUnpin }) {
             <li key={message.id} className="py-3">
               <p className="flex items-baseline gap-2">
                 <span className="min-w-0 truncate text-sm font-semibold text-fg">{message.sender_id === me ? 'You' : message.sender.name}</span>
-                <span className="shrink-0 font-mono text-2xs text-fg-3">{shortTime(message.created_at)}</span>
+                <span className="shrink-0 tabular-nums text-2xs text-fg-3">{shortTime(message.created_at)}</span>
               </p>
               {isPhoto(message) && <img src={message.file_meta.preview || message.file_url} alt="" loading="lazy" className="my-1.5 max-h-40 rounded-xl bg-surface-2" />}
               {!isPhoto(message) && message.file_name && <p className="my-1 flex items-center gap-2 text-sm text-fg-2"><FileText className="h-4 w-4 shrink-0 text-fg-3" aria-hidden="true" />{message.file_name}</p>}

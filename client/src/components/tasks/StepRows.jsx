@@ -13,7 +13,7 @@ export default function StepRows({ steps }) {
               {done && <Check className="h-3 w-3" strokeWidth={3} aria-hidden="true" />}
             </span>
             <span className={`min-w-0 flex-1 break-words ${done ? 'text-fg' : 'text-fg-2'}`}>{step.title}</span>
-            <span className={`shrink-0 text-xs ${done ? 'font-mono text-fg-3' : 'text-warn'}`}>{done ? tickedAt(step) : 'Not done'}</span>
+            <span className={`shrink-0 text-xs ${done ? 'tabular-nums text-fg-3' : 'text-warn'}`}>{done ? tickedAt(step) : 'Not done'}</span>
           </li>
         );
       })}
