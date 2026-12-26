@@ -23,6 +23,7 @@ The menu's screens are listed in `pages/main.js` and their code is fetched when 
 "/" is `client/index.html`; every other address is the app, `client/app.html` (`vercel.json`, and the same in `vite.config.js` for development). The website is plain HTML with `src/website/site.css` and `site.js`, both written into the page at build time, so the words and the design arrive in the first answer: about 45 KB in all, against 513 KB when it was a screen of the app.
 
 - The page turns dark in the evening by fading in one layer of the size of the screen (`.dusk`); the words change colour once, half way. Do not animate the ground of the whole section or its text: on phones that dropped frames. Scrolling only decides which part of the day is read, everything else is a CSS transition of position and opacity.
+- The page is one story told to an owner: you own a company, it gets messy, it gets better, this is your day now. In `.story` the screen stands still and `site.js` draws how tangled the strands are from how far the page has moved. Its last picture and `strands()` in `parts.js` share seven lines in the same place, so change them together.
 - `src/website/parts.js` draws the logo, strands and screens into the comments of `index.html`. It runs at build time only.
 - A line at the top sends someone who is signed in, or coming back from Google, to the app. Google returns to "/", so keep that line.
 - Its fonts are the `-site` files, cut to plain letters. A new sign (a rupee, an accent) has to be added to them first.

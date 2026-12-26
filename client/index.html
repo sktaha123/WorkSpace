@@ -14,8 +14,8 @@
         } catch (e) { /* no storage: nobody is signed in */ }
       })();
     </script>
-    <title>Goalstrand: know the job is done</title>
-    <meta name="description" content="Hand out the work, get a photo when it is done, approve it and show your customer. Tasks, attendance, chat and goals for your team in one place. Free to use." />
+    <title>Goalstrand: your company in one app</title>
+    <meta name="description" content="See who is doing what, who is in, and what is really done, with a photo of it. Tasks, attendance, chat and goals for your whole company in one app. Free to use." />
     <meta name="theme-color" content="#8e1f2f" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -26,8 +26,8 @@
     <link rel="canonical" href="https://momentum-vert-chi.vercel.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Goalstrand" />
-    <meta property="og:title" content="Know the job is done" />
-    <meta property="og:description" content="Your team sends a photo when a job is done. You approve it, and your customer can see it. Free to use." />
+    <meta property="og:title" content="Your company in one app" />
+    <meta property="og:description" content="See who is doing what, who is in, and what is really done, with a photo of it. Free to use." />
     <meta property="og:url" content="https://momentum-vert-chi.vercel.app/" />
     <meta property="og:image" content="https://momentum-vert-chi.vercel.app/og.jpg" />
     <meta property="og:image:width" content="1200" />
@@ -42,6 +42,7 @@
       <div class="wrap">
         <a class="logo" href="#main" aria-label="Goalstrand"><!-- logo --></a>
         <nav aria-label="Page">
+          <a href="#story">Why</a>
           <a href="#day">A day</a>
           <a href="#screens">Screens</a>
           <a href="#levels">Simple or Team</a>
@@ -56,9 +57,9 @@
       <section class="hero" data-tone="red">
         <canvas aria-hidden="true"></canvas>
         <div class="wrap">
-          <h1>Know the job is&nbsp;done.</h1>
+          <h1>Your company in&nbsp;one&nbsp;app.</h1>
           <div class="lead">
-            <p>Goalstrand follows every job, from the person who does it to the customer who is waiting for it.</p>
+            <p>Goalstrand shows you who is doing what, who is in, and what is really done.</p>
             <div class="actions">
               <a class="button" href="/register">Start free</a>
               <a class="quiet" href="/r/example">See a customer’s page</a>
@@ -67,7 +68,7 @@
 
           <ol class="job" data-step="review">
             <li class="shots">
-              <h2>Ravi sends photos</h2>
+              <h2>Your team sends photos</h2>
               <div class="prints">
                 <figure><img src="/example/before-480.webp" srcset="/example/before-480.webp 480w, /example/before.webp 800w" sizes="(min-width: 1024px) 24vw, 1px" decoding="async" width="800" height="600" alt="Before: an empty room with bare concrete walls" /><figcaption>Before<time>1 June</time></figcaption></figure>
                 <figure><img src="/example/after-480.webp" srcset="/example/after-480.webp 480w, /example/after.webp 800w" sizes="(min-width: 1024px) 24vw, 1px" decoding="async" width="800" height="600" alt="After: a finished café with a red wall, a wooden counter, tables and plants" /><figcaption>After<time>30 June</time></figcaption></figure>
@@ -108,17 +109,40 @@
         </div>
       </section>
 
+      <section class="story" id="story" data-tone="red">
+        <div class="dusk" aria-hidden="true"><i></i></div>
+        <div class="scene">
+          <canvas aria-hidden="true"></canvas>
+          <div class="wrap">
+            <ol class="steps">
+              <li><h2 class="big">You own a company.</h2><p>It started with a few people, and you knew about every job.</p></li>
+              <li><h2 class="big">It grows, and so does the mess.</h2><p>Now the work is in chats, calls, papers and people’s heads.</p></li>
+              <li><h2 class="big">You spend the day asking.</h2><p>You call, you wait, and you still do not know what is done.</p></li>
+              <li><h2 class="big">Put all of it in one place.</h2><p>Every job gets one person, one date, and a photo at the end.</p></li>
+              <li><h2 class="big">This is Goalstrand.</h2><p>Tasks, attendance, chat and goals for your whole company. Now you open one app, and you know.</p></li>
+            </ol>
+            <ul class="slips">
+              <li><p class="q"><b>Is that job done?</b><i>You, for the third time today</i></p><p class="a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg><span><b>The job is done</b><i>Ravi sent two photos</i></span></p></li>
+              <li><p class="q"><b>Who is in today?</b><i>On a paper, somewhere in the office</i></p><p class="a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg><span><b>9 of 10 are in</b><i>Deepak is on leave</i></span></p></li>
+              <li><p class="q"><b>Any news about our order?</b><i>A customer, two missed calls</i></p><p class="a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg><span><b>The customer is happy</b><i>They saw the photos and said so</i></span></p></li>
+              <li><p class="q"><b>Who said they would do it?</b><i>Somewhere in the chat, last week</i></p><p class="a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg><span><b>Sunil does it</b><i>Due today</i></span></p></li>
+              <li><p class="q"><b>Will we make it in time?</b><i>Nobody knows</i></p><p class="a"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg><span><b>You are on track</b><i>Three weeks to go</i></span></p></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
       <section class="day" id="day" data-tone="light">
         <div class="dusk" aria-hidden="true"><i></i></div>
         <div class="wrap">
-          <h2 class="big">One working day, start to finish.</h2>
+          <h2 class="big">Now your day looks like this.</h2>
           <div class="hours">
             <div class="thread" aria-hidden="true"><svg class="strands" viewBox="0 0 100 1000" preserveAspectRatio="none"><!-- strands --></svg></div>
             <p class="clock" aria-hidden="true"><span>08:55</span></p>
             <ol>
               <li data-time="08:55">
                 <time>08:55</time>
-                <div class="say"><h3>Hand out the work</h3><p>Every task gets one person and one date.</p></div>
+                <div class="say"><h3>You hand out the work</h3><p>Everyone sees their own list, so nobody has to call you.</p></div>
                 <ul class="piece rows">
                   <li><span class="face" style="--c: #a33b59">RM</span><b>Finish the café</b><i>Ravi, today</i></li>
                   <li><span class="face" style="--c: #7d6124">AN</span><b>Design the menu card</b><i>Asha, today</i></li>
@@ -127,7 +151,7 @@
               </li>
               <li data-time="09:11">
                 <time>09:11</time>
-                <div class="say"><h3>See who is in</h3><p>People mark themselves present, and ask for leave in the same place.</p></div>
+                <div class="say"><h3>You see who is in</h3><p>People mark themselves present, and ask for leave in the same app.</p></div>
                 <ul class="piece team">
                   <li><span class="face in" style="--c: #a33b59">RM</span>Ravi<i>9:02</i></li>
                   <li><span class="face in" style="--c: #7d6124">AN</span>Asha<i>9:05</i></li>
@@ -138,7 +162,7 @@
               </li>
               <li data-time="10:21">
                 <time>10:21</time>
-                <div class="say"><h3>Turn a message into a task</h3><p>Plans change in the chat. Now nobody has to remember them.</p></div>
+                <div class="say"><h3>Nothing gets lost in the chat</h3><p>Turn a message into a task, and nobody has to remember it.</p></div>
                 <div class="piece chat">
                   <p class="bubble"><b>Arjun</b>Café Marigold would love plants by the window.</p>
                   <p class="bubble mine">Nice idea. Sunil, can you find some?</p>
@@ -147,7 +171,7 @@
               </li>
               <li data-time="14:30">
                 <time>14:30</time>
-                <div class="say"><h3>Hear about a problem early</h3><p>Someone who cannot go on says why, and you know at once.</p></div>
+                <div class="say"><h3>You hear about problems early</h3><p>Someone is stuck and says why. There is still time to help.</p></div>
                 <div class="piece stuck">
                   <p class="title">Design the menu card</p>
                   <p class="muted">Asha Nair, for Café Marigold</p>
@@ -156,7 +180,7 @@
               </li>
               <li data-time="18:05" id="evening">
                 <time>18:05</time>
-                <div class="say"><h3>See how the day went</h3><p>What got done, what is left and who was in. Share it on WhatsApp if you like.</p></div>
+                <div class="say"><h3>You go home and you know</h3><p>What got done, what is left and who was in, all on one page.</p></div>
                 <div class="piece evening">
                   <p class="count">8 finished, 2 left</p>
                   <svg viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><!-- evening --></svg>
@@ -171,7 +195,7 @@
           </div>
 
           <div class="goals">
-            <h2 class="big">See which goals are on pace.</h2>
+            <h2 class="big">And you see where it is going.</h2>
             <p class="sub">The line is today. A bar that reaches it is where it should be.</p>
             <div class="chart">
               <ul>
@@ -188,7 +212,7 @@
 
       <section class="screens" id="screens" data-tone="light">
         <div class="wrap">
-          <h2 class="big">All of it in one place.</h2>
+          <h2 class="big">Have a look inside.</h2>
           <fieldset>
             <legend class="hide">Choose a screen</legend>
             <!-- screens -->
@@ -198,7 +222,7 @@
 
       <section class="levels" id="levels" data-tone="light">
         <div class="wrap">
-          <h2 class="big">Start small. Add more when you need it.</h2>
+          <h2 class="big">It grows with your company.</h2>
           <div class="two">
             <div>
               <h3>Simple</h3>
@@ -219,6 +243,8 @@
         <div class="wrap">
           <h2 class="big">Questions</h2>
           <div>
+            <details><summary>What is Goalstrand?</summary><p>An app to run your company. You hand out tasks, your team does them and sends a photo, and you approve. Attendance, leave, chat, goals and reports are in it too.</p></details>
+            <details><summary>What kind of company is it for?</summary><p>Any company with a team: an agency, a building firm, a clinic, a shop, a school. It helps most when work happens in more places than you can be.</p></details>
             <details><summary>Is it free?</summary><p>Yes. Everything is free right now, and you do not need a card.</p></details>
             <details><summary>Do we have to install something?</summary><p>No. It opens in the browser, on a phone and on a computer. You can add it to your home screen, and then it opens like any other app.</p></details>
             <details><summary>How does my team join?</summary><p>Send them one link. They sign in, and you accept each person.</p></details>
@@ -231,7 +257,7 @@
 
     <footer class="end" data-tone="red">
       <div class="wrap">
-        <p class="last">Start with one job.</p>
+        <p class="last">Leave the mess behind.</p>
         <div class="actions">
           <a class="button" href="/register">Start free</a>
           <span>Free to use. No card needed.</span>
