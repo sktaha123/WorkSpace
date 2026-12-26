@@ -18,7 +18,6 @@ export const mainPages = {
 
 /** The screens people see without an account. */
 export const openPages = {
-  landing: () => import('./LandingPage'),
   login: () => import('../layouts/AuthLayout'),
   join: () => import('./JoinPage'),
   r: () => import('./ReceiptPage'),
@@ -29,7 +28,6 @@ export const openPages = {
 export function openingPage(pathname) {
   const name = pathname.split('/')[1];
   if (mainPages[name]) return { load: mainPages[name], open: false };
-  if (!name) return { load: openPages.landing, open: true };
   const load = openPages[name === 'register' ? 'login' : name];
   return { load, open: Boolean(load) };
 }

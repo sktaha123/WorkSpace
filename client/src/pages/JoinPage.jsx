@@ -76,7 +76,7 @@ export default function JoinPage() {
   if (invite.problem) {
     return (
       <AuthShell title="You cannot join with this link" subtitle={invite.problem}>
-        <Link to={user ? '/dashboard' : '/'} className={`ws-btn-secondary ${BIG}`}>{user ? 'Go to Home' : 'Go to Goalstrand'}</Link>
+        <Link to={user ? '/dashboard' : '/'} reloadDocument={!user} className={`ws-btn-secondary ${BIG}`}>{user ? 'Go to Home' : 'Go to Goalstrand'}</Link>
       </AuthShell>
     );
   }

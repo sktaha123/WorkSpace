@@ -10,7 +10,7 @@ const MAX_LINES = 5;
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(APP);
-    await cache.add(new Request('/', { cache: 'reload' }));
+    await cache.add(new Request('/app.html', { cache: 'reload' }));
     await cache.addAll(FILES);
     await self.skipWaiting();
   })());
@@ -27,9 +27,11 @@ self.addEventListener('activate', (event) => {
 });
 
 const page = async (request) => {
-  const saved = await (await caches.open(APP)).match('/');
+  const saved = await (await caches.open(APP)).match('/app.html');
   const network = fetch(request);
   if (!saved) return network;
+  // "/" is the website: the app stands in for it only when there is no connection.
+  if (new URL(request.url).pathname === '/') return network.catch(() => saved);
   const slow = new Promise((resolve) => { setTimeout(() => resolve(saved), SLOW_MS); });
   return Promise.race([network.catch(() => saved), slow]);
 };

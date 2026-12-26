@@ -81,7 +81,7 @@ export default function LegalPage({ page }) {
     // The page root never scrolls (see index.css), so this does.
     <div ref={top} className="fixed inset-0 overflow-y-auto bg-canvas text-fg">
       <div className="mx-auto max-w-2xl px-5 pb-16 pt-5 sm:px-8">
-        <Link to="/" className="inline-flex min-h-11 items-center" aria-label="Goalstrand home"><Logo className="h-[1.375rem]" /></Link>
+        <a href="/" className="inline-flex min-h-11 items-center" aria-label="Goalstrand home"><Logo className="h-[1.375rem]" /></a>
         <main>
           <h1 className="mt-10 font-display text-4xl font-medium tracking-[-0.025em]">{title}</h1>
           <p className="mt-2 text-lg text-fg-2">{intro}</p>
