@@ -224,7 +224,6 @@ export default function MembersPage() {
     const locked = m.role === 'OWNER' || m.user_id === user?.id;
     const att = attendanceMap[m.user_id];
     const showsDay = canViewAllAttendance || m.user_id === user?.id;
-    const editable = canManageMembers && !locked && (roles.includes('ADMIN') || m.role !== 'ADMIN');
 
     return (
       <li key={m.id || m.user_id} className="flex items-center gap-x-3 px-4 py-3 transition-colors hover:bg-surface-2/60 sm:gap-x-4 sm:px-5">
@@ -261,39 +260,13 @@ export default function MembersPage() {
           )}
         </div>
 
-        <div className="ml-auto flex shrink-0 items-center gap-1 lg:hidden">
+        <div className="ml-auto flex shrink-0 items-center gap-1">
           <span className="text-xs text-fg-3">{roleLabel(m.role)}</span>
-          {!locked && (editable || canManageMembers) ? (
-            <button type="button" onClick={() => setManaging(m.id)} className="-mr-3 flex h-11 w-11 items-center justify-center text-fg-3 active:opacity-50" aria-label={`Manage ${name}`}>
-              <MoreHorizontal className="h-5 w-5" />
+          {removingId === m.id ? <span className="flex w-11 justify-center"><Spinner className="w-4" /></span> : !locked && canManageMembers ? (
+            <button type="button" onClick={() => setManaging(m.id)} className="-mr-3 flex h-11 w-11 items-center justify-center rounded-lg text-fg-3 hover:text-fg active:opacity-50" aria-label={`Manage ${name}`}>
+              <MoreHorizontal className="h-5 w-5" aria-hidden="true" />
             </button>
           ) : <span className="w-8" />}
-        </div>
-
-        <div className="ml-auto hidden w-40 shrink-0 items-center justify-end gap-1 lg:flex">
-          {editable ? (
-            <select aria-label={`Role of ${name}`} value={m.role} onChange={(e) => handleRoleChange(m.id, e.target.value)} className="w-[124px] cursor-pointer rounded-lg bg-surface-2 px-2.5 py-1.5 !text-sm text-fg-2">
-              {roles.map((r) => <option key={r} value={r}>{roleLabel(r)}</option>)}
-            </select>
-          ) : (
-            <span className="ws-badge ws-badge-gray">{roleLabel(m.role)}</span>
-          )}
-          {canManageMembers && (
-            <span className="flex w-8 justify-end">
-              {!locked && (
-                <button
-                  type="button"
-                  onClick={() => handleRemoveMember(m.id, name)}
-                  disabled={removingId === m.id}
-                  className="rounded-lg p-1.5 text-fg-3 transition-colors hover:bg-bad-soft hover:text-bad disabled:opacity-50"
-                  aria-label={`Remove ${name}`}
-                  title="Remove from company"
-                >
-                  {removingId === m.id ? <Spinner className="w-4" /> : <Trash2 className="h-4 w-4" />}
-                </button>
-              )}
-            </span>
-          )}
         </div>
       </li>
     );

@@ -8,6 +8,9 @@ import LoadFailed from '../components/LoadFailed';
 import useFeatures from '../hooks/useFeatures';
 import useView from '../hooks/useView';
 import PageTabs from '../components/PageTabs';
+import MoreMenu from '../components/ui/MoreMenu';
+import Filters, { FilterField } from '../components/ui/Filters';
+import { useIsPhone } from '../hooks/useIsPhone';
 import PageHeader from '../components/PageHeader';
 import GoalsReport from '../components/report/GoalsReport';
 import PeopleReport from '../components/report/PeopleReport';
@@ -30,6 +33,7 @@ export default function Dashboard() {
   const { activeCompany } = useAuth();
   const has = useFeatures();
   const [data, setData] = useState(null);
+  const isPhone = useIsPhone();
   const [range, setRange] = useState('this_month');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
@@ -62,43 +66,50 @@ export default function Dashboard() {
   const { points, unit } = chartPoints(chart.performance, range, from);
   const period = range === 'custom' ? 'In these dates' : RANGES.find(([value]) => value === range)[1];
 
+  const picksProject = isManager && has('PROJECTS') && data?.projects?.length > 0;
+  const chosen = [view === 'overview' && range !== 'this_month' && period, picksProject && data.projects.find((p) => p.id === project)?.name].filter(Boolean).join(', ');
+  const exportMenu = view === 'people' && chart.teamMatrix?.length > 0 && <MoreMenu items={[{ label: 'Save as a spreadsheet', icon: Download, onClick: () => exportCSV(chart.teamMatrix) }]} />;
+
   return (
     <div className="space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Reports"
         description={`What got done at ${activeCompany?.name}, and where work is stuck.`}
+        more={!isPhone && exportMenu}
       />
 
-      <PageTabs views={views} view={view} onChange={open} />
-
-      {view !== 'goals' && (
-        <div className="flex flex-wrap items-center gap-2 empty:hidden">
-          {/* The period changes only the trend. */}
-          {view === 'overview' && (
-            <select aria-label="Time range" className="ws-input max-lg:min-w-0 max-lg:flex-1 lg:!w-auto" value={range} onChange={(e) => setRange(e.target.value)}>
-              {RANGES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          )}
-          {isManager && has('PROJECTS') && data?.projects?.length > 0 && (
-            <select aria-label="Project" className="ws-input max-lg:min-w-0 max-lg:flex-1 lg:!w-auto lg:max-w-[200px]" value={project} onChange={(e) => setProject(e.target.value)}>
-              <option value="all">All projects</option>
-              {data.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </select>
-          )}
-          {view === 'people' && chart.teamMatrix?.length > 0 && (
-            <button type="button" className="ws-btn-secondary" onClick={() => exportCSV(chart.teamMatrix)}>
-              <Download className="h-4 w-4" /> Export CSV
-            </button>
-          )}
-        </div>
-      )}
-
-      {view === 'overview' && range === 'custom' && (
-        <div className="ws-section flex flex-wrap items-center gap-3 p-3">
-          <label className="text-xs text-fg-3">From <input type="date" className="ws-input ml-2 !w-auto" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
-          <label className="text-xs text-fg-3">To <input type="date" className="ws-input ml-2 !w-auto" value={to} onChange={(e) => setTo(e.target.value)} /></label>
-        </div>
-      )}
+      <div className="flex items-start gap-2 lg:gap-3">
+        <div className="min-w-0"><PageTabs views={views} view={view} onChange={open} /></div>
+        {view !== 'goals' && (view === 'overview' || picksProject) && (
+          <span className="shrink-0">
+            <Filters iconOnly={isPhone} active={chosen} onClear={() => { setRange('this_month'); setProject('all'); }}>
+              {/* The period changes only the trend. */}
+              {view === 'overview' && (
+                <FilterField label="Time">
+                  <select aria-label="Time range" className="ws-input" value={range} onChange={(e) => setRange(e.target.value)}>
+                    {RANGES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                  </select>
+                  {range === 'custom' && (
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <label className="text-xs text-fg-3">From <input type="date" className="ws-input mt-1" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
+                      <label className="text-xs text-fg-3">To <input type="date" className="ws-input mt-1" value={to} onChange={(e) => setTo(e.target.value)} /></label>
+                    </div>
+                  )}
+                </FilterField>
+              )}
+              {picksProject && (
+                <FilterField label="Project">
+                  <select aria-label="Project" className="ws-input" value={project} onChange={(e) => setProject(e.target.value)}>
+                    <option value="all">All projects</option>
+                    {data.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  </select>
+                </FilterField>
+              )}
+            </Filters>
+          </span>
+        )}
+        {isPhone && exportMenu}
+      </div>
 
       {failed ? (
         <LoadFailed onRetry={reload} />

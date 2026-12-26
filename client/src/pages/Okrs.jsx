@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Plus, CalendarRange, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
+import MoreMenu from '../components/ui/MoreMenu';
+import Filters, { FilterField } from '../components/ui/Filters';
 import PageHeader from '../components/PageHeader';
 import GoalMap from '../components/okr/GoalMap';
 import useLive from '../hooks/useLive';
@@ -44,6 +46,9 @@ function alignmentOrder(goals) {
   (children.get(null) || []).sort((a, b) => LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level)).forEach((g) => visit(g, 0));
   return { ordered, depths };
 }
+
+const WHOSE = [{ value: 'ALL', label: 'Everyone' }, { value: 'MINE', label: 'Mine' }];
+const LAYOUTS = [{ value: 'LIST', label: 'List' }, { value: 'MAP', label: 'Map' }];
 
 export default function Okrs() {
   const { user, activeCompany } = useAuth();
@@ -175,32 +180,16 @@ export default function Okrs() {
     navigate(location.pathname, { replace: true, state: null });
   }, [location.state, cyclesLoaded, state.loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  const chosen = [cycleId !== pickDefaultCycle(cycles) && cycle?.name, view === 'ALL' && layout === 'LIST' && level !== 'ALL' && LEVEL_LABELS[level]].filter(Boolean).join(', ');
+
   return (
     <div className="w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Goals"
         description="What the company, each department and each person want to achieve this cycle."
+        more={canManageCycles && <MoreMenu items={[{ label: 'Manage cycles', icon: CalendarRange, onClick: () => setShowCycles(true) }]} />}
         actions={(
           <>
-            {cycles.length > 0 && (
-              <div>
-                <label htmlFor="okr-cycle" className="sr-only">Cycle</label>
-                <select id="okr-cycle" className="ws-input" value={cycleId || ''} onChange={(e) => setCycleId(e.target.value)}>
-                  {cycles.map((c) => <option key={c.id} value={c.id}>{c.name}{c.status === 'CLOSED' ? ' (closed)' : ''}</option>)}
-                </select>
-              </div>
-            )}
-            {isPhone && view === 'ALL' && layout === 'LIST' && cycle && (
-              <select aria-label="Level" className="ws-input !w-auto" value={level} onChange={(e) => setLevel(e.target.value)}>
-                <option value="ALL">All levels</option>
-                {LEVELS.map((l) => <option key={l} value={l}>{LEVEL_LABELS[l]}</option>)}
-              </select>
-            )}
-            {canManageCycles && (
-              <button type="button" className="ws-btn-secondary" onClick={() => setShowCycles(true)}>
-                <CalendarRange className="w-4 h-4" aria-hidden="true" /><span className="max-lg:sr-only">Manage cycles</span>
-              </button>
-            )}
             {canCreateGoals && cycle && (!closed || ownerOverride) && (
               <button type="button" className="ws-btn-primary max-lg:hidden" onClick={openCreate}>
                 <Plus className="w-4 h-4" aria-hidden="true" /><span>New goal</span>
@@ -209,6 +198,34 @@ export default function Okrs() {
           </>
         )}
       />
+
+      {cycle && (
+        <div className="flex items-center gap-2">
+          <Segmented label="Whose goals" value={view} onChange={setView} options={WHOSE} />
+          {!isPhone && view === 'ALL' && <Segmented label="Layout" value={layout} onChange={chooseLayout} options={LAYOUTS} />}
+          {(cycles.length > 1 || view === 'ALL') && (
+            <Filters active={chosen} onClear={() => { setCycleId(pickDefaultCycle(cycles)); setLevel('ALL'); }}>
+              {cycles.length > 1 && (
+                <FilterField label="Cycle">
+                  <select id="okr-cycle" aria-label="Cycle" className="ws-input" value={cycleId || ''} onChange={(e) => setCycleId(e.target.value)}>
+                    {cycles.map((c) => <option key={c.id} value={c.id}>{c.name}{c.status === 'CLOSED' ? ' (closed)' : ''}</option>)}
+                  </select>
+                </FilterField>
+              )}
+              {view === 'ALL' && layout === 'LIST' && (
+                <FilterField label="Level">
+                  <select aria-label="Level" className="ws-input" value={level} onChange={(e) => setLevel(e.target.value)}>
+                    <option value="ALL">All levels</option>
+                    {LEVELS.map((l) => <option key={l} value={l}>{LEVEL_LABELS[l]}</option>)}
+                  </select>
+                </FilterField>
+              )}
+              {isPhone && view === 'ALL' && <FilterField label="Show as"><Segmented label="Layout" value={layout} onChange={chooseLayout} options={LAYOUTS} className="!flex" /></FilterField>}
+            </Filters>
+          )}
+          <p className="ml-auto hidden text-xs text-fg-3 lg:block">{cycle.name}, {formatRange(cycle)}</p>
+        </div>
+      )}
 
       {cycle && view === 'ALL' && !state.loading && !state.error && visibleGoals.ordered.length > 0 && (
         <Overview
@@ -219,19 +236,6 @@ export default function Okrs() {
           selected={layout === 'LIST' ? health : null}
           onSelect={layout === 'LIST' ? setHealth : undefined}
         />
-      )}
-
-      {cycle && (
-        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3 lg:justify-start">
-          <Segmented label="Whose goals" value={view} onChange={setView} options={[{ value: 'ALL', label: 'Everyone' }, { value: 'MINE', label: 'Mine' }]} />
-          {view === 'ALL' && (
-            <Segmented label="Layout" value={layout} onChange={chooseLayout} options={[{ value: 'LIST', label: 'List' }, { value: 'MAP', label: 'Map' }]} />
-          )}
-          {!isPhone && view === 'ALL' && layout === 'LIST' && (
-            <Segmented label="Level" value={level} onChange={setLevel} options={['ALL', ...LEVELS].map((l) => ({ value: l, label: l === 'ALL' ? 'All levels' : LEVEL_LABELS[l] }))} />
-          )}
-          <p className="ml-auto hidden text-xs text-fg-3 lg:block">{formatRange(cycle)}</p>
-        </div>
       )}
 
       {closed && (

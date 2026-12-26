@@ -12,6 +12,8 @@ import { okrApi, errorMessage } from '../services/okrApi';
 import { LEVEL_LABELS, STATUS_LABELS, KR_TYPE_LABELS, formatPct, formatValue, formatDate, checkinAgeLabel, needsUpdate } from '../utils/okr';
 import { cycleTiming } from '../utils/cycle';
 import Avatar from '../components/ui/Avatar';
+import MoreMenu from '../components/ui/MoreMenu';
+import PageTitle from '../components/PageTitle';
 import ProgressBar from '../components/okr/ProgressBar';
 import HealthBadge from '../components/okr/HealthBadge';
 import CheckinModal from '../components/okr/CheckinModal';
@@ -145,15 +147,15 @@ export default function ObjectiveDetail() {
         </div>
       )}
 
-      <div className="ws-section space-y-5 p-4 sm:p-5">
-        <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+      <div className="space-y-5">
+        <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             {objective.parent && (
               <Link to={`/okrs/${objective.parent.id}`} className="text-xs font-bold text-fg-3 hover:text-fg block mb-1 truncate">
                 Supports: {objective.parent.title}
               </Link>
             )}
-            <h1 className="break-words font-display font-medium text-4xl leading-[1.1] tracking-[-0.025em] text-fg">{objective.title}</h1>
+            <PageTitle>{objective.title}</PageTitle>
             <div className="flex flex-wrap items-center gap-2 mt-2">
               <span className="ws-badge ws-badge-gray">{LEVEL_LABELS[objective.level]}</span>
               {objective.status !== 'ACTIVE' && <span className="ws-badge ws-badge-gray">{STATUS_LABELS[objective.status]}</span>}
@@ -162,28 +164,13 @@ export default function ObjectiveDetail() {
             </div>
           </div>
           {canManage && (
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
-              {isArchived ? (
-                !locked && <button type="button" className="ws-btn-secondary" onClick={restore}>Restore</button>
-              ) : (
-                <>
-                  {canEditStructure && (
-                    <button type="button" className="ws-btn-secondary" onClick={openEdit}>
-                      <Pencil className="w-4 h-4" aria-hidden="true" /><span>Edit</span>
-                    </button>
-                  )}
-                  {!locked && (
-                    <button type="button" className="ws-btn-secondary" onClick={archive}>
-                      <Archive className="w-4 h-4" aria-hidden="true" /><span>Archive</span>
-                    </button>
-                  )}
-                </>
-              )}
-              {canDelete && (
-                <button type="button" className="ws-btn-secondary" onClick={remove}>
-                  <Trash2 className="w-4 h-4" aria-hidden="true" /><span>Delete</span>
-                </button>
-              )}
+            <div className="flex shrink-0 items-center gap-2">
+              {isArchived && !locked && <button type="button" className="ws-btn-secondary" onClick={restore}>Restore</button>}
+              <MoreMenu label="More for this goal" items={[
+                !isArchived && canEditStructure && { label: 'Edit goal', icon: Pencil, onClick: openEdit },
+                !isArchived && !locked && { label: 'Archive', icon: Archive, onClick: archive },
+                canDelete && { label: 'Delete', icon: Trash2, onClick: remove, danger: true },
+              ]} />
             </div>
           )}
         </div>
@@ -248,14 +235,10 @@ export default function ObjectiveDetail() {
                         <button type="button" className="ws-btn-primary" onClick={() => setCheckinFor(k)}>Check in</button>
                       )}
                       {canEditStructure && (
-                        <button type="button" className="ws-btn-secondary" onClick={() => openKr(k)} aria-label={`Edit ${k.title}`}>
-                          <Pencil className="w-4 h-4" aria-hidden="true" />
-                        </button>
-                      )}
-                      {canEditStructure && (
-                        <button type="button" className="ws-btn-secondary" onClick={() => removeKr(k)} aria-label={`Delete ${k.title}`}>
-                          <Trash2 className="w-4 h-4" aria-hidden="true" />
-                        </button>
+                        <MoreMenu quiet label={`More for ${k.title}`} items={[
+                          { label: 'Edit key result', icon: Pencil, onClick: () => openKr(k) },
+                          { label: 'Delete', icon: Trash2, onClick: () => removeKr(k), danger: true },
+                        ]} />
                       )}
                     </div>
                   </div>

@@ -43,6 +43,8 @@ Text: Lexend in six sizes, 12, 13, 14, 16, 24, 36 (phones 12, 13, 15, 17, 22, 34
 | A person or company | `components/ui/Avatar.jsx` |
 | The parts of one page | `components/PageTabs.jsx`, the same switch as below, with `hooks/useView.js` (kept in the address as `?show=`) |
 | Switching views or filters | `components/ui/Segmented.jsx` |
+| What is not done every day | `components/ui/MoreMenu.jsx`, the "⋯" beside a title (`more` of `PageHeader`) or at the end of a row: edit, archive, delete, export. A panel on computers, a sheet on phones |
+| Narrowing a list | `components/ui/Filters.jsx`: one button. What is chosen takes the place of its name |
 | A number with a label | `components/ui/Stat.jsx` |
 | Cards, buttons, badges, inputs | `ws-card`, `ws-btn-primary` / `-secondary` / `-dark` / `-danger` (destructive confirmations only), `ws-badge` + colour, `ws-input` |
 | Nothing here yet | `components/EmptyState.jsx` with a `scene`. `small` inside a section. Add a drawing to `Scene.jsx`: one grey outline, one red thread |
@@ -59,6 +61,7 @@ Text: Lexend in six sizes, 12, 13, 14, 16, 24, 36 (phones 12, 13, 15, 17, 22, 34
 ## Phones and tablets (below 1024px)
 
 - **Say what is going on first.** List screens open with `components/phone/Overview.jsx`: one sentence, then the whole list as one bar with a count per part. Pressing a part filters the list. My work splits by stage, Goals by health, Projects by pace (`utils/project.js`), Members by who is in, Departments by who has one, Reviews by how long work has waited (`utils/review.js`). Projects and Goals leave the sentence out, because it would only repeat the counts. Reports separates what is true now from what happened in the chosen period.
+- **At most one row of controls above the content** (section tabs not counted). The rest is behind Filter or "⋯", and a chart's own switch stands under the chart.
 - **One question per screen.** A page with more than one kind of thing shows one part at a time (`PageTabs`), instead of stacking sections. A group without anything in it is left out, and a page has at most one empty drawing. Reports, Leave, a project and a goal do this on computers too; Today and Weekly summary show all parts there, because they fit.
 - **Home answers "what needs me today?"** Your day, what is stuck, what to do, then the team, and goals or projects one at a time. Late work of the team is one line in Do next for whoever runs it.
 - **Numbers are in the text font**, bold when they matter. The serif is for page titles only, and there is no typewriter font in the app.

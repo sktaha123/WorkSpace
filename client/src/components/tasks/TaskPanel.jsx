@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { WriteIcon } from '../Icons';
 import Modal from '../Modal';
 import GoalSelect from '../okr/GoalSelect';
+import MoreMenu from '../ui/MoreMenu';
 import Avatar from '../ui/Avatar';
 import { repeatText } from '../../utils/repeat';
 import WorkPhotos from '../photos/WorkPhotos';
@@ -53,24 +54,16 @@ export default function TaskPanel({ task: current, company, decides, canDelete, 
       onClose={onClose}
       title={task.projects?.name || 'Task'}
       variant="sheet"
-      footer={(canDelete || step) && (
-        <>
-          {canDelete && (
-            <button type="button" onClick={() => onDelete(task)} className="ws-btn-secondary !text-fg-3 hover:!text-bad sm:mr-auto">
-              <Trash2 className="h-4 w-4" /> Delete
-            </button>
-          )}
-          {step && <button type="button" onClick={() => onMove(task.id, step.status)} className="ws-btn-primary">{step.label}</button>}
-        </>
-      )}
+      footer={step && <button type="button" onClick={() => onMove(task.id, step.status)} className="ws-btn-primary">{step.label}</button>}
     >
       <div className="space-y-6">
         <div>
           <div className="flex items-start justify-between gap-4">
             <h3 className="min-w-0 break-words font-display text-2xl font-medium leading-[1.12] tracking-[-0.02em] text-fg">{task.title}</h3>
-            {decides && task.status !== 'COMPLETED' && (
-              <button type="button" onClick={onEdit} className="ws-btn-secondary shrink-0"><WriteIcon className="h-4 w-4" /> Edit</button>
-            )}
+            <MoreMenu label="More for this task" items={[
+              decides && task.status !== 'COMPLETED' && { label: 'Edit task', icon: WriteIcon, onClick: onEdit },
+              canDelete && { label: 'Delete', icon: Trash2, onClick: () => onDelete(task), danger: true },
+            ]} />
           </div>
           {task.description && <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-fg-2">{task.description}</p>}
           {task.goal && has('GOALS') && (
