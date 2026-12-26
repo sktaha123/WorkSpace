@@ -81,7 +81,7 @@ export default function Holidays({ companyId, holidays, today, isOwner, onChange
   return (
     <section className="ws-section overflow-hidden" aria-labelledby="holidays">
       <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-2.5 sm:px-5">
-        <h2 id="holidays" className="text-sm font-semibold text-fg">Holidays</h2>
+        <h2 id="holidays" className="text-sm font-semibold text-fg">Days the company is closed</h2>
         {isOwner && <button type="button" onClick={() => setAdding(true)} className="ws-btn-secondary"><Plus className="h-4 w-4" aria-hidden="true" /> Add holiday</button>}
       </div>
       {runs.length === 0 && <EmptyState small scene="calendar" title="Mark the days your company is closed. They use up no leave, and nobody counts as missing." />}

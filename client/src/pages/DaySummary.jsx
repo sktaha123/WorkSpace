@@ -8,6 +8,9 @@ import useLoad from '../hooks/useLoad';
 import { usePermissions } from '../hooks/usePermissions';
 import { addDays as add, dayText, longDay } from '../utils/days';
 import { stuckText } from '../utils/stuck';
+import { useIsPhone } from '../hooks/useIsPhone';
+import useView from '../hooks/useView';
+import PageTabs from '../components/PageTabs';
 import AccessRestricted from '../components/AccessRestricted';
 import EmptyState from '../components/EmptyState';
 import LoadFailed from '../components/LoadFailed';
@@ -193,15 +196,37 @@ function Summary() {
   const [search, setSearch] = useSearchParams();
   const day = search.get('day');
   const [summary, setSummary] = useState(null);
+  const [first, setFirst] = useState(null);
   const load = useCallback(async () => {
     const { data } = await API.get(`/companies/${companyId}/dashboard/day${day ? `?day=${day}` : ''}`);
-    return () => setSummary(data.summary);
+    return () => {
+      setSummary(data.summary);
+      // The part to start with. Kept, so that finishing a task does not change what someone is looking at.
+      setFirst((before) => before || (!data.summary.finished.length && data.summary.left.length ? 'left' : 'finished'));
+    };
   }, [companyId, day]);
   const { loading, failed, refreshing, reload } = useLoad(load, AREAS);
 
   const total = summary ? summary.finished.length + summary.left.length : 0;
   const isToday = !summary || summary.day === summary.today;
-  const go = (count) => { const next = add(summary.day, count); setSearch(next === summary.today ? {} : { day: next }, { replace: true }); };
+  const go = (count) => {
+    const next = add(summary.day, count);
+    const params = new URLSearchParams(search);
+    if (next === summary.today) params.delete('day'); else params.set('day', next);
+    setSearch(params, { replace: true });
+  };
+  const isPhone = useIsPhone();
+  const customers = summary && (summary.workFor?.length > 0 || summary.customers.length > 0 || (isToday && total > 0));
+  // A phone shows one part at a time, a computer has room for all of them.
+  const views = summary ? [
+    { value: 'finished', label: 'Finished', count: summary.finished.length },
+    ...(isToday ? [{ value: 'left', label: 'Not finished', count: summary.left.length }] : []),
+    ...(customers ? [{ value: 'customers', label: 'Customers', count: summary.workFor?.length }] : []),
+    { value: 'team', label: 'Team', count: summary.inCount },
+    ...(summary.tomorrow ? [{ value: 'tomorrow', label: 'Tomorrow' }] : []),
+  ] : [];
+  const [view, open] = useView(views, first);
+  const show = (value) => !isPhone || view === value;
   const arrows = summary && (
     <div className="flex shrink-0 gap-2">
       <button type="button" onClick={() => go(-1)} disabled={refreshing || summary.day <= add(summary.today, -LOOK_BACK_DAYS)} aria-label="The day before" className="ws-btn-secondary !px-3"><ChevronLeft className="h-4 w-4" /></button>
@@ -211,9 +236,9 @@ function Summary() {
 
   return (
     <div className="space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
-      <PageHeader title={isToday ? 'Today' : dayText(summary.day, { weekday: 'long' })} description={summary ? (isToday ? longDay(summary.day) : dayText(summary.day, { day: 'numeric', month: 'long' })) : ''} keepDescription />
+      <PageHeader title={isToday ? 'Today' : dayText(summary.day, { weekday: 'long' })} description={summary ? (isToday || isPhone ? longDay(summary.day) : dayText(summary.day, { day: 'numeric', month: 'long' })) : ''} keepDescription />
       {failed ? <LoadFailed onRetry={reload} /> : loading || !summary ? <SkeletonBody shape="cards" /> : (
-        <div aria-busy={refreshing} className={`space-y-8 transition-opacity delay-150 ${refreshing ? 'opacity-50' : ''}`}>
+        <div aria-busy={refreshing} className={`space-y-6 transition-opacity delay-150 sm:space-y-8 ${refreshing ? 'opacity-50' : ''}`}>
           <div>
             <div className="flex items-center justify-between gap-4">
               <p className="min-w-0 font-display text-3xl font-medium leading-tight tracking-tight text-fg">{headline(summary, isToday)}</p>
@@ -224,16 +249,17 @@ function Summary() {
             {isToday && total > 0 && <DayStrand done={summary.finished.length} total={total} className="mt-1" />}
             <a href={`https://wa.me/?text=${encodeURIComponent(messageOf(activeCompany.name, summary))}`} target="_blank" rel="noreferrer" className="ws-btn-secondary mt-3 max-lg:min-h-12 max-lg:w-full"><Share className="h-4 w-4" /> Share on WhatsApp</a>
           </div>
+          {isPhone && <PageTabs views={views} view={view} onChange={open} />}
           <div className="grid grid-cols-1 items-start gap-y-8 lg:grid-cols-2 lg:gap-x-14">
             <div className="min-w-0 space-y-8">
-              <Finished tasks={summary.finished} isToday={isToday} />
-              <WorkFor customers={summary.workFor || []} day={summary.day} hint={isToday && total > 0} />
-              <Customers answers={summary.customers} />
+              {show('finished') && <Finished tasks={summary.finished} isToday={isToday} />}
+              {show('customers') && <WorkFor customers={summary.workFor || []} day={summary.day} hint={isToday && total > 0} />}
+              {show('customers') && <Customers answers={summary.customers} />}
             </div>
             <div className="min-w-0 space-y-8">
-              {isToday && <Left tasks={summary.left} today={summary.today} companyId={companyId} onMoved={() => reload({ quiet: true })} />}
-              <Team people={summary.people} title="Who was in" closed={Boolean(summary.holiday)} />
-              {summary.tomorrow && <Tomorrow {...summary.tomorrow} />}
+              {isToday && show('left') && <Left tasks={summary.left} today={summary.today} companyId={companyId} onMoved={() => reload({ quiet: true })} />}
+              {show('team') && <Team people={summary.people} title="Who was in" closed={Boolean(summary.holiday)} />}
+              {summary.tomorrow && show('tomorrow') && <Tomorrow {...summary.tomorrow} />}
             </div>
           </div>
         </div>

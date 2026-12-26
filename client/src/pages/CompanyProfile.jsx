@@ -1,6 +1,7 @@
 import Avatar from '../components/ui/Avatar';
 import PageHeader from '../components/PageHeader';
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
@@ -102,6 +103,7 @@ function Settings() {
     fetchCompany();
   }, [fetchCompany]);
 
+  const [, setParams] = useSearchParams();
   const changed = canManage && Boolean(saved) && (Boolean(logoFile) || JSON.stringify(formData) !== JSON.stringify(saved));
   useUnsaved(changed);
 
@@ -180,6 +182,15 @@ function Settings() {
   // Never an empty form: saving it would replace the company's real details.
   if (!saved) return <LoadFailed onRetry={() => { setLoading(true); fetchCompany(); }} />;
 
+  // A field that is wrong may be in a section that is not open: go there and say so.
+  const showWrong = (e) => {
+    e.preventDefault();
+    const field = e.target;
+    if (field !== field.form.querySelector(':invalid')) return;
+    toast.error(field.required && !field.value ? 'Write the company name.' : `Check this: ${field.value}`);
+    setParams({ show: field.closest('section').id }, { replace: true });
+  };
+
   const set = (key) => (e) => setFormData({ ...formData, [key]: e.target.value });
   const field = (key, label, props = {}) => (
     <SettingsRow label={label} htmlFor={`company-${key}`}>
@@ -190,30 +201,31 @@ function Settings() {
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
-      <PageHeader
-        title="Company profile"
-        description={canManage ? 'What people see about your company, inside Goalstrand and on its public page.' : 'Only owners and admins can change these details.'}
-        actions={companyDetails?.is_verified ? (
-          <span className="ws-badge ws-badge-green"><ShieldCheck className="h-4 w-4" /> Verified</span>
-        ) : (
-          <span className="ws-badge ws-badge-gray"><Shield className="h-4 w-4" /> Not verified</span>
-        )}
-      />
-
       <SettingsLayout
+        header={(
+          <PageHeader
+            title="Company profile"
+            description={canManage ? 'What people see about your company, inside Goalstrand and on its public page.' : 'Only owners and admins can change these details.'}
+            actions={companyDetails?.is_verified ? (
+              <span className="ws-badge ws-badge-green"><ShieldCheck className="h-4 w-4" /> Verified</span>
+            ) : (
+              <span className="ws-badge ws-badge-gray"><Shield className="h-4 w-4" /> Not verified</span>
+            )}
+          />
+        )}
         sections={[
-          { id: 'setup', label: 'How you use it' },
-          { id: 'general', label: 'General' },
-          { id: 'contact', label: 'Contact' },
-          { id: 'location', label: 'Location' },
-          { id: 'links', label: 'Links' },
-          ...(canManage ? [{ id: 'storage', label: 'File space' }] : []),
-          ...(isOwner ? [{ id: 'hand-over', label: 'Hand over' }, { id: 'data', label: 'Company data' }, { id: 'close', label: 'Close the company' }] : []),
+          { id: 'setup', label: 'How you use it', hint: 'Which screens your team sees' },
+          { id: 'general', label: 'General', hint: 'Logo, name and what you do' },
+          { id: 'contact', label: 'Contact', hint: 'Email, phone and website' },
+          { id: 'location', label: 'Location', hint: 'Your address' },
+          { id: 'links', label: 'Links', hint: 'LinkedIn, Instagram and others' },
+          ...(canManage ? [{ id: 'storage', label: 'File space', hint: 'How much photos and files take up' }] : []),
+          ...(isOwner ? [{ id: 'hand-over', label: 'Hand over', hint: 'Make someone else the owner' }, { id: 'data', label: 'Company data', hint: 'Download everything in Excel' }, { id: 'close', label: 'Close the company', hint: 'For everyone in it' }] : []),
         ]}
       >
         <SetupSection canChange={isOwner || isSuperAdmin} />
 
-        <form onSubmit={handleSubmit} id="company-profile-form" className="space-y-4">
+        <form onSubmit={handleSubmit} onInvalidCapture={showWrong} id="company-profile-form">
           <SettingsSection id="general" title="General">
             <SettingsRow label="Logo" description="A square image looks best.">
               <div className="flex items-center gap-3">
@@ -269,7 +281,7 @@ function Settings() {
           </SettingsSection>
 
           {canManage && (
-            <div className={`sticky bottom-2 z-10 flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-pop md:bottom-4 ${changed || saving ? 'max-lg:animate-fade-in' : 'max-lg:hidden'}`}>
+            <div className={`sticky bottom-2 z-10 items-center justify-between gap-3 rounded-2xl border border-line bg-surface px-4 py-3 shadow-pop md:bottom-4 ${changed || saving ? 'mt-4 flex animate-fade-in' : 'hidden'}`}>
               <p className="text-xs text-fg-3">{logoFile ? 'The new logo uploads when you save.' : 'Changes apply when you save.'}</p>
               <button type="submit" disabled={saving} className="ws-btn-primary shrink-0 whitespace-nowrap">{saving ? <><Spinner className="w-4" /> Saving…</> : 'Save changes'}</button>
             </div>

@@ -2,7 +2,7 @@
 
 How many days of leave each person has left this year. Rules agreed with the owner on 2026-12-25:
 
-- An Owner sets the days per year for each type (Leave > Leave rules). A type without a number has no limit.
+- An Owner sets the days per year for each type (Leave > Days left > Leave rules). A type without a number has no limit.
 - The leave year starts on 1 January or 1 April. Everyone starts again that day, and unused days do not carry over.
 - Sundays never use up leave. Saturdays neither, when the Owner says so. Days the company is
   closed never do (docs/holidays.md).

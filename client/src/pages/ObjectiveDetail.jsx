@@ -16,6 +16,8 @@ import CheckinModal from '../components/okr/CheckinModal';
 import CheckinHistory from '../components/okr/CheckinHistory';
 import KeyResultFormModal from '../components/okr/KeyResultFormModal';
 import ObjectiveFormModal from '../components/okr/ObjectiveFormModal';
+import useView from '../hooks/useView';
+import PageTabs from '../components/PageTabs';
 import GoalWork from '../components/okr/GoalWork';
 import useLookups from '../components/okr/useLookups';
 import { RouteSkeleton } from '../components/SkeletonLoader';
@@ -38,6 +40,12 @@ export default function ObjectiveDetail() {
   const [historyKey, setHistoryKey] = useState(0);
   const [checkinFor, setCheckinFor] = useState(null);
   const [krForm, setKrForm] = useState({ open: false, keyResult: null });
+  const views = [
+    { value: 'results', label: 'Key results', count: objective?.keyResults.length },
+    ...(objective?.work ? [{ value: 'work', label: 'Work', count: objective.work.projectCount + objective.work.taskCount }] : []),
+    ...(objective?.children.length ? [{ value: 'support', label: 'Supported by', count: objective.children.length }] : []),
+  ];
+  const [view, open] = useView(views);
   const [showEdit, setShowEdit] = useState(false);
   const lookups = useLookups(companyId);
 
@@ -196,7 +204,9 @@ export default function ObjectiveDetail() {
         </dl>
       </div>
 
-      <section aria-labelledby="kr-heading" className="space-y-3">
+      <PageTabs views={views} view={view} onChange={open} />
+
+      {view === 'results' && <section aria-labelledby="kr-heading" className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 id="kr-heading" className="text-sm font-semibold text-fg">
             Key results <span className="font-normal text-fg-3">{objective.keyResults.length}</span>
@@ -273,11 +283,11 @@ export default function ObjectiveDetail() {
             })}
           </div>
         )}
-      </section>
+      </section>}
 
-      {objective.work && <GoalWork work={objective.work} />}
+      {view === 'work' && objective.work && <GoalWork work={objective.work} />}
 
-      {objective.children.length > 0 && (
+      {view === 'support' && (
         <section aria-labelledby="child-heading" className="space-y-3">
           <h2 id="child-heading" className="text-sm font-semibold text-fg">
             Supported by <span className="font-normal text-fg-3">{objective.children.length}</span>

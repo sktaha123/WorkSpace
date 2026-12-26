@@ -38,6 +38,7 @@ Radius: cards 10px (`rounded-2xl`), controls 7 to 8px (`rounded-xl`), badges 5px
 | Progress | `components/okr/ProgressBar.jsx` (`value`, `elapsed`, `health`) |
 | Goals on one time axis | `components/okr/PaceBoard.jsx` |
 | A person or company | `components/ui/Avatar.jsx` |
+| The parts of one page | `components/PageTabs.jsx` with `hooks/useView.js` (kept in the address as `?show=`) |
 | Switching views or filters | `components/ui/Segmented.jsx` |
 | A number with a label | `components/ui/Stat.jsx` |
 | Cards, buttons, badges, inputs | `ws-card`, `ws-btn-primary` / `-secondary` / `-dark` / `-danger` (destructive confirmations only), `ws-badge` + colour, `ws-input` |
@@ -47,11 +48,13 @@ Radius: cards 10px (`rounded-2xl`), controls 7 to 8px (`rounded-xl`), badges 5px
 | Icons | `components/Icons.jsx` for navigation: one smooth open line and one short "thread" that finishes it, like the logo's G. The thread is red only on the open tab. `lucide-react` elsewhere until redrawn |
 | Notifications | `components/NoticeRow.jsx`: the picture of who did it with a small mark for the kind, one sentence, how long ago, and the photo of finished work. The company's picture when nobody did it. A new type gets its mark and its category in `utils/noticeKinds.js`, a message that starts with the person's name, and `actor_id` in `tell()` |
 | Dialogs and side panels | `components/Modal.jsx` |
-| A page edited once in a while | `components/settings/SettingsLayout.jsx` (section list, rows of label and control) |
+| A page edited once in a while | `components/settings/SettingsLayout.jsx` (one section open at a time; on a phone a list comes first and opens one; rows of label and control) |
 
 ## Phones and tablets (below 1024px)
 
 - **Say what is going on first.** List screens open with `components/phone/Overview.jsx`: one sentence, then the whole list as one bar with a count per part. Pressing a part filters the list. My work splits by stage, Goals by health, Projects by pace (`utils/project.js`), Members by who is in, Departments by who has one, Reviews by how long work has waited (`utils/review.js`). Projects and Goals leave the sentence out, because it would only repeat the counts. Reports separates what is true now from what happened in the chosen period.
+- **One question per screen.** A page with more than one kind of thing shows one part at a time (`PageTabs`), instead of stacking sections. A group without anything in it is left out, and a page has at most one empty drawing. Reports, Leave, a project and a goal do this on computers too; Today and Weekly summary show all parts there, because they fit.
+- **Say a name once.** Under section tabs the page title is only for screen readers (`PageHeader.jsx`), because the open tab already says it.
 - No boxed cards here either: flat, full-width rows and hairlines.
 - On a manager's Home the team is a row of faces, who is in first, with a ring for present or on leave.
 - A choice that staff make in a hurry has a picture beside its words (`StuckSheet.jsx`).

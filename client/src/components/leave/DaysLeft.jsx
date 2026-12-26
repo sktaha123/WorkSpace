@@ -3,7 +3,7 @@ import { ChevronRight } from 'lucide-react';
 import Avatar from '../ui/Avatar';
 import { dayCount, leaveName, worthShowing } from '../../utils/leave';
 
-const FIRST = 5;
+const FIRST = 20;
 const COLUMNS = ['', 'grid-cols-1', 'grid-cols-2', 'grid-cols-3', 'grid-cols-4'];
 const lastDay = (day) => new Date(`${day}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -61,7 +61,7 @@ export function TeamDaysLeft({ people, onEdit }) {
   };
   return (
     <section className="ws-section overflow-hidden" aria-labelledby="team-days-left">
-      <h2 id="team-days-left" className="border-b border-line px-4 py-3 text-sm font-semibold text-fg sm:px-5">Days left</h2>
+      <h2 id="team-days-left" className="border-b border-line px-4 py-3 text-sm font-semibold text-fg sm:px-5">Team</h2>
       <ul className="divide-y divide-line">
         {shown.map((person) => (
           <li key={person.id}>

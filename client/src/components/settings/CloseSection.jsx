@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import API from '../../services/api';
@@ -15,13 +15,11 @@ export default function CloseSection() {
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
-  // Sent here by "Delete my account".
-  useEffect(() => { if (window.location.hash === '#close') document.getElementById('close')?.scrollIntoView({ block: 'start' }); }, []);
 
   const close = async (password) => {
     await API.post(`/companies/${activeCompany.id}/close`, { name, password });
     toast.success(`${activeCompany.name} is closed. You can open it again in your profile`);
-    navigate('/profile#closed');
+    navigate('/profile?show=closed');
     await refreshProfile();
   };
 

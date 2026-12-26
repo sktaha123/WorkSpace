@@ -35,8 +35,8 @@ export default function DeleteAccount() {
             {owned.some((c) => c.id === activeCompany?.id)
               ? (
                 <div className="flex flex-wrap gap-2">
-                  <Link to="/company-profile#hand-over" className="ws-btn-secondary">Hand over {activeCompany.name}</Link>
-                  <Link to="/company-profile#close" className="ws-btn-secondary">Close {activeCompany.name}</Link>
+                  <Link to="/company-profile?show=hand-over" className="ws-btn-secondary">Hand over {activeCompany.name}</Link>
+                  <Link to="/company-profile?show=close" className="ws-btn-secondary">Close {activeCompany.name}</Link>
                 </div>
               )
               : <p className="text-sm text-fg-3">Switch to that company, then open Company settings.</p>}

@@ -177,16 +177,17 @@ export default function Profile() {
 
   const requests = connectionsData.pendingRequests;
   const sections = [
-    ...(requests.length ? [{ id: 'requests', label: 'Follow requests' }] : []),
-    { id: 'details', label: 'Your details' },
-    { id: 'privacy', label: 'Who can see it' },
-    { id: 'appearance', label: 'Appearance' },
-    ...(closedCompanies.length ? [{ id: 'closed', label: 'Closed companies' }] : []),
-    { id: 'delete', label: 'Delete my account' },
+    ...(requests.length ? [{ id: 'requests', label: 'Follow requests', hint: `${requests.length} waiting for you` }] : []),
+    { id: 'details', label: 'Your details', hint: 'Photo, name, phone and skills' },
+    { id: 'privacy', label: 'Who can see it', hint: isPublic ? 'Anyone can find you' : 'Only people you approve' },
+    { id: 'appearance', label: 'Appearance', hint: 'Dark or light, and effects' },
+    ...(closedCompanies.length ? [{ id: 'closed', label: 'Closed companies', hint: 'Open one again' }] : []),
+    { id: 'delete', label: 'Delete my account', hint: 'You leave Goalstrand' },
   ];
 
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+      <SettingsLayout sections={sections} header={(
       <PageHeader
         title="Your profile"
         description="Your details, and who is allowed to see them."
@@ -196,8 +197,7 @@ export default function Profile() {
           </Link>
         )}
       />
-
-      <SettingsLayout sections={sections}>
+      )}>
         {requests.length > 0 && (
           <SettingsSection id="requests" title={`Follow requests (${requests.length})`} description="These people asked to follow you.">
             {requests.map((req) => (

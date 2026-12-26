@@ -18,6 +18,8 @@ import useLoad from '../hooks/useLoad';
 import LoadFailed from '../components/LoadFailed';
 import { usePermissions } from '../hooks/usePermissions';
 import useFeatures from '../hooks/useFeatures';
+import useView from '../hooks/useView';
+import PageTabs from '../components/PageTabs';
 import ProjectMembers from '../components/projects/ProjectMembers';
 import EditProject from '../components/projects/EditProject';
 import toast from 'react-hot-toast';
@@ -61,6 +63,12 @@ export default function ProjectDetail() {
     }
   }, [companyId, projectId]);
   const { loading, failed, reload } = useLoad(load, ['projects', 'tasks', 'okrs']);
+
+  const views = [
+    { value: 'tasks', label: 'Tasks', count: project?.tasks?.length },
+    { value: 'people', label: 'People', count: project?.members?.length },
+  ];
+  const [view, open] = useView(views);
 
   if (loading) return <RouteSkeleton />;
   if (failed) return <LoadFailed onRetry={reload} />;
@@ -145,16 +153,18 @@ export default function ProjectDetail() {
         </dl>
       </section>
 
-      <ProjectMembers
+      <PageTabs views={views} view={view} onChange={open} />
+
+      {view === 'people' && <ProjectMembers
         companyId={activeCompany.id}
         projectId={project.id}
         members={project.members || []}
         canManage={canManageProjects}
         onChanged={reload}
-      />
+      />}
 
-      <section className="ws-section overflow-hidden" aria-labelledby="project-tasks">
-        <h2 id="project-tasks" className="border-b border-line px-4 py-3.5 text-sm font-semibold text-fg sm:px-5">Tasks in this project</h2>
+      {view === 'tasks' && <section className="ws-section overflow-hidden" aria-labelledby="project-tasks">
+        <h2 id="project-tasks" className="sr-only">Tasks in this project</h2>
         {tasks.length === 0 ? (
           <EmptyState small scene="tasks" title="No tasks yet. Add one from My work and choose this project." />
         ) : (
@@ -181,7 +191,7 @@ export default function ProjectDetail() {
             })}
           </ul>
         )}
-      </section>
+      </section>}
 
       {editing && (
         <EditProject
