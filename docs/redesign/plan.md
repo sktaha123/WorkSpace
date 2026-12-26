@@ -65,7 +65,7 @@ Each stage is its own branch and pull request, leaving the app usable.
 ## 6. Technical notes
 
 - No new runtime dependency is needed: CSS, SVG and one `<canvas>`.
-- Fonts load from Google Fonts: Lexend, Newsreader and Geist Mono (see anti-slop.md).
+- Fonts: Lexend and Newsreader, our own copies in `client/src/assets/fonts` (see docs/speed-and-reliability.md).
 - No database or API change for R1 to R2. Home may need one small "my work today" endpoint in R3; it will be proposed then.
 - Old addresses are unchanged, so saved links keep working. Related screens are joined by tabs, not moved.
 - Not yet checked: colour contrast of every pair, screen reader use, performance on a low-end phone.

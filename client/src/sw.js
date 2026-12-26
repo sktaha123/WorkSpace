@@ -4,7 +4,6 @@
 const VERSION = '__VERSION__';
 const FILES = __FILES__;
 const APP = `gs-app-${VERSION}`;
-const FONTS = 'gs-fonts';
 const SLOW_MS = 3000;
 const MAX_LINES = 5;
 
@@ -22,6 +21,7 @@ self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const names = (await caches.keys()).filter((name) => name.startsWith('gs-app-') && name !== APP).sort();
     await Promise.all(names.slice(0, -1).map((name) => caches.delete(name)));
+    await caches.delete('gs-fonts'); // from when the fonts came from Google
     await self.clients.claim();
   })());
 });
@@ -36,22 +36,12 @@ const page = async (request) => {
 
 const file = async (request) => (await caches.match(request)) || fetch(request);
 
-const font = async (request) => {
-  const cache = await caches.open(FONTS);
-  const saved = await cache.match(request);
-  if (saved) return saved;
-  const response = await fetch(request);
-  if (response.ok || response.type === 'opaque') await cache.put(request, response.clone());
-  return response;
-};
-
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (request.mode === 'navigate' && url.origin === self.location.origin) event.respondWith(page(request));
   else if (url.origin === self.location.origin && url.pathname.startsWith('/assets/')) event.respondWith(file(request));
-  else if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') event.respondWith(font(request));
 });
 
 self.addEventListener('push', (event) => {

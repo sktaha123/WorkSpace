@@ -11,49 +11,50 @@ import { Loader } from './components/Brand';
 import ThreadCheck from './components/ui/ThreadCheck';
 import FeatureGate from './components/FeatureGate';
 
-import AuthLayout from './layouts/AuthLayout';
 import MainLayout from './layouts/MainLayout';
-import { mainPages } from './pages/main';
+import { mainPages, openPages } from './pages/main';
+import { screen } from './utils/screens';
 
-// React Code-Splitting using React.lazy for major routes
-const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
-const ResetPassword = lazy(() => import('./pages/ResetPassword'));
-const Home = lazy(mainPages.dashboard);
-const Dashboard = lazy(() => import('./pages/Dashboard'));
-const DaySummary = lazy(() => import('./pages/DaySummary'));
-const WeeklySummary = lazy(() => import('./pages/WeeklySummary'));
-const CalendarPage = lazy(mainPages.calendar);
-const Projects = lazy(mainPages.projects);
-const ProjectDetail = lazy(() => import('./pages/ProjectDetail'));
-const Okrs = lazy(mainPages.okrs);
-const ObjectiveDetail = lazy(() => import('./pages/ObjectiveDetail'));
-const Tasks = lazy(mainPages.tasks);
-const Departments = lazy(mainPages.departments);
-const AttendancePage = lazy(mainPages.attendance);
-const LeavesPage = lazy(mainPages.leaves);
-const RealtimeChat = lazy(mainPages.chat);
-const MembersPage = lazy(mainPages.members);
-const CreateCompany = lazy(() => import('./pages/CreateCompany'));
-const Profile = lazy(() => import('./pages/Profile'));
-const SuperAdmin = lazy(() => import('./pages/SuperAdmin'));
+// Every screen is its own file
+const AuthLayout = screen(openPages.login);
+const ForgotPassword = screen(() => import('./pages/ForgotPassword'));
+const ResetPassword = screen(() => import('./pages/ResetPassword'));
+const Home = screen(mainPages.dashboard);
+const Dashboard = screen(() => import('./pages/Dashboard'));
+const DaySummary = screen(() => import('./pages/DaySummary'));
+const WeeklySummary = screen(() => import('./pages/WeeklySummary'));
+const CalendarPage = screen(mainPages.calendar);
+const Projects = screen(mainPages.projects);
+const ProjectDetail = screen(() => import('./pages/ProjectDetail'));
+const Okrs = screen(mainPages.okrs);
+const ObjectiveDetail = screen(() => import('./pages/ObjectiveDetail'));
+const Tasks = screen(mainPages.tasks);
+const Departments = screen(mainPages.departments);
+const AttendancePage = screen(mainPages.attendance);
+const LeavesPage = screen(mainPages.leaves);
+const RealtimeChat = screen(mainPages.chat);
+const MembersPage = screen(mainPages.members);
+const CreateCompany = screen(() => import('./pages/CreateCompany'));
+const Profile = screen(() => import('./pages/Profile'));
+const SuperAdmin = screen(() => import('./pages/SuperAdmin'));
 
 // New pages
-const LandingPage = lazy(() => import('./pages/LandingPage'));
-const CompanyProfile = lazy(() => import('./pages/CompanyProfile'));
-const CompanyVerification = lazy(() => import('./pages/CompanyVerification'));
-const NotificationsPage = lazy(mainPages.notifications);
-const InvitesPage = lazy(() => import('./pages/InvitesPage'));
-const PublicProfile = lazy(() => import('./pages/PublicProfile'));
-const PublicCompanyPage = lazy(() => import('./pages/PublicCompanyPage'));
-const TaskVerifications = lazy(mainPages.verifications);
-const PhoneMenu = lazy(() => import('./pages/PhoneMenu'));
-const JoinPage = lazy(() => import('./pages/JoinPage'));
-const ReceiptPage = lazy(() => import('./pages/ReceiptPage'));
-const DayPage = lazy(() => import('./pages/DayPage'));
-const CustomerDay = lazy(() => import('./pages/CustomerDay'));
-const LegalPage = lazy(() => import('./pages/LegalPage'));
+const LandingPage = screen(openPages.landing);
+const CompanyProfile = screen(() => import('./pages/CompanyProfile'));
+const CompanyVerification = screen(() => import('./pages/CompanyVerification'));
+const NotificationsPage = screen(mainPages.notifications);
+const InvitesPage = screen(() => import('./pages/InvitesPage'));
+const PublicProfile = screen(() => import('./pages/PublicProfile'));
+const PublicCompanyPage = screen(() => import('./pages/PublicCompanyPage'));
+const TaskVerifications = screen(mainPages.verifications);
+const PhoneMenu = screen(() => import('./pages/PhoneMenu'));
+const JoinPage = screen(openPages.join);
+const ReceiptPage = screen(openPages.r);
+const DayPage = screen(openPages.d);
+const CustomerDay = screen(() => import('./pages/CustomerDay'));
+const LegalPage = screen(() => import('./pages/LegalPage'));
 const FieldPickers = lazy(() => import('./components/ui/FieldPickers'));
-const NotFound = lazy(() => import('./pages/NotFound'));
+const NotFound = screen(() => import('./pages/NotFound'));
 
 // Toasts drop from the top centre on phones, clear of the notch; top right on desktop.
 function AppToaster(props) {

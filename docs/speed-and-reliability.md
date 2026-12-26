@@ -40,3 +40,18 @@ A working day is the calendar day in India, on the server (`clock()` in `utils/c
 My work and Home ask for `GET /tasks?finished=recent`: all open work, and what was finished in the last 30 days. The answer's `older` says how many finished tasks were left out, and My work can load them. With 3000 tasks this went from 7.3 MB and 1.7 s to 2.5 MB and 0.4 s on the test machine. `DoneRows.jsx` draws finished work 50 rows at a time.
 
 A step that is ticked or a task that is moved shows at once and is put back if the server refuses.
+
+## The first opening
+
+Measured on a slowed-down phone (4x slower processor, 1.6 Mbit, 150 ms): something on screen after about 1.1 s (was 2.0),
+Home usable after about 2.7 s (was 3.2).
+
+- `index.html` draws the logo itself, in the saved theme, before the app has arrived. It must stay the same picture as
+  `Loader` in `components/Brand.jsx`.
+- `vite.config.js` adds two things to the page: the files of the first screen of each address (`first-screen`, one line per
+  address in `FIRST`), and an early connection to our server (`early-connection`).
+- A screen is made with `screen()` from `utils/screens.jsx`, not `lazy()`. One that was fetched ahead opens at once, without
+  its loading picture.
+- The fonts are our own files in `src/assets/fonts`, cut to the weights 400 to 600 (Newsreader 400 to 500, sizes from 28 px) and to
+  Latin letters. Other weights or a small serif need new files. Phones keep them for use without a connection.
+- `lib/supabase.js` holds only Supabase's sign-in client. Data goes through our own server.
