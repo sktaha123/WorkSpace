@@ -15,12 +15,12 @@ export default function PageHeader({ title, description, actions, more, keepDesc
   const beside = isPhone && !named && more;
   const quiet = named && !actions && !more && !(description && keepDescription);
   return (
-    <header className={`flex flex-col justify-between gap-3 lg:flex-row lg:items-center ${quiet ? 'max-lg:sr-only' : ''}`}>
+    <header className={`flex flex-col justify-between gap-3 lg:flex-row lg:flex-wrap lg:items-center ${quiet ? 'max-lg:sr-only' : ''}`}>
       <div className="min-w-0">
         {named ? <h2 className="sr-only">{title}</h2> : beside ? <div className="flex items-start justify-between gap-3"><PageTitle>{title}</PageTitle>{more}</div> : <PageTitle>{title}</PageTitle>}
         {description && <p className={`text-sm text-fg-3 ${named ? '' : 'mt-1'} ${keepDescription ? '' : 'max-lg:hidden'}`}>{description}</p>}
       </div>
-      {(actions || (more && !beside)) && <div className="flex flex-wrap items-center gap-2 empty:hidden lg:shrink-0">{actions}{!beside && more}</div>}
+      {(actions || (more && !beside)) && <div className="flex flex-wrap items-center gap-2 empty:hidden">{actions}{!beside && more}</div>}
     </header>
   );
 }

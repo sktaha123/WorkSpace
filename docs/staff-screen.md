@@ -4,9 +4,9 @@ Agreed with the owner on 2026-12-25.
 
 ## Staff screen
 
-On a phone, people who only do the work get a Home of their own: one task with two big buttons, then the rest of today.
-That is every Employee who does not manage a department (`EmployeeHome.jsx` decides, `components/phone/StaffHome.jsx` shows).
-Department managers, and everyone on a computer, keep the usual Home.
+People who only do the work get a Home of their own: one task with two big buttons, then the rest of today. On a computer their day and projects stand beside it.
+That is every Employee who does not manage a department (`EmployeeHome.jsx` decides, `components/home/StaffHome.jsx` shows).
+Department managers get the usual Home (`components/home/HomeScreen.jsx`).
 
 - Steps that must all be ticked are on the screen with large boxes, and Done waits for them (docs/checklists.md).
 - Order: the same as "Do next" (`homeData.js`), most urgent first. A stuck task steps aside so the next one comes up.

@@ -11,15 +11,15 @@ const clamp = (n) => Math.max(0, Math.min(100, Number(n) || 0));
 const COLUMNS = 'sm:grid sm:grid-cols-[minmax(0,5fr)_minmax(0,5fr)_44px_112px] sm:items-stretch sm:gap-4';
 
 /** Who owns it, what level it is and how it is measured: the line under a goal's name. */
-function Detail({ goal }) {
+function Detail({ goal, short }) {
   const count = goal.progress?.key_result_count ?? 0;
   const owner = goal.owner?.name || 'No owner';
   return (
-    <span className="mt-1 flex items-center gap-1.5 text-xs text-fg-3">
+    <span className="mt-1 flex min-w-0 items-center gap-1.5 overflow-hidden text-xs text-fg-3">
       <Avatar name={owner} size="xs" />
       <span className="truncate">{owner}</span>
-      <span aria-hidden="true">·</span>
-      <span className="whitespace-nowrap">{LEVEL_LABELS[goal.level]}</span>
+      {!short && <span aria-hidden="true">·</span>}
+      {!short && <span className="whitespace-nowrap">{LEVEL_LABELS[goal.level]}</span>}
       <span aria-hidden="true">·</span>
       <span className="whitespace-nowrap">{count === 0 ? 'No key results yet' : `${count} key ${count === 1 ? 'result' : 'results'}`}</span>
       {goal.status !== 'ACTIVE' && <span className="ws-badge ws-badge-gray">{STATUS_LABELS[goal.status]}</span>}
@@ -30,9 +30,10 @@ function Detail({ goal }) {
 /**
  * Goals on one shared time axis. The today line runs through every row, so a bar that
  * reaches it is on pace and one that stops short is behind.
+ * beside: optional, from useBeside: a goal opens beside the list where there is room.
  * depths: optional Map of goal id to nesting level, to show which goal supports which.
  */
-export default function PaceBoard({ cycle, goals, depths, detail = false }) {
+export default function PaceBoard({ cycle, goals, depths, detail = false, beside }) {
   const isPhone = useIsPhone();
   const today = clamp(goals.find((g) => g.progress?.elapsed_pct != null)?.progress.elapsed_pct ?? cycleTiming(cycle)?.elapsed);
 
@@ -63,12 +64,12 @@ export default function PaceBoard({ cycle, goals, depths, detail = false }) {
           const depth = depths?.get(goal.id) || 0;
           return (
             <li key={goal.id} className="border-t border-line first:border-t-0">
-              <Link to={`/okrs/${goal.id}`} className={`block space-y-2 px-4 py-3 transition-colors hover:bg-surface-2 sm:space-y-0 sm:px-5 sm:py-0 ${COLUMNS}`}>
+              <Link to={`/okrs/${goal.id}`} onClick={beside?.onLink(goal.id)} aria-current={beside?.id === goal.id || undefined} className={`block space-y-2 px-4 py-3 transition-colors hover:bg-surface-2 ${beside?.id === goal.id ? 'bg-surface-2' : ''} sm:space-y-0 sm:px-5 sm:py-0 ${COLUMNS}`}>
                 <span className="flex min-w-0 items-start gap-2 self-center sm:py-3" style={{ paddingLeft: depth * 20 }}>
                   {depth > 0 && <CornerDownRight className="mt-0.5 h-3.5 w-3.5 shrink-0 text-fg-3" aria-label="Supports the goal above" />}
                   <span className="min-w-0 flex-1">
                     <span className={`block truncate text-sm text-fg ${depth === 0 && depths ? 'font-medium' : ''}`}>{goal.title}</span>
-                    {detail && <Detail goal={goal} />}
+                    {detail && <Detail goal={goal} short={Boolean(beside?.id)} />}
                   </span>
                 </span>
                 <span className="relative flex min-h-[14px] items-center" role="img" aria-label={`${pct}% done, ${Math.round(today)}% of the cycle passed`}>

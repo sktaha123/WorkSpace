@@ -18,7 +18,7 @@ import PageHeader from '../components/PageHeader';
 import { SkeletonBody } from '../components/SkeletonLoader';
 import DayStrand from '../components/home/DayStrand';
 import { plural } from '../components/home/homeData';
-import { Section, Team } from '../components/phone/PhoneHome';
+import { Section, Team } from '../components/home/HomeScreen';
 import { takenText } from '../components/photos/ProofPhoto';
 import Avatar from '../components/ui/Avatar';
 import ThreadCheck from '../components/ui/ThreadCheck';

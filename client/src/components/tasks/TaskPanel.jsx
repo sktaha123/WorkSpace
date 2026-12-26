@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { WriteIcon } from '../Icons';
-import Modal from '../Modal';
+import SidePanel from '../ui/SidePanel';
 import GoalSelect from '../okr/GoalSelect';
 import MoreMenu from '../ui/MoreMenu';
 import Avatar from '../ui/Avatar';
@@ -16,7 +16,7 @@ import SentBack from './SentBack';
 import TaskNotes from './TaskNotes';
 import { STAGES, dueOf, nextStep, priorityOf, subtaskCount, tickedAt } from './taskMeta';
 
-/** One task: what it is, where it stands and its steps. A side panel on desktop, a bottom sheet on phones. */
+/** One task: what it is, where it stands and its steps. Beside the list on a computer, a sheet on phones. */
 export default function TaskPanel({ task: current, company, decides, canDelete, isMine, onEdit, onStuck, onGoOn, onPhoto, onClose, onGoal, onMove, onAddSubtask, onToggleSubtask, onDeleteSubtask, onDelete }) {
   const has = useFeatures();
   const { user } = useAuth();
@@ -49,11 +49,9 @@ export default function TaskPanel({ task: current, company, decides, canDelete, 
   };
 
   return (
-    <Modal
-      isOpen
+    <SidePanel
       onClose={onClose}
       title={task.projects?.name || 'Task'}
-      variant="sheet"
       footer={step && <button type="button" onClick={() => onMove(task.id, step.status)} className="ws-btn-primary">{step.label}</button>}
     >
       <div className="space-y-6">
@@ -170,6 +168,6 @@ export default function TaskPanel({ task: current, company, decides, canDelete, 
 
         <TaskNotes key={task.id} companyId={company.id} taskId={task.id} />
       </div>
-    </Modal>
+    </SidePanel>
   );
 }

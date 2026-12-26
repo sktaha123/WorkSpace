@@ -24,13 +24,16 @@ import useView from '../hooks/useView';
 import PageTabs from '../components/PageTabs';
 import GoalWork from '../components/okr/GoalWork';
 import useLookups from '../components/okr/useLookups';
-import { RouteSkeleton } from '../components/SkeletonLoader';
+import { RouteSkeleton, SkeletonBody } from '../components/SkeletonLoader';
 
 const MAX_KEY_RESULTS = 10;
 
-export default function ObjectiveDetail() {
+/** One goal. As a page of its own, or beside the list of goals: then `id` says which, and `onClose` and `onGoal` stay in the list. */
+export default function ObjectiveDetail({ id, onClose, onGoal }) {
   const confirm = useConfirm();
-  const { objectiveId } = useParams();
+  const params = useParams();
+  const objectiveId = id || params.objectiveId;
+  const beside = Boolean(id);
   const navigate = useNavigate();
   const { user, activeCompany } = useAuth();
   const { role, isOwner, isSuperAdmin } = usePermissions();
@@ -103,7 +106,7 @@ export default function ObjectiveDetail() {
   };
   const remove = async () => {
     if (!(await confirm({ title: 'Delete this draft goal?', message: 'This cannot be undone.', confirmLabel: 'Delete', tone: 'danger' }))) return;
-    try { await okrApi.deleteObjective(companyId, objective.id); toast.success('Goal deleted'); navigate('/okrs'); }
+    try { await okrApi.deleteObjective(companyId, objective.id); toast.success('Goal deleted'); if (beside) onClose(); else navigate('/okrs'); }
     catch (err) { toast.error(errorMessage(err, 'Could not delete.')); }
   };
   const removeKr = async (kr) => {
@@ -112,13 +115,13 @@ export default function ObjectiveDetail() {
     catch (err) { toast.error(errorMessage(err, 'Could not delete.')); }
   };
 
-  if (state.loading) return <RouteSkeleton />;
+  if (state.loading) return beside ? <SkeletonBody /> : <RouteSkeleton />;
   if (state.notFound) {
     return (
       <div className="px-4 sm:px-6 lg:px-8 py-10 text-center">
         <p className="text-base font-semibold text-fg mb-1">Goal not found</p>
         <p className="text-xs text-fg-3 mb-4">It may have been deleted, or it belongs to another company.</p>
-        <Link to="/okrs" className="ws-btn-secondary">Back to goals</Link>
+        {beside ? <button type="button" className="ws-btn-secondary" onClick={onClose}>Close</button> : <Link to="/okrs" className="ws-btn-secondary">Back to goals</Link>}
       </div>
     );
   }
@@ -135,10 +138,10 @@ export default function ObjectiveDetail() {
   const p = objective.progress;
   const timing = cycleTiming(cycle);
   return (
-    <div className="w-full max-w-5xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
-      <Link to="/okrs" className="max-lg:hidden inline-flex items-center gap-1.5 text-xs font-bold text-fg-3 hover:text-fg">
+    <div className={`@container w-full space-y-6 ${beside ? '' : 'max-w-5xl px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8'}`}>
+      {!beside && <Link to="/okrs" className="max-lg:hidden inline-flex items-center gap-1.5 text-xs font-bold text-fg-3 hover:text-fg">
         <ArrowLeft className="w-4 h-4" aria-hidden="true" /> All goals
-      </Link>
+      </Link>}
 
       {(isArchived || isClosed) && (
         <div className="rounded-lg bg-surface-2 px-4 py-3 text-sm text-fg-2" role="status">
@@ -151,11 +154,11 @@ export default function ObjectiveDetail() {
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             {objective.parent && (
-              <Link to={`/okrs/${objective.parent.id}`} className="text-xs font-bold text-fg-3 hover:text-fg block mb-1 truncate">
+              <Link to={`/okrs/${objective.parent.id}`} onClick={onGoal?.(objective.parent.id)} className="text-xs font-bold text-fg-3 hover:text-fg block mb-1 truncate">
                 Supports: {objective.parent.title}
               </Link>
             )}
-            <PageTitle>{objective.title}</PageTitle>
+            {beside ? <h3 className="break-words font-display text-2xl font-medium leading-[1.12] tracking-[-0.02em] text-fg">{objective.title}</h3> : <PageTitle>{objective.title}</PageTitle>}
             <div className="flex flex-wrap items-center gap-2 mt-2">
               <span className="ws-badge ws-badge-gray">{LEVEL_LABELS[objective.level]}</span>
               {objective.status !== 'ACTIVE' && <span className="ws-badge ws-badge-gray">{STATUS_LABELS[objective.status]}</span>}
@@ -206,7 +209,7 @@ export default function ObjectiveDetail() {
               const showRaw = raw !== undefined && raw !== null && (Number(raw) > 100 || Number(raw) < 0);
               return (
                 <div key={k.id} className="p-4">
-                  <div className="flex flex-col md:flex-row md:items-center gap-3 justify-between">
+                  <div className="flex flex-col @xl:flex-row @xl:items-center gap-3 justify-between">
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-bold text-fg break-words">{k.title}</p>
                       <p className="text-2xs text-fg-3 font-semibold mt-0.5">
@@ -223,7 +226,7 @@ export default function ObjectiveDetail() {
                       <div className="mt-3 max-w-md"><ProgressBar value={pct} elapsed={p?.elapsed_pct} thin label={`Progress of ${k.title}`} /></div>
                     </div>
                     <div className="flex items-center gap-3 shrink-0 flex-wrap">
-                      <div className="text-left md:text-right">
+                      <div className="text-left max-@xl:mr-auto @xl:text-right">
                         <p className="text-xs font-semibold text-fg">
                           {formatValue(k, k.current_value)} <span className="font-normal text-fg-3">/ {formatValue(k, k.target_value)}</span>
                         </p>
@@ -272,7 +275,7 @@ export default function ObjectiveDetail() {
           </h2>
           <div className="ws-section divide-y divide-line">
             {objective.children.map((c) => (
-              <Link key={c.id} to={`/okrs/${c.id}`} className="p-4 flex items-center justify-between gap-3 hover:bg-surface-2 transition">
+              <Link key={c.id} to={`/okrs/${c.id}`} onClick={onGoal?.(c.id)} className="p-4 flex items-center justify-between gap-3 hover:bg-surface-2 transition">
                 <div className="min-w-0">
                   <p className="text-sm font-bold text-fg truncate">{c.title}</p>
                   <p className="text-2xs text-fg-3 font-semibold">{LEVEL_LABELS[c.level]}{c.owner?.name ? ` · ${c.owner.name}` : ''}</p>

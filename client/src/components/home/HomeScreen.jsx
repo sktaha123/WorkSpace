@@ -4,25 +4,47 @@ import { Check, ChevronRight } from 'lucide-react';
 import useMarkPresent from '../../hooks/useMarkPresent';
 import { healthMeta } from '../../utils/okr';
 import { cycleTiming } from '../../utils/cycle';
-import { timeOf } from '../home/homeData';
+import { DO_NEXT_LIMIT, timeOf } from './homeData';
+import { useIsPhone } from '../../hooks/useIsPhone';
+import PageTitle from '../PageTitle';
 import { Spinner } from '../Brand';
-import { ProgressRow, ProjectItem } from './ProgressRow';
+import { ProgressRow, ProjectItem } from '../phone/ProgressRow';
 import { shortDate } from '../../utils/project';
 import Avatar from '../ui/Avatar';
 import Segmented from '../ui/Segmented';
 import useChoice from '../../hooks/useChoice';
-import DayStrand from '../home/DayStrand';
+import DayStrand from './DayStrand';
 
 const FIRST = 4;
 const FEW = 3; // goals and projects have pages of their own
 const clock = (value) => timeOf(value).replace(/^0/, '');
+
+/** The top of Home and its columns. `side` is only there on computers. */
+export function HomeFrame({ title, note, strand, evening, setup, side, children }) {
+  return (
+    <div className="space-y-8 px-4 py-4 sm:px-6 lg:space-y-10 lg:px-8 lg:py-6">
+      <header>
+        <PageTitle>{title}</PageTitle>
+        {note && <p className="mt-1 text-sm text-fg-3">{note}</p>}
+        {strand && <DayStrand {...strand} className="mt-2" />}
+        {evening}
+      </header>
+      {setup}
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-x-16">
+        <div className="min-w-0 space-y-8 lg:space-y-10">{children}</div>
+        {side && <div className="min-w-0 space-y-8 lg:space-y-10">{side}</div>}
+      </div>
+    </div>
+  );
+}
+
 export function Section({ id, title, note, to, link = 'See all', children }) {
   return (
     <section aria-labelledby={id} className="ws-section">
       <div className="flex items-baseline justify-between gap-4 border-b border-line px-4 pb-3 sm:px-5">
         <h2 id={id} className="shrink-0 text-sm font-semibold text-fg">{title}</h2>
         {note && <p className="min-w-0 flex-1 truncate text-xs text-fg-3">{note}</p>}
-        {to && <Link to={to} className="-my-3 shrink-0 py-3 text-xs font-medium text-fg-3 active:opacity-60">{link}</Link>}
+        {to && <Link to={to} className="-my-3 shrink-0 py-3 text-xs font-medium text-fg-3 hover:text-fg active:opacity-60">{link}</Link>}
       </div>
       {children}
     </section>
@@ -59,7 +81,7 @@ export function Day({ companyId, failed, log, closed, onMarked }) {
             {marking ? <><Spinner className="w-4" /> Saving…</> : 'Mark present'}
           </button>
         )}
-        <Link to="/leaves" className="shrink-0 py-3 text-xs font-medium text-fg-3 active:opacity-60">Request leave</Link>
+        <Link to="/leaves" className="shrink-0 py-3 text-xs font-medium text-fg-3 hover:text-fg active:opacity-60">Request leave</Link>
       </div>
       {tomorrow}
     </section>
@@ -81,7 +103,7 @@ function NextRow({ item, onCheckin }) {
       </span>
     </>
   );
-  const className = 'px-4 sm:px-5 flex w-full items-center gap-3 py-3 text-left';
+  const className = 'px-4 sm:px-5 flex w-full items-center gap-3 py-3 text-left transition-colors lg:hover:bg-surface-2';
   return item.keyResult ? (
     <button type="button" className={className} onClick={() => onCheckin(item.keyResult)}>
       {body}<span className="ws-btn-secondary shrink-0 !min-h-0 !px-2.5 !py-1 !text-xs">Check in</span>
@@ -91,15 +113,15 @@ function NextRow({ item, onCheckin }) {
   );
 }
 
-function DoNext({ items, failed, onCheckin }) {
+function DoNext({ items, failed, onCheckin, first }) {
   const [all, setAll] = useState(false);
   return (
     <Section id="do-next" title="Do next">
       {failed ? <Quiet role="alert">Your tasks did not load.</Quiet> : items.length === 0 ? <Quiet>Nothing is assigned to you right now.</Quiet> : (
         <ul className="divide-y divide-line">
-          {(all ? items : items.slice(0, FIRST)).map((item) => <li key={item.key}><NextRow item={item} onCheckin={onCheckin} /></li>)}
-          {!all && items.length > FIRST && (
-            <li><button type="button" className="px-4 sm:px-5 w-full py-3 text-left text-xs font-medium text-fg-3" onClick={() => setAll(true)}>Show {items.length - FIRST} more</button></li>
+          {(all ? items : items.slice(0, first)).map((item) => <li key={item.key}><NextRow item={item} onCheckin={onCheckin} /></li>)}
+          {!all && items.length > first && (
+            <li><button type="button" className="px-4 sm:px-5 w-full py-3 text-left text-xs font-medium text-fg-3" onClick={() => setAll(true)}>Show {items.length - first} more</button></li>
           )}
         </ul>
       )}
@@ -146,7 +168,7 @@ function Goals({ goals, cycle }) {
 const STANDING = { goals: { label: 'Goals', to: '/okrs' }, projects: { label: 'Projects', to: '/projects' } };
 
 /** How things stand, after what needs doing: goals or projects, one at a time. Remembers which one was open. */
-function Standing({ goals, projects, cycle }) {
+export function Standing({ goals, projects, cycle }) {
   const kinds = [goals !== undefined && 'goals', projects !== undefined && 'projects'].filter(Boolean);
   const [kind, choose] = useChoice('ws_home_standing', kinds);
   if (!kind) return null;
@@ -157,7 +179,7 @@ function Standing({ goals, projects, cycle }) {
         {kinds.length > 1
           ? <Segmented label="How things stand" options={kinds.map((value) => ({ value, label: STANDING[value].label }))} value={kind} onChange={choose} />
           : <h2 className="text-sm font-semibold text-fg">{label}</h2>}
-        <Link to={to} className="-my-3 shrink-0 py-3 text-xs font-medium text-fg-3 active:opacity-60">See all</Link>
+        <Link to={to} className="-my-3 shrink-0 py-3 text-xs font-medium text-fg-3 hover:text-fg active:opacity-60">See all</Link>
       </div>
       {kind === 'goals' ? <Goals goals={goals} cycle={cycle} /> : <Projects projects={projects} />}
     </section>
@@ -177,11 +199,11 @@ export function Team({ people, closed = false, title = 'Team today' }) {
     <section aria-labelledby="team-today" className="border-t border-line pt-4">
       <div className="flex items-baseline justify-between gap-4">
         <h2 id="team-today" className="text-sm font-semibold text-fg">{title} <span className="ml-1 font-normal text-fg-3">{people.filter((p) => p.state === 'IN').length} of {people.length} in</span></h2>
-        <Link to="/attendance" className="-my-3 shrink-0 py-3 text-xs font-medium text-fg-3 active:opacity-60">See all</Link>
+        <Link to="/attendance" className="-my-3 shrink-0 py-3 text-xs font-medium text-fg-3 hover:text-fg active:opacity-60">See all</Link>
       </div>
-      <ul className="-mx-4 mt-3 flex gap-1 overflow-x-auto px-4 pb-1 pt-1 [scrollbar-width:none] sm:-mx-6 sm:px-6">
+      <ul className="-mx-4 mt-3 flex gap-1 overflow-x-auto px-4 pb-1 pt-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:-mx-1 lg:flex-wrap lg:gap-y-4 lg:overflow-visible lg:px-0">
         {sorted.slice(0, 12).map((p) => (
-          <li key={p.id} className="w-[4.75rem] shrink-0 text-center">
+          <li key={p.id} className="w-[4.75rem] shrink-0 text-center lg:w-[4.5rem]">
             <Avatar name={p.name} src={p.avatar} size="lg" className={`ring-2 ring-offset-2 ring-offset-canvas ${TEAM[p.state].ring} ${p.state === 'OUT' ? 'opacity-45' : ''}`} />
             <span className="mt-1.5 block truncate text-xs text-fg-2">{p.name.split(' ')[0]}</span>
             <span className={`block truncate text-2xs ${TEAM[p.state].text}`}>{p.state === 'IN' ? clock(p.at) || 'In' : p.state === 'LEAVE' ? 'On leave' : closed ? 'Day off' : 'Not marked'}</span>
@@ -213,40 +235,29 @@ export function KeyResults({ list, onCheckin }) {
 }
 
 /**
- * Home on a phone, for everyone. It answers "what needs me today?" first: your day, what is stuck, what to do.
- * Then the team, and how goals and projects stand. Every block is one
- * heading, one line and its rows, and a row says each thing once.
- * strand: { done, total } of today. evening: a link under it. counts: [{ label, value, to, tone }]. counts, projects, goals, team, keyResults and stuck are left out when not passed.
+ * Home, for everyone who runs something. It answers "what needs me today?" first: your day, what is stuck, what to do.
+ * Then the team, and how goals and projects stand. Every block is one heading, one line and its rows, and a row says
+ * each thing once. On a computer the same blocks stand in two columns: the work, and beside it the day and the team.
+ * strand: { done, total } of today. evening: a link under it. goals, projects, team, keyResults and stuck are left out when not passed.
  */
-export default function PhoneHome({ title, note, strand, evening, setup, counts, day, items, tasksFailed, onCheckin, projects, goals, cycle, team, keyResults, stuck }) {
+export default function HomeScreen({ title, note, strand, evening, setup, day, items, tasksFailed, onCheckin, projects, goals, cycle, team, keyResults, stuck }) {
+  const isPhone = useIsPhone();
+  const today = <Day {...day} />;
+  const next = <DoNext items={items} failed={tasksFailed} onCheckin={onCheckin} first={isPhone ? FIRST : DO_NEXT_LIMIT} />;
+  const results = keyResults?.length > 0 && <KeyResults list={keyResults} onCheckin={onCheckin} />;
+  const faces = team && <Team people={team} closed={Boolean(day.closed?.today)} />;
+  const standing = <Standing goals={goals} projects={projects} cycle={cycle} />;
   return (
-    <div className="space-y-8 px-4 py-4 sm:px-6">
-      <header>
-        <h1 className="font-display text-4xl font-medium leading-[1.1] tracking-[-0.025em] text-fg">{title}</h1>
-        <p className="mt-1 text-sm text-fg-3">{note}</p>
-        <DayStrand {...strand} className="mt-2" />
-        {evening}
-      </header>
-
-      {setup}
-
-      <Day {...day} />
+    <HomeFrame
+      title={title} note={note} strand={strand} evening={evening} setup={setup}
+      side={!isPhone && <>{today}{faces}{results}</>}
+    >
+      {isPhone && today}
       {stuck}
-      <DoNext items={items} failed={tasksFailed} onCheckin={onCheckin} />
-      {keyResults?.length > 0 && <KeyResults list={keyResults} onCheckin={onCheckin} />}
-
-      {team && <Team people={team} closed={Boolean(day.closed?.today)} />}
-      {counts && <ul aria-label="At a glance" className="grid auto-cols-fr grid-flow-col gap-x-3 border-y border-line">
-          {counts.map(({ label, value, to, tone = 'text-fg' }) => (
-            <li key={label}>
-              <Link to={to} className="flex flex-col gap-2 py-4 active:opacity-60">
-                <span className={`text-3xl font-semibold !leading-none tracking-tight tabular-nums ${value ? tone : 'text-fg-3'}`}>{value ?? '–'}</span>
-                <span className="text-xs text-fg-3">{label}</span>
-              </Link>
-            </li>
-          ))}
-        </ul>}
-      <Standing goals={goals} projects={projects} cycle={cycle} />
-    </div>
+      {next}
+      {isPhone && results}
+      {isPhone && faces}
+      {standing}
+    </HomeFrame>
   );
 }

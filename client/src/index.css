@@ -393,6 +393,8 @@ html, body {
 /* Phones: dialogs come up from the bottom edge. */
 @keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
 .animate-sheet-up { animation: sheetUp var(--duration-slow) var(--ease-ws) both; }
+@keyframes sideIn { from { transform: translateX(16px); opacity: 0; } to { transform: none; opacity: 1; } }
+.animate-side-in { animation: sideIn var(--duration-base) var(--ease-ws) both; }
 .animate-sheet-in { animation: sheetIn var(--duration-slow) var(--ease-ws) both; }
 
 @keyframes slideDown { from { opacity: 0; transform: translateY(-8px) scale(0.98); } to { opacity: 1; transform: none; } }

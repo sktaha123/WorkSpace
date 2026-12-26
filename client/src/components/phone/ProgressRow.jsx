@@ -11,7 +11,7 @@ const URGENT = { CRITICAL: { text: 'Critical', tone: 'text-bad' }, HIGH: { text:
 export function ProgressRow({ to, title, value, elapsed, bar, note, tone = 'text-fg-3', badge, people = [], supports = false }) {
   return (
     <li>
-      <Link to={to} className="px-4 sm:px-5 block py-3.5">
+      <Link to={to} className="block px-4 py-3.5 transition-colors sm:px-5 lg:hover:bg-surface-2">
         <span className="flex items-baseline justify-between gap-3">
           <span className="flex min-w-0 items-baseline gap-2">
             {supports && <CornerDownRight className="h-3.5 w-3.5 shrink-0 self-center text-fg-3" aria-label="Supports the goal above" />}
@@ -35,7 +35,7 @@ export function ProgressRow({ to, title, value, elapsed, bar, note, tone = 'text
   );
 }
 
-/** A project on a phone. `withPeople` adds who is on it and marks the important ones. */
+/** A project in a list. `withPeople` adds who is on it and marks the important ones. */
 export function ProjectItem({ project, withPeople = false }) {
   const { progress, deadline, elapsed, pace } = projectPace(project);
   const { label, text } = PROJECT_PACE[pace];

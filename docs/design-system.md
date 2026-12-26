@@ -44,6 +44,8 @@ Text: Lexend in six sizes, 12, 13, 14, 16, 24, 36 (phones 12, 13, 15, 17, 22, 34
 | The parts of one page | `components/PageTabs.jsx`, the same switch as below, with `hooks/useView.js` (kept in the address as `?show=`) |
 | Switching views or filters | `components/ui/Segmented.jsx` |
 | What is not done every day | `components/ui/MoreMenu.jsx`, the "⋯" beside a title (`more` of `PageHeader`) or at the end of a row: edit, archive, delete, export. A panel on computers, a sheet on phones |
+| Home | `components/home/HomeScreen.jsx`, the same blocks on every screen: one column on phones, two on computers |
+| What opens from a list | `components/ui/SidePanel.jsx`: from 1280px beside the list, which stays usable; narrower, a sheet. `hooks/useBeside.js` keeps it in the address |
 | Narrowing a list | `components/ui/Filters.jsx`: one button. What is chosen takes the place of its name |
 | A number with a label | `components/ui/Stat.jsx` |
 | Cards, buttons, badges, inputs | `ws-card`, `ws-btn-primary` / `-secondary` / `-dark` / `-danger` (destructive confirmations only), `ws-badge` + colour, `ws-input` |
@@ -70,7 +72,7 @@ Text: Lexend in six sizes, 12, 13, 14, 16, 24, 36 (phones 12, 13, 15, 17, 22, 34
 - No boxed cards here either: flat, full-width rows and hairlines.
 - On a manager's Home the team is a row of faces, who is in first, with a ring for present or on leave.
 - A choice that staff make in a hurry has a picture beside its words (`StuckSheet.jsx`).
-- On Home (`components/phone/PhoneHome.jsx`) a row says each thing once: a name, the pace bar, one line on how that is going. The Projects page uses the same row (`components/phone/ProgressRow.jsx`) with the people added. Description, budget and task counts are on the project's own page.
+- On Home (`components/home/HomeScreen.jsx`) a row says each thing once: a name, the pace bar, one line on how that is going. The Projects page uses the same row (`components/phone/ProgressRow.jsx`) with the people added. Description, budget and task counts are on the project's own page.
 - Wide tables get a phone shape. Attendance is a month calendar with the chosen day's people under it (`components/phone/PhoneAttendance.jsx`).
 - A row shows information and one action. Rarer actions, such as a member's role, open in a sheet.
 - Toolbars wrap; nothing is cut off at the screen edge.
