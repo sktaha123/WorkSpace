@@ -23,7 +23,6 @@ import { clearComeBack, comeBackTo } from '../services/comeBack';
 import AccountClosing from '../components/account/AccountClosing';
 import { fetchPages } from '../pages/main';
 import { SIDE_HOST } from '../components/ui/SidePanel';
-import Aurora from '../components/Aurora';
 
 const CommandPalette = lazy(() => import('../components/CommandPalette'));
 
@@ -90,7 +89,6 @@ export default function MainLayout() {
     <LiveProvider>
     <TourProvider>
       <div className="fixed inset-0 flex h-dvh w-screen overflow-hidden ws-ambient ws-app text-fg antialiased">
-        {!isPhone && <Aurora />}
         {!isPhone && <Sidebar onSearch={openCommand} />}
 
         <div className="flex min-w-0 flex-1 flex-col">

@@ -14,11 +14,11 @@ export function ThemeSwitch() {
   );
 }
 
-/** The aurora and the see-through panels, together. */
+/** The see-through bars, on or solid. */
 export function EffectsSwitch() {
   return (
     <Segmented
-      label="Background effects"
+      label="See-through bars"
       value={useBackgroundEffects()}
       onChange={setEffects}
       options={[{ value: 'on', label: 'On' }, { value: 'off', label: 'Off' }]}

@@ -16,7 +16,6 @@ import EmptyState from '../components/EmptyState';
 import LoadFailed from '../components/LoadFailed';
 import PageHeader from '../components/PageHeader';
 import { SkeletonBody } from '../components/SkeletonLoader';
-import DayStrand from '../components/home/DayStrand';
 import { plural } from '../components/home/homeData';
 import { Section, Team } from '../components/home/HomeScreen';
 import { takenText } from '../components/photos/ProofPhoto';
@@ -235,28 +234,26 @@ function Summary() {
   );
 
   return (
-    <div className="space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+    <div className="space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader title={isToday ? 'Today' : dayText(summary.day, { weekday: 'long' })} description={summary ? (isToday || isPhone ? longDay(summary.day) : dayText(summary.day, { day: 'numeric', month: 'long' })) : ''} keepDescription />
       {failed ? <LoadFailed onRetry={reload} /> : loading || !summary ? <SkeletonBody shape="cards" /> : (
-        <div aria-busy={refreshing} className={`space-y-6 transition-opacity delay-150 sm:space-y-8 ${refreshing ? 'opacity-50' : ''}`}>
-          <div>
+        <div aria-busy={refreshing} className={`space-y-3 transition-opacity delay-150 lg:space-y-4 ${refreshing ? 'opacity-50' : ''}`}>
+          <div className="ws-section p-4 sm:p-5">
             <div className="flex items-center justify-between gap-4">
-              <p className="min-w-0 font-display text-3xl font-medium leading-tight tracking-tight text-fg">{headline(summary, isToday)}</p>
+              <p className="min-w-0 text-[2rem] font-medium leading-[1.05] tracking-[-0.045em] lg:text-3xl text-fg">{headline(summary, isToday)}</p>
               {arrows}
             </div>
             {summary.holiday && <p className="mt-1 text-sm text-fg-2">{isToday ? 'Closed today' : 'Closed'}: {summary.holiday}</p>}
-            {/* What was left on an earlier day is not known, so only today has its threads. */}
-            {isToday && total > 0 && <DayStrand done={summary.finished.length} total={total} className="mt-1" />}
             <a href={`https://wa.me/?text=${encodeURIComponent(messageOf(activeCompany.name, summary))}`} target="_blank" rel="noreferrer" className="ws-btn-secondary mt-3 max-lg:min-h-12 max-lg:w-full"><Share className="h-4 w-4" /> Share on WhatsApp</a>
           </div>
           {isPhone && <PageTabs views={views} view={view} onChange={open} />}
-          <div className="grid grid-cols-1 items-start gap-y-8 lg:grid-cols-2 lg:gap-x-14">
-            <div className="min-w-0 space-y-8">
+          <div className="grid grid-cols-1 items-start gap-y-3 lg:gap-y-4 lg:grid-cols-2 lg:gap-x-4">
+            <div className="min-w-0 space-y-3 lg:space-y-4">
               {show('finished') && <Finished tasks={summary.finished} isToday={isToday} />}
               {show('customers') && <WorkFor customers={summary.workFor || []} day={summary.day} hint={isToday && total > 0} />}
               {show('customers') && <Customers answers={summary.customers} />}
             </div>
-            <div className="min-w-0 space-y-8">
+            <div className="min-w-0 space-y-3 lg:space-y-4">
               {isToday && show('left') && <Left tasks={summary.left} today={summary.today} companyId={companyId} onMoved={() => reload({ quiet: true })} />}
               {show('team') && <Team people={summary.people} title="Who was in" closed={Boolean(summary.holiday)} />}
               {summary.tomorrow && show('tomorrow') && <Tomorrow {...summary.tomorrow} />}

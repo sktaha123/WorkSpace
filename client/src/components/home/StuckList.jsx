@@ -64,7 +64,7 @@ export default function StuckList({ companyId, tasks, onChanged }) {
 
   return (
     <section className="ws-section" aria-labelledby="stuck">
-      <h2 id="stuck" className="border-b border-line px-4 pb-3 text-sm font-semibold text-fg sm:px-5">{tasks.length === 1 ? 'Someone is stuck' : `${tasks.length} tasks are stuck`}</h2>
+      <h2 id="stuck" className="ws-h px-4 pb-2 pt-4 sm:px-5 sm:pt-5">{tasks.length === 1 ? 'Someone is stuck' : `${tasks.length} tasks are stuck`}</h2>
       <ul className="divide-y divide-line">
         {tasks.map((task) => {
           const name = task.assignee?.name || task.assignee?.username || 'Member';

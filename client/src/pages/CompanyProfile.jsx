@@ -200,7 +200,7 @@ function Settings() {
   const people = companyDetails?.company_members || [];
 
   return (
-    <div className="w-full max-w-5xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+    <div className="w-full max-w-5xl space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
       <SettingsLayout
         header={(
           <PageHeader

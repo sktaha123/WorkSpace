@@ -1,6 +1,6 @@
 import Segmented from '../ui/Segmented';
 
-const LABEL = 'mb-1.5 block text-xs font-bold text-fg-2';
+const LABEL = 'mb-1.5 block text-sm font-medium text-fg-2';
 const KINDS = [{ value: 'NUMERIC', label: 'Number' }, { value: 'PERCENT', label: 'Percent' }, { value: 'BINARY', label: 'Done or not' }];
 const HINTS = { BINARY: 'It is 0% until somebody marks it as done.', LATER: 'The goal stays at 0% until you add a way to measure it.' };
 

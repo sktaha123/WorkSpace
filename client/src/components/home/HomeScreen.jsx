@@ -13,26 +13,24 @@ import { shortDate } from '../../utils/project';
 import Avatar from '../ui/Avatar';
 import Segmented from '../ui/Segmented';
 import useChoice from '../../hooks/useChoice';
-import DayStrand from './DayStrand';
 
 const FIRST = 4;
 const FEW = 3; // goals and projects have pages of their own
 const clock = (value) => timeOf(value).replace(/^0/, '');
 
 /** The top of Home and its columns. `side` is only there on computers. */
-export function HomeFrame({ title, note, strand, evening, setup, side, children }) {
+export function HomeFrame({ title, note, evening, setup, side, children }) {
   return (
-    <div className="space-y-8 px-4 py-4 sm:px-6 lg:space-y-10 lg:px-8 lg:py-6">
+    <div className="space-y-6 px-4 py-4 sm:px-6 lg:space-y-8 lg:px-8 lg:py-6">
       <header>
         <PageTitle>{title}</PageTitle>
-        {note && <p className="mt-1 text-sm text-fg-3">{note}</p>}
-        {strand && <DayStrand {...strand} className="mt-2" />}
+        {note && <p className="mt-2 text-lg text-fg-2">{note}</p>}
         {evening}
       </header>
       {setup}
-      {children && <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-x-16">
-        <div className="min-w-0 space-y-8 lg:space-y-10">{children}</div>
-        {side && <div className="min-w-0 space-y-8 lg:space-y-10">{side}</div>}
+      {children && <div className="lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:items-start lg:gap-x-4">
+        <div className="min-w-0 space-y-3 lg:space-y-4">{children}</div>
+        {side && <div className="min-w-0 space-y-3 lg:space-y-4">{side}</div>}
       </div>}
     </div>
   );
@@ -41,8 +39,8 @@ export function HomeFrame({ title, note, strand, evening, setup, side, children 
 export function Section({ id, title, note, to, link = 'See all', children }) {
   return (
     <section aria-labelledby={id} className="ws-section">
-      <div className="flex items-baseline justify-between gap-4 border-b border-line px-4 pb-3 sm:px-5">
-        <h2 id={id} className="shrink-0 text-sm font-semibold text-fg">{title}</h2>
+      <div className="flex items-baseline justify-between gap-4 px-4 pb-1.5 pt-4 sm:px-5 lg:pt-5">
+        <h2 id={id} className="ws-h shrink-0">{title}</h2>
         {note && <p className="min-w-0 flex-1 truncate text-xs text-fg-3">{note}</p>}
         {to && <Link to={to} className="-my-3 shrink-0 py-3 text-xs font-medium text-fg-3 hover:text-fg active:opacity-60">{link}</Link>}
       </div>
@@ -70,11 +68,11 @@ export function Day({ companyId, failed, log, closed, onMarked }) {
   }
   return (
     <section aria-label="Your day">
-      <div className="flex min-h-11 items-center justify-between gap-3">
+      <div className="ws-section flex min-h-16 items-center justify-between gap-3 px-4 py-3 sm:px-5">
         {failed ? <p className="text-sm text-fg-3" role="alert">Attendance did not load.</p> : log ? (
-          <p className="flex min-w-0 items-center gap-2 text-sm text-fg">
-            <Check className="h-4 w-4 shrink-0 text-ok" strokeWidth={2.5} />
-            <span className="truncate">Present{log.clock_in ? ` since ${clock(log.clock_in)}` : ''}</span>
+          <p className="flex min-w-0 items-center gap-3 text-fg">
+            <span className="grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-ok text-surface"><Check className="h-4.5 w-4.5" strokeWidth={3} /></span>
+            <span className="ws-h"><span className="whitespace-nowrap">You are in{log.clock_in && ','}</span>{log.clock_in && <> <span className="whitespace-nowrap text-fg-3">{clock(log.clock_in)}</span></>}</span>
           </p>
         ) : (
           <button type="button" className="ws-btn-primary" onClick={markPresent} disabled={marking}>
@@ -96,9 +94,9 @@ const noteOf = ({ meta, due, late, today, project }) => (due
 function NextRow({ item, onCheckin }) {
   const body = (
     <>
-      <item.icon className={`h-5 w-5 shrink-0 ${item.tag ? 'text-bad' : 'text-fg-3'}`} />
+      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${item.tag ? 'bg-bad-soft text-bad' : 'bg-surface-2 text-fg'}`}><item.icon className="h-5 w-5" /></span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm text-fg">{item.title}</span>
+        <span className="block truncate text-base font-medium text-fg">{item.title}</span>
         <span className={`block truncate text-xs ${item.tag ? 'text-bad' : 'text-fg-3'}`}>{noteOf(item)}</span>
       </span>
     </>
@@ -175,10 +173,10 @@ export function Standing({ goals, projects, cycle }) {
   const { label, to } = STANDING[kind];
   return (
     <section aria-label="How things stand" className="ws-section">
-      <div className="flex min-h-11 items-center justify-between gap-4 border-b border-line px-4 pb-3 sm:px-5">
+      <div className="flex min-h-11 items-center justify-between gap-4 px-4 pb-1 pt-4 sm:px-5 lg:pt-5">
         {kinds.length > 1
           ? <Segmented label="How things stand" options={kinds.map((value) => ({ value, label: STANDING[value].label }))} value={kind} onChange={choose} />
-          : <h2 className="text-sm font-semibold text-fg">{label}</h2>}
+          : <h2 className="ws-h">{label}</h2>}
         <Link to={to} className="-my-3 shrink-0 py-3 text-xs font-medium text-fg-3 hover:text-fg active:opacity-60">See all</Link>
       </div>
       {kind === 'goals' ? <Goals goals={goals} cycle={cycle} /> : <Projects projects={projects} />}
@@ -196,20 +194,21 @@ const TEAM = {
 export function Team({ people, closed = false, title = 'Team today' }) {
   const sorted = [...people].sort((a, b) => TEAM[a.state].order - TEAM[b.state].order || String(a.at || '').localeCompare(String(b.at || '')));
   return (
-    <section aria-labelledby="team-today" className="border-t border-line pt-4">
+    <section aria-labelledby="team-today" className="ws-section px-4 py-4 sm:px-5 lg:py-5">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 id="team-today" className="text-sm font-semibold text-fg">{title} <span className="ml-1 font-normal text-fg-3">{people.filter((p) => p.state === 'IN').length} of {people.length} in</span></h2>
+        <h2 id="team-today" className="ws-h">{title}</h2>
         <Link to="/attendance" className="-my-3 shrink-0 py-3 text-xs font-medium text-fg-3 hover:text-fg active:opacity-60">See all</Link>
       </div>
-      <ul className="-mx-4 mt-3 flex gap-1 overflow-x-auto px-4 pb-1 pt-1 [scrollbar-width:none] sm:-mx-6 sm:px-6 lg:-mx-1 lg:flex-wrap lg:gap-y-4 lg:overflow-visible lg:px-0">
-        {sorted.slice(0, 12).map((p) => (
-          <li key={p.id} className="w-[4.75rem] shrink-0 text-center lg:w-[4.5rem]">
-            <Avatar name={p.name} src={p.avatar} size="lg" className={`ring-2 ring-offset-2 ring-offset-canvas ${TEAM[p.state].ring} ${p.state === 'OUT' ? 'opacity-45' : ''}`} />
+      <ul className="mt-4 grid grid-cols-4 gap-x-1 gap-y-4 pt-1">
+        {sorted.slice(0, 8).map((p) => (
+          <li key={p.id} className="min-w-0 text-center">
+            <Avatar name={p.name} src={p.avatar} size="lg" className={`!h-12 !w-12 !text-base ring-[2.5px] ring-offset-2 ring-offset-surface ${TEAM[p.state].ring} ${p.state === 'OUT' ? 'opacity-45' : ''}`} />
             <span className="mt-1.5 block truncate text-xs text-fg-2">{p.name.split(' ')[0]}</span>
-            <span className={`block truncate text-2xs ${TEAM[p.state].text}`}>{p.state === 'IN' ? clock(p.at) || 'In' : p.state === 'LEAVE' ? 'On leave' : closed ? 'Day off' : 'Not marked'}</span>
+            <span className={`block text-2xs leading-tight ${TEAM[p.state].text}`}>{p.state === 'IN' ? clock(p.at) || 'In' : p.state === 'LEAVE' ? 'On leave' : closed ? 'Day off' : 'Not marked'}</span>
           </li>
         ))}
       </ul>
+      <p className="mt-5 flex items-baseline gap-2 text-fg-3"><span className="ws-big">{people.filter((p) => p.state === 'IN').length} of {people.length}</span> are in</p>
     </section>
   );
 }
@@ -238,10 +237,10 @@ export function KeyResults({ list, onCheckin }) {
  * Home, for everyone who runs something. It answers "what needs me today?" first: your day, what is stuck, what to do.
  * Then the team, and how goals and projects stand. Every block is one heading, one line and its rows, and a row says
  * each thing once. On a computer the same blocks stand in two columns: the work, and beside it the day and the team.
- * strand: { done, total } of today. evening: a link under it. goals, projects, team, keyResults and stuck are left out when not passed.
+ * evening: a link under the title. goals, projects, team, keyResults and stuck are left out when not passed.
  */
 /** `fresh`: a company with nobody else and no work yet. Only its first steps are shown, not a row of empty sections. */
-export default function HomeScreen({ fresh, title, note, strand, evening, setup, day, items, tasksFailed, onCheckin, projects, goals, cycle, team, keyResults, stuck }) {
+export default function HomeScreen({ fresh, title, note, evening, setup, day, items, tasksFailed, onCheckin, projects, goals, cycle, team, keyResults, stuck }) {
   const isPhone = useIsPhone();
   if (fresh) return <HomeFrame title={title} note={note} setup={setup} />;
   const today = <Day {...day} />;
@@ -251,7 +250,7 @@ export default function HomeScreen({ fresh, title, note, strand, evening, setup,
   const standing = <Standing goals={goals} projects={projects} cycle={cycle} />;
   return (
     <HomeFrame
-      title={title} note={note} strand={strand} evening={evening} setup={setup}
+      title={title} note={note} evening={evening} setup={setup}
       side={!isPhone && <>{today}{faces}{results}</>}
     >
       {isPhone && today}

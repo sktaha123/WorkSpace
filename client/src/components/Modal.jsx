@@ -127,19 +127,19 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
         aria-modal="true"
         aria-labelledby={titleId}
         onInput={(e) => { if (dialogRef.current?.contains(e.target)) typed.current = true; }}
-        className={`ws-panel flex w-full flex-col overflow-hidden p-0 shadow-pop max-sm:!max-w-none max-sm:!rounded-b-none max-sm:!rounded-t-[20px] max-sm:!border-x-0 max-sm:!border-b-0 max-sm:animate-sheet-up ${sheet ? 'max-h-[94dvh] sm:h-full sm:max-h-none sm:max-w-lg sm:!rounded-none sm:animate-sheet-in sm:ml-auto' : `${maxWidth} max-h-[90dvh] sm:animate-pop-in`}`}
+        className={`ws-panel flex w-full flex-col overflow-hidden p-0 shadow-pop max-sm:!max-w-none max-sm:!rounded-b-none max-sm:!rounded-t-[24px] max-sm:animate-sheet-up ${sheet ? 'max-h-[94dvh] sm:h-full sm:max-h-none sm:max-w-lg sm:!rounded-none sm:animate-sheet-in sm:ml-auto' : `${maxWidth} max-h-[90dvh] sm:animate-pop-in`}`}
       >
         {/* Phones: the handle, and the part of the panel that can be dragged down */}
         <div ref={topRef} className="shrink-0 max-lg:touch-none">
         <div className="mx-auto mt-2 h-1 w-9 shrink-0 rounded-full bg-line-strong sm:hidden" aria-hidden="true" />
         {/* Header */}
-        <div className="flex shrink-0 items-center justify-between px-5 py-3 sm:border-b sm:border-line sm:py-3.5">
-          <h2 id={titleId} className="text-base font-semibold text-fg">{title}</h2>
+        <div className="flex shrink-0 items-center justify-between px-5 pb-2 pt-3 sm:pt-5">
+          <h2 id={titleId} className="ws-h">{title}</h2>
           <button
             type="button"
             data-modal-close
             onClick={requestClose}
-            className="p-1.5 rounded-lg hover:bg-surface-2 text-fg-3 hover:text-fg transition-colors"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-fg-2 transition-colors hover:bg-surface-3 hover:text-fg"
             aria-label="Close dialog"
           >
             <X className="w-5 h-5" aria-hidden="true" />
@@ -148,13 +148,13 @@ export default function Modal({ isOpen, onClose, title, children, maxWidth = 'ma
         </div>
 
         {/* Body */}
-        <div className={`flex-1 overflow-y-auto overscroll-contain px-5 pt-4 ${footer ? 'pb-4' : 'pb-[max(1rem,env(safe-area-inset-bottom))]'}`} data-lenis-prevent>
+        <div className={`flex-1 overflow-y-auto overscroll-contain px-5 pt-3 ${footer ? 'pb-4' : 'pb-[max(1rem,env(safe-area-inset-bottom))]'}`} data-lenis-prevent>
           {children}
         </div>
 
         {/* Footer */}
         {footer && (
-          <div className="flex items-center justify-end gap-2 shrink-0 border-t border-line px-5 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] max-sm:*:flex-1">
+          <div className="flex items-center justify-end gap-2 shrink-0 px-5 pt-3 pb-[max(1.25rem,env(safe-area-inset-bottom))] max-sm:*:flex-1">
             {footer}
           </div>
         )}

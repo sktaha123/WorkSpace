@@ -85,7 +85,7 @@ export default function JoinPage() {
   const accepter = invitedBy || 'The company';
   if (sent) {
     return (
-      <AuthShell title="Request sent" subtitle={`${accepter} has to accept you first. ${company} then appears in your list of companies.`} progress={1}>
+      <AuthShell title="Request sent" subtitle={`${accepter} has to accept you first. ${company} then appears in your list of companies.`}>
         <Link to="/dashboard" className={`ws-btn-primary ${BIG}`}>Go to Home</Link>
       </AuthShell>
     );
@@ -102,7 +102,6 @@ export default function JoinPage() {
     <AuthShell
       title={`Join ${company}`}
       subtitle={`${invitedBy ? `${invitedBy} invited you. ` : ''}You will see your tasks here and send photos of finished work.`}
-      progress={user ? 0.7 : 0.3}
     >
       <div className="space-y-3">
         {user ? (

@@ -35,8 +35,8 @@ export default function JoinRequests({ companyId, onJoined }) {
   if (!requests.length) return null;
   return (
     <section className="ws-section" aria-labelledby="wants-in">
-      <div className="border-b border-line px-4 pb-3 sm:px-5">
-        <h2 id="wants-in" className="text-sm font-semibold text-fg">{requests.length === 1 ? '1 person wants to join' : `${requests.length} people want to join`}</h2>
+      <div className="px-4 pb-2 pt-4 sm:px-5">
+        <h2 id="wants-in" className="ws-h">{requests.length === 1 ? '1 person wants to join' : `${requests.length} people want to join`}</h2>
         <p className="mt-0.5 text-xs text-fg-3">They used your link and join as employees. Accept only people you know.</p>
       </div>
       <ul className="divide-y divide-line">

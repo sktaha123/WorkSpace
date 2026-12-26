@@ -189,7 +189,7 @@ export default function Okrs() {
   const chosen = [cycleId !== pickDefaultCycle(cycles) && cycle?.name, view === 'ALL' && layout === 'LIST' && level !== 'ALL' && LEVEL_LABELS[level]].filter(Boolean).join(', ');
 
   return (
-    <div className="w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+    <div className="w-full space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Goals"
         description="What the company, each department and each person want to achieve this cycle."
@@ -252,7 +252,7 @@ export default function Okrs() {
 
       {state.error ? (
         <div className="ws-section p-8 text-center max-w-lg mx-auto" role="alert">
-          <p className="text-sm font-bold text-fg mb-1">Something went wrong</p>
+          <p className="ws-h mb-1">Something went wrong</p>
           <p className="text-xs text-fg-3 mb-4">{state.error}</p>
           <button type="button" className="ws-btn-secondary" onClick={loadAll}>
             <RefreshCw className="w-4 h-4" aria-hidden="true" /><span>Try again</span>
@@ -331,10 +331,10 @@ function MineView({ mine, beside, cycle, cycleStatus, canCheckin, canCreate, onC
     );
   }
   return (
-    <div className="space-y-8">
+    <div className="space-y-3 lg:space-y-4">
       {mine.objectives.length > 0 && (
         <section aria-labelledby="mine-obj" className="ws-section overflow-hidden">
-          <h2 id="mine-obj" className="border-b border-line px-4 py-3.5 text-sm font-semibold text-fg sm:px-5">
+          <h2 id="mine-obj" className="ws-h px-4 pb-2 pt-4 sm:px-5 sm:pt-5">
             Goals I own <span className="font-normal text-fg-3">{mine.objectives.length}</span>
           </h2>
           {/* /me returns only the caller's own goals and no owner profile, so label them "You". */}
@@ -343,14 +343,14 @@ function MineView({ mine, beside, cycle, cycleStatus, canCheckin, canCreate, onC
       )}
       {mine.keyResults.length > 0 && (
         <section aria-labelledby="mine-kr">
-          <h2 id="mine-kr" className="mb-3 text-sm font-semibold text-fg">
+          <h2 id="mine-kr" className="mb-3 ws-h">
             Key results I own <span className="font-normal text-fg-3">{mine.keyResults.length}</span>
           </h2>
           <div className="ws-section divide-y divide-line">
             {mine.keyResults.map((k) => (
               <div key={k.id} className="p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-fg truncate">{k.title}</p>
+                  <p className="text-base font-medium text-fg truncate">{k.title}</p>
                   <Link to={`/okrs/${k.objective.id}`} className="text-xs text-fg-3 hover:text-fg truncate block">{k.objective.title}</Link>
                   <p className="text-2xs text-fg-3 font-semibold mt-1 flex items-center gap-2 flex-wrap">
                     <span>{checkinAgeLabel(k)}</span>
@@ -361,7 +361,7 @@ function MineView({ mine, beside, cycle, cycleStatus, canCheckin, canCreate, onC
                   <div className="mt-2 max-w-xs"><ProgressBar value={k.progress?.progress_pct ?? 0} thin label={`Progress of ${k.title}`} /></div>
                 </div>
                 <div className="flex items-center gap-3 shrink-0">
-                  <span className="text-xs font-bold text-fg-2">{formatValue(k, k.current_value)} / {formatValue(k, k.target_value)}</span>
+                  <span className="text-sm font-medium text-fg-2">{formatValue(k, k.current_value)} / {formatValue(k, k.target_value)}</span>
                   {canCheckin && <button type="button" className="ws-btn-secondary" onClick={() => onCheckin(k)}>Check in</button>}
                 </div>
               </div>

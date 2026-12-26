@@ -75,7 +75,7 @@ export default function AuthLayout() {
 
   if (confirmEmail) {
     return (
-      <AuthShell title="Check your email" subtitle={`We sent a link to ${confirmEmail}. Open it on this phone or computer to finish.`} progress={1}>
+      <AuthShell title="Check your email" subtitle={`We sent a link to ${confirmEmail}. Open it on this phone or computer to finish.`}>
         <p className="text-sm text-fg-3">Nothing there after a few minutes? Look in your spam folder.</p>
       </AuthShell>
     );
@@ -83,11 +83,9 @@ export default function AuthLayout() {
 
   const field = 'ws-input mt-2 !h-12 w-full';
   const label = 'block text-sm font-medium text-fg-2';
-  const needed = isSignUp ? ['name', ...(invite ? [] : ['username']), 'identifier', 'password'] : ['identifier', 'password'];
-  const filled = needed.filter((name) => formData[name]).length / needed.length;
 
   return (
-    <AuthShell title={isSignUp ? 'Create your account' : 'Welcome back'} subtitle={invite ? `To join ${invite.company}` : undefined} progress={isSubmitting ? 1 : filled}>
+    <AuthShell title={isSignUp ? 'Create your account' : 'Welcome back'} subtitle={invite ? `To join ${invite.company}` : undefined}>
       {/* One tap and no password to think of, so it comes first. */}
       {googleBlocked ? (
         <p className="mb-6 text-sm leading-relaxed text-fg-3">To use Google instead, open this page in your own browser. Google does not allow sign-in from inside this app.</p>

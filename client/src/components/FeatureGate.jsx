@@ -14,7 +14,7 @@ function TurnedOff({ feature }) {
   const owner = isOwner || isSuperAdmin;
   return (
     <div className="mx-auto max-w-md px-5 py-16">
-      <h1 className="font-display text-3xl font-medium tracking-tight text-fg">{name} are turned off</h1>
+      <h1 className="text-3xl font-medium leading-[1.1] tracking-[-0.04em] text-fg">{name} are turned off</h1>
       <p className="mt-3 text-base text-fg-2">{text} {activeCompany.name} works without this for now. Anything already saved here is kept.</p>
       <div className="mt-6 flex flex-wrap gap-3">
         {owner && (

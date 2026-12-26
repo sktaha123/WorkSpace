@@ -57,7 +57,7 @@ export default function TaskPanel({ task: current, company, decides, canDelete, 
       <div className="space-y-6">
         <div>
           <div className="flex items-start justify-between gap-4">
-            <h3 className="min-w-0 break-words font-display text-2xl font-medium leading-[1.12] tracking-[-0.02em] text-fg">{task.title}</h3>
+            <h3 className="min-w-0 break-words text-2xl font-medium leading-[1.1] tracking-[-0.04em] text-fg">{task.title}</h3>
             <MoreMenu label="More for this task" items={[
               decides && task.status !== 'COMPLETED' && { label: 'Edit task', icon: WriteIcon, onClick: onEdit },
               canDelete && { label: 'Delete', icon: Trash2, onClick: () => onDelete(task), danger: true },

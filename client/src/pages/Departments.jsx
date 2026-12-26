@@ -188,7 +188,7 @@ export default function Departments() {
     <>
             <div className="flex items-start justify-between gap-3 border-b border-line p-4 sm:p-5">
               <div className="min-w-0">
-              <h2 id="department-name" tabIndex={-1} data-autofocus className="outline-none font-display text-2xl font-medium leading-tight tracking-[-0.02em] text-fg">{selected.name}</h2>
+              <h2 id="department-name" tabIndex={-1} data-autofocus className="outline-none text-2xl font-medium leading-[1.1] tracking-[-0.04em] text-fg">{selected.name}</h2>
               {selected.description && <p className="mt-1 text-sm text-fg-3">{selected.description}</p>}
               </div>
               {canManageDepartments && (
@@ -266,7 +266,7 @@ export default function Departments() {
   );
 
   return (
-    <div className="w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+    <div className="w-full space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Departments"
         description="Group people into teams. Each department can have its own goals."
@@ -297,8 +297,8 @@ export default function Departments() {
             { key: 'OUT', label: 'Not in one yet', bar: 'bg-warn', value: unplaced },
           ]}
         />
-        <div className="grid grid-cols-1 items-start gap-y-8 lg:gap-x-14 lg:grid-cols-[300px_minmax(0,1fr)]">
-          <ul className="ws-section ws-stagger max-lg:divide-y max-lg:divide-line max-lg:border-y max-lg:border-line lg:space-y-px lg:p-2" aria-label="Departments">
+        <div className="grid grid-cols-1 items-start gap-y-3 lg:gap-y-4 lg:gap-x-4 lg:grid-cols-[300px_minmax(0,1fr)]">
+          <ul className="ws-section ws-stagger max-lg:divide-y max-lg:divide-line lg:space-y-px lg:p-2" aria-label="Departments">
             {departments.map((dep) => {
               const active = dep.id === selected?.id;
               const count = dep.members?.length || 0;
@@ -310,7 +310,6 @@ export default function Departments() {
                     onClick={() => { setSelectedId(dep.id); setSelectedUserId(''); setSelectedUserRole(''); }}
                     className={`relative flex w-full items-center justify-between gap-3 px-4 py-3.5 text-left sm:px-5 lg:rounded-lg lg:px-3 lg:py-2.5 transition-colors ${active ? 'bg-surface-2' : 'hover:bg-surface-2/60'}`}
                   >
-                    {active && <span aria-hidden="true" className="absolute bottom-2 left-0 top-2 w-0.5 bg-fg" />}
                     <span className="min-w-0 max-lg:flex-1">
                       <span className="block truncate text-sm font-medium text-fg">{dep.name}</span>
                       <span className={`block truncate text-xs ${dep.manager?.name ? 'text-fg-3' : 'text-fg-3 max-lg:text-warn'}`}>{dep.manager?.name ? `Managed by ${dep.manager.name}` : 'No manager'}</span>

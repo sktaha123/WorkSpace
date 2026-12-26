@@ -34,7 +34,7 @@ function Answer({ path, preview, example, company, first }) {
     return (
       <section role="status" className="animate-fade-in py-2 text-center">
         <ThreadCheck className="mx-auto h-12 w-[72px]" />
-        <h2 className="mt-3 font-display text-2xl font-medium">Thank you</h2>
+        <h2 className="mt-3 text-2xl font-medium leading-[1.1] tracking-[-0.04em]">Thank you</h2>
         <p className="mt-1 text-base text-fg-2">{answer === 'GOOD' ? `${company} knows that you are happy.` : `${company} knows, and will get back to you.`}</p>
         {example && <><p className="mt-4 text-base">This was only an example. Nothing was sent.</p><a href="/register" className={`ws-btn-primary mt-5 ${BIG}`}>Start free with your team</a></>}
       </section>
@@ -42,7 +42,7 @@ function Answer({ path, preview, example, company, first }) {
   }
   return (
     <section aria-labelledby="question">
-      <h2 id="question" className="text-center font-display text-2xl font-medium">{writing ? 'What is wrong?' : 'Is everything fine?'}</h2>
+      <h2 id="question" className="text-center text-2xl font-medium leading-[1.1] tracking-[-0.04em]">{writing ? 'What is wrong?' : 'Is everything fine?'}</h2>
       {writing ? (
         <form className="mt-4 space-y-3" onSubmit={(e) => { e.preventDefault(); send('WRONG'); }}>
           <textarea autoFocus required rows={3} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} aria-label="What is wrong?" className="ws-input w-full resize-none !text-base" />
@@ -95,7 +95,7 @@ export default function ReceiptPage() {
     <CustomerPage company={receipt?.company} loading={loading} failed={failed} gone={gone} onRetry={() => reload()} notice={example && 'Example. A real page shows your company and your photos.'}>
       {receipt && (
         <>
-          <h1 className="mt-6 break-words font-display text-4xl font-medium leading-[1.1] tracking-[-0.025em]">{receipt.title}</h1>
+          <h1 className="mt-6 break-words text-4xl font-medium leading-none tracking-[-0.05em]">{receipt.title}</h1>
           <p className="mt-2 text-base text-fg-2">For {receipt.customer}, {day(receipt.date)}</p>
           {receipt.message && <p className="mt-4 whitespace-pre-line break-words text-base">{receipt.message}</p>}
 

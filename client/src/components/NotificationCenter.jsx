@@ -86,7 +86,7 @@ export default function NotificationCenter() {
         type="button"
         onClick={() => (isPhone ? navigate('/notifications') : setIsOpen((v) => !v))}
         onKeyDown={(e) => { if (e.key === 'Escape') setIsOpen(false); }}
-        className="relative flex h-12 w-10 items-center justify-center rounded-lg text-fg-2 transition-colors hover:text-fg lg:h-9 lg:w-9 lg:hover:bg-surface-2"
+        className="relative flex h-12 w-10 items-center justify-center rounded-lg text-fg-2 transition-colors hover:text-fg lg:h-9 lg:w-9 lg:hover:bg-surface"
         aria-label={unreadCount ? `Notifications, ${unreadCount} unread` : 'Notifications'}
         aria-expanded={isOpen}
         title="Notifications"
@@ -98,10 +98,10 @@ export default function NotificationCenter() {
       {isOpen && (
         <div
           onKeyDown={(e) => { if (e.key === 'Escape') setIsOpen(false); }}
-          className="animate-slide-down absolute right-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-2xl border border-line bg-surface shadow-pop sm:w-96"
+          className="animate-slide-down absolute right-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-2xl bg-surface shadow-pop sm:w-96"
         >
-          <div className="flex items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-            <p className="text-sm font-semibold text-fg">
+          <div className="flex items-center justify-between gap-2 px-4 pb-2 pt-4">
+            <p className="ws-h">
               Notifications {unreadCount > 0 && <span className="font-normal text-fg-3">{unreadCount} unread</span>}
             </p>
             {unreadCount > 0 && (

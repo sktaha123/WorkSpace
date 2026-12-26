@@ -38,7 +38,7 @@ function ReadyOnes({ lists, onOpen }) {
   const ready = READY.filter((r) => r.workplace === workplace && !taken.has(r.name.toLowerCase()));
   return (
     <section aria-labelledby="ready-lists" className="space-y-2 pt-2">
-      <h3 id="ready-lists" className="text-sm font-medium text-fg">Ready to use</h3>
+      <h3 id="ready-lists" className="ws-h">Ready to use</h3>
       <p className="text-xs text-fg-3">Open one, change what you do differently, and save it.</p>
       <select aria-label="Kind of work" value={workplace} onChange={(e) => setWorkplace(e.target.value)} className="ws-input">
         {WORKPLACES.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
@@ -71,7 +71,7 @@ function Editor({ list, saving, onSave, onDelete }) {
   if (!list.can_change) {
     return (
       <div className="space-y-4">
-        <h3 className="font-display text-2xl font-medium text-fg">{list.name}</h3>
+        <h3 className="text-2xl font-medium leading-[1.1] tracking-[-0.04em] text-fg">{list.name}</h3>
         <ol className="list-decimal space-y-2 pl-5 text-sm text-fg-2">{list.steps.map((step, i) => <li key={i}>{step}</li>)}</ol>
         <p className="text-sm text-fg-3">Only the person who made it, or a company manager, can change it.</p>
       </div>

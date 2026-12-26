@@ -8,7 +8,7 @@ export function PersonFace({ name, src, online, size = 'lg' }) {
   return (
     <span className="relative flex shrink-0">
       <Avatar name={name} src={src} size={size} />
-      {online && <span className={`absolute bottom-0 right-0 rounded-full bg-ok ring-2 ring-canvas ${DOTS[size]}`} title="Online" />}
+      {online && <span className={`absolute bottom-0 right-0 rounded-full bg-ok ring-2 ring-surface ${DOTS[size]}`} title="Online" />}
     </span>
   );
 }

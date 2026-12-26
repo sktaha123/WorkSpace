@@ -57,16 +57,16 @@ export default function PeopleReport({ rows }) {
   const longest = view && Math.max(1, ...rows.map(view.size));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 lg:space-y-4">
       <Headline keys={[{ label: 'late', value: overdue, color: LATE }, { label: 'open', value: open - overdue, color: OPEN }, { label: 'done', value: rows.reduce((n, m) => n + m.completed, 0), color: DONE }]}>
         {!known ? `${tasks(open)} open` : late > 0 ? `${late} ${late === 1 ? 'person has' : 'people have'} late work` : 'Nobody has late work'}
       </Headline>
       <Segmented label="Compare" options={options} value={kind} onChange={choose} className="max-sm:flex max-sm:[&>button]:flex-1 max-sm:[&>button]:px-1.5" />
 
-      {!view ? <TeamTable rows={rows} /> : (
-        <ul key={kind} className="ws-stagger divide-y divide-line border-y border-line">
+      {!view ? <div className="ws-section"><TeamTable rows={rows} /></div> : (
+        <ul key={kind} className="ws-section ws-stagger divide-y divide-line">
           {[...rows].sort(view.order).map((m) => (
-            <li key={m.id} className="flex items-center gap-3 py-3.5">
+            <li key={m.id} className="flex items-center gap-3 px-4 py-3.5 sm:px-5">
               <Avatar name={m.name} src={m.avatar_url} size="md" />
               <span className="min-w-0 flex-1">
                 <span className="flex items-baseline justify-between gap-3">

@@ -93,7 +93,7 @@ export default function SuperAdmin() {
   if (failed) return <LoadFailed onRetry={reload} />;
 
   return (
-    <div className="w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+    <div className="w-full space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader title="Platform admin" description="Every company on Goalstrand, and the verification requests waiting for a decision." />
 
       <dl className="ws-section grid grid-cols-2 gap-4 p-4 sm:grid-cols-4 sm:p-5">

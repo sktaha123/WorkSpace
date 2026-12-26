@@ -1,9 +1,9 @@
 /** One answer out of a few, all in sight. options: [{ id, name, text }]. */
 export default function ChoiceList({ name, label, value, onChange, options, disabled = false }) {
   return (
-    <div role="radiogroup" aria-label={label} className="divide-y divide-line border-y border-line">
+    <div role="radiogroup" aria-label={label} className="space-y-2">
       {options.map((option) => (
-        <label key={option.id} className={`flex min-h-14 items-center gap-3 py-3 ${disabled ? '' : 'cursor-pointer'}`}>
+        <label key={option.id} className={`flex min-h-14 items-center gap-3 rounded-xl border-2 px-4 py-3 transition-colors ${value === option.id ? 'border-fg' : 'border-line'} ${disabled ? '' : 'cursor-pointer'}`}>
           <input
             type="radio" name={name} required value={option.id} checked={value === option.id} disabled={disabled}
             onChange={() => onChange(option.id)} className="h-5 w-5 shrink-0 accent-accent"

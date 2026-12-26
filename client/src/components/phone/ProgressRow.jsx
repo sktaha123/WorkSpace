@@ -15,17 +15,17 @@ export function ProgressRow({ to, title, value, elapsed, bar, note, tone = 'text
         <span className="flex items-baseline justify-between gap-3">
           <span className="flex min-w-0 items-baseline gap-2">
             {supports && <CornerDownRight className="h-3.5 w-3.5 shrink-0 self-center text-fg-3" aria-label="Supports the goal above" />}
-            <span className="truncate text-sm font-medium text-fg">{title}</span>
+            <span className="truncate text-base font-medium text-fg">{title}</span>
             {badge && <span className={`shrink-0 text-xs ${badge.tone}`}>{badge.text}</span>}
           </span>
-          <span className="shrink-0 tabular-nums text-xs text-fg-2">{value}%</span>
+          <span className="shrink-0 text-base font-medium text-fg">{value}%</span>
         </span>
         <span className="mt-2.5 block"><ProgressBar value={value} elapsed={elapsed} tone={bar} label={`${title} progress`} /></span>
         <span className="mt-2.5 flex items-center justify-between gap-3">
           <span className={`min-w-0 truncate text-xs ${tone}`}>{note}</span>
           {people.length > 0 && (
             <span className="flex shrink-0 items-center -space-x-1.5" role="img" aria-label={`${people.length} ${people.length === 1 ? 'person' : 'people'}`}>
-              {people.slice(0, 3).map((p) => <Avatar key={p.id} name={p.name} src={p.avatar} size="xs" className="ring-2 ring-canvas" />)}
+              {people.slice(0, 3).map((p) => <Avatar key={p.id} name={p.name} src={p.avatar} size="xs" className="ring-2 ring-surface" />)}
               {people.length > 3 && <span className="!ml-1.5 tabular-nums text-2xs text-fg-3">+{people.length - 3}</span>}
             </span>
           )}

@@ -11,7 +11,7 @@ export default function ProgressBar({ value = 0, elapsed = null, health = null, 
   const hasToday = elapsed !== null && elapsed !== undefined;
   return (
     <div
-      className={`relative w-full rounded-[2px] bg-surface-3 ${thin ? 'h-1.5' : 'h-2'}`}
+      className={`relative w-full rounded-[2px] bg-surface-3 ${thin ? 'h-1.5' : 'h-2.5'}`}
       role="progressbar"
       aria-label={label}
       aria-valuemin={0}

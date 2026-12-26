@@ -31,7 +31,7 @@ export default function WorkReport({ rows, one, many, linkTo }) {
   const lateNote = (row) => (row.overdue > 0 ? <span className="text-bad">{row.overdue} late</span> : row.completed === row.total ? 'All done' : `${row.total - row.completed} open`);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3 lg:space-y-4">
       <Headline
         note={`${done.toLocaleString()} of ${total.toLocaleString()} tasks done`}
         keys={[{ label: 'done', value: done, color: DONE }, { label: 'late', value: overdue, color: LATE }, { label: 'open', value: total - done - overdue, color: OPEN }]}
@@ -41,7 +41,7 @@ export default function WorkReport({ rows, one, many, linkTo }) {
       <Segmented label="Chart" options={KINDS} value={kind} onChange={choose} />
 
       {kind === 'rings' ? (
-        <ul className="ws-stagger grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+        <ul className="ws-section ws-stagger grid grid-cols-2 gap-x-4 gap-y-7 p-5 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
           {sorted.map((row) => (
             <li key={row.id}>
               <Link to={linkTo(row)} className="flex flex-col items-center text-center transition-opacity hover:opacity-75">
@@ -55,10 +55,10 @@ export default function WorkReport({ rows, one, many, linkTo }) {
           ))}
         </ul>
       ) : (
-        <ul className="ws-stagger divide-y divide-line border-y border-line">
+        <ul className="ws-section ws-stagger divide-y divide-line">
           {sorted.map((row) => (
             <li key={row.id}>
-              <Link to={linkTo(row)} className="block py-3.5 transition-opacity hover:opacity-75">
+              <Link to={linkTo(row)} className="block px-4 py-3.5 transition-opacity hover:opacity-75">
                 <span className="flex items-baseline justify-between gap-3">
                   <span className="truncate text-sm font-medium text-fg">{row.name}</span>
                   <span className="shrink-0 text-sm font-semibold tabular-nums text-fg">{row.completionRate}%</span>

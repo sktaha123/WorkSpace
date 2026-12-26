@@ -1,4 +1,4 @@
-// Theme (dark or light) and background effects (aurora and see-through panels) are per-browser
+// Theme (dark or light) and background effects (see-through bars) are per-browser
 // choices. index.css reads them from data-theme and data-effects on <html>.
 import { useSyncExternalStore } from 'react';
 

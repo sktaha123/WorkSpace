@@ -6,7 +6,7 @@ These rules are a working checklist drawn from community catalogues ([ban list](
 
 ## Colour
 - Greys and near-black, plus one accent (deep red) for actions, selection and "today". Green, amber and red mean status only; red also marks destructive actions.
-- No purple, violet, indigo, pink or cyan accents. (The aurora background may use soft rose, violet and teal; components may not.) The only gradient is the slow aurora behind the app, the one ambient motion allowed besides loaders (the product owner's choice). No coloured shadows on components. One exception, also the owner's choice: the sign-in screen plays a short film of the app with soft light that changes by chapter, with a pause button, stopping while off screen, and not playing for reduced motion.
+- No purple, violet, indigo, pink or cyan accents. No moving background and no gradients in the app. No coloured shadows on components. One exception, also the owner's choice: the sign-in screen shows the website's red cloth beside the form.
 - No tinted background behind an icon just to decorate it.
 
 ## Visuals
@@ -42,12 +42,11 @@ These rules are a working checklist drawn from community catalogues ([ban list](
 - The website says what the software is in the first look: one sentence and its six parts. Scrolling joins them into one app and then shows each part with its benefit. After that come the other features as small pictures, how to start, who gets what, eight real screens, the customer's page and the questions. It explains the software, not a story about one trade. White, ink and one red; the cloth woven from the strands is its only ornament. No floating phones, no slogans, no invented customers or numbers, and the example company is made up. See `docs/speed-and-reliability.md` for how it is built.
 - Landing page pictures are captures of the real app with example data, and the page says so. Retake them when a screen changes.
 
-## Three fonts, three jobs (December 2026)
+## One font (December 2026)
 
-The website is set in Instrument Sans, its own file, cut to the signs it uses. The three fonts below are the app's.
+The website has its own file, cut to the signs it uses.
 
-- Newsreader (`font-display`, weight 500): page titles, the name of the open item, and big numbers. Never for buttons, labels or anything under 22px.
-- Lexend (`font-sans`): everything people read or press.
+- Instrument Sans (`font-sans`) for everything, in the app and on the website. Large titles and numbers are medium weight with tighter letters, never bold.
 - Geist Mono (`font-mono`): small figures only, such as times, counts and percentages.
 
 ## One text scale (December 2026)

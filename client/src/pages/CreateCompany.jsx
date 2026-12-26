@@ -62,19 +62,19 @@ export default function CreateCompany({ first = false }) {
       {first && closedCompanies?.length > 0 && <div className="ws-section mt-6 divide-y divide-line"><ClosedCompanies /></div>}
 
       <div className={first ? 'mt-6 grid items-start gap-y-12 lg:mt-8 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] lg:gap-x-20' : 'mt-6'}>
-      <form onSubmit={handleSubmit} className="space-y-8">
+      <form onSubmit={handleSubmit} className="ws-section space-y-8 p-4 sm:p-6">
         <label className="block">
           <span className={LABEL}>Company name</span>
           <input type="text" required value={form.name} onChange={set('name')} className="ws-input w-full" placeholder="Acme" />
         </label>
 
         <section>
-          <h2 className="mb-3 text-base font-semibold text-fg">How many people work with you?</h2>
+          <h2 className="mb-3 ws-h">How many people work with you?</h2>
           <ChoiceList name="size" label="How many people work with you?" value={size} onChange={(value) => setForm({ ...form, size: value })} options={TEAM_SIZES} />
         </section>
 
         <section>
-          <h2 className="mb-3 text-base font-semibold text-fg">Where do you mostly work?</h2>
+          <h2 className="mb-3 ws-h">Where do you mostly work?</h2>
           <ChoiceList name="workplace" label="Where do you mostly work?" value={workplace} onChange={(value) => setForm({ ...form, workplace: value })} options={WORKPLACES} />
         </section>
 

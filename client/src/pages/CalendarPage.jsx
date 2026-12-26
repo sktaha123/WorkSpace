@@ -83,7 +83,7 @@ function Day({ day, today, entries }) {
   const { holiday, away, projects, tasks } = entries;
   return (
     <section className="ws-section overflow-hidden" aria-live="polite" aria-label={longDate(day)}>
-      <h2 className="border-b border-line px-4 py-3.5 text-sm font-semibold text-fg sm:px-5">{day === today ? `Today, ${longDate(day)}` : longDate(day)}</h2>
+      <h2 className="ws-h px-4 pb-2 pt-4 sm:px-5 sm:pt-5">{day === today ? `Today, ${longDate(day)}` : longDate(day)}</h2>
       {!holiday && !away.length && !projects.length && !tasks.length ? (
         <EmptyState small scene="calendar" title="Nothing is due, and nobody is away." />
       ) : (
@@ -177,17 +177,17 @@ export default function CalendarPage() {
   const arrow = 'flex h-11 w-11 items-center justify-center rounded-lg text-fg-2 active:opacity-50 lg:h-9 lg:w-9 lg:hover:bg-surface-2';
 
   return (
-    <div className="space-y-3 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+    <div className="space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Calendar"
         description="What is due, who is away, and when you are closed."
         actions={seesOthers && <Segmented label="Whose work" value={scope} onChange={setScope} options={[{ value: 'MINE', label: 'Mine' }, { value: 'ALL', label: leadsDepartment ? 'My team' : 'Everyone' }]} />}
       />
-      <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-10">
-        <section aria-label="Choose a day" aria-busy={refreshing} className={`min-w-0 transition-opacity delay-150 ${refreshing ? 'opacity-50' : ''}`}>
-          <div className="mb-1 flex items-center justify-between max-lg:-mx-3 lg:mb-3 lg:justify-start lg:gap-1">
+      <div className="grid grid-cols-1 items-start gap-3 lg:gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
+        <section aria-label="Choose a day" aria-busy={refreshing} className={`ws-section min-w-0 p-4 transition-opacity delay-150 sm:p-5 ${refreshing ? 'opacity-50' : ''}`}>
+          <div className="mb-1 flex items-center justify-between max-lg:-mx-3 max-lg:-mt-2 lg:mb-3 lg:justify-start lg:gap-1">
             <button type="button" onClick={() => shift(-1)} className={arrow} aria-label="Previous month"><ChevronLeft className="h-5 w-5" /></button>
-            <h2 className="text-center text-sm font-semibold text-fg lg:w-40">{dateOf(days[0]).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
+            <h2 className="ws-h text-center lg:w-56">{dateOf(days[0]).toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</h2>
             <button type="button" onClick={() => shift(1)} className={arrow} aria-label="Next month"><ChevronRight className="h-5 w-5" /></button>
             {!isPhone && month !== today.slice(0, 7) && <button type="button" onClick={() => show(today.slice(0, 7))} className="ws-btn-secondary ml-2">Today</button>}
           </div>

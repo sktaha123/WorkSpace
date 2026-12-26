@@ -28,15 +28,14 @@ function Steps({ status }) {
   return (
     <ol className="ws-section grid gap-px overflow-hidden bg-line sm:grid-cols-3">
       {steps.map((step, i) => (
-        <li key={step.title} aria-current={i === current ? 'step' : undefined} className="relative bg-surface p-4">
-          {i === current && <span aria-hidden="true" className="absolute inset-x-0 top-0 h-0.5 bg-fg" />}
-          <p className={`flex items-center gap-2 text-sm font-semibold ${i <= current ? 'text-fg' : 'text-fg-3'}`}>
-            {i < current
-              ? <Check className="h-4 w-4 text-ok" aria-label="Done" />
-              : <span className="text-xs tabular-nums text-fg-3">{i + 1}</span>}
+        <li key={step.title} aria-current={i === current ? 'step' : undefined} className="flex gap-3 bg-surface p-4">
+          <span aria-hidden={i >= current || undefined} className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-sm font-medium tabular-nums ${i < current ? 'bg-ok text-surface' : i === current ? 'bg-inverse text-inverse-fg' : 'bg-surface-2 text-fg-3'}`}>{i < current ? <Check className="h-4 w-4" strokeWidth={3} aria-label="Done" /> : i + 1}</span>
+          <div>
+          <p className={`text-base font-medium ${i <= current ? 'text-fg' : 'text-fg-3'}`}>
             {step.title}
           </p>
           <p className={`mt-1 text-xs leading-relaxed ${status === 'REJECTED' && i === 0 ? 'text-bad' : 'text-fg-3'}`}>{step.text}</p>
+          </div>
         </li>
       ))}
     </ol>
@@ -141,7 +140,7 @@ export default function CompanyVerification() {
   );
 
   return (
-    <div className="w-full max-w-4xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+    <div className="w-full max-w-4xl space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader
         title="Verification"
         description={`${selectedCompany?.name || 'Your company'}: ${STATUS_LABEL[statusKey].toLowerCase()}.`}

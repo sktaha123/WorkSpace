@@ -79,8 +79,8 @@ function Line({ points, active, width }) {
       <path d={path('newSoFar')} fill="none" stroke={NEW} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
       <path d={path('doneSoFar')} fill="none" stroke={FINISHED} strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
       {active !== null && <line x1={middle(end)} x2={middle(end)} y1={top - 6} y2={floor} className="stroke-line-strong" />}
-      <circle cx={middle(end)} cy={y(points[end].newSoFar)} r="4" fill={NEW} className="stroke-canvas" strokeWidth="2" />
-      <circle cx={middle(end)} cy={y(points[end].doneSoFar)} r="5" fill={FINISHED} className="stroke-canvas" strokeWidth="2" />
+      <circle cx={middle(end)} cy={y(points[end].newSoFar)} r="4" fill={NEW} className="stroke-surface" strokeWidth="2" />
+      <circle cx={middle(end)} cy={y(points[end].doneSoFar)} r="5" fill={FINISHED} className="stroke-surface" strokeWidth="2" />
       <Dates points={points} middle={middle} width={width} />
     </g>
   );
@@ -104,10 +104,10 @@ function Calendar({ points, unit, active, onPick }) {
           key={p.key} type="button" aria-pressed={active === i} onClick={(e) => onPick(active === i && e.nativeEvent.pointerType !== 'mouse' ? null : i)} onPointerEnter={(e) => e.pointerType === 'mouse' && onPick(i)}
           aria-label={`${p.name}: ${p.completed} finished, ${p.created} new, ${p.rejected} sent back`}
           style={days && i === 0 ? { gridColumnStart: weekdayIndex(p.day) + 1 } : undefined}
-          className={`relative h-10 rounded-lg text-xs font-medium tabular-nums transition-shadow ${shade(p.completed, max)} ${active === i ? 'ring-2 ring-fg ring-offset-2 ring-offset-canvas' : ''}`}
+          className={`relative h-10 rounded-lg text-xs font-medium tabular-nums transition-shadow ${shade(p.completed, max)} ${active === i ? 'ring-2 ring-fg ring-offset-2 ring-offset-surface' : ''}`}
         >
           {days ? Number(p.day.slice(8)) : p.label}
-          {p.rejected > 0 && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-bad ring-1 ring-canvas" />}
+          {p.rejected > 0 && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-bad ring-1 ring-surface" />}
         </button>
       ))}
     </div>
@@ -183,10 +183,10 @@ export default function WorkChart({ points: raw, unit, period }) {
   };
 
   return (
-    <section aria-label="Finished work" className="min-w-0">
+    <section aria-label="Finished work" className="ws-section min-w-0 p-4 sm:p-5">
       <div aria-live="polite">
         <p className="flex items-baseline gap-2.5">
-          <span className="text-3xl font-semibold leading-none tracking-tight text-fg">{now.completed.toLocaleString()}</span>
+          <span className="ws-big">{now.completed.toLocaleString()}</span>
           <span className="flex items-center gap-1.5 text-base text-fg-2"><span className="h-2 w-2 rounded-full" style={{ background: FINISHED }} aria-hidden="true" />finished</span>
         </p>
         <p className="mt-1.5 text-sm text-fg-3">{!day ? period : adding ? `Up to ${day.name}` : day.name}</p>

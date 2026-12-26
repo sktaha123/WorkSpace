@@ -4,6 +4,7 @@ import EmptyState from '../components/EmptyState';
 import MoreMenu from '../components/ui/MoreMenu';
 import PageHeader from '../components/PageHeader';
 import ProgressBar from '../components/okr/ProgressBar';
+import Mark from '../components/tasks/Mark';
 import Avatar from '../components/ui/Avatar';
 import { ChatIcon, ProjectsIcon, TasksIcon } from '../components/Icons';
 
@@ -78,7 +79,7 @@ export default function ProjectDetail() {
     return (
       <div className="ws-section p-12 text-center space-y-3 max-w-lg mx-auto mt-8">
         <ProjectsIcon className="w-10 h-10 text-fg-3 mx-auto" />
-        <h2 className="text-base font-semibold text-fg">This project is not in {activeCompany?.name}</h2>
+        <h2 className="ws-h">This project is not in {activeCompany?.name}</h2>
         <p className="text-sm text-fg-3">It may belong to another of your companies, or it was deleted.</p>
         <button onClick={() => navigate('/projects')} className="ws-btn-primary mt-2">
           Back to projects
@@ -110,7 +111,7 @@ export default function ProjectDetail() {
   ];
 
   return (
-    <div className="w-full space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+    <div className="w-full space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
       <Link to="/projects" className="max-lg:hidden inline-flex items-center gap-1.5 text-xs text-fg-3 hover:text-fg">
         <ArrowLeft className="h-4 w-4" aria-hidden="true" /> All projects
       </Link>
@@ -137,7 +138,7 @@ export default function ProjectDetail() {
 
       <section className="ws-section p-4 sm:p-5" aria-label="Progress">
         <div className="flex items-baseline justify-between gap-3">
-          <p className="font-semibold text-3xl tabular-nums text-fg">{completionPercentage}%</p>
+          <p className="ws-big text-fg">{completionPercentage}%</p>
           <p className="text-xs text-fg-3">{Number(project.budget) > 0 && <span>Budget <span className="tabular-nums">{Number(project.budget).toLocaleString()}</span> · </span>}{deadline ? `Due ${shortDate(deadline)}` : 'No deadline'}</p>
         </div>
         <div className="mt-3"><ProgressBar value={completionPercentage} elapsed={elapsed} tone="bg-fg-2" label="Project progress" /></div>
@@ -146,7 +147,7 @@ export default function ProjectDetail() {
           {counts.map(([label, value, tone]) => (
             <div key={label}>
               <dt className="text-xs text-fg-3">{label}</dt>
-              <dd className={`mt-0.5 font-semibold text-2xl tabular-nums ${tone}`}>{value}</dd>
+              <dd className={`mt-0.5 text-2xl font-medium tracking-[-0.04em] tabular-nums ${tone}`}>{value}</dd>
             </div>
           ))}
         </dl>
@@ -175,9 +176,9 @@ export default function ProjectDetail() {
               return (
                 <li key={t.id}>
                 <Row {...(canManageProjects || t.assigned_to === user?.id ? { to: '/tasks', state: { openTask: t.id }, className: `${ROW} transition-colors hover:bg-surface-2/60 active:bg-surface-2` } : { className: ROW })}>
-                  <span className={`h-2 w-2 shrink-0 rounded-[2px] ${stage.dot}`} aria-hidden="true" />
+                  <Mark status={t.status} />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm text-fg">{t.title}</span>
+                    <span className="line-clamp-2 text-base font-medium leading-snug text-fg">{t.title}</span>
                     <span className={`block truncate text-xs ${!subtasks.length && dueOf(t)?.late ? 'text-bad' : 'text-fg-3'}`}>
                       {subtasks.length ? `${done} of ${subtasks.length} steps done` : dueOf(t)?.text || 'No date'}
                     </span>

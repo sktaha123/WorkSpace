@@ -26,9 +26,9 @@ export default function TaskBoard({ tasks, openId, decides, onOpen, onMove, olde
         draggable
         onDragStart={(e) => { e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', task.id); setDragId(task.id); }}
         onDragEnd={() => { setDragId(null); setOver(null); }}
-        className={`relative cursor-grab rounded-lg p-3 transition-colors hover:bg-surface-2 active:cursor-grabbing ${task.id === openId ? 'bg-surface-2' : 'bg-surface'} ${dragId === task.id ? 'opacity-40' : ''}`}
+        className={`relative cursor-grab rounded-xl p-4 transition-colors hover:bg-surface-2 active:cursor-grabbing ${task.id === openId ? 'bg-surface-2' : 'bg-surface'} ${dragId === task.id ? 'opacity-40' : ''}`}
       >
-        <button type="button" onClick={() => onOpen(task.id)} className="block w-full text-left text-sm leading-snug text-fg after:absolute after:inset-0">{task.title}</button>
+        <button type="button" onClick={() => onOpen(task.id)} className="block w-full text-left text-base font-medium leading-snug text-fg after:absolute after:inset-0">{task.title}</button>
         <p className="mt-1 truncate text-xs text-fg-3">{[placeOf(task), total > 0 && `${done} of ${total} steps`].filter(Boolean).join(' · ')}</p>
         {task.stuck_reason && <p className="mt-1 truncate text-xs text-warn">Stuck: {stuckText(task)}</p>}
         <p className="mt-3 flex items-center gap-2 text-xs text-fg-3">
@@ -41,7 +41,7 @@ export default function TaskBoard({ tasks, openId, decides, onOpen, onMove, olde
   };
 
   return (
-    <div className="grid grid-cols-4 divide-x divide-line border-t border-line">
+    <div className="grid grid-cols-4 gap-4">
       {STAGES.map((stage) => {
         const rows = tasks.filter((t) => t.status === stage.id);
         return (
@@ -51,9 +51,9 @@ export default function TaskBoard({ tasks, openId, decides, onOpen, onMove, olde
             onDragOver={(e) => { if (canDrop(stage.id)) { e.preventDefault(); setOver(stage.id); } }}
             onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(null); }}
             onDrop={(e) => { e.preventDefault(); drop(stage.id); }}
-            className={`flex min-h-[calc(100dvh-260px)] flex-col px-3 transition-colors first:pl-0 last:pr-0 ${over === stage.id ? 'bg-accent-soft' : ''}`}
+            className={`flex min-h-[calc(100dvh-260px)] flex-col rounded-2xl transition-colors ${over === stage.id ? 'bg-accent-soft' : ''}`}
           >
-            <h2 className="flex items-center gap-2 py-3 text-sm font-medium text-fg">
+            <h2 className="flex items-center gap-2 py-3 ws-h">
               <span className={`h-2 w-2 rounded-full ${stage.bar}`} aria-hidden="true" />{stage.title}
               <span className="font-normal tabular-nums text-fg-3">{rows.length}</span>
             </h2>

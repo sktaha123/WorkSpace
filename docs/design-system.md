@@ -7,9 +7,10 @@ Short on purpose. The source of truth is `client/src/index.css`. If this page an
 WorkSphere is about **progress against time**, and the interface is built around showing it.
 
 - **The pace bar** is the signature: a bar (how much is done) with a marker (today, the share of time that has passed). Goals, key results, projects and the top bar all use it. A bar that reaches the mark is keeping pace.
-- **The threads** are the brand's second sign. Home opens with today as a bundle of threads (`components/home/DayStrand.jsx`): loose for what is still open, straight for what is done. Empty screens show a small drawing finished by one red thread (`components/ui/Scene.jsx`), and a success message carries a thread that ties itself into a tick (`components/ui/ThreadCheck.jsx`). Their colours are `--ws-strand-a` to `-d`, for threads only.
-- Flat neutral surfaces, hairline borders, tight corners taken from the angular logo mark.
-- One accent, deep red, for the brand and the main button. **Bright red only ever means late or wrong**, so it stands out. What is chosen and "today" are in ink (`fg`). Ordinary progress and stages are neutral, delete buttons are outlined, and slow, soft aurora curtains (red, amber, rose, violet, teal) (`components/Aurora.jsx`) drift behind the app; they hold still for reduced motion, and people can turn them and the see-through panels off (account menu, or Profile, Appearance). Green, amber and red only ever mean status.
+- **One look with the website.** White cards without borders on a grey page, a clear title in each, one large number where there is one, and small pictures of the thing itself (boxes for days left, faces for who is in, the filling box for a task's stage) in place of explaining text. The website's red cloth is in the app only beside the sign-in form.
+- **The thread** is the small sign of the brand: empty screens show a drawing finished by one red thread (`components/ui/Scene.jsx`, `--ws-strand-a`), and a success message carries one that ties itself into a tick (`components/ui/ThreadCheck.jsx`).
+- Cards have no border and no shadow. Hairlines only separate rows inside a card, not a title from its rows. Nothing sits bare on the grey page except titles, switches and buttons.
+- One accent, deep red, for the brand and the main button. **Bright red only ever means late or wrong**, so it stands out. What is chosen and "today" are in ink (`fg`). Ordinary progress and stages are neutral, and delete buttons are outlined. People can make the see-through chat bars solid (Menu, or Profile, Appearance). Green, amber and red only ever mean status.
 - Read `docs/redesign/anti-slop.md` before adding visuals or copy.
 
 ## Tokens
@@ -28,9 +29,9 @@ Use a Tailwind class, not a hex value. Each follows the theme.
 
 Themes: dark (default) and light, chosen in the account menu (`utils/theme.js`, stored as `ws_theme`).
 
-Radius: badges 6px (`rounded-md`), controls 8px and 10px on phones (`rounded-lg`), menus and dialogs 12px (`rounded-2xl`).
+Radius: badges 6px, controls 9px and 11px on phones (`rounded-lg`), icon tiles 12px (`rounded-xl`), cards and menus 14px (`ws-section`, `rounded-2xl`), dialogs 18px (`rounded-3xl`), sheets and the tab bar 20 to 24px at the top.
 
-Text: Lexend in six sizes, 12, 13, 14, 16, 24, 36 (phones 12, 13, 15, 17, 22, 34). No sizes in brackets in the app.
+Text: one font, Instrument Sans (`font-sans`), for everything. Page titles are `components/PageTitle.jsx`, card titles `.ws-h`, the one number a card is about `.ws-big`; larger letters sit closer together and none of them is bold. Body in six sizes, 12, 13, 14, 16, 24, 36 (phones 12, 13, 15, 17, 22, 34).
 
 ## Components
 
@@ -52,6 +53,8 @@ Text: Lexend in six sizes, 12, 13, 14, 16, 24, 36 (phones 12, 13, 15, 17, 22, 34
 | What opens from a list | `components/ui/SidePanel.jsx`: from 1280px beside the list, which stays usable; narrower, a sheet. `hooks/useBeside.js` keeps it in the address |
 | Narrowing a list | `components/ui/Filters.jsx`: one button. What is chosen takes the place of its name |
 | A number with a label | `components/ui/Stat.jsx` |
+| A block of a page | `ws-section` with a `ws-h` title. `components/ui/Boxes.jsx` draws a count as boxes |
+| A task's stage | `components/tasks/Mark.jsx`: the box in front of it, empty, half full, waiting, ticked |
 | Cards, buttons, badges, inputs | `ws-card`, `ws-btn-primary` / `-secondary` / `-dark` / `-danger` (destructive confirmations only), `ws-badge` + colour, `ws-input` |
 | Nothing here yet | `components/EmptyState.jsx` with a `scene`. `small` inside a section. Add a drawing to `Scene.jsx`: one grey outline, one red thread |
 | Counts per day, week or month | `components/report/WorkChart.jsx`: the same numbers as bars, a line that adds up, a calendar or a list. The person chooses and the device remembers. Touching a day puts its numbers in place of the total, so there is no floating box. A line only ever adds up: nothing happens between two days |
@@ -70,10 +73,10 @@ Text: Lexend in six sizes, 12, 13, 14, 16, 24, 36 (phones 12, 13, 15, 17, 22, 34
 - **At most one row of controls above the content** (section tabs not counted). The rest is behind Filter or "⋯", and a chart's own switch stands under the chart.
 - **One question per screen.** A page with more than one kind of thing shows one part at a time (`PageTabs`), instead of stacking sections. A group without anything in it is left out, and a page has at most one empty drawing. Reports, Leave, a project and a goal do this on computers too; Today and Weekly summary show all parts there, because they fit.
 - **Home answers "what needs me today?"** Your day, what is stuck, what to do, then the team, and goals or projects one at a time. Late work of the team is one line in Do next for whoever runs it.
-- **Numbers are in the text font**, bold when they matter. The serif is for page titles only, and there is no typewriter font in the app.
+- **Task names take up to two lines**, so the work can be read without opening it.
 - **A goal is measured when it is made** (`MeasureFields.jsx`). Its name fills in the amount (`utils/measure.js`), and measuring can wait, but the form asks.
 - **Say a name once.** The section's title is large, the open tab says which screen, and the screen does not repeat it.
-- No boxed cards here either: flat, full-width rows and hairlines.
+- The same cards as on computers, 16px from the edge, 12px apart. The place in the tab bar and in the side menu is marked by a soft tile, not by colour.
 - On a manager's Home the team is a row of faces, who is in first, with a ring for present or on leave.
 - A choice that staff make in a hurry has a picture beside its words (`StuckSheet.jsx`).
 - On Home (`components/home/HomeScreen.jsx`) a row says each thing once: a name, the pace bar, one line on how that is going. The Projects page uses the same row (`components/phone/ProgressRow.jsx`) with the people added. Description, budget and task counts are on the project's own page.
@@ -81,7 +84,7 @@ Text: Lexend in six sizes, 12, 13, 14, 16, 24, 36 (phones 12, 13, 15, 17, 22, 34
 - A row shows information and one action. Rarer actions, such as a member's role, open in a sheet.
 - Toolbars wrap; nothing is cut off at the screen edge.
 - The company you are in is always at the top left of a tab screen, and opens the list of your companies (`components/phone/CompanySwitcher.jsx`). A screen that is not one of this person's tabs has a back button instead (`hooks/usePhoneTabs.js`).
-- The tab bar is icons only; each has its name for screen readers. Menu is a grid of places (icon, small name), then plain words without icons for things opened now and then.
+- The tab bar is icons only; each has its name for screen readers. Menu is a card with who you are, a card of places (icon tile, small name, a count when work waits), then cards of plain words for things opened now and then.
 - Work that waits is counted where people look for it: a dot on Menu, a number on Reviews and Inbox.
 - **Gestures repeat what a button already does.** Swiping a row right runs its one action (`components/phone/SwipeRow.jsx`), dragging a sheet's header down closes it (`Modal.jsx`), pulling a page down loads it again (`PullToRefresh.jsx`). A swipe that approves work asks first. Swipes that start at the screen edge belong to the phone.
 - Marking a task done offers Undo for six seconds. It restores the stage and the steps that were open.
@@ -134,7 +137,7 @@ The user reads **goal** and **key result**. "Objective" stays in code and the da
 ## Motion rules
 
 1. Motion shows a change: a bar filling, "today" landing on it, a list arriving, a highlight sliding.
-2. Under 350 ms. Only the loader loops. Threads take longer because they are the picture, not a delay: up to a second in a drawing, 2.6 seconds on Home, then they rest.
+2. Under 350 ms. Only the loader loops. A drawing may take a second, because it is the picture and not a delay.
 3. No bounce, glow, confetti or hover lift.
 4. `prefers-reduced-motion: reduce` turns animation off.
 

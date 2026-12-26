@@ -12,7 +12,7 @@ const serviceWorker = () => ({
   name: 'service-worker',
   apply: 'build',
   generateBundle(_, bundle) {
-    const files = Object.keys(bundle).filter((name) => /\.(js|css)$|\/(lexend|newsreader)-(?!ext|site)[^/]*\.woff2$/.test(name)).map((name) => `/${name}`).sort()
+    const files = Object.keys(bundle).filter((name) => /\.(js|css)$|\/instrument-(?!ext|site)[^/]*\.woff2$/.test(name)).map((name) => `/${name}`).sort()
     const source = readFileSync(new URL('./src/sw.js', import.meta.url), 'utf8')
       .replace("'__VERSION__'", JSON.stringify(version))
       .replace('__FILES__', JSON.stringify(files))

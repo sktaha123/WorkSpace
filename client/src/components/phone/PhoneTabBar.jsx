@@ -13,12 +13,12 @@ function Tab({ item, pathname, ownPaths, waiting = '', named }) {
     <Link
       to={item.path}
       aria-current={active ? 'page' : undefined}
-      className={`flex h-[54px] flex-col items-center justify-center gap-0.5 transition-transform duration-100 active:scale-90 ${active ? 'text-fg [--ws-ic-thread:var(--ws-accent-text)]' : 'text-fg-2'}`}
+      className={`flex h-[60px] flex-col items-center justify-center gap-0.5 transition-transform duration-100 active:scale-90 ${active ? 'text-fg [--ws-ic-thread:var(--ws-accent-text)]' : 'text-fg-2'}`}
       aria-label={waiting ? `${item.label}, ${waiting}` : item.label}
     >
-      <span className="relative">
+      <span className={`relative flex items-center justify-center rounded-xl transition-colors duration-200 ${named ? 'h-8 w-14' : 'h-10 w-14'} ${active ? 'bg-surface-2' : ''}`}>
         <item.icon className="h-[26px] w-[26px]" />
-        {waiting && <span className="absolute -right-1 -top-0.5 h-2 w-2 rounded-full bg-accent-text ring-2 ring-rail" aria-hidden="true" />}
+        {waiting && <span className="absolute right-2.5 top-1 h-2.5 w-2.5 rounded-full bg-accent-text ring-2 ring-surface" aria-hidden="true" />}
       </span>
       {named && <span className="text-2xs" aria-hidden="true">{item.label}</span>}
     </Link>
@@ -45,11 +45,11 @@ export default function PhoneTabBar() {
 
   return (
     <>
-      <nav aria-label="Main" className="z-20 grid shrink-0 grid-flow-col auto-cols-fr items-center border-t border-line bg-rail px-1 pb-[env(safe-area-inset-bottom)]">
+      <nav aria-label="Main" className="z-20 grid shrink-0 grid-flow-col auto-cols-fr items-center rounded-t-[20px] bg-surface px-2 pb-[env(safe-area-inset-bottom)]">
         {tabs.slice(0, 2).map(tab)}
         {canCreate && (
-          <button type="button" onClick={() => setCreating(true)} className="flex h-[54px] items-center justify-center transition-transform duration-100 active:scale-90" aria-label="Create">
-            <span className="flex h-9 w-12 items-center justify-center rounded-[12px] bg-accent text-accent-fg"><PlusIcon className="h-5 w-5" /></span>
+          <button type="button" onClick={() => setCreating(true)} className="flex h-[60px] items-center justify-center transition-transform duration-100 active:scale-90" aria-label="Create">
+            <span className="flex h-10 w-14 items-center justify-center rounded-xl bg-accent text-accent-fg"><PlusIcon className="h-5 w-5" /></span>
           </button>
         )}
         {tabs.slice(2).map(tab)}
@@ -59,8 +59,8 @@ export default function PhoneTabBar() {
         <ul className="-mx-5 -mt-3 divide-y divide-line">
           {create.map((item) => (
             <li key={item.label}>
-              <button type="button" onClick={() => { setCreating(false); item.open(); }} className="flex w-full items-center gap-4 px-5 py-3.5 text-left active:bg-surface-2">
-                <item.icon className="h-6 w-6 shrink-0 text-accent-text" />
+              <button type="button" onClick={() => { setCreating(false); item.open(); }} className="flex w-full items-center gap-3.5 px-5 py-3 text-left active:bg-surface-2">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-fg"><item.icon className="h-6 w-6" /></span>
                 <span>
                   <span className="block text-sm font-medium text-fg">{item.label}</span>
                   <span className="block text-xs text-fg-3">{item.text}</span>

@@ -94,14 +94,14 @@ function Diary() {
   const isToday = data?.today === day;
   const done = diary ? of('DONE') : [];
   return (
-    <div className="space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
+    <div className="space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
       <Link to={`/dashboard/day?day=${day}`} className="inline-flex items-center gap-1 text-sm text-fg-3 hover:text-fg max-lg:hidden"><ChevronLeft className="h-4 w-4" /> The whole day</Link>
       <PageHeader title={diary?.customer || customer} description={/^\d{4}-\d\d-\d\d$/.test(day) ? longDay(day) : ''} keepDescription />
       {failed ? <LoadFailed onRetry={reload} /> : loading || !data ? <SkeletonBody shape="cards" /> : !diary ? (
         <EmptyState scene="tasks" title="Nothing for this customer on this day" description="Work shows up here when a task has their name on it." />
       ) : (
-        <div className="grid grid-cols-1 items-start gap-y-8 lg:grid-cols-[3fr_2fr] lg:gap-x-14">
-          <div className="min-w-0 space-y-8 lg:order-last">
+        <div className="grid grid-cols-1 items-start gap-y-3 lg:gap-y-4 lg:grid-cols-[3fr_2fr] lg:gap-x-4">
+          <div className="min-w-0 space-y-3 lg:space-y-4 lg:order-last">
             <section aria-labelledby="day-send" className="px-4 sm:px-5 max-lg:px-0">
               <h2 id="day-send" className="sr-only">Send to customer</h2>
               {page && <p className="mb-3 text-sm text-fg-2">Sent {ago(page.created_at)}. {page.opened_at ? `Opened ${ago(page.opened_at)}.` : 'Not opened yet.'}</p>}
@@ -130,7 +130,7 @@ function Diary() {
               </Section>
             )}
           </div>
-          <div className="min-w-0 space-y-8">
+          <div className="min-w-0 space-y-3 lg:space-y-4">
             {(done.length > 0 || of('WAITING').length > 0) && (
               <Section id="day-done" title="Finished" {...(of('WAITING').length ? { to: '/verifications', link: 'Approve' } : {})}>
                 <ul className="divide-y divide-line">{of('DONE', 'WAITING').map((t) => <Work key={t.id} task={t} />)}</ul>
