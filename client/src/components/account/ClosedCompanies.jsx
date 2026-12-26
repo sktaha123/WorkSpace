@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import API from '../../services/api';
@@ -13,13 +13,6 @@ export default function ClosedCompanies() {
   const { closedCompanies, refreshProfile } = useAuth();
   const navigate = useNavigate();
   const [opening, setOpening] = useState(null);
-
-  // Sent here after closing one. A moment later, because the screen first goes to its top.
-  useEffect(() => {
-    if (window.location.hash !== '#closed') return undefined;
-    const timer = setTimeout(() => document.getElementById('closed')?.scrollIntoView({ block: 'center' }), 150);
-    return () => clearTimeout(timer);
-  }, []);
 
   const open = async (company) => {
     setOpening(company.id);

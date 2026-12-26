@@ -47,7 +47,7 @@ exports.closeCompany = async (req, res) => {
     await emptyCompany(req.io, req.company.id).catch((e) => console.error('Leave rooms:', e.message));
     await tellEveryone(req.io, req.company.id, req.user.id, {
       title: `${result.name} is closed`,
-      message: `${req.user.name || 'The owner'} closed the company. Your account stays yours.`,
+      message: `${req.user.name || 'The owner'} closed ${req.company.name}. Your account stays yours.`,
       type: 'COMPANY_CLOSED',
     });
     return res.status(200).json({ success: true, message: 'The company is closed.' });

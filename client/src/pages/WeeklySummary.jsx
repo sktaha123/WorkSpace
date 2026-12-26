@@ -5,6 +5,9 @@ import { useAuth } from '../context/AuthContext';
 import useLoad from '../hooks/useLoad';
 import { usePermissions } from '../hooks/usePermissions';
 import useFeatures from '../hooks/useFeatures';
+import { useIsPhone } from '../hooks/useIsPhone';
+import useView from '../hooks/useView';
+import PageTabs from '../components/PageTabs';
 import AccessRestricted from '../components/AccessRestricted';
 import PageHeader from '../components/PageHeader';
 import LoadFailed from '../components/LoadFailed';
@@ -143,6 +146,15 @@ function Summary() {
   }, [companyId]);
   const { loading, failed, reload } = useLoad(load, AREAS);
   const goals = useFeatures()('GOALS');
+  const isPhone = useIsPhone();
+  // A phone shows one list at a time, a computer has room for all of them.
+  const views = [
+    ...(goals ? [{ value: 'goals', label: 'Goals', count: summary?.goalCount }] : []),
+    { value: 'late', label: 'Late', count: summary?.lateCount },
+    { value: 'finished', label: 'Finished', count: summary?.doneCount },
+  ];
+  const [view, open] = useView(views);
+  const show = (value) => !isPhone || view === value;
 
   return (
     <div className="space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
@@ -155,11 +167,12 @@ function Summary() {
             <Stat label="Finished last week" value={summary.doneCount} sub={`${summary.doneBefore} the week before`} />
             <Stat label="Due this week" value={summary.dueCount} sub="Still open, until Sunday" />
           </StatRow>
+          {isPhone && <PageTabs views={views} view={view} onChange={open} />}
           <div className={`grid grid-cols-1 items-start gap-y-8 lg:gap-x-14 ${goals ? 'lg:grid-cols-2' : ''}`}>
-            {goals && <Goals summary={summary} />}
+            {goals && show('goals') && <Goals summary={summary} />}
             <div className="min-w-0 space-y-8">
-              <Late groups={summary.late} />
-              <Finished summary={summary} />
+              {show('late') && <Late groups={summary.late} />}
+              {show('finished') && <Finished summary={summary} />}
             </div>
           </div>
         </>

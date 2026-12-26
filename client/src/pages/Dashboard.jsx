@@ -8,6 +8,8 @@ import useLoad from '../hooks/useLoad';
 import LoadFailed from '../components/LoadFailed';
 import { useIsPhone } from '../hooks/useIsPhone';
 import useFeatures from '../hooks/useFeatures';
+import useView from '../hooks/useView';
+import PageTabs from '../components/PageTabs';
 import { STAGES } from '../components/tasks/taskMeta';
 import ProgressBar from '../components/okr/ProgressBar';
 import PageHeader from '../components/PageHeader';
@@ -191,6 +193,14 @@ export default function Dashboard() {
   const stats = data?.stats || {};
   const chart = data?.chartData || {};
   const isManager = ['OWNER', 'ADMIN', 'MANAGER'].includes(data?.role);
+  const views = [
+    { value: 'overview', label: 'Overview' },
+    ...(has('GOALS') ? [{ value: 'goals', label: 'Goals' }] : []),
+    ...(isManager ? [{ value: 'people', label: 'People' }] : []),
+    ...(isManager && has('DEPARTMENTS') ? [{ value: 'departments', label: 'Departments' }] : []),
+    ...(isManager && has('PROJECTS') ? [{ value: 'projects', label: 'Projects' }] : []),
+  ];
+  const [view, open] = useView(views);
   const points = upToToday(chart.performance || [], range).map((p) => ({ label: p.label, completed: Number(p.completed || 0), created: Number(p.created || 0), rejected: Number(p.rejected || 0) }));
 
   // Stage, overdue and review counts describe now; only the trend follows the chosen period.
@@ -207,27 +217,33 @@ export default function Dashboard() {
       <PageHeader
         title="Reports"
         description={`What got done at ${activeCompany?.name}, and where work is stuck.`}
-        actions={(
-          <>
+      />
+
+      <PageTabs views={views} view={view} onChange={open} />
+
+      {view !== 'goals' && (
+        <div className="flex flex-wrap items-center gap-2 empty:hidden">
+          {/* The period changes only the trend. */}
+          {view === 'overview' && (
             <select aria-label="Time range" className="ws-input max-lg:min-w-0 max-lg:flex-1 lg:!w-auto" value={range} onChange={(e) => setRange(e.target.value)}>
               {RANGES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
-            {isManager && has('PROJECTS') && data?.projects?.length > 0 && (
-              <select aria-label="Project" className="ws-input max-lg:min-w-0 max-lg:flex-1 lg:!w-auto lg:max-w-[200px]" value={project} onChange={(e) => setProject(e.target.value)}>
-                <option value="all">All projects</option>
-                {data.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-              </select>
-            )}
-            {isManager && chart.teamMatrix?.length > 0 && (
-              <button type="button" className="ws-btn-secondary" onClick={() => exportCSV(chart.teamMatrix)}>
-                <Download className="h-4 w-4" /> <span className="max-lg:sr-only">Export CSV</span>
-              </button>
-            )}
-          </>
-        )}
-      />
+          )}
+          {isManager && has('PROJECTS') && data?.projects?.length > 0 && (
+            <select aria-label="Project" className="ws-input max-lg:min-w-0 max-lg:flex-1 lg:!w-auto lg:max-w-[200px]" value={project} onChange={(e) => setProject(e.target.value)}>
+              <option value="all">All projects</option>
+              {data.projects.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          )}
+          {view === 'people' && chart.teamMatrix?.length > 0 && (
+            <button type="button" className="ws-btn-secondary" onClick={() => exportCSV(chart.teamMatrix)}>
+              <Download className="h-4 w-4" /> Export CSV
+            </button>
+          )}
+        </div>
+      )}
 
-      {range === 'custom' && (
+      {view === 'overview' && range === 'custom' && (
         <div className="ws-section flex flex-wrap items-center gap-3 p-3">
           <label className="text-xs text-fg-3">From <input type="date" className="ws-input ml-2 !w-auto" value={from} onChange={(e) => setFrom(e.target.value)} /></label>
           <label className="text-xs text-fg-3">To <input type="date" className="ws-input ml-2 !w-auto" value={to} onChange={(e) => setTo(e.target.value)} /></label>
@@ -240,6 +256,7 @@ export default function Dashboard() {
         <SkeletonBody shape="cards" overview />
       ) : (
         <div aria-busy={refreshing} className={`space-y-6 transition-opacity sm:space-y-8 ${refreshing ? 'opacity-50' : ''}`}>
+          {view === 'overview' && <>
           <Overview
             headline={stuck || (stats.totalTasks ? 'Nothing is overdue or stuck in review' : 'No tasks yet')}
             note={`${period}: ${sum('completed')} completed, ${sum('rejected')} sent back`}
@@ -265,21 +282,19 @@ export default function Dashboard() {
 
           {/* On phones the overview already shows the stages. */}
           {!isPhone && <StageBar distribution={chart.taskDistribution || []} />}
-          {has('GOALS') && <OkrSummaryCard />}
+          </>}
 
-          {isManager && (
+          {view === 'goals' && <OkrSummaryCard />}
+
+          {view === 'people' && (
             <section className="ws-section overflow-hidden">
               <h2 className="border-b border-line px-4 py-3.5 text-sm font-semibold text-fg sm:px-5">Team quality</h2>
               {chart.teamMatrix?.length ? (isPhone ? <TeamList rows={chart.teamMatrix} /> : <TeamTable rows={chart.teamMatrix} />) : <p className="px-5 py-6 text-sm text-fg-3">No assigned tasks yet.</p>}
             </section>
           )}
 
-          {isManager && (
-            <div className="grid items-start gap-y-8 lg:grid-cols-2 lg:gap-x-14">
-              {has('DEPARTMENTS') && <HealthList title="Department health" rows={chart.deptHealth || []} empty="No department has tasks yet." />}
-              {has('PROJECTS') && <HealthList title="Project health" rows={chart.projectHealth || []} empty="No project has tasks yet." />}
-            </div>
-          )}
+          {view === 'departments' && <HealthList title="Department health" rows={chart.deptHealth || []} empty="No department has tasks yet." />}
+          {view === 'projects' && <HealthList title="Project health" rows={chart.projectHealth || []} empty="No project has tasks yet." />}
         </div>
       )}
     </div>

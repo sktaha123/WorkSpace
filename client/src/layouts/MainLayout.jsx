@@ -11,7 +11,6 @@ import Welcome from '../components/phone/Welcome';
 import SectionTabs from '../components/SectionTabs';
 import CommandPalette from '../components/CommandPalette';
 import CompanyGate from '../components/CompanyGate';
-import { sectionFor } from '../utils/sections';
 import { useAuth } from '../context/AuthContext';
 import { TourProvider } from '../context/TourContext';
 import TourGuide from '../components/TourGuide';
@@ -34,7 +33,6 @@ export default function MainLayout() {
   const isPhone = useIsPhone();
   // A screen opened from another one (a project, a goal) slides in; top-level screens fade.
   const isDetail = location.pathname.split('/').filter(Boolean).length > 1;
-  const tabs = sectionFor(location.pathname);
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const openCommand = useCallback(() => setIsCommandOpen(true), []);
   const closeCommand = useCallback(() => setIsCommandOpen(false), []);
@@ -100,7 +98,7 @@ export default function MainLayout() {
           >
             {/* The outer element stays put (the smooth-scroll library measures it); only the inner one re-animates per page. */}
             <div className={`w-full ${isChat ? 'h-full' : 'mx-auto min-h-full max-w-[1280px]'}`}>
-              {tabs && <SectionTabs tabs={tabs} />}
+              <SectionTabs />
               {/* A new company is a new screen: nothing from the last one may stay, or arrive late. */}
               <div key={`${activeCompany?.id}${location.pathname}`} className={`w-full ${isPhone && isDetail ? 'ws-screen-push' : 'animate-fade-in'} ${isChat ? 'h-full' : ''}`}>
                 <ErrorBoundary resetKey={location.pathname}>

@@ -1,19 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import API from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { announceChange } from '../hooks/useLive';
 import useLoad from '../hooks/useLoad';
+import useView from '../hooks/useView';
 import useSwitchCompany from '../hooks/useSwitchCompany';
 import EmptyState from '../components/EmptyState';
 import LoadFailed from '../components/LoadFailed';
+import PageTabs from '../components/PageTabs';
 import NoticeRow from '../components/NoticeRow';
 import { CATEGORIES } from '../utils/noticeKinds';
 import { PageSkeleton } from '../components/SkeletonLoader';
 import SwipeRow from '../components/phone/SwipeRow';
 
+const VIEWS = [{ value: '', label: 'All' }, ...CATEGORIES];
 const PAGE = 50;
 const MOST = 100; // the server sends no more at once
 
@@ -32,9 +35,8 @@ export default function NotificationsPage() {
   const [size, setSize] = useState(PAGE);
   const [loadedFor, setLoadedFor] = useState('');
   const [failedFor, setFailedFor] = useState(null);
-  const [params, setParams] = useSearchParams();
-  const category = CATEGORIES.find((c) => c.value === params.get('show'));
-  const show = category?.value || '';
+  const [show, open] = useView(VIEWS);
+  const category = CATEGORIES.find((c) => c.value === show);
   const [fresh, setFresh] = useState(() => new Set());
   const navigate = useNavigate();
   const { companies } = useAuth();
@@ -64,13 +66,12 @@ export default function NotificationsPage() {
     API.patch('/notifications/read-all').then(() => announceChange('notifications'), (err) => console.error('Mark read error:', err));
   }, [newest]);
 
-  // Stays in the address, so coming back from a task shows the same category.
   const choose = (value) => {
     setSize(PAGE);
-    setParams(value ? { show: value } : {}, { replace: true });
+    open(value);
   };
 
-  const open = async (notice) => {
+  const openNotice = async (notice) => {
     if (!notice.link) return;
     // The link is about one company, so it opens there.
     const entered = await switchCompany(companies.find((c) => c.companies?.id === notice.company_id)?.companies);
@@ -103,16 +104,7 @@ export default function NotificationsPage() {
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6 py-4 sm:py-6">
       <h1 className="sr-only">Notifications</h1>
-      <div role="group" aria-label="Show" className="flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]">
-        {[{ value: '', label: 'All' }, ...CATEGORIES].map(({ value, label }) => (
-          <button
-            key={value} type="button" aria-pressed={show === value} onClick={() => choose(value)}
-            className={`shrink-0 rounded-full px-3.5 text-sm font-medium transition-colors min-h-10 lg:min-h-8 ${show === value ? 'bg-fg text-canvas' : 'bg-surface-3 text-fg-2 hover:text-fg'}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <div className="px-4"><PageTabs views={VIEWS} view={show} onChange={choose} /></div>
       {!arrived && failedFor === show && <LoadFailed onRetry={reload} />}
       {arrived && !groups.length && (
         <EmptyState scene="inbox" title={category ? `Nothing in ${category.label}` : 'Nothing here yet'} description={category ? 'New ones appear here.' : 'When someone gives you work or answers you, you see it here.'} />
@@ -123,7 +115,7 @@ export default function NotificationsPage() {
           <ul>
             {items.map((n) => (
               <SwipeRow key={n.id} action={{ label: 'Delete', run: () => remove(n.id) }} className="group relative flex items-center rounded-lg lg:hover:bg-surface-2/60">
-                <NoticeRow notice={n} unread={fresh.has(n.id)} onOpen={() => open(n)} className="px-4 py-2.5" />
+                <NoticeRow notice={n} unread={fresh.has(n.id)} onOpen={() => openNotice(n)} className="px-4 py-2.5" />
                 {/* Phones swipe the row; this is for a mouse, a keyboard and a screen reader. */}
                 <button
                   type="button" onClick={() => remove(n.id)} aria-label={`Delete: ${n.title}`}

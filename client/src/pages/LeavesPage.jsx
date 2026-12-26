@@ -8,8 +8,8 @@ import LoadFailed from '../components/LoadFailed';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
 import { Plus, Check, X, SlidersHorizontal } from 'lucide-react';
-import Overview from '../components/phone/Overview';
-import Segmented from '../components/ui/Segmented';
+import useView from '../hooks/useView';
+import PageTabs from '../components/PageTabs';
 import toast from 'react-hot-toast';
 import { useConfirm } from '../context/confirmStore';
 import { RouteSkeleton } from '../components/SkeletonLoader';
@@ -31,9 +31,10 @@ const STATUS_CONFIG = {
 const shortDate = (value) => {
   if (!value) return '';
   const [y, m, d] = String(value).slice(0, 10).split('-').map(Number);
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(y, m - 1, d).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: y === new Date().getFullYear() ? undefined : 'numeric' });
 };
 
+const FIRST = 10; // earlier requests shown at first
 const EMPTY_LEAVE = { leaveType: 'CASUAL', startDate: '', endDate: '', reason: '' };
 
 export default function LeavesPage() {
@@ -49,7 +50,7 @@ export default function LeavesPage() {
   const [reviewingId, setReviewingId] = useState(null);
   const [reviewingAs, setReviewingAs] = useState(null);
   const [newLeave, setNewLeave] = useState(EMPTY_LEAVE);
-  const [filter, setFilter] = useState('ALL');
+  const [allEarlier, setAllEarlier] = useState(false);
   const [balances, setBalances] = useState(null); // null when they did not load: requests still work
   const [holidays, setHolidays] = useState(null); // null when they did not load
   const [showRules, setShowRules] = useState(false);
@@ -131,25 +132,34 @@ export default function LeavesPage() {
     ? leaves
     : leaves.filter(l => canApproveLeave || l.user_id === user?.id);
 
+  const views = [
+    { value: 'requests', label: 'Requests', count: canApproveLeave ? leaves.filter((l) => l.status === 'PENDING' && l.user_id !== user?.id).length : 0 },
+    ...(canApproveLeave && balances && (isOwner || balances.rules) ? [{ value: 'days', label: 'Days left' }] : []),
+    ...(holidays && (isOwner || holidays.length) ? [{ value: 'holidays', label: 'Holidays' }] : []),
+  ];
+  const [view, open] = useView(views);
+
   if (loading) return <RouteSkeleton />;
   if (failed) return <LoadFailed onRetry={reload} />;
 
-  const waiting = canApproveLeave ? displayedLeaves.filter((l) => l.status === 'PENDING' && l.user_id !== user?.id) : [];
-  const record = displayedLeaves.filter((l) => !waiting.includes(l));
-  const shown = record.filter((l) => filter === 'ALL' || l.status === filter);
-  const count = (status) => record.filter((l) => l.status === status).length;
-
   const todayKey = new Date().toLocaleDateString('en-CA');
-  const awayToday = new Set(displayedLeaves
-    .filter((l) => l.status === 'APPROVED' && (l.start_date || l.startDate) <= todayKey && todayKey <= (l.end_date || l.endDate))
-    .map((l) => l.user_id)).size;
+  const approved = displayedLeaves.filter((l) => l.status === 'APPROVED');
+  const waiting = displayedLeaves.filter((l) => l.status === 'PENDING');
+  const toDecide = canApproveLeave ? waiting.filter((l) => l.user_id !== user?.id) : [];
+  const byStart = (a, b) => a.start_date.localeCompare(b.start_date);
+  const away = approved.filter((l) => l.start_date <= todayKey && todayKey <= l.end_date).sort(byStart);
+  const coming = approved.filter((l) => l.start_date > todayKey).sort(byStart);
+  const groups = [
+    { title: 'Waiting for you', items: toDecide, decide: true },
+    { title: 'Waiting for an answer', items: waiting.filter((l) => !toDecide.includes(l)) },
+    { title: canApproveLeave ? 'Away now' : 'On leave now', items: away },
+    { title: 'Coming up', items: coming },
+  ].filter((g) => g.items.length);
+  const earlier = displayedLeaves.filter((l) => l.status !== 'PENDING' && !away.includes(l) && !coming.includes(l));
 
-  const row = (l, decide) => {
+  const row = (l, { decide, answered } = {}) => {
     const emp = l.profiles || {};
     const config = STATUS_CONFIG[l.status] || STATUS_CONFIG.PENDING;
-    const type = l.leave_type || l.leaveType || 'CASUAL';
-    const start = l.start_date || l.startDate || '';
-    const end = l.end_date || l.endDate || '';
     const { balance } = l;
     const name = emp.name || emp.username || 'Member';
 
@@ -157,40 +167,33 @@ export default function LeavesPage() {
       <li key={l.id} className="flex flex-wrap items-start gap-3 px-4 py-3.5 sm:flex-nowrap sm:px-5">
         <Avatar name={name} src={emp.avatar_url} size="md" />
         <div className="min-w-0 flex-1">
-          <p className="text-sm text-fg">
-            <span className="font-medium">{name}</span>
-            {l.user_id === user?.id && <span className="text-fg-3"> (you)</span>}
-            <span className="text-fg-3"> · {leaveName(type)} leave</span>
-          </p>
+          <p className="text-sm font-medium text-fg">{name}{l.user_id === user?.id && <span className="font-normal text-fg-3"> (you)</span>}</p>
           <p className="mt-0.5 text-sm text-fg-2">
-            {shortDate(start)}{end && end !== start ? ` to ${shortDate(end)}` : ''}
-            {Number.isInteger(l.days) && <span className="text-fg-3"> · {dayCount(l.days)}</span>}
+            {shortDate(l.start_date)}{l.end_date !== l.start_date ? ` to ${shortDate(l.end_date)}` : ''}
+            {Number.isInteger(l.days) && <span className="whitespace-nowrap text-fg-3">, {dayCount(l.days)}</span>}
           </p>
+          <p className="mt-0.5 break-words text-sm text-fg-3">{leaveName(l.leave_type || 'CASUAL')} leave{l.reason && `: ${l.reason}`}</p>
           {balance && (
             <p className={`mt-0.5 text-sm ${balance.over > 0 ? 'text-warn' : 'text-fg-3'}`}>
               {balance.over > 0 ? `${dayCount(balance.over)} more than the ${balance.left} left` : `${balance.left} of ${balance.limit} left before this`}
             </p>
           )}
-          {l.reason && <p className="mt-1 break-words text-sm text-fg-3">{l.reason}</p>}
         </div>
-        {decide ? (
-          <div className="flex w-full justify-end gap-2 sm:w-auto">
-            <button type="button" onClick={() => handleReviewLeave(l.id, 'REJECTED')} disabled={reviewingId === l.id} className="ws-btn-secondary text-bad">
+        {decide && (
+          <div className="flex w-full gap-2 sm:w-auto">
+            <button type="button" onClick={() => handleReviewLeave(l.id, 'REJECTED')} disabled={reviewingId === l.id} className="ws-btn-secondary max-sm:flex-1 text-bad">
               {reviewingId === l.id && reviewingAs === 'REJECTED' ? <Spinner className="w-4" /> : <X className="h-4 w-4" />} Reject
             </button>
-            <button type="button" onClick={() => handleReviewLeave(l.id, 'APPROVED')} disabled={reviewingId === l.id} className="ws-btn-primary">
+            <button type="button" onClick={() => handleReviewLeave(l.id, 'APPROVED')} disabled={reviewingId === l.id} className="ws-btn-primary max-sm:flex-1">
               {reviewingId === l.id && reviewingAs === 'APPROVED' ? <Spinner className="w-4" /> : <Check className="h-4 w-4" />} Approve
             </button>
           </div>
-        ) : (
-          <div className="flex flex-col items-end gap-2">
-            <span className={config.cls}>{config.label}</span>
-            {l.status === 'PENDING' && l.user_id === user?.id && (
-              <button type="button" onClick={() => handleCancelLeave(l.id)} disabled={reviewingId === l.id} className="ws-btn-secondary">
-                {reviewingId === l.id && <Spinner className="w-4" />} Cancel request
-              </button>
-            )}
-          </div>
+        )}
+        {answered && <span className={config.cls}>{config.label}</span>}
+        {l.status === 'PENDING' && l.user_id === user?.id && (
+          <button type="button" onClick={() => handleCancelLeave(l.id)} disabled={reviewingId === l.id} className="ws-btn-secondary">
+            {reviewingId === l.id && <Spinner className="w-4" />} Cancel request
+          </button>
         )}
       </li>
     );
@@ -201,65 +204,58 @@ export default function LeavesPage() {
       <PageHeader
         title="Leave"
         description={canApproveLeave ? 'Decide what is waiting, and look back at earlier requests.' : 'Ask for time off and see where your requests stand.'}
-        actions={isOwner ? (
-          <button type="button" onClick={() => setShowRules(true)} className="ws-btn-secondary">
-            <SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> Leave rules
-          </button>
-        ) : (
-          <button type="button" onClick={() => setShowModal(true)} className="ws-btn-primary">
+        actions={!isOwner && (
+          <button type="button" onClick={() => setShowModal(true)} className="ws-btn-primary max-lg:w-full">
             <Plus className="h-4 w-4" /> Apply for leave
           </button>
         )}
       />
 
-      <Overview
-        headline={canApproveLeave
-          ? (waiting.length ? `${waiting.length} ${waiting.length === 1 ? 'request needs' : 'requests need'} your decision` : 'Nothing to decide')
-          : (count('PENDING') ? `${count('PENDING')} ${count('PENDING') === 1 ? 'request' : 'requests'} waiting for an answer` : 'No request is waiting')}
-        note={canApproveLeave ? `${awayToday} away on leave today` : null}
-      />
+      <PageTabs views={views} view={view} onChange={open} />
 
-      {balances?.me && <MyDaysLeft types={balances.me} year={balances.year} />}
-
-      {canApproveLeave && (
-        <section className="ws-section overflow-hidden" aria-labelledby="leave-waiting">
-          <h2 id="leave-waiting" className="border-b border-line px-4 py-3 text-sm font-semibold text-fg sm:px-5">
-            Waiting for your decision <span className="font-normal text-fg-3">{waiting.length}</span>
-          </h2>
-          {waiting.length === 0
-            ? <EmptyState small scene="rest" title="Nothing to decide. New requests appear here." />
-            : <ul className="divide-y divide-line">{waiting.map((l) => row(l, true))}</ul>}
-        </section>
+      {view === 'requests' && (
+        <>
+          {!canApproveLeave && balances?.me && <MyDaysLeft types={balances.me} year={balances.year} />}
+          {groups.map(({ title, items, decide }) => (
+            <section key={title} aria-label={title}>
+              <h2 className="text-sm font-semibold text-fg">{title} <span className="font-normal text-fg-3">{items.length}</span></h2>
+              <ul className="ws-section divide-y divide-line">{items.map((l) => row(l, { decide }))}</ul>
+            </section>
+          ))}
+          {earlier.length > 0 && (
+            <section aria-label="Earlier">
+              <h2 className="text-sm font-semibold text-fg">Earlier</h2>
+              <ul className="ws-section divide-y divide-line">{earlier.slice(0, allEarlier ? undefined : FIRST).map((l) => row(l, { answered: true }))}</ul>
+              {earlier.length > FIRST && !allEarlier && (
+                <button type="button" onClick={() => setAllEarlier(true)} className="min-h-11 w-full text-left text-sm font-medium text-fg-2 hover:text-fg">Show {earlier.length - FIRST} more</button>
+              )}
+            </section>
+          )}
+          {!displayedLeaves.length && (
+            <EmptyState
+              scene="leave" title={canApproveLeave ? 'No leave requests' : 'No requests yet'}
+              description={canApproveLeave ? 'When someone asks for time off, you answer it here.' : 'Ask for time off, and see the answer here.'}
+            />
+          )}
+        </>
       )}
 
-      {balances?.rules && <TeamDaysLeft people={balances.people} onEdit={isOwner ? setPerson : undefined} />}
-      {isOwner && balances && !balances.rules && (
-        <p className="px-4 text-sm text-fg-3 sm:px-5">Set your leave rules to see how many days each person has left.</p>
+      {view === 'days' && (
+        <>
+          {balances.rules && isOwner && (
+            <button type="button" onClick={() => setShowRules(true)} className="ws-btn-secondary"><SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> Leave rules</button>
+          )}
+          {balances.me && <MyDaysLeft types={balances.me} year={balances.year} />}
+          {balances.rules ? <TeamDaysLeft people={balances.people} onEdit={isOwner ? setPerson : undefined} /> : isOwner && (
+            <EmptyState
+              scene="rest" title="No leave rules yet" description="Say how many days people get in a year. Then you see here how many each person has left."
+              action={<button type="button" onClick={() => setShowRules(true)} className="ws-btn-primary">Set leave rules</button>}
+            />
+          )}
+        </>
       )}
 
-      {holidays && <Holidays companyId={companyId} holidays={holidays} today={todayKey} isOwner={isOwner} onChanged={() => reload({ quiet: true })} />}
-
-      <section className="ws-section overflow-hidden" aria-labelledby="leave-record">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5 sm:px-5">
-          <h2 id="leave-record" className="text-sm font-semibold text-fg">{canApproveLeave ? 'All other requests' : 'Your requests'}</h2>
-          <div className="max-w-full overflow-x-auto">
-          <Segmented
-            label="Filter requests"
-            value={filter}
-            onChange={setFilter}
-            options={[
-              { value: 'ALL', label: `All ${record.length}` },
-              { value: 'PENDING', label: `Waiting ${count('PENDING')}` },
-              { value: 'APPROVED', label: `Approved ${count('APPROVED')}` },
-              { value: 'REJECTED', label: `Rejected ${count('REJECTED')}` },
-            ]}
-          />
-          </div>
-        </div>
-        {shown.length === 0
-          ? <EmptyState small scene="leave" title={record.length === 0 ? 'No requests yet.' : 'No requests with this status.'} />
-          : <ul className="ws-stagger divide-y divide-line">{shown.map((l) => row(l, false))}</ul>}
-      </section>
+      {view === 'holidays' && <Holidays companyId={companyId} holidays={holidays} today={todayKey} isOwner={isOwner} onChanged={() => reload({ quiet: true })} />}
 
       {/* Apply Leave Modal */}
       <Modal

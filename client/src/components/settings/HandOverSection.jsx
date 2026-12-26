@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { useNavigate } from 'react-router-dom';
 import API from '../../services/api';
@@ -13,8 +13,6 @@ export default function HandOverSection({ people }) {
   const navigate = useNavigate();
   const [to, setTo] = useState('');
   const [open, setOpen] = useState(false);
-  // Sent here by "Delete my account".
-  useEffect(() => { if (window.location.hash === '#hand-over') document.getElementById('hand-over')?.scrollIntoView({ block: 'start' }); }, []);
 
   const others = people.filter((m) => m.user_id !== user?.id);
   const nameOf = (m) => m.profiles?.name || m.profiles?.username || 'Member';
