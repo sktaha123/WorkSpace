@@ -17,6 +17,6 @@ When work is approved, whoever may approve it can send the customer a link: `/r/
 Table `receipts` (migration 29), `server/controllers/receipt.controller.js`, `client/src/pages/ReceiptPage.jsx`,
 `client/src/components/receipts/`. Names on the page are those of that day.
 
-`/r/example` is the same page with made-up data and drawn photos, for people who do not use Goalstrand yet. It is
+`/r/example` is the same page with made-up data and one photo, the same as on the website, for people who do not use Goalstrand yet. It is
 linked from the landing page and the first screen, sends nothing, and needs no server. After changing the page,
-change its small copy on the website too (`.phone` in `client/index.html`).
+change its small copy on the website too (`.customer` in `client/index.html`).

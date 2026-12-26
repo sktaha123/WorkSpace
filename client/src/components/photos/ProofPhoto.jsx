@@ -8,14 +8,14 @@ export const takenText = (iso) => {
   return at.toDateString() === today() ? time : `${at.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}, ${time}`;
 };
 
-/** A photo of the work: what it shows, and the time it was taken. `children` sits on top, such as a button. */
+/** A photo of the work: what it shows, and the time it was taken. Without a `kind` it is simply the finished work. `children` sits on top, such as a button. */
 export default function ProofPhoto({ url, kind, takenAt, note, onOpen, className = '', children }) {
-  const label = kind === 'BEFORE' ? 'Before' : 'After';
-  const picture = <img src={url} alt={`${label} the work`} className="aspect-[4/3] w-full object-cover" />;
+  const label = kind === 'BEFORE' ? 'Before' : kind && 'After';
+  const picture = <img src={url} alt={label ? `${label} the work` : 'The finished work'} className="aspect-[4/3] w-full object-cover" />;
   return (
     <figure className={`relative overflow-hidden rounded-xl bg-surface-2 ${className}`}>
-      {onOpen ? <button type="button" onClick={onOpen} aria-label={`View the ${label.toLowerCase()} photo full size`} className="block w-full">{picture}</button> : picture}
-      <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-black/70 px-2 py-1 text-xs font-medium text-white">{label}</span>
+      {onOpen ? <button type="button" onClick={onOpen} aria-label={`View the ${label ? `${label.toLowerCase()} ` : ''}photo full size`} className="block w-full">{picture}</button> : picture}
+      {label && <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-black/70 px-2 py-1 text-xs font-medium text-white">{label}</span>}
       {(takenAt || note) && (
         <figcaption className="flex min-h-8 items-center gap-1.5 bg-[#16181c] px-2.5 py-1.5 text-white">
           {takenAt && <><Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span className="tabular-nums text-xs">{takenText(takenAt)}</span></>}

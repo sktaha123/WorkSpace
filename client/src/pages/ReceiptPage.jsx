@@ -90,6 +90,8 @@ export default function ReceiptPage() {
     return () => { document.title = before; };
   }, [receipt]);
 
+  // "After" says something only next to a "Before".
+  const hasBefore = receipt?.photos.some((p) => p.kind === 'BEFORE');
   const people = receipt && [['Done by', receipt.done_by], ['Checked by', receipt.checked_by]].filter(([, name]) => name);
   return (
     <CustomerPage company={receipt?.company} loading={loading} failed={failed} gone={gone} onRetry={() => reload()} notice={example && 'Example. A real page shows your company and your photos.'}>
@@ -102,7 +104,7 @@ export default function ReceiptPage() {
           {receipt.photos.length > 0 && (
             <div className={`mt-6 grid gap-3 ${receipt.photos.length > 1 ? 'grid-cols-2' : ''}`}>
               {receipt.photos.map((p) => (
-                <a key={p.id} href={p.url} target="_blank" rel="noreferrer" aria-label="Open this photo"><ProofPhoto url={p.url} kind={p.kind} takenAt={p.taken_at} /></a>
+                <a key={p.id} href={p.url} target="_blank" rel="noreferrer" aria-label="Open this photo"><ProofPhoto url={p.url} kind={hasBefore ? p.kind : null} takenAt={p.taken_at} /></a>
               ))}
             </div>
           )}
