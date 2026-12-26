@@ -178,7 +178,7 @@ export default function Dashboard() {
     ...(isManager && has('PROJECTS') ? [{ value: 'projects', label: 'Projects' }] : []),
   ];
   const [view, open] = useView(views);
-  const { points, unit } = chartPoints(chart.performance, range === 'ytd' || range === 'last_year');
+  const { points, unit } = chartPoints(chart.performance, range, from);
   const period = range === 'custom' ? 'In these dates' : RANGES.find(([value]) => value === range)[1];
 
   return (
