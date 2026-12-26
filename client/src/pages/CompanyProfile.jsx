@@ -240,7 +240,7 @@ function Settings() {
 
           <SettingsSection id="contact" title="Contact">
             {field('email', 'Work email', { type: 'email', placeholder: 'contact@company.com' })}
-            {field('phone', 'Phone', { type: 'tel', placeholder: '+1 555 000 0000' })}
+            {field('phone', 'Phone', { type: 'tel', placeholder: '+91 98765 43210' })}
             {field('website', 'Website', { placeholder: 'https://company.com' })}
           </SettingsSection>
 

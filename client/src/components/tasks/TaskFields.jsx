@@ -3,6 +3,7 @@ import { CameraIcon } from '../Icons';
 import GoalSelect from '../okr/GoalSelect';
 import RepeatFields from './RepeatFields';
 import NewSteps from './NewSteps';
+import DueDay from './DueDay';
 import useFeatures from '../../hooks/useFeatures';
 import { useAuth } from '../../context/AuthContext';
 import { WORKPLACES, workplaceOf } from '../../utils/levels';
@@ -28,6 +29,7 @@ export default function TaskFields({ value, onChange, people, projects, companyI
   const examples = workplaceOf(activeCompany) || WORKPLACES[0];
   const id = editing ? 'edit-task' : 'new-task';
   const set = (more) => onChange({ ...value, ...more });
+  const setDay = (deadline) => set({ deadline, ...(!editing && { repeat: followDay(value.repeat, value.deadline, deadline) }) });
   const allow = (key, on) => set({ permissions: { ...value.permissions, [key]: on } });
 
   const description = (
@@ -67,8 +69,9 @@ export default function TaskFields({ value, onChange, people, projects, companyI
             <label htmlFor={`${id}-due`} className={LABEL}>{value.repeat ? 'First due date' : 'Due date'}</label>
             <input
               id={`${id}-due`} type="date" required={Boolean(value.repeat)} value={value.deadline} className="ws-input"
-              onChange={(e) => set({ deadline: e.target.value, ...(!editing && { repeat: followDay(value.repeat, value.deadline, e.target.value) }) })}
+              onChange={(e) => setDay(e.target.value)}
             />
+            <DueDay value={value.deadline} onChange={setDay} />
           </div>
         </div>
         <div className="space-y-1.5">

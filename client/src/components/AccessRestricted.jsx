@@ -14,7 +14,7 @@ export default function AccessRestricted({ message = 'Your role does not have pe
       </div>
       <h1 className="font-display font-medium text-2xl tracking-tight text-fg">Access restricted</h1>
       <p className="text-sm text-fg-3">{message}</p>
-      <Link to="/dashboard" className="ws-btn-secondary mt-2">Back to dashboard</Link>
+      <Link to="/dashboard" className="ws-btn-secondary mt-2">Back to Home</Link>
     </div>
   );
 }

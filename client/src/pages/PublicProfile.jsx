@@ -97,7 +97,7 @@ export default function PublicProfile() {
       <header className="flex flex-wrap items-center gap-4">
         <Avatar name={profile.name} src={profile.avatar_url} size="2xl" />
         <div className="min-w-0 flex-1">
-          <h1 className="truncate font-display font-medium text-4xl leading-[1.1] tracking-[-0.025em] text-fg">{profile.name}</h1>
+          <h1 className="break-words font-display font-medium text-4xl leading-[1.1] tracking-[-0.025em] text-fg">{profile.name}</h1>
           <p className="text-sm text-fg-3">@{profile.username}{!profile.is_public && ' · Private account'}</p>
           <p className="mt-1 text-sm text-fg-2">
             <strong className="font-semibold text-fg">{profile.followers_count}</strong> followers
@@ -106,7 +106,7 @@ export default function PublicProfile() {
           </p>
         </div>
         {!isSelf && (
-          <button type="button" onClick={handleFollowToggle} disabled={actionLoading} className={isFollowing || isPending ? 'ws-btn-secondary' : 'ws-btn-primary'}>
+          <button type="button" onClick={handleFollowToggle} disabled={actionLoading} className={`max-sm:w-full ${isFollowing || isPending ? 'ws-btn-secondary' : 'ws-btn-primary'}`}>
             {isFollowing ? <><UserCheck className="h-4 w-4" /> Following</>
               : isPending ? <><Clock className="h-4 w-4" /> Requested</>
                 : <><UserPlus className="h-4 w-4" /> {profile.is_public ? 'Follow' : 'Request to follow'}</>}
@@ -138,7 +138,7 @@ export default function PublicProfile() {
           )}
           {profile.sharedCompanies?.length > 0 && (
             <section className="p-4 sm:p-5">
-              <h2 className="text-sm font-semibold text-fg">Companies you are both in</h2>
+              <h2 className="text-sm font-semibold text-fg">{isSelf ? 'Your companies' : 'Companies you are both in'}</h2>
               <ul className="mt-2 grid gap-2 sm:grid-cols-2">
                 {profile.sharedCompanies.map((c) => (
                   <li key={c.id}>

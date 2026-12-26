@@ -241,13 +241,13 @@ export default function Profile() {
               <input id="profile-name" type="text" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="ws-input max-w-md" />
             </SettingsRow>
             <SettingsRow label="Phone" htmlFor="profile-phone">
-              <input id="profile-phone" type="tel" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} placeholder="+1 555 000 0000" className="ws-input max-w-md" />
+              <input id="profile-phone" type="tel" value={formData.phone} onChange={(e) => setFormData({ ...formData, phone: e.target.value })} placeholder="+91 98765 43210" className="ws-input max-w-md" />
             </SettingsRow>
             <SettingsRow label="Bio" description="A short line about what you do." htmlFor="profile-bio">
               <textarea id="profile-bio" rows={3} value={formData.bio} onChange={(e) => setFormData({ ...formData, bio: e.target.value })} className="ws-input max-w-md resize-none" />
             </SettingsRow>
             <SettingsRow label="Skills" description="Separate them with commas." htmlFor="profile-skills">
-              <input id="profile-skills" type="text" value={formData.skills} onChange={(e) => setFormData({ ...formData, skills: e.target.value })} placeholder="React, Node.js, PostgreSQL" className="ws-input max-w-md" />
+              <input id="profile-skills" type="text" value={formData.skills} onChange={(e) => setFormData({ ...formData, skills: e.target.value })} placeholder="Wiring, driving, accounts" className="ws-input max-w-md" />
             </SettingsRow>
           </SettingsSection>
         </form>

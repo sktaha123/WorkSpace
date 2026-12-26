@@ -3,7 +3,7 @@
 Agreed with the owner on 2026-12-25.
 
 An Owner or Admin makes one link on People and shares it. A new person opens it, signs in with Google or email, and
-asks to join. An Owner or Admin accepts them. Until then they see nothing of the company.
+asks to join. An Owner or Admin accepts them. Until then they see nothing of the company. The request shows on Home and on the Members page.
 
 ## Rules
 

@@ -180,7 +180,7 @@ export default function ObjectiveDetail() {
         <div>
           <div className="flex items-baseline justify-between gap-3">
             <p className="font-display font-medium text-3xl tabular-nums text-fg">{formatPct(p?.progress_pct ?? 0)}</p>
-            {p && <p className="text-xs text-fg-3">{formatPct(p.elapsed_pct)} of the cycle has passed</p>}
+            {p && <p className="text-xs text-fg-3">{formatPct(Math.round(p.elapsed_pct))} of the cycle has passed</p>}
           </div>
           <div className="mt-3"><ProgressBar value={p?.progress_pct ?? 0} elapsed={p?.elapsed_pct} health={p?.health} label="Goal progress" /></div>
           {p && <p className="mt-3 text-xs text-fg-3">The marker is today. A bar that reaches it is keeping pace.</p>}
@@ -261,7 +261,7 @@ export default function ObjectiveDetail() {
                   </div>
                   <button
                     type="button" aria-expanded={open}
-                    className="mt-3 inline-flex items-center gap-1 text-xs font-bold text-fg-3 hover:text-fg"
+                    className="mt-3 inline-flex items-center gap-1 text-xs font-bold max-lg:-mb-2 max-lg:mt-1 max-lg:min-h-10 text-fg-3 hover:text-fg"
                     onClick={() => setExpanded((e) => ({ ...e, [k.id]: !e[k.id] }))}
                   >
                     {open ? <ChevronDown className="w-4 h-4" aria-hidden="true" /> : <ChevronRight className="w-4 h-4" aria-hidden="true" />}

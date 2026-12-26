@@ -43,13 +43,13 @@ export default class ErrorBoundary extends React.Component {
           </div>
           <h1 className="font-display font-medium text-2xl tracking-tight text-fg">Something went wrong</h1>
           <p className="text-sm text-fg-3">
-            This page hit an unexpected problem. Your data is safe. Try again, or go back to the dashboard.
+            This page hit an unexpected problem. Your data is safe. Try again, or go back to Home.
           </p>
           <div className="flex items-center justify-center gap-3 pt-1">
             <button type="button" className="ws-btn-primary" onClick={() => this.setState({ error: null })}>
               Try again
             </button>
-            <a href="/dashboard" className="ws-btn-secondary">Go to dashboard</a>
+            <a href="/dashboard" className="ws-btn-secondary">Go to Home</a>
           </div>
         </div>
       </div>
