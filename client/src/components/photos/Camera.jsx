@@ -72,7 +72,7 @@ export default function Camera({ startWith = 'AFTER', single = false, onPhoto, o
     <div role="dialog" aria-modal="true" aria-label="Take a photo" className="ws-dark fixed inset-0 z-[70] flex flex-col bg-black text-fg" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <div className="flex h-14 shrink-0 items-center justify-between px-2">
         <button type="button" autoFocus onClick={onClose} aria-label="Close the camera" className="flex h-11 w-11 items-center justify-center"><X className="h-6 w-6" /></button>
-        <p className="font-mono text-xs text-fg-2">{clock}</p>
+        <p className="tabular-nums text-xs text-fg-2">{clock}</p>
         {light === null ? <span className="h-11 w-11" /> : (
           <button type="button" onClick={toggleLight} aria-pressed={light} aria-label="Light" className="flex h-11 w-11 items-center justify-center">{light ? <Zap className="h-5 w-5 fill-current" /> : <ZapOff className="h-5 w-5" />}</button>
         )}

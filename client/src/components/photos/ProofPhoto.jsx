@@ -18,7 +18,7 @@ export default function ProofPhoto({ url, kind, takenAt, note, onOpen, className
       <span className="pointer-events-none absolute left-2 top-2 rounded-md bg-black/70 px-2 py-1 text-xs font-medium text-white">{label}</span>
       {(takenAt || note) && (
         <figcaption className="flex min-h-8 items-center gap-1.5 bg-[#16181c] px-2.5 py-1.5 text-white">
-          {takenAt && <><Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span className="font-mono text-xs">{takenText(takenAt)}</span></>}
+          {takenAt && <><Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /><span className="tabular-nums text-xs">{takenText(takenAt)}</span></>}
           {note && <span className="min-w-0 text-2xs text-[#f4ab3c]">{note}</span>}
         </figcaption>
       )}

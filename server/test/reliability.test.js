@@ -197,6 +197,12 @@ test('reports count by the calendar of the company, and fail loudly', async () =
     { id: 1, company_id: COMPANY, assigned_to: ANA, status: 'COMPLETED', created_at: `${addDays(monday, -1)}T20:00:00Z`, reviewed_at: `${addDays(monday, -1)}T20:00:00Z` },
     { id: 2, company_id: COMPANY, assigned_to: ANA, status: 'COMPLETED', created_at: `${addDays(monday, -1)}T10:00:00Z`, reviewed_at: `${addDays(monday, -1)}T10:00:00Z` },
   ];
+  // A finished task without a due date is neither on time nor late.
+  const ana = (list) => list.find((m) => m.id === ANA);
+  db.tasks[0].submitted_at = `${monday}T05:00:00Z`;
+  assert.equal(ana((await report({})).body.chartData.teamMatrix).onTimeRate, null);
+  db.tasks[1] = { ...db.tasks[1], submitted_at: `${monday}T05:00:00Z`, deadline: addDays(monday, 5) };
+  assert.equal(ana((await report({})).body.chartData.teamMatrix).onTimeRate, 100);
   const week = (await report({ range: 'this_week' })).body.chartData.performance;
   assert.deepEqual(week.map((p) => p.label), ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']);
   assert.deepEqual([week[0].completed, week.reduce((n, p) => n + p.created, 0)], [1, 1]);

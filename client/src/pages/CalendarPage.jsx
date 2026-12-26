@@ -208,7 +208,7 @@ export default function CalendarPage() {
                   ? `flex h-11 flex-col items-center justify-center gap-1.5 rounded-lg ${day === selected ? 'bg-surface-3' : ''}`
                   : `flex min-h-28 min-w-0 flex-col items-start border-b border-r border-line p-2 text-left transition-colors ${day === selected ? 'bg-surface-2' : 'hover:bg-surface-2'}`}
               >
-                <span className={`font-mono text-sm leading-none ${day === today ? 'font-medium text-accent-text' : 'text-fg'}`}>{i + 1}</span>
+                <span className={`tabular-nums text-sm leading-none ${day === today ? 'font-medium text-accent-text' : 'text-fg'}`}>{i + 1}</span>
                 {isPhone ? <Marks entries={entries[day]} /> : <CellEntries entries={entries[day]} />}
               </button>
             ))}

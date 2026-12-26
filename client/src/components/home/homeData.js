@@ -66,7 +66,7 @@ export function doNext(data, userId, canReview, today) {
     const overdue = due && due < today;
     const rank = overdue ? 0 : due === today ? 1 : 4;
     items.push({
-      key: `task-${task.id}`, rank, urgent: rank < 4, icon: TasksIcon, to: '/tasks',
+      key: `task-${task.id}`, rank, urgent: rank < 4, icon: TasksIcon, to: '/tasks', state: { openTask: task.id },
       sort: `${due || '9999'}-${PRIORITY_RANK[String(task.priority).toUpperCase()] ?? 2}`,
       title: task.title, task,
       meta: [placeOf(task), overdue ? `Overdue since ${formatDate(due)}` : due === today ? 'Due today' : due ? `Due ${formatDate(due)}` : 'No due date'].filter(Boolean).join(' · '),
@@ -83,6 +83,19 @@ export function doNext(data, userId, canReview, today) {
       meta: `${kr.objective?.title} · ${checkinAgeLabel(kr)}`,
       tag: null,
     }));
+
+  // Late work of the others: whoever runs the team hears of it here, not only in Reports. Stuck work has its own list.
+  const teamLate = canReview ? (data.tasks || []).filter((t) => t.assigned_to && t.assigned_to !== userId && !t.stuck_reason
+    && (t.status === 'TODO' || t.status === 'IN_PROGRESS') && t.deadline && String(t.deadline).slice(0, 10) < today) : [];
+  if (teamLate.length) {
+    const nameOf = (id) => data.members?.find((m) => m.user_id === id)?.profiles?.name;
+    items.push({
+      key: 'team-late', rank: 2, urgent: true, icon: TasksIcon, to: '/tasks', state: { scope: 'ALL' }, sort: '',
+      title: `${plural(teamLate.length, 'late task', 'late tasks')} in the team`,
+      meta: [...new Set(teamLate.map((t) => t.assigned_to))].map(nameOf).filter(Boolean).slice(0, 3).join(', '),
+      tag: null,
+    });
+  }
 
   if (canReview && data.verifications?.length) {
     items.push({

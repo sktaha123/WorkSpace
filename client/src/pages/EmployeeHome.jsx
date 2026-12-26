@@ -24,7 +24,7 @@ import { dayKey, dayNote, doNext, doneToday, closedDays, loadHome, openHome, stu
 function Tile({ label, value, tone = 'text-fg', to }) {
   return (
     <Link to={to} className="flex flex-col transition-opacity hover:opacity-75">
-      <span className={`font-display font-medium text-3xl !leading-none tracking-tight tabular-nums ${tone}`}>{value ?? '–'}</span>
+      <span className={`font-semibold text-3xl !leading-none tracking-tight tabular-nums ${tone}`}>{value ?? '–'}</span>
       <span className="mt-2 text-xs text-fg-3">{label}</span>
     </Link>
   );

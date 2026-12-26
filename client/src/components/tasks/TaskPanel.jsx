@@ -161,7 +161,7 @@ export default function TaskPanel({ task: current, company, decides, canDelete, 
                   <input type="checkbox" checked={subtask.status === 'COMPLETED'} disabled={locked} onChange={() => onToggleSubtask(subtask.id, subtask.status)} className="h-[18px] w-[18px] shrink-0 accent-accent" />
                   <span className={subtask.status === 'COMPLETED' ? 'text-fg-3 line-through' : 'text-fg'}>{subtask.title}</span>
                 </label>
-                {subtask.status === 'COMPLETED' && <span className="shrink-0 font-mono text-xs text-fg-3">{tickedAt(subtask)}</span>}
+                {subtask.status === 'COMPLETED' && <span className="shrink-0 tabular-nums text-xs text-fg-3">{tickedAt(subtask)}</span>}
                 {(decides || subtask.created_by === user?.id) && !locked && <button type="button" onClick={() => onDeleteSubtask(subtask.id)} className="rounded-md p-2 text-fg-3 hover:text-bad focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100" aria-label={`Delete ${subtask.title}`}>
                   <X className="h-4 w-4" />
                 </button>}

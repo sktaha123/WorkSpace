@@ -10,6 +10,8 @@ import { usePermissions } from '../hooks/usePermissions';
 import { withMemory } from '../services/memory';
 import { okrApi, errorMessage } from '../services/okrApi';
 import { LEVEL_LABELS, STATUS_LABELS, KR_TYPE_LABELS, formatPct, formatValue, formatDate, checkinAgeLabel, needsUpdate } from '../utils/okr';
+import { cycleTiming } from '../utils/cycle';
+import Avatar from '../components/ui/Avatar';
 import ProgressBar from '../components/okr/ProgressBar';
 import HealthBadge from '../components/okr/HealthBadge';
 import CheckinModal from '../components/okr/CheckinModal';
@@ -129,6 +131,7 @@ export default function ObjectiveDetail() {
   }
 
   const p = objective.progress;
+  const timing = cycleTiming(cycle);
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6 px-4 py-4 sm:space-y-8 sm:px-6 sm:py-6 lg:px-8">
       <Link to="/okrs" className="max-lg:hidden inline-flex items-center gap-1.5 text-xs font-bold text-fg-3 hover:text-fg">
@@ -187,39 +190,26 @@ export default function ObjectiveDetail() {
 
         <div>
           <div className="flex items-baseline justify-between gap-3">
-            <p className="font-display font-medium text-3xl tabular-nums text-fg">{formatPct(p?.progress_pct ?? 0)}</p>
-            {p && <p className="text-xs text-fg-3">{formatPct(Math.round(p.elapsed_pct))} of the cycle has passed</p>}
+            <p className="text-3xl font-semibold tracking-tight text-fg">{formatPct(p?.progress_pct ?? 0)}</p>
+            {timing && <p className="text-xs text-fg-3">{timing.text}</p>}
           </div>
-          <div className="mt-3"><ProgressBar value={p?.progress_pct ?? 0} elapsed={p?.elapsed_pct} health={p?.health} label="Goal progress" /></div>
-          {p && <p className="mt-3 text-xs text-fg-3">The marker is today. A bar that reaches it is keeping pace.</p>}
+          <div className="mt-3"><ProgressBar value={p?.progress_pct ?? 0} elapsed={p?.elapsed_pct ?? timing?.elapsed} health={p?.health} label="Goal progress" /></div>
+          <p className="mt-3 flex items-center gap-2 text-xs text-fg-3">
+            {objective.owner && <Avatar name={objective.owner.name} src={objective.owner.avatar_url} size="xs" />}
+            <span>{[objective.owner?.name || 'No owner', cycle && `${cycle.name}, ${formatDate(cycle.start_date)} to ${formatDate(cycle.end_date)}`].filter(Boolean).join(' · ')}</span>
+          </p>
         </div>
 
         {objective.description && <p className="text-sm text-fg-2 whitespace-pre-wrap break-words">{objective.description}</p>}
-
-        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-          <div><dt className="text-fg-3 font-bold">Owner</dt><dd className="font-bold text-fg mt-0.5">{objective.owner?.name || 'None'}</dd></div>
-          <div><dt className="text-fg-3 font-bold">Cycle</dt><dd className="font-bold text-fg mt-0.5">{cycle?.name || ''}</dd></div>
-          <div><dt className="text-fg-3 font-bold">Starts</dt><dd className="font-bold text-fg mt-0.5">{formatDate(cycle?.start_date)}</dd></div>
-          <div><dt className="text-fg-3 font-bold">Ends</dt><dd className="font-bold text-fg mt-0.5">{formatDate(cycle?.end_date)}</dd></div>
-        </dl>
       </div>
 
       <PageTabs views={views} view={view} onChange={open} />
 
       {view === 'results' && <section aria-labelledby="kr-heading" className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 id="kr-heading" className="text-sm font-semibold text-fg">
-            Key results <span className="font-normal text-fg-3">{objective.keyResults.length}</span>
-          </h2>
-          {canEditStructure && objective.keyResults.length < MAX_KEY_RESULTS && (
-            <button type="button" className="ws-btn-secondary" onClick={() => openKr()}>
-              <Plus className="w-4 h-4" aria-hidden="true" /><span>Add key result</span>
-            </button>
-          )}
-        </div>
+        <h2 id="kr-heading" className={views.length > 1 ? 'sr-only' : 'text-sm font-semibold text-fg'}>Key results</h2>
 
         {objective.keyResults.length === 0 ? (
-          <EmptyState scene="goals" title="No key results yet" description={canEditStructure ? 'Add the measurable results that show this goal is achieved.' : 'Key results will appear here once they are added.'} />
+          <EmptyState scene="goals" title="How will you know it is done?" description={canEditStructure ? 'This goal stays at 0% until it has something to measure.' : 'This goal is not measured yet.'} action={canEditStructure && <button type="button" className="ws-btn-primary" onClick={() => openKr()}>Set how it is measured</button>} />
         ) : (
           <div className="ws-section divide-y divide-line">
             {objective.keyResults.map((k) => {
@@ -233,7 +223,7 @@ export default function ObjectiveDetail() {
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-bold text-fg break-words">{k.title}</p>
                       <p className="text-2xs text-fg-3 font-semibold mt-0.5">
-                        {KR_TYPE_LABELS[k.type]} · weight {k.weight}
+                        {KR_TYPE_LABELS[k.type]}{Number(k.weight) !== 1 && ` · weight ${k.weight}`}
                         {k.owner?.name ? ` · ${k.owner.name}` : ''}
                         {k.due_date ? ` · due ${formatDate(k.due_date)}` : ''}
                       </p>
@@ -283,6 +273,11 @@ export default function ObjectiveDetail() {
             })}
           </div>
         )}
+        {canEditStructure && objective.keyResults.length > 0 && objective.keyResults.length < MAX_KEY_RESULTS && (
+          <button type="button" className="ws-btn-secondary" onClick={() => openKr()}>
+            <Plus className="w-4 h-4" aria-hidden="true" /><span>Add key result</span>
+          </button>
+        )}
       </section>}
 
       {view === 'work' && objective.work && <GoalWork work={objective.work} />}
@@ -315,7 +310,7 @@ export default function ObjectiveDetail() {
       />
       <KeyResultFormModal
         isOpen={krForm.open} onClose={() => setKrForm({ open: false, keyResult: null })} companyId={companyId}
-        objectiveId={objective.id} keyResult={krForm.keyResult} members={lookups.members} onSaved={load}
+        objectiveId={objective.id} goal={{ title: objective.title, owner_id: objective.owner_id, first: objective.keyResults.length === 0 }} keyResult={krForm.keyResult} members={lookups.members} onSaved={load}
       />
       <ObjectiveFormModal
         isOpen={showEdit} onClose={() => setShowEdit(false)} companyId={companyId} cycleId={objective.cycle_id} objective={objective}

@@ -29,7 +29,7 @@ export default function StepsEditor({ id, value, onChange, placeholder = 'Clean 
     <ol ref={box} className="border-t border-line">
       {lines.map((line, i) => (
         <li key={i} className="flex min-h-12 items-center gap-3 border-b border-line">
-          <span className="w-5 shrink-0 text-right font-mono text-xs text-fg-3" aria-hidden="true">{i + 1}</span>
+          <span className="w-5 shrink-0 text-right tabular-nums text-xs text-fg-3" aria-hidden="true">{i + 1}</span>
           <input
             id={i === 0 ? id : undefined} value={line} maxLength={160} autoComplete="off" enterKeyHint="next" aria-label={`Step ${i + 1}`}
             onChange={(e) => write(i, e.target.value)} onKeyDown={onKeyDown(i)} onPaste={onPaste(i)}

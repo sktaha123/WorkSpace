@@ -78,7 +78,7 @@ export default function PaceBoard({ cycle, goals, depths, detail = false }) {
                   <span className="ws-today absolute -bottom-px -top-px w-0.5 bg-accent-text ring-1 ring-surface" style={{ left: `calc(${today}% - 1px)` }} />
                 </span>
                 <span className="flex items-center justify-between gap-3 sm:contents">
-                  <span className="self-center font-mono text-xs text-fg-2 sm:text-right">{pct}%<span className="font-sans text-fg-3 sm:hidden"> done, {Math.round(today)}% of the time gone</span></span>
+                  <span className="self-center tabular-nums text-xs text-fg-2 sm:text-right">{pct}%<span className="font-sans text-fg-3 sm:hidden"> done, {Math.round(today)}% of the time gone</span></span>
                   <span className="self-center sm:justify-self-start"><HealthBadge health={goal.progress?.health} /></span>
                 </span>
               </Link>

@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import useChoice from '../../hooks/useChoice';
 import useLoad from '../../hooks/useLoad';
 import { okrApi } from '../../services/okrApi';
 import { HEALTH, healthMeta, needsUpdate, pickDefaultCycle } from '../../utils/okr';
@@ -11,11 +12,11 @@ import Ring from '../ui/Ring';
 import Segmented from '../ui/Segmented';
 import EmptyState from '../EmptyState';
 import LoadFailed from '../LoadFailed';
+import Headline from './Headline';
 import { SkeletonBody } from '../SkeletonLoader';
 
 const KEY = 'ws_goals_chart';
 const KINDS = [{ value: 'rings', label: 'Rings' }, { value: 'bars', label: 'Bars' }];
-const savedKind = () => { try { return localStorage.getItem(KEY) === 'bars' ? 'bars' : 'rings'; } catch { return 'rings'; } };
 const COLORS = { ON_TRACK: 'var(--ws-ok)', AT_RISK: 'var(--ws-warn)', OFF_TRACK: 'var(--ws-bad)' };
 const WORST_FIRST = ['OFF_TRACK', 'AT_RISK', 'ON_TRACK'];
 const MOST = 12;
@@ -49,7 +50,7 @@ function GoalRing({ goal, today }) {
           <span className="text-2xl font-semibold leading-none tracking-tight text-fg">{pct}%</span>
         </Ring>
         <span className="mt-3 line-clamp-2 text-sm font-medium text-fg">{goal.title}</span>
-        <span className={`mt-0.5 text-xs ${unmeasured ? 'text-fg-3' : health.text}`}>{unmeasured ? 'No key results yet' : health.label}</span>
+        <span className={`mt-0.5 text-xs ${unmeasured ? 'text-fg-3' : health.text}`}>{unmeasured ? 'Not measured yet' : health.label}</span>
       </Link>
     </li>
   );
@@ -60,7 +61,7 @@ export default function GoalsReport() {
   const { activeCompany } = useAuth();
   const companyId = activeCompany?.id;
   const [data, setData] = useState(null);
-  const [kind, setKind] = useState(savedKind);
+  const [kind, choose] = useChoice(KEY, KINDS.map((k) => k.value));
 
   const load = useCallback(async () => {
     const { cycles = [] } = await okrApi.listCycles(companyId);
@@ -75,11 +76,6 @@ export default function GoalsReport() {
     return () => setData({ cycle, list, waiting });
   }, [companyId]);
   const { failed, reload } = useLoad(load, ['okrs']);
-
-  const choose = (value) => {
-    setKind(value);
-    try { localStorage.setItem(KEY, value); } catch { /* private mode: lasts for this visit only */ }
-  };
 
   if (failed) return <LoadFailed onRetry={reload} />;
   if (!data) return <SkeletonBody shape="cards" />;
@@ -96,25 +92,14 @@ export default function GoalsReport() {
 
   const timing = cycleTiming(cycle);
   const counts = [...Object.keys(HEALTH), null].map((health) => ({
-    key: health || 'NONE', label: health ? HEALTH[health].label : 'No key results yet', color: COLORS[health] || 'var(--ws-line-strong)',
+    label: health ? HEALTH[health].label.toLowerCase() : 'not measured yet', color: COLORS[health] || 'var(--ws-line-strong)',
     value: list.filter((g) => (health ? g.progress?.health === health : !HEALTH[g.progress?.health])).length,
-  })).filter((c) => c.value > 0);
+  }));
   const shown = list.slice(0, MOST);
 
   return (
     <div className="space-y-6">
-      <section aria-label="Goals overview">
-        <p className="text-2xl font-semibold tracking-tight text-fg">{headlineFor(list)}</p>
-        <p className="mt-1 text-sm text-fg-3">{cycle.name}{timing ? `, ${timing.text.toLowerCase()}` : ''}</p>
-        <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-fg-3">
-          {counts.map((c) => (
-            <li key={c.key} className="flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full" style={{ background: c.color }} aria-hidden="true" />
-              <span className="font-medium tabular-nums text-fg">{c.value}</span>{c.label.toLowerCase()}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <Headline note={`${cycle.name}${timing ? `, ${timing.text.toLowerCase()}` : ''}`} keys={counts}>{headlineFor(list)}</Headline>
 
       {waiting > 0 && (
         <Link to="/okrs" className="flex min-h-12 items-center gap-2 border-y border-line text-sm text-fg transition-opacity hover:opacity-75">

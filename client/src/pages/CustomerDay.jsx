@@ -43,7 +43,7 @@ function Work({ task, isToday }) {
           <span className="block break-words text-sm text-fg">{task.title}</span>
           <span className={`mt-0.5 block break-words text-xs ${about.tone}`}>{about.text}</span>
         </span>
-        {task.at && <span className="shrink-0 font-mono text-xs leading-5 text-fg-3">{clockTime(task.at)}</span>}
+        {task.at && <span className="shrink-0 tabular-nums text-xs leading-5 text-fg-3">{clockTime(task.at)}</span>}
         {task.state === 'DONE' && <Check className="mt-0.5 h-4 w-4 shrink-0 text-ok" strokeWidth={2.5} aria-label="Approved" />}
       </Link>
       {task.photos.length > 0 && (
@@ -122,7 +122,7 @@ function Diary() {
                     <li key={p.id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
                       <Avatar name={p.name} src={p.avatar_url} size="sm" />
                       <span className="min-w-0 flex-1 truncate text-sm text-fg">{p.name}</span>
-                      {timesOf(p) && <span className="shrink-0 font-mono text-xs text-fg-3">{timesOf(p)}</span>}
+                      {timesOf(p) && <span className="shrink-0 tabular-nums text-xs text-fg-3">{timesOf(p)}</span>}
                     </li>
                   ))}
                 </ul>
