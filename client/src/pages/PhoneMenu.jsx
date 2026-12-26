@@ -41,7 +41,7 @@ const Item = ({ to, label, count = 0, tone = 'text-fg' }) => (
 export default function PhoneMenu() {
   const isPhone = useIsPhone();
   const { user, logout, activeCompany, userRole } = useAuth();
-  const { canManage, canReviewWork, isSuperAdmin } = usePermissions();
+  const { canManage, canReviewWork, canEditCompanyProfile, isSuperAdmin } = usePermissions();
   const { reviews, inbox, chat } = useCounts();
   const { tabs } = usePhoneTabs();
   const has = useFeatures();
@@ -79,7 +79,7 @@ export default function PhoneMenu() {
 
       <ul>
         <Item to="/notifications" label="Inbox and invitations" count={inbox} />
-        {activeCompany && canManage && <Item to="/company-profile" label="Company settings" />}
+        {activeCompany && canEditCompanyProfile && <Item to="/company-profile" label="Company settings" />}
         <Item to="/companies/new" label="Create a company" />
         {isSuperAdmin && <Item to="/superadmin" label="Admin console" tone="text-warn" />}
       </ul>
