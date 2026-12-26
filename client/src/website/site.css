@@ -204,10 +204,9 @@ details p { max-width: 54ch; padding-bottom: 1.5rem; color: var(--muted); }
   .theirs h2 { margin-left: 0; }
   .phone { margin-left: 0; }
   .prints { position: relative; padding-top: 5.5rem; }
-  /* Before lies in front: the stain and the bucket are what the photo has to show. */
+  /* After lies in front: the finished room is what the photo has to show. */
   .prints figure { position: relative; z-index: 1; width: 82%; padding: 0.5rem 0.5rem 0; background: #fff; box-shadow: 0 2px 4px rgb(50 5 12 / 0.2), 0 24px 48px -16px rgb(50 5 12 / 0.55); transform: rotate(-3deg); }
-  .prints figure + figure { position: absolute; z-index: 0; top: 0; right: 0; transform: rotate(3deg); }
-  .prints figure + figure figcaption { flex-direction: row-reverse; }
+  .prints figure + figure { position: absolute; z-index: 2; top: 0; right: 0; transform: rotate(3deg); }
   .prints img { width: 100%; height: auto; }
   .prints figcaption { display: flex; justify-content: space-between; padding: 0.5rem 0.25rem; font-size: 0.9375rem; }
   .day .big { max-width: 14ch; }

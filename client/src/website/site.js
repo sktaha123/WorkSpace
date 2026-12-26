@@ -138,11 +138,11 @@ const step = (name, says, from, to) => {
 $('#approve').addEventListener('click', () => {
   const page = $('.page');
   page.inert = false;
-  step('sent', 'Approved. Sharma Clinic has the page.', -3, -2);
+  step('sent', 'Approved. Café Marigold has the page.', -3, -2);
   // Where the parts are stacked the customer's phone may still be below the screen.
   if (down) setTimeout(() => $('.theirs').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' }), 350);
 });
-$('#fine').addEventListener('click', () => step('fine', 'Sharma Clinic: looks good', -2, -3));
+$('#fine').addEventListener('click', () => step('fine', 'Café Marigold: looks good', -2, -3));
 
 /* The clock runs from one hour to the next as the page moves, and the last one puts the lights out. */
 const day = $('.day');
