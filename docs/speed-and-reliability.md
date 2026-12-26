@@ -22,17 +22,17 @@ The menu's screens are listed in `pages/main.js` and their code is fetched when 
 
 "/" is `client/index.html`; every other address is the app, `client/app.html` (`vercel.json`, and the same in `vite.config.js` for development). The website is plain HTML with `src/website/site.css` and `site.js`, both written into the page at build time, so the words and the design arrive in the first answer: about 45 KB for the page itself, against 513 KB when it was a screen of the app.
 
-- The ground changes by fading in a layer of the size of the screen (`.grounds`); the words change colour once, half way. Do not animate the ground of the whole section or its text: on phones that dropped frames.
-- The page is one story on the owner's phone: it buzzes at 9:40 pm, the messages burst out of it, the strands pull them back, it becomes the app, and at 9:40 pm it is quiet. `.story` is one tall section with a picture that stands still. `site.js` turns how far the page is into a step from 0 to 8; `at` follows it with a little delay and moves the phone, the messages and the strands. What is inside the phone's screens is moved by CSS when a screen gets `now`. `data-steps` says which steps a screen belongs to.
-- The strands are drawn on a canvas that covers only the part of the screen they need, and drawing stops six seconds after the page does. Keep both: a full-screen canvas dropped frames on slow devices.
-- `src/website/parts.js` draws the logo, strands and screens into the comments of `index.html`. It runs at build time only.
+- The first screen holds a working copy of the app: Reviews, My work, Chat, Time and Goals. It is markup from `parts.js` with a little script in `site.js`; nothing leaves the page. When those screens change in the app, change the copy too.
+- The page scrolls as any page does. A step of the job plays once when it is reached (`.on`), and without the script or with calm motion everything is simply there.
+- The red cloth is a picture (`cloth.webp`). On a device that is quick enough, WebGL draws the same cloth moving over it, thirty times a second and only while it is in view. It stops by itself when pictures come late, and never starts with calm motion or data saving.
+- `src/website/parts.js` draws the logo, the copy of the app and the screens into the comments of `index.html`. It runs at build time only.
 - A line at the top sends someone who is signed in, or coming back from Google, to the app. Google returns to "/", so keep that line.
 - Its fonts are the `-site` files, cut to plain letters. A new sign (a rupee, an accent) has to be added to them first.
 - The app is fetched when someone points at or touches a link to it.
 - The service worker keeps `app.html`. Without a connection "/" opens the app.
 - Links from the app to "/" are ordinary links, not router links.
 
-Lighthouse, 26 December 2026, test machine: phone 64 before and 100 after, largest content 3.8 s and 1.4 s.
+Lighthouse, 26 December 2026, test machine: phone 99, computer 100; largest content 2.1 s and 0.6 s, nothing jumps.
 
 ## The server
 

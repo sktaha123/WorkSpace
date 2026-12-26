@@ -1,262 +1,228 @@
-// What moves on the website: one story on the owner's phone. The page says how far the story is; the messages, the phone
-// and the strands follow it with a little delay, so a mouse wheel looks as smooth as a finger. What is inside the phone
-// is moved by the browser itself. Everything can be read without this file.
-const $ = (selector) => document.querySelector(selector);
+// What works on the website: the copy of the app, the steps of the job, the photos, and the cloth. The page can be read
+// without this file.
+const $ = (selector, inside = document) => inside.querySelector(selector);
 const all = (selector, inside = document) => [...inside.querySelectorAll(selector)];
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const clamp = (n, low = 0, high = 1) => Math.min(high, Math.max(low, n));
-const ease = (t) => t * t * (3 - 2 * t);
-const mix = (a, b, t) => a + (b - a) * t;
-const span = (n, from, to) => ease(clamp((n - from) / (to - from)));
-
-const top = $('.top');
-const story = $('.story');
-const scene = $('.scene');
-const phone = $('.phone');
-const canvas = $('.scene canvas');
-const steps = all('.steps li');
-const screens = all('.screen');
-const pile = all('.pile .msg');
-const grounds = all('[data-tone]:not(.top)');
-const LAST = steps.length - 1;
-
 document.documentElement.classList.add('running');
-screens.forEach((screen) => all('li, .bubble, .made', screen).forEach((el, n) => {
-  el.style.setProperty('--n', n);
-  if (!screen.matches('.lock:not(.calm)')) el.classList.add('cue');
-}));
 
-/* Where things are. Measured when the size changes, never while the page moves. */
-// Where each message lies in the mess, as a part of the screen, and how far it is turned.
-const WIDE = [[0.62, 0.16, -5], [0.9, 0.3, 6], [0.91, 0.82, 4], [0.66, 0.46, 5], [0.87, 0.57, -7], [0.68, 0.92, -4], [0.42, 0.87, 6], [0.16, 0.9, -5], [0.2, 0.17, 5]];
-// On phones they lie below the words, so the height counts from there, and only these six are used.
-const TALL = [[0.42, 0.03, -5], [0.6, 0.22, 4], [0.41, 0.41, 5], [0.6, 0.6, -4], [0.42, 0.79, 5], [0.6, 0.97, -4]];
-let room = null;
-const measure = () => {
-  const wide = innerWidth >= 1024;
-  const w = scene.clientWidth;
-  const h = scene.querySelector('.wrap').clientHeight;
-  const wrap = scene.querySelector('.wrap');
-  const ratio = Math.min(devicePixelRatio || 1, 1.5);
-  const deep = scene.clientHeight;
-  // Only the part of the screen where strands can be: every pixel costs time on a slow phone.
-  // Its place is in site.css.
-  const left = canvas.offsetLeft;
-  const area = canvas.offsetHeight;
-  canvas.style.transform = '';
-  canvas.width = Math.round(canvas.offsetWidth * ratio);
-  canvas.height = Math.round(area * ratio);
-  const pen = canvas.getContext('2d');
-  pen.setTransform(ratio, 0, 0, ratio, -left * ratio, 0);
-  room = {
-    wide, w, h, deep, pen,
-    // On phones the owner's phone stands right under the words of each step.
-    under: steps.map((el) => $('.steps').offsetTop + el.offsetTop + el.offsetHeight + 56),
-    x: wrap.offsetLeft + phone.offsetLeft + phone.offsetWidth / 2,
-    y: wide ? phone.offsetTop + phone.offsetHeight / 2 : 0,
-    tall: phone.offsetHeight,
-    msg: { w: pile[0].offsetWidth, h: pile[0].offsetHeight },
+/* The copy of the app. Nothing leaves the page. */
+const app = $('#app');
+const current = (button, is) => { if (is) button.setAttribute('aria-current', 'true'); else button.removeAttribute('aria-current'); };
+const open = (id) => {
+  all('.views > section', app).forEach((view) => { view.hidden = view.id !== `v-${id}`; });
+  all('[data-open]', app).forEach((button) => current(button, button.dataset.open === id));
+  if (id === 'chat') $('.talk').scrollTop = 1e4;
+  // What is decided is gone when the list is opened again.
+  if (id === 'reviews' && papers.find((paper) => !paper.hidden)?.matches('.decided')) show(papers.findIndex((paper) => !paper.matches('.decided')));
+};
+
+const papers = all('.paper', app);
+const picks = all('[data-review]', app);
+const show = (n) => {
+  papers.forEach((paper, i) => { paper.hidden = i !== n; });
+  picks.forEach((pick, i) => current(pick, i === n));
+  $('.empty', app).hidden = n !== -1;
+};
+let decided = 0;
+const decide = (paper, yes) => {
+  const n = papers.indexOf(paper);
+  decided += 1;
+  paper.classList.add('decided');
+  $('.decide', paper).hidden = true;
+  const answer = $('.answer', paper);
+  answer.classList.toggle('ok', yes);
+  answer.textContent = yes ? `Approved. ${paper.dataset.client} can see it now.` : 'Sent back. The task is open again.';
+  picks[n].parentNode.hidden = true;
+  const waiting = $('#waiting');
+  waiting.textContent = papers.length - decided;
+  waiting.hidden = decided === papers.length;
+  // A finished café is one more finished space, so the company's goal moves.
+  if (yes && n === 0) {
+    const goal = $('[data-count]', app);
+    goal.dataset.count = 9;
+    $('.hint').textContent = 'Open Goals: the finished café moved the first bar past today’s line.';
+    goal.dataset.moves = '';
+  }
+};
+
+const addTask = (name, about) => {
+  const row = $('.tasks li', app).cloneNode(true);
+  row.className = 'new';
+  $('b', row).textContent = name;
+  $('small', row).textContent = about;
+  $('button', row).textContent = 'Start';
+  $('button', row).disabled = false;
+  $('.tasks', app).prepend(row);
+};
+const say = (text) => {
+  const row = document.createElement('li');
+  row.className = 'mine new';
+  const p = document.createElement('p');
+  const at = document.createElement('time');
+  at.textContent = 'now';
+  p.append(text, ' ', at);
+  row.append(p);
+  $('.talk').append(row);
+  $('.talk').scrollTo({ top: 1e4, behavior: calm ? 'auto' : 'smooth' });
+};
+
+app.addEventListener('click', (event) => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const { dataset } = button;
+  if (dataset.open) {
+    open(dataset.open);
+    const goal = $('[data-moves]', app);
+    if (dataset.open === 'goals' && goal) {
+      delete goal.dataset.moves;
+      setTimeout(() => $('.bar', goal).style.setProperty('--v', '75%'), 350);
+    }
+  } else if (dataset.review) show(Number(dataset.review));
+  else if ('yes' in dataset || 'back' in dataset) decide(button.closest('.paper'), 'yes' in dataset);
+  else if ('task' in dataset) {
+    const done = button.textContent !== 'Start';
+    button.textContent = done ? 'Done' : 'Mark done';
+    button.disabled = done;
+  } else if ('make' in dataset) {
+    addTask('Show the desk to Lotus Dental', 'Today, from the chat');
+    button.textContent = 'It is in My work';
+    button.disabled = true;
+  } else if ('in' in dataset) {
+    const here = button.getAttribute('aria-pressed') !== 'true';
+    button.setAttribute('aria-pressed', here);
+    $('small', button).textContent = here ? 'Present' : 'Not in yet';
+    $('#in').textContent = all('[data-in][aria-pressed="true"]', app).length;
+  }
+});
+$('.say').addEventListener('submit', (event) => {
+  event.preventDefault();
+  const field = $('#say');
+  const text = field.value.trim();
+  if (text) say(text);
+  field.value = '';
+});
+
+/* The customer's answer */
+$('#fine').addEventListener('click', () => {
+  $('.fine').hidden = true;
+  $('.thanks').textContent = 'Thank you. Nila Studio knows.';
+});
+
+/* Before and after */
+const compare = $('.compare');
+const range = $('input', compare);
+const move = (value) => compare.style.setProperty('--at', value);
+let touched = calm;
+range.addEventListener('input', () => { touched = true; move(range.value); });
+// It moves once by itself, so everyone sees that it can be moved.
+const sweep = () => {
+  const start = performance.now();
+  const step = (now) => {
+    if (touched) return;
+    const t = Math.min(1, (now - start) / 2600);
+    const value = t < 1 ? 6 + 66 * (1 - (1 - t) ** 3) : 72;
+    move(value);
+    range.value = value;
+    if (t < 1) requestAnimationFrame(step);
   };
+  requestAnimationFrame(step);
 };
 
-const below = (at) => {
-  const i = Math.min(LAST - 1, Math.floor(at));
-  return mix(room.under[i], room.under[i + 1], ease(at - i));
-};
+/* What is reached: the step plays, and the line beside the job fills. */
+const steps = $('.steps');
+const reached = new IntersectionObserver((entries) => entries.forEach((entry) => {
+  if (!entry.isIntersecting) return;
+  reached.unobserve(entry.target);
+  entry.target.closest('li').classList.add('on');
+  if (entry.target === compare) sweep();
+}), { threshold: 0.35 });
+all('.panel', steps).forEach((panel) => reached.observe(panel));
 
-/* The strands: down the screen and through the phone. */
-const RED = ['#e8877f', '#f0b3a6', '#d9583f', '#c0404f'];
-const LIGHT = ['#d23a50', '#ec6842', '#a32739', '#f0aaa0'];
-const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-const FROM = RED.map(rgb);
-const TO = LIGHT.map(rgb);
-let light = null; // when a light started to run down the strands
-const weave = (at, time) => {
-  const { pen, w, deep: h, wide, x: middle } = room;
-  const loose = 1 - span(at, 1.25, 1.95);
-  const mess = span(at, 0.2, 1) * loose;
-  const end = span(at, LAST - 0.6, LAST);
-  const lines = 14;
-  const points = wide ? 32 : 22;
-  if (!wide) canvas.style.transform = `translateY(${below(at) - 56}px)`;
-  const down = 56; // the top of the owner's phone, in the canvas of a phone
-  pen.clearRect(0, 0, w, h);
-  pen.lineWidth = 1.5;
-  pen.lineJoin = 'round';
-  const pulse = light === null ? -1 : (performance.now() - light) / 1100;
-  for (let line = 0; line < lines; line += 1) {
-    const u = line / (lines - 1) - 0.5;
-    const slot = line % 7;
-    const rest = (slot - 3) * 4 * 1.92; // the seven places where the page goes on: see strands() in parts.js
-    let px = 0;
-    let py = 0;
-    pen.beginPath();
-    for (let i = 0; i <= points; i += 1) {
-      const t = i / points;
-      const free = Math.sin(t * Math.PI);
-      if (!wide) {
-        // Phones have no room beside the owner's phone: here they are a ribbon that runs across, behind its top edge.
-        const bend = Math.sin(t * 5 + at * 2.4 + time * 0.3);
-        const px2 = t * (w + 40) - 20;
-        const py2 = down + 12 + bend * 32 + u * (26 + 260 * mess) * Math.cos(t * 6 + at * 1.7 + line * 0.06 + time * 0.2)
-          + mess * (110 + Math.sin(t * (9 + (line % 5) * 3) + line * 2.1 + time * (3 + (line % 3))) * 40);
-        if (i) pen.quadraticCurveTo(px, py, (px + px2) / 2, (py + py2) / 2); else pen.moveTo(px2, py2);
-        px = px2;
-        py = py2;
-        continue;
-      }
-      const turn = Math.cos(t * 5.5 + line * 0.05 + time * 0.25);
-      // Loose, they hang in a wide curtain; in the mess it shakes; in order they are one cord that swings with the page.
-      const hang = u * mix(260, 620, mess) * turn + Math.sin(t * 4 + 0.6 + time * 0.2) * 130
-        + mess * Math.sin(t * (8 + (line % 5) * 3) + line * 2.1 + time * (3 + (line % 3))) * 34;
-      const cord = rest * (0.6 + 3 * free * Math.abs(turn)) + 250 * free * Math.sin(t * Math.PI * 2 + at * Math.PI + Math.sin(time * 0.3) * 0.12);
-      const x = middle + mix(mix(cord, hang, loose), rest, end * t ** 3 + (1 - loose) * t ** 12);
-      const y = t * (h + 8);
-      if (i) pen.quadraticCurveTo(px, py, (px + x) / 2, (py + y) / 2); else pen.moveTo(x, y);
-      px = x;
-      py = y;
-    }
-    pen.lineTo(px, py);
-    const a = FROM[line % 4];
-    const b = TO[slot % 4];
-    pen.globalAlpha = mix(0.4 + 0.5 * Math.abs(Math.sin(line * 2.4)), 1, 1 - loose);
-    pen.strokeStyle = `rgb(${a.map((c, k) => Math.round(mix(b[k], c, loose))).join()})`;
-    pen.stroke();
-    if (pulse >= 0 && pulse < 1 && line < 7) {
-      const p = pulse * ((wide ? h : w) + 300) - 150;
-      const glow = wide ? pen.createLinearGradient(0, p - 130, 0, p + 130) : pen.createLinearGradient(p - 90, 0, p + 90, 0);
-      const c = loose > 0.5 ? '255,255,255' : '236,104,66';
-      glow.addColorStop(0, `rgba(${c},0)`); glow.addColorStop(0.5, `rgb(${c})`); glow.addColorStop(1, `rgba(${c},0)`);
-      pen.strokeStyle = glow;
-      pen.lineWidth = 3;
-      pen.stroke();
-      pen.lineWidth = 1.5;
-    }
-  }
-  pen.globalAlpha = 1;
-  if (!wide) {
-    // The words must stay easy to read, so the strands fade out before them.
-    const fade = pen.createLinearGradient(0, 0, 0, 24);
-    fade.addColorStop(0, '#000'); fade.addColorStop(1, 'transparent');
-    pen.globalCompositeOperation = 'destination-out';
-    pen.fillStyle = fade;
-    pen.fillRect(0, 0, w, 24);
-    pen.globalCompositeOperation = 'source-over';
-  }
-  if (pulse >= 1) light = null;
-};
-
-/* The phone, the messages and the photo. */
-const arrange = (at, time) => {
-  const { wide, w, h, x, y, tall, msg, under } = room;
-  const down = wide ? 0 : below(at);
-  const pull = Math.sin(span(at, 1.3, 2) * Math.PI); // it gives a little when everything lands in it
-  phone.style.transform = `translateY(${down}px) rotate(${wide ? mix(5, 0, span(at, 1.2, 2)) : 0}deg) scale(${1 + pull * 0.05})`;
-  // The middle of the phone, or what can be seen of it.
-  const cy = wide ? y : (down + Math.min(h, down + tall)) / 2;
-  const places = wide ? WIDE : TALL;
-  pile.forEach((el, n) => {
-    if (!places[n]) return;
-    const out = span(at, 0.12 + n * 0.055, 0.5 + n * 0.055);
-    const back = span(at, 1.2 + n * 0.045, 1.55 + n * 0.045);
-    const far = out * (1 - back);
-    if (!far && el.style.opacity === '0') return;
-    const [fx, fy, turn] = places[n];
-    const sway = calm ? 0 : Math.sin(time * 1.6 + n * 1.7) * 5 * far;
-    const mx = mix(x, w * fx, far) - msg.w / 2;
-    // They come up in a bow and go back in a bow.
-    const my = mix(cy, wide ? h * fy : mix(under[1], h, fy), far) - msg.h / 2 - Math.sin(far * Math.PI) * 60 + sway;
-    el.style.opacity = clamp(far * 5);
-    el.style.transform = `translate(${mx}px, ${my}px) rotate(${turn * far + (1 - far) * 20 * (n % 2 ? 1 : -1)}deg) scale(${mix(0.25, 1, far)})`;
-  });
-};
-
-/* Which step it is. */
-const GROUND = (n) => (n < 2 ? 'red' : n < LAST ? 'light' : 'night');
-let step = 0;
-let words = 0;
-const tell = (goal) => {
-  const next = Math.round(goal);
-  if (next === step) return;
-  step = next;
-  steps.forEach((el, i) => { el.classList.toggle('now', i === step); el.classList.toggle('past', i < step); });
-  screens.forEach((el) => el.classList.toggle('now', el.dataset.steps.split(' ').includes(String(step))));
-  const ground = GROUND(step);
-  story.dataset.ground = ground;
-  // The words change once, half way through the change of the ground, when both colours can be read.
-  clearTimeout(words);
-  words = setTimeout(() => story.classList.toggle('ink', ground === 'light'), calm ? 0 : 200);
-  if (!calm) light = performance.now();
-};
-
-let goal = 0;    // where the page is, in steps
-let at = 0;      // where the picture is
-let time = 0;
-let before = 0;
-let moved = 0;
-let seen = true;
-let frame = 0;
-const play = (ms) => {
-  const passed = Math.min(0.05, Math.max(0, ms - before) / 1000);
-  before = ms;
-  if (calm) at = goal; else { at += (goal - at) * (1 - Math.exp(-passed * 8)); time += passed; }
-  if (Math.abs(goal - at) < 0.001) at = goal;
-  weave(at, time);
-  arrange(at, time);
-  // Everything rests a few seconds after the page does, so an open page does not use up a battery.
-  frame = seen && (at !== goal || light !== null || (!calm && ms - moved < 6000)) ? requestAnimationFrame(play) : 0;
-};
-const move = () => {
-  moved = performance.now();
-  if (!frame && seen) { before = moved; frame = requestAnimationFrame(play); }
-};
-
+const cloth = $('.stage .cloth');
 let asked = false;
 const look = () => {
   asked = false;
-  const box = story.getBoundingClientRect();
-  const ground = grounds.findLast((el) => el.getBoundingClientRect().top <= 34) || grounds[0];
-  // It rests at every step for a while before it goes on.
-  const way = clamp(-box.top / (box.height - innerHeight)) * LAST;
-  const part = Math.min(LAST - 1, Math.floor(way));
-  const next = part + ease(clamp((way - part - 0.18) / 0.64));
-  if (next !== goal) { goal = next; tell(goal); move(); }
-  const tone = ground === story ? GROUND(step) : ground.dataset.tone;
-  if (top.dataset.tone !== tone) {
-    top.dataset.tone = tone;
-    $('meta[name="theme-color"]').content = { red: '#8e1f2f', light: '#f4f5f7', night: '#0b0c0f' }[tone];
-  }
+  $('.top').classList.toggle('down', scrollY > 8);
+  const box = steps.getBoundingClientRect();
+  if (box.top < innerHeight && box.bottom > 0) steps.style.setProperty('--read', Math.min(1, Math.max(0, (innerHeight * 0.62 - box.top) / box.height)).toFixed(4));
 };
-const ask = () => { if (!asked) { asked = true; requestAnimationFrame(look); } };
-addEventListener('scroll', ask, { passive: true });
-new ResizeObserver(() => { measure(); look(); at = goal; weave(at, time); arrange(at, time); move(); }).observe(scene);
-new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; if (seen) move(); }).observe(story);
+addEventListener('scroll', () => { if (!asked) { asked = true; requestAnimationFrame(look); } }, { passive: true });
+look();
 
-// The phone shakes when a message comes in on the first screen.
-all('.lock:not(.calm) .msg').forEach((el) => el.addEventListener('animationstart', () => {
-  phone.classList.remove('buzz');
-  requestAnimationFrame(() => phone.classList.add('buzz'));
-}));
+/* The cloth moves as if someone breathed on it. The picture behind stays when a device is slow or wants no motion. */
+const SHADER = `precision highp float;uniform vec2 size;uniform float time;uniform float zoom;
+float rnd(float n){return fract(sin(n*12.9898)*43758.5453);}
+float fold(vec2 q){float u=q.x/2400.,v=q.y/1300.;return 120.*sin(u*4.1+v*2.3+.4+time*.21)+62.*sin(u*9.2-v*5.1+1.9-time*.17)+26.*sin(u*17.+v*9.+.7+time*.26)*sin(v*3.+1.)+90.*sin(v*3.1+u*1.7+time*.12);}
+void main(){vec2 q=vec2(gl_FragCoord.x,size.y-gl_FragCoord.y)*zoom;float d=fold(q);float sx=(fold(q+vec2(2.,0.))-d)*.5,sy=(fold(q+vec2(0.,2.))-d)*.5;
+float t=(q.y+d)/7.;float k=floor(t),f=t-k,r=rnd(k);float n=1./sqrt(1.+sx*sx*4.84+sy*sy*1.96);float l=clamp(.5+.9*(-sx*1.5+sy*.75)*n,0.,1.);
+float s=clamp((l-.72)/.28,0.,1.);float th=pow(sin(3.14159*f),.7);float tw=.5+.5*sin((q.x+rnd(k*7.)*90.)/3.1+f*3.);
+float g=clamp((.18+.82*l)*(.35+.65*th)*(.86+.14*tw)*(.8+.3*r)*.92+s*s*th*.35,0.,1.)*4.;
+vec3 c=mix(vec3(.118,.02,.039),vec3(.384,.071,.125),clamp(g,0.,1.));c=mix(c,vec3(.62,.133,.196),clamp(g-1.,0.,1.));c=mix(c,vec3(.808,.259,.243),clamp(g-2.,0.,1.));c=mix(c,vec3(.965,.667,.588),clamp(g-3.,0.,1.));gl_FragColor=vec4(c,1.);}`;
+const breathe = () => {
+  if (calm || navigator.connection?.saveData) return;
+  const canvas = $('canvas', cloth);
+  const gl = canvas.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
+  if (!gl) return;
+  // Without a graphics chip the processor would draw it, and the page needs that itself.
+  const chip = gl.getExtension('WEBGL_debug_renderer_info');
+  if (chip && /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(chip.UNMASKED_RENDERER_WEBGL))) return;
+  const program = gl.createProgram();
+  for (const [type, source] of [[gl.VERTEX_SHADER, 'attribute vec2 p;void main(){gl_Position=vec4(p,0.,1.);}'], [gl.FRAGMENT_SHADER, SHADER]]) {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    gl.attachShader(program, shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
+  gl.useProgram(program);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const corner = gl.getAttribLocation(program, 'p');
+  gl.enableVertexAttribArray(corner);
+  gl.vertexAttribPointer(corner, 2, gl.FLOAT, false, 0, 0);
+  const at = (name) => gl.getUniformLocation(program, name);
+  const [size, time, zoom] = ['size', 'time', 'zoom'].map(at);
+  const fit = () => {
+    const ratio = Math.min(devicePixelRatio || 1, 1.5);
+    canvas.width = Math.round(cloth.clientWidth * ratio);
+    canvas.height = Math.round(cloth.clientHeight * ratio);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform2f(size, canvas.width, canvas.height);
+    gl.uniform1f(zoom, 1.4 / ratio);
+  };
+  let frame = 0;
+  let last = 0;
+  let passed = 0;
+  let slow = 0;
+  let drawn = 0;
+  const draw = (now) => {
+    frame = requestAnimationFrame(draw);
+    const gap = now - last;
+    if (gap < 30) return; // thirty pictures a second are enough for cloth
+    last = now;
+    if (gap < 400) {
+      passed += gap / 1000;
+      slow += gap > 55 ? 1 : 0;
+      drawn += 1;
+      // Too much for this device: the still picture takes over again.
+      if (slow > 6 && slow > drawn / 4) { cancelAnimationFrame(frame); canvas.classList.remove('on'); watch.disconnect(); return; }
+    }
+    gl.uniform1f(time, passed);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    canvas.classList.add('on');
+  };
+  const watch = new IntersectionObserver(([entry]) => {
+    cancelAnimationFrame(frame);
+    if (entry.isIntersecting) frame = requestAnimationFrame(draw);
+  });
+  new ResizeObserver(fit).observe(cloth);
+  watch.observe(cloth);
+};
+const later = window.requestIdleCallback || ((run) => setTimeout(run, 300));
+if (document.readyState === 'complete') later(breathe); else addEventListener('load', () => later(breathe));
 
-$('#approve').addEventListener('click', () => {
-  $('#approve').closest('.screen').classList.add('approved');
-  $('#status').textContent = 'Approved. Your customer can see it.';
-  if (!calm) { light = performance.now(); move(); }
-});
-
-/* Further down, headings and lists come in once. */
-const once = new IntersectionObserver((entries) => entries.forEach((entry) => {
-  if (!entry.isIntersecting) return;
-  entry.target.classList.add('on');
-  once.unobserve(entry.target);
-}), { rootMargin: '0px 0px -12% 0px' });
-all('.wrap > .big, .two > div, .questions details, .last').forEach((el) => { el.classList.add('cue', 'once'); once.observe(el); });
-
-// The photos come after the page itself, before anyone gets to them.
-const photos = () => all('[data-src]').forEach((el) => { el.src = el.dataset.src; });
-if (document.readyState === 'complete') photos(); else addEventListener('load', photos);
-
-/* The app is fetched when someone is likely to go there, so signing up opens at once. */
+/* The app itself is fetched when someone is likely to go there, so signing up opens at once. */
 const fetchApp = () => {
   if (navigator.connection?.saveData || fetchApp.did) return;
   fetchApp.did = true;
@@ -270,4 +236,4 @@ const fetchApp = () => {
 all('a[href="/register"], a[href="/login"]').forEach((link) => {
   ['pointerenter', 'touchstart', 'focus'].forEach((name) => link.addEventListener(name, fetchApp, { passive: true, once: true }));
 });
-$('#approve').addEventListener('click', fetchApp);
+app.addEventListener('click', fetchApp, { once: true });

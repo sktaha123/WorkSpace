@@ -1,6 +1,8 @@
-Lexend and Newsreader, cut to the weights and characters this app uses. Both are under the SIL Open Font License 1.1.
+Lexend, Newsreader and Instrument Sans, cut to the weights and characters this app and its website use. All are under the SIL Open Font License 1.1.
 
 Copyright 2019 The Lexend Project Authors (https://github.com/googlefonts/lexend)
+
+Copyright 2022 The Instrument Sans Project Authors (https://github.com/Instrument/instrument-sans)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
