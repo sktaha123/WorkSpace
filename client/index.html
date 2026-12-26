@@ -14,8 +14,8 @@
         } catch (e) { /* no storage: nobody is signed in */ }
       })();
     </script>
-    <title>Goalstrand: know what is done without asking</title>
-    <meta name="description" content="One app for your team: tasks, attendance, chat and goals. See who does what, who is in, and what is finished. Try it on the page. Free to use." />
+    <title>Goalstrand: one app to run your whole team</title>
+    <meta name="description" content="Tasks, attendance, chat, photo proof, goals and reports in one app. See who does what, who is in, and what is finished. Free to use." />
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -25,14 +25,14 @@
     <link rel="canonical" href="https://momentum-vert-chi.vercel.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Goalstrand" />
-    <meta property="og:title" content="Know what is done without asking" />
-    <meta property="og:description" content="One app for your team: tasks, attendance, chat and goals. See who does what, who is in, and what is finished. Free to use." />
+    <meta property="og:title" content="One app to run your whole team" />
+    <meta property="og:description" content="Tasks, attendance, chat, photo proof, goals and reports in one app. See who does what, who is in, and what is finished. Free to use." />
     <meta property="og:url" content="https://momentum-vert-chi.vercel.app/" />
     <meta property="og:image" content="https://momentum-vert-chi.vercel.app/og.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
-    <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Goalstrand","applicationCategory":"BusinessApplication","operatingSystem":"Web","description":"Hand out the work, get a photo when it is done, approve it and show your customer.","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"}}</script>
+    <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Goalstrand","applicationCategory":"BusinessApplication","operatingSystem":"Web","description":"One app to run a team: tasks, attendance, chat, photo proof, goals and reports.","offers":{"@type":"Offer","price":"0","priceCurrency":"INR"}}</script>
     <link rel="stylesheet" href="/src/website/site.css" />
   </head>
   <body>
@@ -42,7 +42,7 @@
         <a class="logo" href="#main" aria-label="Goalstrand"><!-- logo --></a>
         <nav aria-label="Page">
           <a href="#does">What it does</a>
-          <a href="#screens">Screens</a>
+          <a href="#try">Try it</a>
           <a href="#levels">Simple or Team</a>
           <a href="#questions">Questions</a>
         </nav>
@@ -52,94 +52,77 @@
     </header>
 
     <main id="main">
-      <section class="hero">
-        <div class="wrap intro">
-          <h1><span>Know what is done</span> <span>without asking.</span></h1>
-          <div>
-            <p>Goalstrand is one app to run your team: who does what, who is in, and what is finished, with a photo as proof when you want one.</p>
-            <a class="button" href="/register">Start free</a>
-            <span class="dim">No card needed</span>
+      <section class="show" id="does" aria-label="What Goalstrand does">
+        <div class="pin">
+          <div class="cloth"></div>
+          <div class="shell" aria-hidden="true"><p><span class="face" style="--c:#8e1f2f">YC</span><b>Your company</b></p><!-- names --></div>
+          <div class="white"></div>
+          <div class="intro">
+            <h1><span>One app</span> <span>to run your</span> <span>whole team.</span></h1>
+            <p>Give out work, see who is in, talk, and get a photo when it is done.</p>
+            <p class="cta"><a class="button" href="/register">Start free</a><span class="dim">No card needed</span></p>
           </div>
+          <div class="tells"><!-- tells --></div>
+          <div class="dock"><!-- dock --></div>
+          <div class="cards"><!-- cards --></div>
         </div>
-        <div class="stage">
-          <div class="cloth"><canvas aria-hidden="true"></canvas></div>
+      </section>
+
+      <section class="asks">
+        <div class="wrap"><h2>Five questions you stop asking.</h2></div>
+        <div class="swap">
+          <div class="cloth"></div>
           <div class="wrap">
-            <div class="app" id="app"><!-- app --></div>
-            <p class="hint">This is a working copy with a made-up company. Approve Ravi’s work, then open Goals.</p>
+            <p class="sides"><span>Today you call and ask</span><span>With Goalstrand you look</span></p>
+            <ul><!-- asks --></ul>
           </div>
         </div>
       </section>
 
-      <section class="why">
-        <p class="wrap say-it">Today your work is in chat groups, phone calls, a register and a few sheets. <span>Goalstrand puts it in one place. Everyone sees what they have to do, and you see that it is done.</span></p>
+      <section class="stage" id="try">
+        <div class="cloth"><canvas aria-hidden="true"></canvas></div>
+        <div class="wrap">
+          <h2>Try it here.</h2>
+          <p class="lead">A working copy with a made-up company. Approve Ravi’s work, then open Goals.</p>
+          <div class="app" id="app"><!-- app --></div>
+          <p class="hint">Nothing you do here is saved.</p>
+        </div>
       </section>
 
-      <section class="job" id="does">
+      <section class="customer">
         <div class="wrap">
-          <h2>What it does for you.</h2>
-          <ol class="steps">
-            <li>
-              <p class="name">Tasks</p>
-              <div class="words"><h3>Everyone knows what to do</h3><p>Give a task one person and one date. They get it on their phone, and late work comes first in the list.</p><p class="also">Also: steps to tick off, tasks that repeat by themselves, a reminder before the date.</p></div>
-              <dl class="panel form">
-                <div><dt>Task</dt><dd>Set up the waiting area</dd></div>
-                <div><dt>Who</dt><dd><!-- ravi -->Ravi Menon</dd></div>
-                <div><dt>When</dt><dd>Today</dd></div>
-                <div><dt>Ask for a photo</dt><dd><i class="switch"></i></dd></div>
-              </dl>
-            </li>
-            <li>
-              <p class="name">Proof</p>
-              <div class="words"><h3>Get a photo when it is done</h3><p>Ask for a photo, and the task cannot be sent without one. You look at it, then approve it or send it back.</p><p class="also">Also: the time on each photo, before and after, photos taken without internet.</p></div>
-              <div class="panel proof">
-                <figure class="photo"><!-- photo --><figcaption>Taken in the app, 11:40 am</figcaption></figure>
-                <p class="made"><!-- tick --><span><b>Sent for your approval</b><small>Set up the waiting area, by Ravi</small></span></p>
-              </div>
-            </li>
-            <li>
-              <p class="name">Attendance and leave</p>
-              <div class="words"><h3>See who is in today</h3><p>The team marks itself present, and people ask for leave in the app. You see how many days they have left before you answer.</p><p class="also">Also: holidays, days left for each person, the whole month in one view.</p></div>
-              <div class="panel">
-                <ul class="month"><!-- days --></ul>
-                <div class="ask-you"><!-- asha --><p><b>Asha asks for 2 days off</b><small>9 days left this year</small></p><button type="button" class="go" data-says="Approved. Asha gets a message.">Approve</button></div>
-                <p class="thanks" role="status"></p>
-              </div>
-            </li>
-            <li>
-              <p class="name">Chat</p>
-              <div class="words"><h3>Talk where the work is</h3><p>Groups, photos and voice messages, in the same app. When a message asks for something, one touch turns it into a task.</p><p class="also">Also: polls, announcements, search, a chat for each project.</p></div>
-              <div class="panel ask">
-                <p class="bubble"><!-- arjun --><span><small>Arjun</small>Sharma Traders need the price list by 4 pm.</span></p>
-                <p class="made"><!-- tick --><span><b>Send the price list</b><small>New task from this message</small></span></p>
-              </div>
-            </li>
-            <li>
-              <p class="name">Goals</p>
-              <div class="words"><h3>Know if you are on track</h3><p>Write down what the company wants to reach. The upright line is today: a bar that reaches it is keeping pace.</p><p class="also">Also: projects with a deadline, departments with their own manager.</p></div>
-              <div class="panel targets"><!-- goals --></div>
-            </li>
-            <li>
-              <p class="name">Customers</p>
-              <div class="words"><h3>Show your customer it is done</h3><p>Send a link with the photos you choose. It opens without an account, and the customer answers with one touch.</p><p class="also">If something is wrong, you hear it at once and can open the task again. <a href="/r/example">See an example</a></p></div>
-              <div class="panel page">
-                <p class="dim">Nila Studio</p>
-                <p class="ready">Your waiting area is ready</p>
-                <p class="dim">Finished today by Ravi, checked by Meera. 1&nbsp;photo.</p>
-                <div class="fine"><p>Is everything fine?</p><button type="button" class="go" data-says="Thank you. Nila Studio knows.">Looks good</button></div>
-                <p class="thanks" role="status"></p>
-              </div>
-            </li>
-            <li>
-              <p class="name">Reports</p>
-              <div class="words"><h3>Your day on one page</h3><p>What was finished, what was not, who was in and what customers said. Every Monday the week comes to you by itself.</p><p class="also">Also: charts by person and by month, and where work is stuck.</p></div>
-              <dl class="panel form day">
-                <div><dt>Finished</dt><dd>9 tasks</dd></div>
-                <div><dt>Not finished</dt><dd>2 tasks</dd></div>
-                <div><dt>In today</dt><dd>6 of 7 people</dd></div>
-                <div><dt>Happy customers</dt><dd>3 of 3</dd></div>
-              </dl>
-            </li>
+          <div>
+            <h2>Your customer sees it too.</h2>
+            <p>Send a link with the photos you choose. It opens without an account, and they answer with one touch. If something is wrong, you hear it at once.</p>
+            <p><a href="/r/example">Open an example</a></p>
+          </div>
+          <div class="panel">
+            <p class="dim">Nila Studio</p>
+            <p class="ready">Your waiting area is ready</p>
+            <figure class="photo"><img src="/site/proof.webp" width="840" height="630" loading="lazy" decoding="async" alt="The finished waiting area, a round table with three chairs"></figure>
+            <p class="dim">Finished today by Ravi, checked by Meera.</p>
+            <div class="fine"><p>Is everything fine?</p><button type="button" class="go" data-says="Thank you. Nila Studio knows.">Looks good</button></div>
+            <p class="thanks" role="status"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="more">
+        <div class="wrap">
+          <h2>And the rest of the day.</h2>
+          <div><!-- more --></div>
+        </div>
+      </section>
+
+      <section class="begin">
+        <div class="wrap">
+          <h2>Start in three steps.</h2>
+          <ol>
+            <li><b>1</b><h3>Create your company</h3><p>Write its name and answer two short questions. The app then shows only what you need.</p></li>
+            <li><b>2</b><h3>Send your team one link</h3><p>They open it on their phone and sign in. You accept each person.</p></li>
+            <li><b>3</b><h3>Give the first task</h3><p>Say what, who and when. Ask for a photo if you want to see the result.</p></li>
           </ol>
+          <a class="button" href="/register">Start free</a>
         </div>
       </section>
 
@@ -174,15 +157,7 @@
       <section class="questions" id="questions">
         <div class="wrap">
           <h2>Questions</h2>
-          <div>
-            <details><summary>What is Goalstrand?</summary><p>An app to run your company. You hand out tasks, your team does them, and you approve, with a photo as proof when you ask for one. Attendance, leave, chat, goals and reports are in it too.</p></details>
-            <details><summary>What kind of company is it for?</summary><p>Any company with a team: an agency, a building firm, a clinic, a shop, a school. It helps most when work happens in more places than you can be.</p></details>
-            <details><summary>Is it free?</summary><p>Yes. Everything is free right now, and you do not need a card.</p></details>
-            <details><summary>Do we have to install something?</summary><p>No. It opens in the browser, on a phone and on a computer. You can add it to your home screen, and then it opens like any other app.</p></details>
-            <details><summary>How does my team join?</summary><p>Send them one link. They sign in, and you accept each person.</p></details>
-            <details><summary>Does my customer need an account?</summary><p>No. You send a link, and the page opens. There is nothing to sign up for.</p></details>
-            <details><summary>Who sees our work?</summary><p>Only people in your company, and their role decides how much. A customer sees one page, and only when you send it.</p></details>
-          </div>
+          <div><!-- questions --></div>
         </div>
       </section>
     </main>
@@ -192,9 +167,12 @@
       <div class="wrap">
         <p class="last">Start with one task.</p>
         <a class="button" href="/register">Start free</a>
-        <nav aria-label="More">
-          <a href="/login">Sign in</a><a href="/r/example">Example page</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>
-        </nav>
+        <div class="cols">
+          <span class="logo"><!-- endlogo --></span>
+          <nav aria-label="Product"><b>Product</b><a href="#does">What it does</a><a href="#try">Try it</a><a href="#screens">Screens</a><a href="#levels">Simple or Team</a></nav>
+          <nav aria-label="Help"><b>Help</b><a href="#questions">Questions</a><a href="/r/example">Example page</a><a href="/login">Sign in</a></nav>
+          <nav aria-label="Legal"><b>Legal</b><a href="/privacy">Privacy</a><a href="/terms">Terms</a></nav>
+        </div>
       </div>
     </footer>
     <script type="module" src="/src/website/site.js"></script>

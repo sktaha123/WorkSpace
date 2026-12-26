@@ -22,10 +22,12 @@ The menu's screens are listed in `pages/main.js` and their code is fetched when 
 
 "/" is `client/index.html`; every other address is the app, `client/app.html` (`vercel.json`, and the same in `vite.config.js` for development). The website is plain HTML with `src/website/site.css` and `site.js`, both written into the page at build time, so the words and the design arrive in the first answer: about 45 KB for the page itself, against 513 KB when it was a screen of the app.
 
-- The first screen holds a working copy of the app: Reviews, My work, Chat, Time and Goals. It is markup from `parts.js` with a little script in `site.js`; nothing leaves the page. When those screens change in the app, change the copy too.
-- The page scrolls as any page does. A part of the app in the list plays once when it is reached (`.on`), and without the script or with calm motion everything is simply there.
+- The first screen (`.show`) stays in place while the page scrolls past it, about seven and a half screens long. Six cards let go, become one app, and then come forward one by one with their words. `startShow` in `site.js` works out where everything stands from the scroll position alone; it never moves the page by itself. Only `transform` and `opacity` change, so it stays smooth.
+- Without the script or with calm motion there is no such scene: the same cards and words stand below each other.
+- Under it is a working copy of the app: Reviews, My work, Chat, Time and Goals. It is markup from `parts.js` with a little script; nothing leaves the page. When those screens change in the app, change the copy too.
+- The questions say what the app does today (who may create tasks, 90 days for a customer page, 30 days after closing). Change them together with the rules.
 - The red cloth is a picture (`cloth.webp`). On a device that is quick enough, WebGL draws the same cloth moving over it, thirty times a second and only while it is in view. It stops by itself when pictures come late, and never starts with calm motion or data saving.
-- `src/website/parts.js` draws the logo, the copy of the app and the screens into the comments of `index.html`. It runs at build time only.
+- `src/website/parts.js` draws the logo, the six parts, the copy of the app, the lists and the questions into the comments of `index.html`. It runs at build time only.
 - A line at the top sends someone who is signed in, or coming back from Google, to the app. Google returns to "/", so keep that line.
 - Its fonts are the `-site` files, cut to plain letters. A new sign (a rupee, an accent) has to be added to them first.
 - The app is fetched when someone points at or touches a link to it.

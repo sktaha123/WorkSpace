@@ -18,8 +18,8 @@ const ICONS = {
 };
 
 /* The working copy of the app on the first screen. Its look follows the app (light theme); site.js makes it work. */
-const PEOPLE = { RM: ['Ravi Menon', '#7a5a1c'], AN: ['Asha Nair', '#7a5a1c'], AK: ['Arjun Kumar', '#3453a4'], SR: ['Sunil Rao', '#586174'], FK: ['Farah Khan', '#a33b59'], DJ: ['Deepak Joshi', '#7a5a1c'], MR: ['Meera Rao', '#a33b59'] };
-const face = (id) => `<span class="face" style="--c:${PEOPLE[id][1]}" aria-hidden="true">${id}</span>`;
+const PEOPLE = { RM: ['Ravi Menon', '#7a5a1c'], AN: ['Asha Nair', '#4b6b3c'], AK: ['Arjun Kumar', '#3453a4'], SR: ['Sunil Rao', '#586174'], FK: ['Farah Khan', '#a33b59'], DJ: ['Deepak Joshi', '#8a4b1f'], MR: ['Meera Rao', '#5b3a7a'] };
+const face = (id, kind = '') => `<span class="face${kind && ` ${kind}`}" style="--c:${PEOPLE[id][1]}" aria-hidden="true">${id}</span>`;
 const first = (id) => PEOPLE[id][0].split(' ')[0];
 
 const PHOTO = (sizes) => `<img src="/site/proof-420.webp" srcset="/site/proof-420.webp 420w, /site/proof.webp 840w" sizes="${sizes}" width="840" height="630" alt="A round table with three chairs and a plant beside it">`;
@@ -43,7 +43,7 @@ const TALK = [
 ];
 const IN = [['SR', '9:05'], ['MR', '9:11'], ['AN', '9:16'], ['AK', '9:22'], ['RM', '9:33'], ['FK', '9:44'], ['DJ', '']];
 const GOALS = [['Finish 12 projects this winter', 67, 'ok', 'On track', 8], ['Answer clients the same day', 78, 'ok', 'On track'], ['Win 8 new clients', 38, 'warn', 'At risk'], ['Open the studio in Pune', 20, 'bad', 'Off track']];
-export const goal = ([name, value, tone, word, count]) => `<li class="${tone}"${count ? ` data-count="${count}"` : ''}><b>${name}</b><span class="bar" style="--v:${value}%"><i></i></span><em>${word}</em></li>`;
+const goal = ([name, value, tone, word, count]) => `<li class="${tone}"${count ? ` data-count="${count}"` : ''}><b>${name}</b><span class="bar" style="--v:${value}%"><i></i></span><em>${word}</em></li>`;
 
 const VIEWS = [
   ['reviews', 'Reviews', 'Finished work waits here for your yes.', `<div class="split"><ul class="pick">${REVIEWS.map(([who, name, client], n) => `<li><button type="button" data-review="${n}"${n ? '' : ' aria-current="true"'}>${face(who)}<span><b>${name}</b><small>${first(who)}, ${client}</small></span></button></li>`).join('')}</ul>
@@ -69,8 +69,61 @@ const screens = () => SCREENS.map(([id, name, text]) => `<li><picture><source me
 const LEVELS = [['Tasks with photos', 1], ['Pages for your customers', 1], ['Attendance and leave', 1], ['Chat', 1], ['Projects'], ['Departments'], ['Goals'], ['Reports']];
 const levels = () => LEVELS.map(([name, both]) => `<tr><th scope="row">${name}</th><td>${both ? `${TICK}<span class="hide">Yes</span>` : '<span class="hide">No</span>'}</td><td>${TICK}<span class="hide">Yes</span></td></tr>`).join('');
 
-/* Attendance in the list of what the app does: three people, the last twelve days. */
-const DAYS = [['AN', ''], ['RM', '4'], ['DJ', '7 8']];
-const days = () => DAYS.map(([who, away]) => `<li>${face(who)}<b>${first(who)}</b><span class="days" role="img" aria-label="${first(who)} was in on ${12 - away.split(' ').filter(Boolean).length} of 12 days">${Array.from({ length: 12 }, (_, n) => `<i${away.split(' ').includes(String(n)) ? ' class="off"' : ''}></i>`).join('')}</span></li>`).join('');
+/* The first screen: six parts of the app, which come together into one and are then shown one by one (site.js). */
+const SIX = [
+['Tasks','Everyone knows what to do.','Give each task one person and one date. It arrives on their phone, and late work comes first.','Steps to tick off, tasks that repeat, a reminder before the date.',
+ `<ul class="c-t">${[['Set up the waiting area','Today','RM','tick'],['Call back the client','Today','AN',''],['Pay the bill','Late, 25 Dec','FK','late']].map(([a,b,w,c])=>`<li class="${c}"><i>${TICK}</i><span><b>${a}</b><small>${b}</small></span>${face(w)}</li>`).join('')}</ul>`],
+['Attendance','See who is in today.','The team marks itself present and asks for leave in the app. You see the days left before you answer.','Holidays, days left for each person, the whole month in one view.',
+ `<div class="c-f">${['RM','AN','AK','SR','FK','DJ'].map((i,k)=>face(i, k === 5 ? 'out' : 'in')).join('')}</div><p class="big"><b>6 of 7</b> are in</p>`],
+['Chat','Talk where the work is.','Groups, photos and voice messages. One touch turns a message into a task.','Polls, announcements, search, a chat for each project.',
+ `<div class="c-c"><p>Need the price list by 4&nbsp;pm.</p><p class="mk">${TICK}New task made</p><p class="me">On it.</p></div>`],
+['Photo proof','Get a photo when it is done.','Ask for a photo, and the work cannot be sent without one. You approve it or send it back.','The time on each photo, before and after, photos without internet.',
+ `<div class="c-p"><img src="/site/proof.webp" width="840" height="630" alt="A round table with three chairs, set up and ready"></div><p class="yes">${TICK}Approved</p>`],
+['Goals','Know if you are on track.','Write down what the company wants to reach. The upright line is today. A bar that reaches it is keeping pace.','Projects with a deadline, departments with their own manager.',
+ `<ul class="c-g">${[['Finish 12 projects',75],['Answer the same day',78],['Win 8 clients',38,'w']].map(([a,v,c])=>`<li class="${c||''}"><b>${a}</b><span style="--v:${v/100}"><i></i></span></li>`).join('')}</ul>`],
+['Reports','Your day on one page.','What is finished, what is not, who was in, and what customers said. Every Monday the week comes to you by itself.','Charts by person and by month, and where work is stuck.',
+ `<div class="c-r">${[46,64,54,78,66,96].map((h,k)=>`<i style="--h:${h}%;--k:${k}"></i>`).join('')}</div><p class="big"><b>102</b> finished this month</p>`]];
+const six = {
+  names: SIX.map(([name]) => `<span>${name}</span>`).join(''),
+  tells: SIX.map(([name, title, text, also]) => `<div class="tell"><p class="nm">${name}</p><h2>${title}</h2><p>${text}</p><p class="al">${also}</p></div>`).join(''),
+  dock: SIX.map(([name], k) => `<button type="button" data-go="${k}" aria-label="Show ${name}"></button>`).join(''),
+  cards: SIX.map(([name,,,, body], k) => `<div class="card"><div class="fl" style="--k:${k}"><h3>${name}</h3>${body}</div></div>`).join(''),
+};
 
-export const parts = { logo: logo('small', 'a'), wordmark: logo('large', 'b'), app: app(), screens: screens(), levels: levels(), days: days(), goals: `<ul class="goals">${GOALS.slice(0, 3).map(goal).join('')}</ul>`, photo: PHOTO('(min-width: 1024px) 560px, 86vw').replace('<img', '<img loading="lazy" decoding="async"'), tick: TICK, ravi: face('RM'), arjun: face('AK'), asha: face('AN') };
+/* What people ask all day, and where they see it instead. */
+const ASKS = [
+  ['Who does this?', `${face('RM')}Ravi, today`],
+  ['Is it done?', '<img src="/site/proof-420.webp" alt="" width="420" height="315" loading="lazy">Yes, 11:40 am'],
+  ['Who is in today?', `${face('AN')}${face('AK')}${face('SR')}6 of 7`],
+  ['Can I have Friday off?', `${TICK}Yes, 9 days left`],
+  ['How far are we?', '<span class="mini"><i></i></span>75%, on track'],
+];
+const asks = ASKS.map(([question, answer]) => `<li><b>${question}</b><span class="an">${answer}</span></li>`).join('');
+
+const MORE = [['For the work',['Checklists you can use again','Tasks that repeat every day, week or month','Before and after photos','A calendar with everything that is due','“I am stuck”, so you hear it early']],
+['For your people',['Leave requests and days left','Public holidays and days you are closed','Voice messages, polls and announcements','Alerts on the phone','People can suggest a task']],
+['For your customers',['A page with the photos you choose','One page for a whole day of work','They answer with one touch','No account needed']],
+['For you',['Who was in, for the whole month','A summary every Monday','Departments with their own manager','Your records as one Excel file']]];
+const more = MORE.map(([title, list]) => `<div><h3>${title}</h3><ul>${list.map((line) => `<li>${TICK}${line}</li>`).join('')}</ul></div>`).join('');
+
+const QUESTIONS = [['Starting',[
+['What is Goalstrand?','An app to run your team. You give out tasks, your people do them, and you approve, with a photo as proof when you ask for one. Attendance, leave, chat, goals and reports are in it too.'],
+['What kind of company is it for?','Any company with a team: an agency, a building firm, a clinic, a shop, a school. It helps most when work happens in more places than you can be.'],
+['Is it free?','Yes. Everything is free right now, and you do not need a card.'],
+['Do we have to install something?','No. It opens in the browser, on a phone and on a computer. You can add it to your home screen, and then it opens like any other app.'],
+['How does my team join?','Send them one link. They sign in, and you accept each person.']]],
+['Every day',[
+['Who can give out tasks?','Owners, admins and managers. Employees do the tasks they get, and they can suggest one.'],
+['Can someone cheat with the photo?','A photo taken in the app shows when it was taken. One chosen from the phone is marked, so you can see the difference. It is good evidence, but no photo is perfect proof.'],
+['What if there is no internet?','Screens you opened before still open. Photos wait on the phone and are sent when the internet is back.'],
+['Can I start small and add more later?','Yes. Start with Simple and turn on projects, goals or reports when you need them. Nothing gets deleted when you change it.'],
+['Does my customer need an account?','No. You send a link, and the page opens. It works for 90 days, and you can turn it off before that.']]],
+['Your data',[
+['Who sees our work?','People in your company, and their role decides how much. A customer sees one page, and only when you send it.'],
+['Do you follow where my people are?','No. The app does not save anyone’s location, and photos taken in it carry none.'],
+['Can I take our data out?','Yes. The owner can download tasks, people, attendance, leave and goals as one Excel file.'],
+['What happens if someone leaves?','You remove them, and they cannot see the company any more. The work they did stays with you.'],
+['What if we stop using it?','The owner can close the company. You have 30 days to open it again, and after that everything is deleted for good.']]]];
+const questions = QUESTIONS.map(([title, list]) => `<h3>${title}</h3>${list.map(([ask, answer]) => `<details><summary>${ask}</summary><p>${answer}</p></details>`).join('')}`).join('');
+
+export const parts = { logo: logo('small', 'a'), endlogo: logo('small', 'b'), app: app(), screens: screens(), levels: levels(), ...six, asks, more, questions };
