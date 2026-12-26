@@ -4,10 +4,10 @@ import { gsap, getScroller } from './motion';
 // One app window whose screen changes as you scroll. The red line that wipes it is the same "today"
 // line as in the hero. The pictures are the real app with example data.
 const STEPS = [
-  { image: 'goals', title: 'Set the goal.', line: 'Pick one number to reach. Everyone can see it.', alt: 'The Goals screen: company goals and the goals that support them, each against today.' },
-  { image: 'work', title: 'Hand it out.', line: 'Every task gets one owner and one date.', alt: 'The task board: to do, in progress, in review and done.' },
-  { image: 'review', title: 'Approve it.', line: 'Check the finished work, or send it back with a note.', alt: 'The Reviews screen: a finished pricing page waiting for approval.' },
-  { image: 'result', title: 'Reach the goal.', line: 'See how close you are, and what got you there.', alt: 'One goal at 86 percent, ahead of today, with its key results and the notes from each check-in.' },
+  { image: 'work', title: 'Hand it out.', line: 'Every task gets one owner and one date.', alt: 'My work: what is overdue, what is due today and who does it.' },
+  { image: 'task', title: 'See it done.', line: 'A photo comes back when the job is finished.', alt: 'One finished task with the photo that was sent with it.' },
+  { image: 'review', title: 'Approve it.', line: 'Check the finished work, or send it back with a note.', alt: 'The Reviews screen: finished work with its photo, waiting for approval.' },
+  { image: 'goals', title: 'Reach the goal.', line: 'See what is on pace and what is late.', alt: 'The Goals screen: each goal against today.' },
 ];
 
 const Picture = ({ step, ...props }) => (

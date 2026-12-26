@@ -2,9 +2,10 @@ import { Link } from 'react-router-dom';
 import { Check } from 'lucide-react';
 import useFeatures from '../hooks/useFeatures';
 import HowItGoes from './HowItGoes';
+import { useTour } from '../context/TourContext';
 
-// The things that turn an empty account into a working one. Used on the first-run screen and on
-// Home until all are done. A company without goals has no goal step. `done` values are read from real data by the caller.
+// The things that turn an empty account into a working one. On Home until
+// all are done; the first one is done on the screen before it (pages/CreateCompany.jsx). A company without goals has no goal step. `done` values are read from real data by the caller.
 const ALL = [
   { key: 'workspace', title: 'Name your company', text: 'Everything your team does lives here.', action: 'Create company', to: '/companies/new' },
   { key: 'people', title: 'Invite your team', text: 'Send one link on WhatsApp. You accept each person.', action: 'Invite', to: '/members', state: { invite: true } },
@@ -14,6 +15,7 @@ const ALL = [
 
 export default function SetupSteps({ done = {}, values = {} }) {
   const has = useFeatures();
+  const { start } = useTour();
   const STEPS = ALL.filter((step) => has(step.feature) && (done.workspace || !step.feature)); // what a new company has is not known yet
   const count = STEPS.filter((step) => done[step.key]).length;
   const current = STEPS.find((step) => !done[step.key])?.key;
@@ -40,7 +42,10 @@ export default function SetupSteps({ done = {}, values = {} }) {
           );
         })}
       </ol>
-      <HowItGoes />
+      <div>
+        <HowItGoes />
+        <button type="button" onClick={start} className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-fg-2 underline underline-offset-4 hover:text-fg">Show me around</button>
+      </div>
     </div>
   );
 }

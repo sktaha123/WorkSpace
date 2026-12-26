@@ -355,6 +355,12 @@ export default function Tasks() {
   const listed = isPhone && stage ? boardTasks.filter(task => task.status === stage) : boardTasks;
   const View = layout === 'BOARD' && !isPhone ? TaskBoard : TaskList;
 
+  const firstTask = {
+    title: 'No tasks yet',
+    description: 'Give one person one job and a date. Ask for a photo when it is done.',
+    action: <button type="button" onClick={() => handleOpenCreateModal()} className="ws-btn-secondary"><Plus className="h-4 w-4" /> New task</button>,
+  };
+
   return (
     <div className="w-full px-4 sm:px-6 lg:px-8 py-4 sm:py-6">
       
@@ -396,15 +402,15 @@ export default function Tasks() {
             }
           />
 
-          <Overview
+          {(boardTasks.length > 0 || older > 0) && <Overview
             headline={headline}
             segments={STAGES.map((s) => ({ key: s.id, label: s.id === 'COMPLETED' && older ? 'Done lately' : s.title, bar: s.bar, value: boardTasks.filter(task => task.status === s.id).length }))}
             selected={stage}
             onSelect={setStage}
-          />
+          />}
 
           <div aria-busy={refreshing} className={`transition-opacity delay-150 ${refreshing ? 'opacity-50' : ''}`}>
-            <View tasks={listed} openId={openId} showPerson={showsOthers} decides={decides} onOpen={setOpenId} onMove={handleUpdateStatus} older={older} onOlder={() => setWithOlder(true)} />
+            <View tasks={listed} openId={openId} showPerson={showsOthers} decides={decides} onOpen={setOpenId} onMove={handleUpdateStatus} older={older} onOlder={() => setWithOlder(true)} empty={showsOthers && !selectedProjectId && canCreateTask ? firstTask : undefined} />
           </div>
         </div>
 

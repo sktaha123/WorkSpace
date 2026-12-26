@@ -4,7 +4,6 @@ import { gsap, getScroller } from './motion';
 const SCREENS = [
   ['home', 'Home', 'See what needs you today.'],
   ['reports', 'Reports', 'See what got done and where work is stuck.'],
-  ['projects', 'Projects', 'See how far along each project is.'],
   ['time', 'Attendance', 'See who is in, day by day.'],
   ['people', 'People', 'Invite your team and choose what each person can do.'],
   ['chat', 'Chat', 'Talk to your team without leaving your work.'],
@@ -29,7 +28,7 @@ export default function Reel({ calm }) {
   }, [calm]);
 
   return (
-    <section ref={root} id="screens" data-tone="linen" className={`ws-light ws-lp-linen relative scroll-mt-16 text-fg ${calm ? '' : 'h-[380svh] lg:h-[460svh]'}`}>
+    <section ref={root} id="screens" data-tone="linen" className={`ws-light ws-lp-linen relative scroll-mt-16 text-fg ${calm ? '' : 'h-[330svh] lg:h-[400svh]'}`}>
       <div className={`flex flex-col justify-center ${calm ? 'py-24' : 'sticky top-0 h-[100svh] overflow-hidden pt-12'}`}>
         <div data-reel className={`flex px-5 sm:px-8 ${calm ? 'w-full snap-x snap-mandatory scroll-px-5 gap-5 overflow-x-auto' : 'w-max items-end gap-9 will-change-transform lg:gap-[7vw] lg:px-[max(2rem,calc((100vw-1240px)/2+2rem))]'}`}>
           <h2 className="ws-lp-title w-[72vw] max-w-[420px] shrink-0 snap-start self-center lg:w-[31vw] lg:max-w-none">Your whole day, in one place.</h2>

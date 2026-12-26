@@ -1,20 +1,23 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import API from '../services/api';
 import PageHeader from '../components/PageHeader';
 import toast from 'react-hot-toast';
 import useUnsaved from '../hooks/useUnsaved';
 import { Spinner } from '../components/Brand';
+import HowItGoes from '../components/HowItGoes';
+import ClosedCompanies from '../components/account/ClosedCompanies';
 import ChoiceList from '../components/ui/ChoiceList';
 import { FEATURES, LEVELS, startingSetup, TEAM_SIZES, WORKPLACES } from '../utils/levels';
 
 const EMPTY = { name: '', description: '', website: '', industry: '', size: '', workplace: '' };
 const LABEL = 'mb-1.5 block text-xs font-medium text-fg-2';
 
-/** A name and two questions. The answers choose what the company starts with (docs/company-levels.md). */
-export default function CreateCompany() {
-  const { refreshProfile, switchCompany } = useAuth();
+/** A name and two questions. The answers choose what the company starts with (docs/company-levels.md).
+ *  `first`: the person has no company yet, so this is the first screen they see. */
+export default function CreateCompany({ first = false }) {
+  const { user, closedCompanies, refreshProfile, switchCompany } = useAuth();
   const navigate = useNavigate();
   const [form, setForm] = useState(EMPTY);
   const [loading, setLoading] = useState(false);
@@ -22,6 +25,7 @@ export default function CreateCompany() {
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
 
   const { size, workplace, ...details } = form;
+  const firstName = String(user?.name || '').split(' ')[0];
   const setup = size && workplace ? startingSetup(size, workplace) : null;
   const level = setup && LEVELS.find((l) => l.id === setup.level);
   const extra = setup && FEATURES.filter((f) => setup.extraFeatures.includes(f.id)).map((f) => f.name.toLowerCase());
@@ -46,10 +50,19 @@ export default function CreateCompany() {
   };
 
   return (
-    <div className="w-full max-w-xl px-4 py-6 sm:px-6">
-      <PageHeader title="Create a company" description="This is the place your team joins. You will be its owner." />
+    <div className={`w-full px-4 py-6 sm:px-6 lg:px-8 ${first ? '' : 'max-w-xl'}`}>
+      {first ? (
+        <PageHeader
+          title={`Welcome${firstName ? `, ${firstName}` : ''}`}
+          description="Name your company and your team can start."
+          keepDescription
+          actions={<Link to="/invites" className="ws-btn-secondary">I have an invitation</Link>}
+        />
+      ) : <PageHeader title="Create a company" description="This is the place your team joins. You will be its owner." />}
+      {first && closedCompanies?.length > 0 && <div className="ws-section mt-6 divide-y divide-line"><ClosedCompanies /></div>}
 
-      <form onSubmit={handleSubmit} className="mt-6 space-y-8">
+      <div className={first ? 'mt-6 grid items-start gap-y-12 lg:mt-8 lg:grid-cols-[minmax(0,36rem)_minmax(0,1fr)] lg:gap-x-20' : 'mt-6'}>
+      <form onSubmit={handleSubmit} className="space-y-8">
         <label className="block">
           <span className={LABEL}>Company name</span>
           <input type="text" required value={form.name} onChange={set('name')} className="ws-input w-full" placeholder="Acme" />
@@ -96,6 +109,8 @@ export default function CreateCompany() {
           </button>
         </div>
       </form>
+      {first && <HowItGoes />}
+      </div>
     </div>
   );
 }

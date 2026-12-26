@@ -11,7 +11,7 @@ const TAB_TEXT = {
   '/tasks': 'Your tasks, most urgent first.',
   '/okrs': 'What the company wants to reach, and how far it is.',
   '/projects': 'The projects you are on.',
-  '/chat': 'Channels and direct messages.',
+  '/chat': 'One person, a group or everyone.',
   '/menu': 'Everything else, and your settings.',
 };
 

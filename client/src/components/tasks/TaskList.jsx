@@ -50,7 +50,7 @@ function TaskRow({ task, open, showPerson, step, onOpen, onMove }) {
 }
 
 /** Tasks by stage, most urgent first. Finished work stays folded away until someone asks for it. */
-export default function TaskList({ tasks, openId, showPerson, decides, onOpen, onMove, older = 0, onOlder }) {
+export default function TaskList({ tasks, openId, showPerson, decides, onOpen, onMove, older = 0, onOlder, empty }) {
   const open = STAGES.filter((stage) => stage.id !== 'COMPLETED');
   const inStage = (id) => tasks.filter((task) => task.status === id)
     .sort((a, b) => String(a.deadline || '9999').localeCompare(String(b.deadline || '9999')));
@@ -59,7 +59,7 @@ export default function TaskList({ tasks, openId, showPerson, decides, onOpen, o
 
   if (!tasks.length && !older) {
     return (
-      <EmptyState scene="tasks" title="No tasks here" description="Work given to you shows up in this list, most urgent first." />
+      <EmptyState scene="tasks" title="No tasks here" description="Work given to you shows up in this list, most urgent first." {...empty} />
     );
   }
 

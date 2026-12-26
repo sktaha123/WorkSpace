@@ -77,6 +77,8 @@ function ManagerHome() {
     && data.members !== null && data.objectives !== null && data.tasks !== null
     && !(done.people && done.goal && done.task);
 
+  const fresh = showSetup && !done.people && !done.task; // nothing can have happened yet
+
   const title = `${greeting}${firstName ? `, ${firstName}` : ''}`;
   const finished = doneToday(data.tasks, user?.id, today);
   const strand = { done: finished, total: finished + urgent };
@@ -104,10 +106,11 @@ function ManagerHome() {
     <>
       <HomeScreen
         title={title}
-        note={note}
+        note={fresh ? 'A few small steps and your team can start.' : note}
+        fresh={fresh}
         setup={<>{joinRequests}{setup}</>}
-        strand={strand}
-        evening={evening}
+        strand={fresh ? undefined : strand}
+        evening={!fresh && evening}
         day={{ companyId, failed: data.attendance === null, log: myLog, closed, onMarked: refresh }}
         stuck={stuckList}
         items={items}

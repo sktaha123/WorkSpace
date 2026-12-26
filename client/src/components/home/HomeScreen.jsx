@@ -30,10 +30,10 @@ export function HomeFrame({ title, note, strand, evening, setup, side, children 
         {evening}
       </header>
       {setup}
-      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-x-16">
+      {children && <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start lg:gap-x-16">
         <div className="min-w-0 space-y-8 lg:space-y-10">{children}</div>
         {side && <div className="min-w-0 space-y-8 lg:space-y-10">{side}</div>}
-      </div>
+      </div>}
     </div>
   );
 }
@@ -240,8 +240,10 @@ export function KeyResults({ list, onCheckin }) {
  * each thing once. On a computer the same blocks stand in two columns: the work, and beside it the day and the team.
  * strand: { done, total } of today. evening: a link under it. goals, projects, team, keyResults and stuck are left out when not passed.
  */
-export default function HomeScreen({ title, note, strand, evening, setup, day, items, tasksFailed, onCheckin, projects, goals, cycle, team, keyResults, stuck }) {
+/** `fresh`: a company with nobody else and no work yet. Only its first steps are shown, not a row of empty sections. */
+export default function HomeScreen({ fresh, title, note, strand, evening, setup, day, items, tasksFailed, onCheckin, projects, goals, cycle, team, keyResults, stuck }) {
   const isPhone = useIsPhone();
+  if (fresh) return <HomeFrame title={title} note={note} setup={setup} />;
   const today = <Day {...day} />;
   const next = <DoNext items={items} failed={tasksFailed} onCheckin={onCheckin} first={isPhone ? FIRST : DO_NEXT_LIMIT} />;
   const results = keyResults?.length > 0 && <KeyResults list={keyResults} onCheckin={onCheckin} />;

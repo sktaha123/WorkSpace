@@ -46,6 +46,8 @@ Text: Lexend in six sizes, 12, 13, 14, 16, 24, 36 (phones 12, 13, 15, 17, 22, 34
 | What is not done every day | `components/ui/MoreMenu.jsx`, the "⋯" beside a title (`more` of `PageHeader`) or at the end of a row: edit, archive, delete, export. A panel on computers, a sheet on phones |
 | Lists and dates in forms | An ordinary `<select>` or `<input type="date">`. On computers `components/ui/FieldPickers.jsx` opens our own list or calendar for every one of them; phones keep their wheels |
 | Undo | `utils/undo.jsx`, instead of asking first, for what can be put back completely (a move, an archived goal, someone taken off a project or department). What cannot asks with `useConfirm` |
+| First visit | No company yet: `CreateCompany` with `first` is the first screen (`CompanyGate.jsx`). Nobody else and no task yet: Home shows only `SetupSteps` (`fresh` in `HomeScreen.jsx`). The tour (`TourGuide/`, phones `phone/Welcome.jsx`) starts by itself for someone who joins; the owner opens it with "Show me around" |
+| Website pictures | `client/public/landing`: the real app with a made-up company, Patil Cooling. Retake them when those screens change: `step-` 1500x1050, `step-phone-` 780x960, screens 2000x1250, `m-` 780x1000, `phone-` 780x1688 |
 | Home | `components/home/HomeScreen.jsx`, the same blocks on every screen: one column on phones, two on computers |
 | What opens from a list | `components/ui/SidePanel.jsx`: from 1280px beside the list, which stays usable; narrower, a sheet. `hooks/useBeside.js` keeps it in the address |
 | Narrowing a list | `components/ui/Filters.jsx`: one button. What is chosen takes the place of its name |

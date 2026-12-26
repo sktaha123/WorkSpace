@@ -6,7 +6,7 @@ import { usePermissions } from '../hooks/usePermissions';
 import useFeatures from '../hooks/useFeatures';
 import { useCounts } from '../context/liveStore';
 import useSwitchCompany from '../hooks/useSwitchCompany';
-import { SECTIONS } from '../utils/sections';
+import { needsCompany, SECTIONS } from '../utils/sections';
 import Avatar from './ui/Avatar';
 import AppearancePanel from './ui/AppearancePanel';
 import {
@@ -76,12 +76,15 @@ function CompanySwitcher() {
   const { activeCompany, companies, userRole } = useAuth();
   const switchCompany = useSwitchCompany();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const { ref, open, setOpen } = useDismiss();
   const create = () => { setOpen(false); navigate('/companies/new'); };
 
   if (!activeCompany) {
+    // Those pages ask for the company's name themselves (components/CompanyGate.jsx).
+    if (needsCompany(pathname) || pathname === '/companies/new') return null;
     return (
-      <button type="button" onClick={create} className="ws-btn-primary tour-company w-full">
+      <button type="button" onClick={create} className="ws-btn-primary w-full">
         <PlusIcon className="h-4 w-4" /> Create a company
       </button>
     );
