@@ -14,20 +14,19 @@
         } catch (e) { /* no storage: nobody is signed in */ }
       })();
     </script>
-    <title>Goalstrand: your team, tasks and chats in one app</title>
-    <meta name="description" content="See who is doing what, who is in, and what is really done, with a photo of it. Tasks, attendance, chat and goals for your whole company in one app. Free to use." />
-    <meta name="theme-color" content="#8e1f2f" />
+    <title>Goalstrand: know what is done without asking</title>
+    <meta name="description" content="One app for your team: tasks, attendance, chat and goals. When a job is finished, there is a photo of it. Try it on the page. Free to use." />
+    <meta name="theme-color" content="#ffffff" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.json" />
-    <link rel="preload" href="/src/assets/fonts/newsreader-site.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/src/assets/fonts/lexend-site.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/src/assets/fonts/instrument-site.woff2" as="font" type="font/woff2" crossorigin />
     <!-- Link previews need full addresses. Change them, robots.txt and sitemap.xml when the site moves to its own domain. -->
     <link rel="canonical" href="https://momentum-vert-chi.vercel.app/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Goalstrand" />
-    <meta property="og:title" content="Running a company should not feel like this" />
-    <meta property="og:description" content="Goalstrand puts your team, your tasks and your chats in one app. You know what is done without asking. Free to use." />
+    <meta property="og:title" content="Know what is done without asking" />
+    <meta property="og:description" content="One app for your team: tasks, attendance, chat and goals. When a job is finished, there is a photo of it. Free to use." />
     <meta property="og:url" content="https://momentum-vert-chi.vercel.app/" />
     <meta property="og:image" content="https://momentum-vert-chi.vercel.app/og.jpg" />
     <meta property="og:image:width" content="1200" />
@@ -38,11 +37,11 @@
   </head>
   <body>
     <a class="skip" href="#main">Skip to the page</a>
-    <header class="top" data-tone="red">
+    <header class="top">
       <div class="wrap">
         <a class="logo" href="#main" aria-label="Goalstrand"><!-- logo --></a>
         <nav aria-label="Page">
-          <a href="#work">How it works</a>
+          <a href="#job">How it works</a>
           <a href="#screens">Screens</a>
           <a href="#levels">Simple or Team</a>
           <a href="#questions">Questions</a>
@@ -53,122 +52,109 @@
     </header>
 
     <main id="main">
-      <section class="story" id="story" data-tone="red">
-        <!-- before the first picture, so nothing moves when site.js starts -->
-        <script>document.currentScript.parentNode.classList.add('live')</script>
-        <div class="grounds" aria-hidden="true"><i class="light"></i><i class="dark"></i></div>
-        <div class="scene">
-          <canvas aria-hidden="true"></canvas>
+      <section class="hero">
+        <div class="wrap intro">
+          <h1><span>Know what is done</span> <span>without asking.</span></h1>
+          <div>
+            <p>Goalstrand is one app for your team: tasks, attendance, chat and goals. When a job is finished, there is a photo of it.</p>
+            <a class="button" href="/register">Start free</a>
+            <span class="dim">No card needed</span>
+          </div>
+        </div>
+        <div class="stage">
+          <div class="cloth"><canvas aria-hidden="true"></canvas></div>
           <div class="wrap">
-            <ol class="steps">
-              <li class="now first">
-                <h1>Running a company should not feel like&nbsp;this.</h1>
-                <p>Goalstrand puts your team, your tasks and your chats in one app. You know what is done without asking.</p>
-                <div class="actions"><a class="button" href="/register">Start free</a><a class="quiet" href="#work">See how it works</a></div>
-              </li>
-              <li><h2 class="big">All you want to know is: is it done?</h2><p>The answer is somewhere in 86 messages, three calls and a piece of paper.</p></li>
-              <li><h2 class="big">Give every job one place.</h2><p>One person, one date, and a photo when it is done. That is Goalstrand.</p></li>
-              <li><h2 class="big">Everyone knows what to do.</h2><p>You hand out the work once. Each person opens their own list.</p></li>
-              <li><h2 class="big">You know who is in.</h2><p>Your team marks itself present, and asks for leave in the same app.</p></li>
-              <li><h2 class="big">Nothing gets lost in the chat.</h2><p>A message becomes a task, with a name and a date on it.</p></li>
-              <li><h2 class="big">You see that it is done.</h2><p>The photo comes with the work. You approve it, and your customer sees it.</p></li>
-              <li><h2 class="big">You know if you will make it.</h2><p>The line is today. What is behind it needs you now, not at the end of the month.</p></li>
-              <li>
-                <h2 class="big">9:40 pm. Your phone is quiet.</h2>
-                <p>Eight jobs are done and two are planned for tomorrow. You did not have to ask.</p>
-                <div class="actions"><a class="button" href="/register">Start free</a><a class="quiet" href="/r/example">See a customer’s page</a></div>
-              </li>
-            </ol>
-            <div class="phone">
-              <div class="screen lock now" data-steps="0 1">
-                <p class="time">9:40</p>
-                <ul><li class="msg"><span class="face" style="--c: #a33b59">RM</span><span><b>Ravi</b>Is it today or tomorrow?</span><time>9:38</time></li><li class="msg"><span class="face" style="--c: #8e1f2f">3</span><span><b>Missed call</b>Customer, three times</span><time>9:35</time></li><li class="msg"><span class="face" style="--c: #586174">C</span><span><b>Customer</b>Any news about my order?</span><time>9:31</time></li><li class="msg"><span class="face" style="--c: #3453a4">86</span><span><b>Office group</b>86 new messages</span><time>9:40</time></li></ul>
-              </div>
-              <div class="screen brand" data-steps="2"><!-- logo --></div>
-              <div class="screen app" data-steps="3">
-                <p class="name">Today</p>
-                <ul class="rows ticks">
-                  <li><span class="face" style="--c: #a33b59">RM</span><span><b>Finish the front room</b><i>Ravi, today</i></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg></li>
-                  <li><span class="face" style="--c: #7d6124">AN</span><span><b>Send the price list</b><i>Asha, today</i></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg></li>
-                  <li><span class="face" style="--c: #586174">SR</span><span><b>Pick up the keys</b><i>Sunil, by 11:00</i></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg></li>
-                  <li><span class="face" style="--c: #3453a4">AK</span><span><b>Order the new chairs</b><i>Arjun, by 15:00</i></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg></li>
-                  <li class="open"><span class="face" style="--c: #a33b59">FK</span><span><b>Write the offer</b><i>Farah, today</i></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg></li>
-                  <li class="open"><span class="face" style="--c: #3453a4">AK</span><span><b>Call the new customer</b><i>Arjun, tomorrow</i></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg></li>
-                </ul>
-              </div>
-              <div class="screen app" data-steps="4">
-                <p class="name">8 of 9 are in</p>
-                <ul class="team"><li><span class="face" style="--c: #a33b59">RM</span><b>Ravi</b><i>9:02</i></li><li><span class="face" style="--c: #7d6124">AN</span><b>Asha</b><i>9:05</i></li><li><span class="face" style="--c: #3453a4">AK</span><b>Arjun</b><i>9:08</i></li><li><span class="face" style="--c: #586174">SR</span><b>Sunil</b><i>9:11</i></li><li><span class="face" style="--c: #a33b59">FK</span><b>Farah</b><i>9:12</i></li><li><span class="face" style="--c: #3453a4">NP</span><b>Neha</b><i>9:14</i></li><li><span class="face" style="--c: #7d6124">VS</span><b>Vikram</b><i>9:15</i></li><li class="away"><span class="face" style="--c: #dfe2e7">DJ</span><b>Deepak</b><i>On leave</i></li><li><span class="face" style="--c: #586174">KD</span><b>Kiran</b><i>9:20</i></li></ul>
-              </div>
-              <div class="screen app talk" data-steps="5">
-                <p class="name">Office group</p>
-                <p class="bubble"><b>Farah</b>The customer wants the sign before Friday.</p>
-                <p class="bubble mine">Sunil, can you do it?</p>
-                <p class="bubble"><b>Sunil</b>Yes, I will.</p>
-                <p class="made"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg><span><b>Put up the sign</b><i>Now a task for Sunil, by Friday</i></span></p>
-                <p class="bubble"><b>Farah</b>Great, I will tell the customer.</p>
-              </div>
-              <div class="screen app" data-steps="6">
-                <p class="name">Finish the front room</p>
-                <div class="wipe"><img data-src="/example/before.webp" width="800" height="600" alt="Before: an empty room with bare concrete walls" /><img class="after" data-src="/example/after.webp" width="800" height="600" alt="After: the finished room with a red wall, a wooden counter, tables and plants" /><i></i></div>
-                <p class="sent"><b>Ravi</b> sent two photos</p>
-                <button type="button" class="button" id="approve">Approve</button>
-                <p class="done"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5.5 5.5L20 6.5" /></svg><span id="status" role="status"></span></p>
-              </div>
-              <div class="screen app" data-steps="7">
-                <p class="name">Goals</p>
-                <div class="chart"><ul>
-                  <li style="--w: 81%; --c: var(--ok)"><b>Finish 12 projects</b><i>On track</i><span></span></li>
-                  <li style="--w: 76%; --c: var(--ok)"><b>Answer the same day</b><i>On track</i><span></span></li>
-                  <li style="--w: 38%; --c: var(--warn)"><b>Win 8 new customers</b><i>At risk</i><span></span></li>
-                  <li style="--w: 72%; --c: var(--ok)"><b>Train two new people</b><i>On track</i><span></span></li>
-                  <li style="--w: 22%; --c: var(--bad)"><b>Open a second office</b><i>Off track</i><span></span></li>
-                </ul><p class="today">Today</p></div>
-              </div>
-              <div class="screen lock calm" data-steps="8">
-                <p class="time">9:40</p>
-                <ul><li class="msg"><span class="face" style="--c: #8e1f2f">G</span><span><b>Goalstrand</b>8 finished, 2 for tomorrow. All good.</span><time>6:05</time></li></ul>
-              </div>
-            </div>
+            <div class="app" id="app"><!-- app --></div>
+            <p class="hint">This is a working copy with a made-up company. Approve Ravi’s job, then open Goals.</p>
           </div>
-          <ul class="pile" aria-hidden="true"><li class="msg"><span class="face" style="--c: #a33b59">RM</span><span><b>Ravi</b>Is it today or tomorrow?</span><time>9:38</time></li><li class="msg"><span class="face" style="--c: #8e1f2f">3</span><span><b>Missed call</b>Customer, three times</span><time>9:35</time></li><li class="msg"><span class="face" style="--c: #7d6124">AN</span><span><b>Asha</b>I am on leave today. I told Sunil.</span><time>8:02</time></li><li class="msg"><span class="face" style="--c: #586174">C</span><span><b>Customer</b>Any news about my order?</span><time>9:31</time></li><li class="msg"><span class="face" style="--c: #586174">SR</span><span><b>Sunil</b>Who has the keys?</span><time>9:40</time></li><li class="msg"><span class="face" style="--c: #3453a4">86</span><span><b>Office group</b>86 new messages</span><time>9:40</time></li><li class="msg"><span class="face" style="--c: #3453a4">AK</span><span><b>Arjun</b>Which file is the right one?</span><time>9:22</time></li><li class="msg"><span class="face" style="--c: #7d6124">DJ</span><span><b>Deepak</b>I finished that last week</span><time>9:27</time></li><li class="msg"><span class="face" style="--c: #a33b59">FK</span><span><b>Farah</b>Did you see my message?</span><time>9:39</time></li></ul>
-        </div>
-        <span id="work"></span>
-      </section>
-
-      <section class="screens" id="screens" data-tone="light">
-        <div class="wrap">
-          <svg class="thread" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><!-- strands --></svg>
-          <h2 class="big">There is more inside.</h2>
-          <fieldset>
-            <legend class="hide">Choose a screen</legend>
-            <!-- screens -->
-          </fieldset>
         </div>
       </section>
 
-      <section class="levels" id="levels" data-tone="light">
+      <section class="why">
+        <p class="wrap say-it">You started with three people, and you knew about every job. <span>Now there are ten. The work is in chats, in calls and in people’s heads, and you spend the day asking if it is done.</span></p>
+      </section>
+
+      <section class="job" id="job">
         <div class="wrap">
-          <h2 class="big">It grows with your company.</h2>
-          <div class="two">
-            <div>
-              <h3>Simple</h3>
-              <p>For most teams of up to 15 people.</p>
-              <ul><li>Tasks with photos</li><li>Pages for your customers</li><li>Attendance and leave</li><li>Chat</li></ul>
-            </div>
-            <div>
-              <h3>Team</h3>
-              <p>For companies with managers.</p>
-              <ul><li>All of Simple</li><li>Projects</li><li>Departments</li><li>Goals</li><li>Reports</li></ul>
-            </div>
-          </div>
-          <p class="sub">You can change it at any time. Nothing gets deleted.</p>
+          <h2>One job, from the first message to the open&nbsp;door.</h2>
+          <ol class="steps">
+            <li>
+              <time>8:42</time>
+              <div class="words"><h3>Someone asks for it</h3><p>It starts where it always starts, in the chat. One touch turns the message into a task, so nobody has to remember it.</p></div>
+              <div class="panel ask">
+                <p class="bubble"><!-- arjun --><span><small>Arjun</small>Café Marigold opens tomorrow. Can we finish the room today?</span></p>
+                <p class="made"><!-- tick --><span><b>Finish the café</b><small>New task from this message</small></span></p>
+              </div>
+            </li>
+            <li>
+              <time>8:44</time>
+              <div class="words"><h3>It gets one person and one date</h3><p>Not “someone, soon”. Ravi finds it on the phone, and you can see that Ravi has it.</p></div>
+              <dl class="panel form">
+                <div><dt>Task</dt><dd>Finish the café</dd></div>
+                <div><dt>Who</dt><dd><!-- ravi -->Ravi Menon</dd></div>
+                <div><dt>When</dt><dd>Today</dd></div>
+                <div><dt>Ask for a photo</dt><dd><i class="switch"></i></dd></div>
+              </dl>
+            </li>
+            <li class="wide">
+              <time>11:40</time>
+              <div class="words"><h3>Done means there is a photo</h3><p>Ravi takes a picture before the work and one after it. You see the work, not a message that says “done”. Move the line.</p></div>
+              <div class="panel compare">
+                <img src="/site/bare-800.webp" srcset="/site/bare-800.webp 800w, /site/bare.webp 1536w" sizes="(min-width: 1400px) 1240px, 92vw" width="1536" height="1024" loading="lazy" decoding="async" alt="Before: an empty room with bare concrete walls" />
+                <img class="after" src="/site/ready-800.webp" srcset="/site/ready-800.webp 800w, /site/ready.webp 1536w" sizes="(min-width: 1400px) 1240px, 92vw" width="1536" height="1024" loading="lazy" decoding="async" alt="After: the finished café with a red wall, a wooden counter, tables and plants" />
+                <i class="edge" aria-hidden="true"></i>
+                <input type="range" min="0" max="100" value="50" step="1" aria-label="Move between before and after" />
+              </div>
+            </li>
+            <li>
+              <time>11:50</time>
+              <div class="words"><h3>Your customer sees it too</h3><p>You approve, and Café Marigold gets a page of its own with the photos. No account and nothing to install, only a link.</p><a href="/r/example">Open the customer’s page</a></div>
+              <div class="panel page">
+                <p class="dim">Nila Studio</p>
+                <p class="ready">Your café is ready</p>
+                <img src="/site/ready-800.webp" width="800" height="533" loading="lazy" decoding="async" alt="" />
+                <p class="fine">Is everything fine? <button type="button" class="go" id="fine">Looks good</button></p>
+                <p class="thanks" role="status"></p>
+              </div>
+            </li>
+            <li>
+              <time>6:00</time>
+              <div class="words"><h3>You go home knowing</h3><p>The finished job moves the company’s goal. The upright line is today, so one look tells you if you are keeping pace.</p></div>
+              <div class="panel pace">
+                <p><b>Finish 12 spaces this winter</b><span>9 of 12</span></p>
+                <div class="bar"><i></i></div>
+                <p class="dim">On track. 60% of the time has passed, 75% is done.</p>
+              </div>
+            </li>
+          </ol>
         </div>
       </section>
 
-      <section class="questions" id="questions" data-tone="light">
+      <figure class="open">
+        <img src="/site/open-800.webp" srcset="/site/open-800.webp 800w, /site/open.webp 1536w" sizes="100vw" width="1536" height="1024" loading="lazy" decoding="async" alt="The same café the next evening, full of guests" />
+        <figcaption class="wrap"><b>The next evening, they opened.</b><span>Café Marigold and Nila Studio are made up, and so are these pictures. The app is not.</span></figcaption>
+      </figure>
+
+      <section class="screens" id="screens">
+        <h2 class="wrap">The rest of the day is in there too.</h2>
+        <ul class="strip" tabindex="0" aria-label="Screens of the app">
+          <!-- screens -->
+        </ul>
+      </section>
+
+      <section class="levels" id="levels">
         <div class="wrap">
-          <h2 class="big">Questions</h2>
+          <div><h2>Start simple. Add the rest when you need it.</h2><p>You can change it at any time. Nothing gets deleted.</p></div>
+          <table>
+            <thead><tr><td></td><th scope="col">Simple<small>For most teams of up to 15</small></th><th scope="col">Team<small>For companies with managers</small></th></tr></thead>
+            <tbody><!-- levels --></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="questions" id="questions">
+        <div class="wrap">
+          <h2>Questions</h2>
           <div>
             <details><summary>What is Goalstrand?</summary><p>An app to run your company. You hand out tasks, your team does them and sends a photo, and you approve. Attendance, leave, chat, goals and reports are in it too.</p></details>
             <details><summary>What kind of company is it for?</summary><p>Any company with a team: an agency, a building firm, a clinic, a shop, a school. It helps most when work happens in more places than you can be.</p></details>
@@ -182,17 +168,14 @@
       </section>
     </main>
 
-    <footer class="end" data-tone="red">
+    <footer class="end">
+      <div class="cloth"></div>
       <div class="wrap">
-        <p class="last">Make tomorrow quieter.</p>
-        <div class="actions">
-          <a class="button" href="/register">Start free</a>
-          <span>Free to use. No card needed.</span>
-        </div>
+        <p class="last">Start with one job.</p>
+        <a class="button" href="/register">Start free</a>
         <nav aria-label="More">
           <a href="/login">Sign in</a><a href="/r/example">Example page</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>
         </nav>
-        <div class="wordmark" aria-hidden="true"><!-- wordmark --></div>
       </div>
     </footer>
     <script type="module" src="/src/website/site.js"></script>

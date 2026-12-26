@@ -2,29 +2,72 @@
 // arrives complete and the browser has nothing to work out.
 import { GOAL, HEIGHT, STRAND, THREADS } from '../components/brandPaths.js';
 
-const COLORS = ['#d23a50', '#ec6842', '#a32739', '#f0aaa0'];
-
 const logo = (size, id) => {
   const t = THREADS[size];
   return `<svg viewBox="0 0 ${t.width} ${HEIGHT}" fill="none" aria-hidden="true"><clipPath id="${id}"><path d="${STRAND}"/></clipPath><path fill="currentColor" d="${GOAL}"/><path clip-path="url(#${id})" stroke="currentColor" stroke-width="${t.cutWidth}" d="${t.cuts}"/><path stroke="currentColor" stroke-width="${t.tailWidth}" d="${t.tail}"/></svg>`;
 };
 
-const line = (count, at) => `M${Array.from({ length: count + 1 }, (_, i) => at(i / count).map((n) => n.toFixed(1)).join(' ')).join('L')}`;
+const icon = (paths) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+const TICK = icon('<path d="M5 12.5l4.5 4.5L19 7.5"/>');
+const ICONS = {
+  reviews: '<path d="M8.5 12l2.5 2.5L20 5.5M20 12v5a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3h7"/>',
+  work: '<path d="M4 7h2M4 12h2M4 17h2M10 7h10M10 12h10M10 17h10"/>',
+  chat: '<path d="M20 11.5a8 8 0 1 0-3.2 6.4L20 19l-.8-3.2a8 8 0 0 0 .8-4.3z"/>',
+  time: '<circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/>',
+  goals: '<path d="M4 7h11M4 12h16M4 17h7"/>',
+};
 
-// Out of the last picture of the story and down behind the screens. site.js draws the same seven lines before it, from
-// the middle of the phone: 50 of 100 here.
-const strands = () => Array.from({ length: 7 }, (_, k) => `<path stroke="${COLORS[k % 4]}" d="${line(60, (t) => [50 + (k - 3) * (4 + 26 * Math.sin(t * 5) ** 2 * Math.cos(t * 4 + k * 0.2)) + 22 * Math.sin(t * 6.3) * t, t * 100])}"/>`).join('');
+/* The working copy of the app on the first screen. Its look follows the app (light theme); site.js makes it work. */
+const PEOPLE = { RM: ['Ravi Menon', '#7a5a1c'], AN: ['Asha Nair', '#7a5a1c'], AK: ['Arjun Kumar', '#3453a4'], SR: ['Sunil Rao', '#586174'], FK: ['Farah Khan', '#a33b59'], DJ: ['Deepak Joshi', '#7a5a1c'], MR: ['Meera Rao', '#a33b59'] };
+const face = (id) => `<span class="face" style="--c:${PEOPLE[id][1]}" aria-hidden="true">${id}</span>`;
+const first = (id) => PEOPLE[id][0].split(' ')[0];
 
-const SCREENS = [
-  ['home', 'Home', 'What needs you today.'],
-  ['reports', 'Reports', 'What got done, and where work is stuck.'],
-  ['time', 'Attendance', 'Who is in, day by day.'],
-  ['people', 'People', 'Your team, and what each person can do.'],
-  ['chat', 'Chat', 'One person, a group or everyone.'],
+const PHOTOS = '<div class="photos"><figure><img src="/site/bare-800.webp" width="800" height="533" alt="Before: an empty room with bare concrete walls"><figcaption>Before</figcaption></figure><figure><img src="/site/ready-800.webp" width="800" height="533" alt="After: the finished café with a red wall, a wooden counter and tables"><figcaption>After, 11:40 am</figcaption></figure></div>';
+const REVIEWS = [
+  ['RM', 'Finish the café', 'Café Marigold', 'Everything is in place, the plants too. They can open tomorrow.', PHOTOS],
+  ['SR', 'Draw the reception desk', 'Lotus Dental', 'Two sizes, as the client asked.', '<p class="dim">No photo was asked for.</p>'],
 ];
-const screens = () => `${SCREENS.map(([id], i) => `<input type="radio" name="screen" id="s-${id}"${i ? '' : ' checked'}>`).join('')}
-<div class="tabs">${SCREENS.map(([id, name]) => `<label for="s-${id}">${name}</label>`).join('')}</div>
-${SCREENS.map(([id, name, text]) => `<div class="shot"><p>${text}</p><picture><source media="(min-width: 1024px)" srcset="/landing/${id}-1200.webp 1200w, /landing/${id}.webp 2000w" sizes="(min-width: 1408px) 1046px, 76vw" width="2000" height="1250"><img src="/landing/m-${id}.webp" width="780" height="1000" loading="lazy" decoding="async" alt="The ${name} screen of an example company"></picture></div>`).join('\n')}
-<style>${SCREENS.map(([id], i) => `#s-${id}:checked~.tabs label:nth-child(${i + 1}){color:var(--fg);border-color:var(--red)}#s-${id}:focus-visible~.tabs label:nth-child(${i + 1}){outline:2px solid;outline-offset:2px}#s-${id}:checked~.shot:nth-of-type(${i + 2}){display:block}`).join('')}</style>`;
+const TASKS = [
+  ['Send the menu to the printer', 'Today', 'Café Marigold', 'AN'],
+  ['Order the missing floor tiles', 'Late, 25 Dec', 'Lotus Dental office', 'SR', 'late'],
+  ['Choose the lamps for the lobby', '27 Dec', 'Hotel Sunrise', 'DJ'],
+  ['Send the offer for the second floor', '28 Dec', 'Lotus Dental office', 'AK'],
+  ['Check the invoices of December', '30 Dec', 'Office', 'FK'],
+];
+const TALK = [
+  ['AK', 'Good morning. Café Marigold is first today, they open tomorrow.', '8:42'],
+  ['RM', 'On my way. The last lamps are with me.', '8:47'],
+  ['', 'Thank you. Please send a photo when the room is ready.', '8:55'],
+  ['RM', 'Done, it is in the task.', '11:42'],
+  ['AK', 'Lotus Dental asks if they can see the desk before 4.', '11:46'],
+];
+const IN = [['SR', '9:05'], ['MR', '9:11'], ['AN', '9:16'], ['AK', '9:22'], ['RM', '9:33'], ['FK', '9:44'], ['DJ', '']];
+const GOALS = [['Finish 12 spaces this winter', 67, 'ok', 'On track', 8], ['Answer clients the same day', 78, 'ok', 'On track'], ['Win 8 new clients', 38, 'warn', 'At risk'], ['Open the studio in Pune', 20, 'bad', 'Off track']];
+export const goal = ([name, value, tone, word, count]) => `<li class="${tone}"${count ? ` data-count="${count}"` : ''}><b>${name}</b><span class="bar" style="--v:${value}%"><i></i></span><em>${word}</em></li>`;
 
-export const parts = { logo: logo('small', 'a'), wordmark: logo('large', 'b'), strands: strands(), screens: screens() };
+const VIEWS = [
+  ['reviews', 'Reviews', 'Finished work waits here for your yes.', `<div class="split"><ul class="pick">${REVIEWS.map(([who, name, client], n) => `<li><button type="button" data-review="${n}"${n ? '' : ' aria-current="true"'}>${face(who)}<span><b>${name}</b><small>${first(who)}, ${client}</small></span></button></li>`).join('')}</ul>
+<div class="papers">${REVIEWS.map(([who, name, client, note, proof], n) => `<article class="paper" data-client="${client}"${n ? ' hidden' : ''}><h3>${name}</h3><p class="dim">Sent by ${PEOPLE[who][0]}, for ${client}</p><p class="note">${note}</p>${proof}<div class="decide"><button type="button" class="soft" data-back>Send back</button><button type="button" class="go" data-yes>${TICK}Approve and send</button></div><p class="answer" role="status"></p></article>`).join('')}<p class="empty" hidden>${TICK}Nothing is waiting for you.</p></div></div>`],
+  ['work', 'My work', 'What to do, in order of what is due first.', `<ul class="tasks">${TASKS.map(([name, when, where, who, late]) => `<li><span class="${late || 'dot'}"></span><span><b>${name}</b><small><u class="${late || ''}">${when}</u>, ${where}</small></span>${face(who)}<button type="button" class="soft" data-task>Start</button></li>`).join('')}</ul>`],
+  ['chat', 'Chat', '', `<p class="room">${face('MR')}<b>Everyone</b><small>7 people</small></p><ol class="talk" tabindex="0" aria-label="Messages">${TALK.map(([who, text, at]) => `<li${who ? '' : ' class="mine"'}>${who ? face(who) : ''}<p>${who ? `<small>${first(who)}</small>` : ''}${text} <time>${at}</time></p>${who === 'AK' && at === '11:46' ? '<button type="button" class="soft" data-make>Make a task</button>' : ''}</li>`).join('')}</ol><form class="say"><label class="hide" for="say">Message</label><input id="say" placeholder="Message Everyone" autocomplete="off" maxlength="120"><button class="go" type="submit">Send</button></form>`],
+  ['time', 'Time', 'Who is in today. Touch a name to mark them.', `<p class="count"><b id="in">6</b> of 7 are in</p><ul class="team">${IN.map(([who, at]) => `<li><button type="button" aria-pressed="${!!at}" data-in>${face(who)}<b>${first(who)}</b><small>${at || 'Not in yet'}</small></button></li>`).join('')}</ul>`],
+  ['goals', 'Goals', 'The upright line is today. A bar that reaches it is keeping pace.', `<ul class="goals">${GOALS.map(goal).join('')}</ul>`],
+];
+const badge = { reviews: '<em id="waiting">2</em>' };
+const app = () => `<div class="side"><p class="firm"><span class="face" style="--c:#a33b59" aria-hidden="true">NS</span><span><b>Nila Studio</b><small>Owner</small></span></p><div class="menu" role="group" aria-label="Screens of the app">${VIEWS.map(([id, name], n) => `<button type="button" data-open="${id}"${n ? '' : ' aria-current="true"'}>${icon(ICONS[id])}<span>${name}</span>${badge[id] || ''}</button>`).join('')}</div><p class="me">${face('MR')}<span>Meera Rao</span></p></div>
+<div class="views">${VIEWS.map(([id, name, text, body], n) => `<section id="v-${id}" aria-label="${name}"${n ? ' hidden' : ''}>${text ? `<h2>${name}</h2><p class="dim">${text}</p>` : ''}${body}</section>`).join('')}</div>`;
+
+/* Real pictures of the app, light, with the same made-up company. */
+const SCREENS = [
+  ['time', 'Attendance and leave', 'Every day of the month, for everyone. Leave is asked for and answered in the same place.'],
+  ['reports', 'Reports', 'What got finished, what was sent back, and where work is stuck.'],
+  ['calendar', 'Calendar', 'What is due, who is away, and when you are closed.'],
+  ['work', 'Work', 'Every open task with its person and its date, late ones first.'],
+  ['projects', 'Projects', 'Tasks under one deadline, with the time that has passed.'],
+];
+const screens = () => SCREENS.map(([id, name, text]) => `<li><picture><source media="(min-width: 700px)" srcset="/site/${id}-1100.webp 1100w, /site/${id}.webp 1800w" sizes="(min-width: 1400px) 1000px, 72vw" width="1800" height="1125"><img src="/site/m-${id}.webp" width="780" height="1688" loading="lazy" decoding="async" alt="${name} in Goalstrand, with an example company"></picture><h3>${name}</h3><p>${text}</p></li>`).join('\n');
+
+const LEVELS = [['Tasks with photos', 1], ['Pages for your customers', 1], ['Attendance and leave', 1], ['Chat', 1], ['Projects'], ['Departments'], ['Goals'], ['Reports']];
+const levels = () => LEVELS.map(([name, both]) => `<tr><th scope="row">${name}</th><td>${both ? `${TICK}<span class="hide">Yes</span>` : '<span class="hide">No</span>'}</td><td>${TICK}<span class="hide">Yes</span></td></tr>`).join('');
+
+export const parts = { logo: logo('small', 'a'), wordmark: logo('large', 'b'), app: app(), screens: screens(), levels: levels(), tick: TICK, ravi: face('RM'), arjun: face('AK') };
