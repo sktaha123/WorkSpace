@@ -3,6 +3,7 @@ import { useTour } from '../../context/TourContext';
 import TourOverlay from './TourOverlay';
 import TOUR_STEPS from './steps';
 import useFeatures from '../../hooks/useFeatures';
+import { usePermissions } from '../../hooks/usePermissions';
 
 export default function TourGuide() {
   const { isActive, currentStep, next, skip } = useTour();
@@ -10,7 +11,8 @@ export default function TourGuide() {
   const rafRef = useRef(null);
 
   const has = useFeatures();
-  const steps = TOUR_STEPS.filter((s) => has(s.feature)); // a step without its menu item would never show
+  const { isOwner } = usePermissions();
+  const steps = TOUR_STEPS.filter((s) => has(s.feature) && (!s.owner || isOwner)); // a step without its menu item would never show
   const step = steps[currentStep];
 
   useEffect(() => {

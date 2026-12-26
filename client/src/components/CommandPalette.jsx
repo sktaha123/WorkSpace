@@ -28,7 +28,7 @@ const PAGES = [
   { label: 'Go to Attendance', path: '/attendance', icon: AttendanceIcon },
   { label: 'Go to Leave', path: '/leaves', icon: LeaveIcon },
   { label: 'Go to Chat', path: '/chat', icon: ChatIcon },
-  { label: 'Go to Company settings', path: '/company-profile', icon: SettingsIcon },
+  { label: 'Go to Company settings', path: '/company-profile', icon: SettingsIcon, roles: ['OWNER', 'ADMIN', 'MANAGER'] },
 ];
 
 const WORK_LIMIT = 6; // of each kind
