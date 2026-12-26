@@ -23,7 +23,7 @@ The menu's screens are listed in `pages/main.js` and their code is fetched when 
 "/" is `client/index.html`; every other address is the app, `client/app.html` (`vercel.json`, and the same in `vite.config.js` for development). The website is plain HTML with `src/website/site.css` and `site.js`, both written into the page at build time, so the words and the design arrive in the first answer: about 45 KB for the page itself, against 513 KB when it was a screen of the app.
 
 - The first screen holds a working copy of the app: Reviews, My work, Chat, Time and Goals. It is markup from `parts.js` with a little script in `site.js`; nothing leaves the page. When those screens change in the app, change the copy too.
-- The page scrolls as any page does. A step of the job plays once when it is reached (`.on`), and without the script or with calm motion everything is simply there.
+- The page scrolls as any page does. A part of the app in the list plays once when it is reached (`.on`), and without the script or with calm motion everything is simply there.
 - The red cloth is a picture (`cloth.webp`). On a device that is quick enough, WebGL draws the same cloth moving over it, thirty times a second and only while it is in view. It stops by itself when pictures come late, and never starts with calm motion or data saving.
 - `src/website/parts.js` draws the logo, the copy of the app and the screens into the comments of `index.html`. It runs at build time only.
 - A line at the top sends someone who is signed in, or coming back from Google, to the app. Google returns to "/", so keep that line.
@@ -32,7 +32,7 @@ The menu's screens are listed in `pages/main.js` and their code is fetched when 
 - The service worker keeps `app.html`. Without a connection "/" opens the app.
 - Links from the app to "/" are ordinary links, not router links.
 
-Lighthouse, 26 December 2026, test machine: phone 99, computer 100; largest content 2.1 s and 0.6 s, nothing jumps.
+Lighthouse, 26 December 2026, test machine: phone 99, computer 100; largest content 2.0 s and 0.5 s, nothing jumps.
 
 ## The server
 

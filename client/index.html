@@ -15,7 +15,7 @@
       })();
     </script>
     <title>Goalstrand: know what is done without asking</title>
-    <meta name="description" content="One app for your team: tasks, attendance, chat and goals. When a job is finished, there is a photo of it. Try it on the page. Free to use." />
+    <meta name="description" content="One app for your team: tasks, attendance, chat and goals. See who does what, who is in, and what is finished. Try it on the page. Free to use." />
     <meta name="theme-color" content="#ffffff" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -26,7 +26,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Goalstrand" />
     <meta property="og:title" content="Know what is done without asking" />
-    <meta property="og:description" content="One app for your team: tasks, attendance, chat and goals. When a job is finished, there is a photo of it. Free to use." />
+    <meta property="og:description" content="One app for your team: tasks, attendance, chat and goals. See who does what, who is in, and what is finished. Free to use." />
     <meta property="og:url" content="https://momentum-vert-chi.vercel.app/" />
     <meta property="og:image" content="https://momentum-vert-chi.vercel.app/og.jpg" />
     <meta property="og:image:width" content="1200" />
@@ -41,7 +41,7 @@
       <div class="wrap">
         <a class="logo" href="#main" aria-label="Goalstrand"><!-- logo --></a>
         <nav aria-label="Page">
-          <a href="#job">How it works</a>
+          <a href="#does">What it does</a>
           <a href="#screens">Screens</a>
           <a href="#levels">Simple or Team</a>
           <a href="#questions">Questions</a>
@@ -56,7 +56,7 @@
         <div class="wrap intro">
           <h1><span>Know what is done</span> <span>without asking.</span></h1>
           <div>
-            <p>Goalstrand is one app for your team: tasks, attendance, chat and goals. When a job is finished, there is a photo of it.</p>
+            <p>Goalstrand is one app to run your team: who does what, who is in, and what is finished, with a photo as proof when you want one.</p>
             <a class="button" href="/register">Start free</a>
             <span class="dim">No card needed</span>
           </div>
@@ -65,78 +65,97 @@
           <div class="cloth"><canvas aria-hidden="true"></canvas></div>
           <div class="wrap">
             <div class="app" id="app"><!-- app --></div>
-            <p class="hint">This is a working copy with a made-up company. Approve Ravi’s job, then open Goals.</p>
+            <p class="hint">This is a working copy with a made-up company. Approve Ravi’s work, then open Goals.</p>
           </div>
         </div>
       </section>
 
       <section class="why">
-        <p class="wrap say-it">You started with three people, and you knew about every job. <span>Now there are ten. The work is in chats, in calls and in people’s heads, and you spend the day asking if it is done.</span></p>
+        <p class="wrap say-it">Today your work is in chat groups, phone calls, a register and a few sheets. <span>Goalstrand puts it in one place. Everyone sees what they have to do, and you see that it is done.</span></p>
       </section>
 
-      <section class="job" id="job">
+      <section class="job" id="does">
         <div class="wrap">
-          <h2>One job, from the first message to the open&nbsp;door.</h2>
+          <h2>What it does for you.</h2>
           <ol class="steps">
             <li>
-              <time>8:42</time>
-              <div class="words"><h3>Someone asks for it</h3><p>It starts where it always starts, in the chat. One touch turns the message into a task, so nobody has to remember it.</p></div>
-              <div class="panel ask">
-                <p class="bubble"><!-- arjun --><span><small>Arjun</small>Café Marigold opens tomorrow. Can we finish the room today?</span></p>
-                <p class="made"><!-- tick --><span><b>Finish the café</b><small>New task from this message</small></span></p>
-              </div>
-            </li>
-            <li>
-              <time>8:44</time>
-              <div class="words"><h3>It gets one person and one date</h3><p>Not “someone, soon”. Ravi finds it on the phone, and you can see that Ravi has it.</p></div>
+              <p class="name">Tasks</p>
+              <div class="words"><h3>Everyone knows what to do</h3><p>Give a task one person and one date. They get it on their phone, and late work comes first in the list.</p><p class="also">Also: steps to tick off, tasks that repeat by themselves, a reminder before the date.</p></div>
               <dl class="panel form">
-                <div><dt>Task</dt><dd>Finish the café</dd></div>
+                <div><dt>Task</dt><dd>Set up the waiting area</dd></div>
                 <div><dt>Who</dt><dd><!-- ravi -->Ravi Menon</dd></div>
                 <div><dt>When</dt><dd>Today</dd></div>
                 <div><dt>Ask for a photo</dt><dd><i class="switch"></i></dd></div>
               </dl>
             </li>
-            <li class="wide">
-              <time>11:40</time>
-              <div class="words"><h3>Done means there is a photo</h3><p>Ravi takes a picture before the work and one after it. You see the work, not a message that says “done”. Move the line.</p></div>
-              <div class="panel compare">
-                <img src="/site/bare-800.webp" srcset="/site/bare-800.webp 800w, /site/bare.webp 1536w" sizes="(min-width: 1400px) 1240px, 92vw" width="1536" height="1024" loading="lazy" decoding="async" alt="Before: an empty room with bare concrete walls" />
-                <img class="after" src="/site/ready-800.webp" srcset="/site/ready-800.webp 800w, /site/ready.webp 1536w" sizes="(min-width: 1400px) 1240px, 92vw" width="1536" height="1024" loading="lazy" decoding="async" alt="After: the finished café with a red wall, a wooden counter, tables and plants" />
-                <i class="edge" aria-hidden="true"></i>
-                <input type="range" min="0" max="100" value="50" step="1" aria-label="Move between before and after" />
+            <li>
+              <p class="name">Proof</p>
+              <div class="words"><h3>Get a photo when it is done</h3><p>Ask for a photo, and the task cannot be sent without one. You look at it, then approve it or send it back.</p><p class="also">Also: the time on each photo, before and after, photos taken without internet.</p></div>
+              <div class="panel proof">
+                <figure class="photo"><!-- photo --><figcaption>Taken in the app, 11:40 am</figcaption></figure>
+                <p class="made"><!-- tick --><span><b>Sent for your approval</b><small>Set up the waiting area, by Ravi</small></span></p>
               </div>
             </li>
             <li>
-              <time>11:50</time>
-              <div class="words"><h3>Your customer sees it too</h3><p>You approve, and Café Marigold gets a page of its own with the photos. No account and nothing to install, only a link.</p><a href="/r/example">Open the customer’s page</a></div>
-              <div class="panel page">
-                <p class="dim">Nila Studio</p>
-                <p class="ready">Your café is ready</p>
-                <img src="/site/ready-800.webp" width="800" height="533" loading="lazy" decoding="async" alt="" />
-                <p class="fine">Is everything fine? <button type="button" class="go" id="fine">Looks good</button></p>
+              <p class="name">Attendance and leave</p>
+              <div class="words"><h3>See who is in today</h3><p>The team marks itself present, and people ask for leave in the app. You see how many days they have left before you answer.</p><p class="also">Also: holidays, days left for each person, the whole month in one view.</p></div>
+              <div class="panel">
+                <ul class="month"><!-- days --></ul>
+                <div class="ask-you"><!-- asha --><p><b>Asha asks for 2 days off</b><small>9 days left this year</small></p><button type="button" class="go" data-says="Approved. Asha gets a message.">Approve</button></div>
                 <p class="thanks" role="status"></p>
               </div>
             </li>
             <li>
-              <time>6:00</time>
-              <div class="words"><h3>You go home knowing</h3><p>The finished job moves the company’s goal. The upright line is today, so one look tells you if you are keeping pace.</p></div>
-              <div class="panel pace">
-                <p><b>Finish 12 spaces this winter</b><span>9 of 12</span></p>
-                <div class="bar"><i></i></div>
-                <p class="dim">On track. 60% of the time has passed, 75% is done.</p>
+              <p class="name">Chat</p>
+              <div class="words"><h3>Talk where the work is</h3><p>Groups, photos and voice messages, in the same app. When a message asks for something, one touch turns it into a task.</p><p class="also">Also: polls, announcements, search, a chat for each project.</p></div>
+              <div class="panel ask">
+                <p class="bubble"><!-- arjun --><span><small>Arjun</small>Sharma Traders need the price list by 4 pm.</span></p>
+                <p class="made"><!-- tick --><span><b>Send the price list</b><small>New task from this message</small></span></p>
               </div>
+            </li>
+            <li>
+              <p class="name">Goals</p>
+              <div class="words"><h3>Know if you are on track</h3><p>Write down what the company wants to reach. The upright line is today: a bar that reaches it is keeping pace.</p><p class="also">Also: projects with a deadline, departments with their own manager.</p></div>
+              <div class="panel targets"><!-- goals --></div>
+            </li>
+            <li>
+              <p class="name">Customers</p>
+              <div class="words"><h3>Show your customer it is done</h3><p>Send a link with the photos you choose. It opens without an account, and the customer answers with one touch.</p><p class="also">If something is wrong, you hear it at once and can open the task again. <a href="/r/example">See an example</a></p></div>
+              <div class="panel page">
+                <p class="dim">Nila Studio</p>
+                <p class="ready">Your waiting area is ready</p>
+                <p class="dim">Finished today by Ravi, checked by Meera. 1&nbsp;photo.</p>
+                <div class="fine"><p>Is everything fine?</p><button type="button" class="go" data-says="Thank you. Nila Studio knows.">Looks good</button></div>
+                <p class="thanks" role="status"></p>
+              </div>
+            </li>
+            <li>
+              <p class="name">Reports</p>
+              <div class="words"><h3>Your day on one page</h3><p>What was finished, what was not, who was in and what customers said. Every Monday the week comes to you by itself.</p><p class="also">Also: charts by person and by month, and where work is stuck.</p></div>
+              <dl class="panel form day">
+                <div><dt>Finished</dt><dd>9 tasks</dd></div>
+                <div><dt>Not finished</dt><dd>2 tasks</dd></div>
+                <div><dt>In today</dt><dd>6 of 7 people</dd></div>
+                <div><dt>Happy customers</dt><dd>3 of 3</dd></div>
+              </dl>
             </li>
           </ol>
         </div>
       </section>
 
-      <figure class="open">
-        <img src="/site/open-800.webp" srcset="/site/open-800.webp 800w, /site/open.webp 1536w" sizes="100vw" width="1536" height="1024" loading="lazy" decoding="async" alt="The same café the next evening, full of guests" />
-        <figcaption class="wrap"><b>The next evening, they opened.</b><span>Café Marigold and Nila Studio are made up, and so are these pictures. The app is not.</span></figcaption>
-      </figure>
+      <section class="roles">
+        <div class="wrap">
+          <h2>What each person gets.</h2>
+          <dl>
+            <div><dt>You own the company</dt><dd>You stop calling around. One screen shows what is finished, what is late and who is in, also when you are not there.</dd></div>
+            <div><dt>You lead a team</dt><dd>You hand out work in a minute and check it from your phone. Your people come to you with work that is ready, not with questions.</dd></div>
+            <div><dt>You do the work</dt><dd>You see your tasks for today, and nothing you do not need. You can show what you finished, and you ask for leave in the app.</dd></div>
+          </dl>
+        </div>
+      </section>
 
       <section class="screens" id="screens">
-        <h2 class="wrap">The rest of the day is in there too.</h2>
+        <h2 class="wrap">These are the real screens.</h2>
         <ul class="strip" tabindex="0" aria-label="Screens of the app">
           <!-- screens -->
         </ul>
@@ -156,7 +175,7 @@
         <div class="wrap">
           <h2>Questions</h2>
           <div>
-            <details><summary>What is Goalstrand?</summary><p>An app to run your company. You hand out tasks, your team does them and sends a photo, and you approve. Attendance, leave, chat, goals and reports are in it too.</p></details>
+            <details><summary>What is Goalstrand?</summary><p>An app to run your company. You hand out tasks, your team does them, and you approve, with a photo as proof when you ask for one. Attendance, leave, chat, goals and reports are in it too.</p></details>
             <details><summary>What kind of company is it for?</summary><p>Any company with a team: an agency, a building firm, a clinic, a shop, a school. It helps most when work happens in more places than you can be.</p></details>
             <details><summary>Is it free?</summary><p>Yes. Everything is free right now, and you do not need a card.</p></details>
             <details><summary>Do we have to install something?</summary><p>No. It opens in the browser, on a phone and on a computer. You can add it to your home screen, and then it opens like any other app.</p></details>
@@ -171,7 +190,7 @@
     <footer class="end">
       <div class="cloth"></div>
       <div class="wrap">
-        <p class="last">Start with one job.</p>
+        <p class="last">Start with one task.</p>
         <a class="button" href="/register">Start free</a>
         <nav aria-label="More">
           <a href="/login">Sign in</a><a href="/r/example">Example page</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>
