@@ -12,6 +12,7 @@ import API from '../services/api';
 import { ChevronRight, Pencil, Plus, Trash2, UserPlus, UserMinus } from 'lucide-react';
 import Modal from '../components/Modal';
 import toast from 'react-hot-toast';
+import { offerUndo } from '../utils/undo';
 import { useConfirm } from '../context/confirmStore';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 import { assignableRoles, roleLabel } from '../utils/roles';
@@ -137,11 +138,13 @@ export default function Departments() {
   };
 
   const handleRemoveMember = async (deptId, userId, userName) => {
-    if (!(await confirm({ title: 'Remove from department?', message: `${userName} will be removed from this department. They stay in the company.`, confirmLabel: 'Remove', tone: 'danger' }))) return;
     try {
       const res = await API.delete(`/companies/${activeCompany.id}/departments/${deptId}/members/${userId}`);
       if (res.data.success) {
-        toast.success('Removed from the department');
+        offerUndo(`${userName} removed from the department`, async () => {
+          try { await API.post(`/companies/${activeCompany.id}/departments/${deptId}/members`, { userId }); reload(); }
+          catch (err) { toast.error(err.response?.data?.message || 'Could not undo that.'); }
+        });
         reload();
       }
     } catch (err) {

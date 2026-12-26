@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useCallback, useRef, Suspense } from 'react';
-import { Outlet, Navigate, useLocation } from 'react-router-dom';
+import React, { useState, useEffect, useCallback, useMemo, useRef, Suspense } from 'react';
+import { Outlet, Navigate, useLocation, useNavigationType } from 'react-router-dom';
 import ErrorBoundary from '../components/ErrorBoundary';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
@@ -32,8 +32,15 @@ export default function MainLayout() {
   const location = useLocation();
   const isChat = location.pathname.includes('/chat');
   const isPhone = useIsPhone();
-  // A screen opened from another one (a project, a goal) slides in; top-level screens fade.
+  // On a phone a screen opened from another one (a project, a goal) slides in, going back slides the other way, and
+  // top-level screens fade. Decided once per screen: a change inside it must not play it again.
+  const move = useNavigationType(); // also POP for the screen the app opens with
+  const begun = useRef(false);
+  useEffect(() => { begun.current = true; }, []);
   const isDetail = location.pathname.split('/').filter(Boolean).length > 1;
+  const entrance = useMemo(() => (
+    !isPhone ? 'animate-fade-in' : move === 'POP' && begun.current ? 'ws-screen-back' : isDetail ? 'ws-screen-push' : 'animate-fade-in'
+  ), [location.pathname, isPhone]); // eslint-disable-line react-hooks/exhaustive-deps
   const [isCommandOpen, setIsCommandOpen] = useState(false);
   const openCommand = useCallback(() => setIsCommandOpen(true), []);
   const closeCommand = useCallback(() => setIsCommandOpen(false), []);
@@ -101,7 +108,7 @@ export default function MainLayout() {
             <div className={`w-full ${isChat ? 'h-full' : 'mx-auto min-h-full max-w-[1280px]'}`}>
               <SectionTabs />
               {/* A new company is a new screen: nothing from the last one may stay, or arrive late. */}
-              <div key={`${activeCompany?.id}${location.pathname}`} className={`w-full ${isPhone && isDetail ? 'ws-screen-push' : 'animate-fade-in'} ${isChat ? 'h-full' : ''}`}>
+              <div key={`${activeCompany?.id}${location.pathname}`} className={`w-full ${entrance} ${isChat ? 'h-full' : ''}`}>
                 <ErrorBoundary resetKey={location.pathname}>
                   <Suspense fallback={<RouteSkeleton />}>
                     <CompanyGate>

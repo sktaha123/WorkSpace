@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
+import { offerUndo } from '../../utils/undo';
 import { Plus, X } from 'lucide-react';
 import API from '../../services/api';
 import { useConfirm } from '../../context/confirmStore';
@@ -38,10 +39,16 @@ export default function ProjectMembers({ companyId, projectId, members, canManag
   };
 
   const remove = async (member) => {
-    if (!(await confirm({ title: 'Remove from project?', message: `${nameOf(member)} will be taken off this project. They stay in the company, and their finished tasks stay here.`, confirmLabel: 'Remove', tone: 'danger' }))) return;
+    // Someone added back is an ordinary member, so only for them it can be undone completely.
+    const lead = member.role === 'LEAD';
+    if (lead && !(await confirm({ title: 'Remove from project?', message: `${nameOf(member)} will be taken off this project. They stay in the company, and their finished tasks stay here.`, confirmLabel: 'Remove', tone: 'danger' }))) return;
     try {
       await API.delete(`${base}/${member.user_id}`);
-      toast.success('Removed from the project');
+      if (lead) toast.success('Removed from the project');
+      else offerUndo(`${nameOf(member)} removed`, async () => {
+        try { await API.post(base, { userIds: [member.user_id] }); await onChanged(); }
+        catch (err) { toast.error(err.response?.data?.message || 'Could not undo that.'); }
+      });
       await onChanged();
     } catch (err) {
       toast.error(err.response?.data?.message || 'Could not remove them.');

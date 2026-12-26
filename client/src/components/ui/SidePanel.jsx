@@ -30,7 +30,7 @@ export default function SidePanel({ title, onClose, to, footer, children }) {
     if (!wide) return undefined;
     const onKey = (e) => {
       // Something on top (a dialog, a menu) or a field being typed in takes Escape first.
-      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('[aria-modal="true"], [role="menu"], [data-popover]')) return;
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('[aria-modal="true"], [role="menu"], [data-popover], [data-field-picker]')) return;
       if (e.target.closest?.('input, textarea, select')) { e.target.blur(); return; }
       onClose();
     };

@@ -52,6 +52,7 @@ const ReceiptPage = lazy(() => import('./pages/ReceiptPage'));
 const DayPage = lazy(() => import('./pages/DayPage'));
 const CustomerDay = lazy(() => import('./pages/CustomerDay'));
 const LegalPage = lazy(() => import('./pages/LegalPage'));
+const FieldPickers = lazy(() => import('./components/ui/FieldPickers'));
 const NotFound = lazy(() => import('./pages/NotFound'));
 
 // Toasts drop from the top centre on phones, clear of the notch; top right on desktop.
@@ -75,9 +76,11 @@ function TitleSync() {
 
 function Screens() {
   useAppUpdate();
+  const isPhone = useIsPhone();
   return (
     <>
       <TitleSync />
+      {!isPhone && <Suspense fallback={null}><FieldPickers /></Suspense>}
       <AuthProvider>
       <ConfirmProvider>
         <AppToaster
