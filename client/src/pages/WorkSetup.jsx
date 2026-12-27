@@ -9,16 +9,17 @@ import SettingsLayout from '../components/settings/SettingsLayout';
 import FieldsSection from '../components/work/FieldsSection';
 import PricesSection from '../components/work/PricesSection';
 import StagesSection from '../components/work/StagesSection';
+import TemplateSection from '../components/work/TemplateSection';
 
 /** Prices, work steps and task details: how this company's work looks (docs/work-setup.md, docs/prices.md). */
 export default function WorkSetup() {
   const { activeCompany } = useAuth();
-  const { mayAll } = usePermissions();
+  const { mayAll, isOwner } = usePermissions();
   if (!mayAll('WORK_SETUP')) return <AccessRestricted message="Only the people the owner chose can change prices and steps." />;
-  return <Setup key={activeCompany.id} prices={mayAll('PRICES_SEE')} />;
+  return <Setup key={activeCompany.id} prices={mayAll('PRICES_SEE')} isOwner={isOwner} />;
 }
 
-function Setup({ prices }) {
+function Setup({ prices, isOwner }) {
   const { activeCompany, updateActiveCompany } = useAuth();
   const [saving, setSaving] = useState(false);
   const save = async (change, done) => {
@@ -43,11 +44,13 @@ function Setup({ prices }) {
           ...(prices ? [{ id: 'prices', label: 'Price list', hint: 'What you do, and for how much' }] : []),
           { id: 'steps', label: 'Work steps', hint: 'From new to finished, in your words' },
           { id: 'details', label: 'Task details', hint: 'Extra things to fill in on a task' },
+          ...(isOwner ? [{ id: 'template', label: 'Your templates', hint: 'Use this way of working again' }] : []),
         ]}
       >
         {prices && <PricesSection onCurrency={(currency) => save({ currency }, 'Saved')} saving={saving} />}
         <StagesSection onSave={save} saving={saving} />
         <FieldsSection onSave={save} saving={saving} />
+        {isOwner && <TemplateSection />}
       </SettingsLayout>
     </div>
   );

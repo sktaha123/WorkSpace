@@ -5,7 +5,7 @@ const FEATURES = ['PROJECTS', 'DEPARTMENTS', 'GOALS', 'REPORTS'];
 const WORKPLACES = ['CUSTOMER_SITES', 'OFFICE', 'SHOP', 'FACTORY'];
 
 /** What the company does. It chooses the ready-made goals and checklists it is offered (docs/business-templates.md). */
-const BUSINESSES = ['SALON', 'REAL_ESTATE', 'REPAIR', 'SHOP', 'TEAM', 'OTHER'];
+const BUSINESSES = ['SALON', 'REAL_ESTATE', 'REPAIR', 'INTERIORS', 'SHOP', 'RESTAURANT', 'FACTORY', 'AGENCY', 'TEAM', 'OTHER'];
 
 const hasFeature = (company, feature) => company.level !== 'SIMPLE' || (company.extra_features || []).includes(feature);
 

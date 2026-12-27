@@ -30,7 +30,7 @@ function Row({ list, onOpen }) {
   );
 }
 
-const KINDS = [...BUSINESSES, ...WORKPLACES].filter((k) => READY.some((r) => r.workplace === k.id));
+const KINDS = [...BUSINESSES, ...WORKPLACES].filter((k, i, all) => all.findIndex((o) => o.id === k.id) === i && READY.some((r) => r.workplace === k.id));
 
 /** Lists that come with the app. Opening one fills the form, and it becomes theirs when they save it. */
 function ReadyOnes({ lists, onOpen }) {
