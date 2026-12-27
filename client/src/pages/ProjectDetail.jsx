@@ -129,7 +129,7 @@ export default function ProjectDetail() {
 
       {urgent && <p className={`text-sm lg:hidden ${project.priority === 'CRITICAL' ? 'text-bad' : 'text-warn'}`}>{project.priority === 'CRITICAL' ? 'Critical' : 'High'} priority</p>}
 
-      {project.goal && has('GOALS') && (
+      {project.goal && !project.goal.hidden && has('GOALS') && (
         <Link to={`/okrs/${project.goal.id}`} className="block text-sm text-fg-3 hover:text-fg">Helps the goal <span className="font-medium text-fg-2">{project.goal.title}</span></Link>
       )}
 

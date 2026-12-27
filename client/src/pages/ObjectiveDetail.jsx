@@ -9,7 +9,7 @@ import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import { withMemory } from '../services/memory';
 import { okrApi, errorMessage } from '../services/okrApi';
-import { LEVEL_LABELS, STATUS_LABELS, REPEATS, actionLabel, checkinAgeLabel, daysLeft, formatDate, formatValue, goalFigure, needText, needsUpdate, numberLine, rangeText, sourceLabel, targetText, valueText } from '../utils/okr';
+import { LEVEL_LABELS, STATUS_LABELS, REPEATS, actionLabel, checkinAgeLabel, daysLeft, formatDate, formatValue, goalFigure, hasNoTarget, needText, needsUpdate, numberLine, rangeText, sourceLabel, targetText, valueText } from '../utils/okr';
 import { offerUndo } from '../utils/undo';
 import Avatar from '../components/ui/Avatar';
 import MoreMenu from '../components/ui/MoreMenu';
@@ -181,7 +181,7 @@ export default function ObjectiveDetail({ id, onClose, onGoal }) {
             <div className="flex flex-wrap items-center gap-2 mt-2">
               <span className="ws-badge ws-badge-gray">{LEVEL_LABELS[objective.level]}</span>
               {objective.status !== 'ACTIVE' && <span className="ws-badge ws-badge-gray">{STATUS_LABELS[objective.status]}</span>}
-              <HealthBadge health={p?.health} />
+              {!hasNoTarget(objective) && <HealthBadge health={p?.health} />}
               {objective.health_override && <span className="text-xs text-fg-3">set by hand</span>}
             </div>
           </div>
@@ -203,17 +203,17 @@ export default function ObjectiveDetail({ id, onClose, onGoal }) {
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <p className="ws-big break-words">{only && only.type !== 'BINARY' && only.source !== 'WORK' ? valueText(only) : goalFigure(objective)}</p>
-              {only && <p className="mt-2 text-sm text-fg-2">{only.type === 'BINARY' ? valueText(only) : only.source === 'WORK' ? 'of its work is done' : only.aim === 'REACH' ? `${targetText(only)}, ${Math.round(p.progress_pct)}%` : `It should be ${targetText(only)}`}</p>}
+              {only && <p className="mt-2 text-sm text-fg-2">{only.type === 'BINARY' ? valueText(only) : only.source === 'WORK' ? 'of its work is done' : hasNoTarget(objective) ? 'is what you added' : only.aim === 'REACH' ? `${targetText(only)}, ${Math.round(p.progress_pct)}%${only.mine_only ? '. This is your part.' : ''}` : `It should be ${targetText(only)}`}</p>}
             </div>
             {only && canUpdate(only) && <button type="button" className="ws-btn-primary shrink-0" onClick={() => update(only)}>{actionLabel(only)}</button>}
           </div>
-          <div className="mt-4"><ProgressBar value={p.progress_pct} elapsed={objective.over ? null : p.elapsed_pct} health={p.health} label="Goal progress" /></div>
+          {!hasNoTarget(objective) && <div className="mt-4"><ProgressBar value={p.progress_pct} elapsed={objective.over ? null : p.elapsed_pct} health={p.health} label="Goal progress" /></div>}
           {only && needText(only) && (
             <p className="mt-4 text-sm text-fg-2">
               You now need <span className="font-medium text-fg">{needText(only)}</span> to get there.{only.progress.forecast !== null && ` If it goes on like this, it ends at ${formatValue(only, Math.round(only.progress.forecast))}.`}
             </p>
           )}
-          {mine && <p className="mt-2 text-sm text-fg-2">{mine.target === null ? `You added ${formatValue(only, mine.value)}.` : `Your part: ${formatValue(only, mine.value)} of ${formatValue(only, mine.target)}${mine.need_per_day ? `, ${needText(only, mine.need_per_day)} from now on` : ''}.`}</p>}
+          {mine && !only.mine_only && <p className="mt-2 text-sm text-fg-2">{mine.target === null ? `You added ${formatValue(only, mine.value)}.` : `Your part: ${formatValue(only, mine.value)} of ${formatValue(only, mine.target)}${mine.need_per_day ? `, ${needText(only, mine.need_per_day)} from now on` : ''}.`}</p>}
           <p className="mt-4 flex items-center gap-2 text-xs text-fg-3">
             {objective.owner && <Avatar name={objective.owner.name} src={objective.owner.avatar_url} size="xs" />}
             <span>{[objective.owner?.name || 'No owner', objective.repeats ? REPEATS[objective.repeats].every : null, objective.period && rangeText(objective.period), daysLeft(objective.period)].filter(Boolean).join(' · ')}</span>

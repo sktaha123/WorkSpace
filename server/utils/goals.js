@@ -5,6 +5,7 @@ const { isManager } = require('./roles');
 const { manages } = require('./departments');
 const { findInCompany } = require('./access');
 const { visibleProjectIds } = require('./projects');
+const { goalNames } = require('./goal-view');
 const { clock, dayOf } = require('./clock');
 
 const read = async (query) => {
@@ -29,18 +30,10 @@ const readGoalLink = async (companyId, sent, current = null) => {
   return { value: goal.id };
 };
 
-/** { id: { id, title } } for the given goals of this company. */
-const goalsById = async (companyId, ids) => {
-  const wanted = [...new Set(ids.filter(Boolean))];
-  if (wanted.length === 0) return {};
-  const goals = await read(supabaseAdmin.from('objectives').select('id, title').eq('company_id', companyId).in('id', wanted));
-  return Object.fromEntries(goals.map((g) => [g.id, g]));
-};
-
 /** Adds `goal` to tasks loaded with projects(objective_id): their own, else their project's. */
-const withGoals = async (companyId, tasks) => {
+const withGoals = async (req, tasks) => {
   const goalId = (t) => t.objective_id || t.projects?.objective_id;
-  const goals = await goalsById(companyId, tasks.map(goalId));
+  const goals = await goalNames(req, tasks.map(goalId));
   return tasks.map((t) => ({ ...t, goal: goals[goalId(t)] || null }));
 };
 
@@ -80,4 +73,4 @@ const workBehind = async (req, objectiveId) => {
   };
 };
 
-module.exports = { readGoalLink, goalsById, withGoals, workBehind };
+module.exports = { readGoalLink, withGoals, workBehind };

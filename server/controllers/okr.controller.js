@@ -1,7 +1,8 @@
 // Goals (docs/goals.md). Structure and integrity live in the database (migrations 13, 14 and 52), who may do what in
 // utils/okr.js, and where a goal stands in utils/goal-numbers.js. This file wires requests to them.
 const { supabaseAdmin } = require('../config/supabase');
-const { actorRole, can } = require('../utils/roles');
+const { can } = require('../utils/roles');
+const { goalRole, getContext, goalViewer, goalNames } = require('../utils/goal-view');
 const { isUuid } = require('../utils/input');
 const { tell } = require('../utils/notify');
 const { findInCompany, areActiveMembers, departmentInCompany } = require('../utils/access');
@@ -50,24 +51,6 @@ async function logActivity(req, action, details) {
 async function notify(req, userId, title, message, link) {
   if (!userId || userId === req.user.id) return;
   await tell(req.io, [userId], { company_id: req.company.id, title, message, type: 'OKR', link });
-}
-
-/** The role utils/okr.js goes by. Whoever has GOALS_COMPANY counts as an Admin there, and an Admin without it as a Manager. */
-const goalRole = (req) => {
-  const role = actorRole(req);
-  if (role === 'OWNER' || role === 'EMPLOYEE') return role;
-  return can(req, 'GOALS_COMPANY') ? 'ADMIN' : 'MANAGER';
-};
-
-/** Who the caller is for permission checks: role plus the departments they manage. */
-async function getContext(req) {
-  const role = goalRole(req);
-  const managed = new Set();
-  const { data: depts, error } = await supabaseAdmin.from('departments').select('id').eq('company_id', req.company.id).eq('manager_id', req.user.id);
-  if (error) throw error;
-  (depts || []).forEach((d) => managed.add(d.id));
-  if (role === 'MANAGER' && req.membership?.department_id) managed.add(req.membership.department_id);
-  return { role, userId: req.user.id, managedDepartmentIds: managed };
 }
 
 async function memberDepartment(req, userId) {
@@ -197,9 +180,10 @@ exports.listObjectives = handler('Failed to load goals.', async (req, res) => {
   if (error) throw error;
 
   const [goals, profiles] = await Promise.all([withNumbers(req.company.id, objectives || []), profilesById((objectives || []).map((o) => o.owner_id))]);
+  const see = await goalViewer(req, goals);
   res.json({
     success: true,
-    objectives: goals.map((o) => ({ ...o, keyResults: o.keyResults.map(shown), owner: profiles[o.owner_id] || null })),
+    objectives: goals.map(see).filter(Boolean).map((o) => ({ ...o, keyResults: o.keyResults.map(shown), owner: profiles[o.owner_id] || null })),
     truncated: (objectives || []).length === LIST_LIMIT,
   });
 });
@@ -210,20 +194,26 @@ exports.getObjective = handler('Failed to load the goal.', async (req, res) => {
   const ctx = await getContext(req);
   const ownerDept = await memberDepartment(req, objective.owner_id);
 
-  const [goal, { data: children, error }] = await Promise.all([
+  const [whole, { data: children, error }] = await Promise.all([
     standing(req.company.id, objective, { earlier: true }),
     supabaseAdmin.from('objectives').select('*').eq('parent_id', objective.id).eq('company_id', req.company.id),
   ]);
   if (error) throw error;
+  // A goal somebody may not see is not there for them.
+  const goal = (await goalViewer(req, [objective]))(whole);
+  if (!goal) return notFound(res, 'Goal');
   let parent = null;
-  if (objective.parent_id) parent = await findInCompany('objectives', objective.parent_id, req.company.id, 'id, title, level, status');
+  if (objective.parent_id) {
+    const [found, names] = await Promise.all([findInCompany('objectives', objective.parent_id, req.company.id, 'id, title, level, status'), goalNames(req, [objective.parent_id])]);
+    if (found && !names[found.id]?.hidden) parent = found;
+  }
 
   const canManage = canManageObjective(ctx, objective, ownerDept);
   // What each person added is for whoever runs the goal. Everyone else sees their own part.
   const sharesFor = (k) => (canManage || objective.owner_id === req.user.id ? k.shares : k.shares.filter((x) => x.user_id === req.user.id));
   const [work, supporters, profiles, lastByKr] = await Promise.all([
     workBehind(req, objective.id),
-    withNumbers(req.company.id, children),
+    withNumbers(req.company.id, children).then(async (all) => { const see = await goalViewer(req, all); return all.map(see).filter(Boolean); }),
     profilesById([objective.owner_id, ...goal.keyResults.flatMap((k) => [k.owner_id, ...sharesFor(k).map((x) => x.user_id)]), ...children.map((c) => c.owner_id)]),
     lastCheckins(goal.keyResults.filter((k) => k.source === 'CHECKIN').map((k) => k.id)),
   ]);
@@ -236,7 +226,7 @@ exports.getObjective = handler('Failed to load the goal.', async (req, res) => {
       children: supporters.map((c) => ({ id: c.id, title: c.title, level: c.level, status: c.status, owner_id: c.owner_id, progress: c.progress, owner: profiles[c.owner_id] || null })),
       keyResults: goal.keyResults.map((k) => ({
         ...shown(k), owner: profiles[k.owner_id] || null, last_checkin_at: lastByKr[k.id] ?? null,
-        shares: sharesFor(k).map((x) => ({ ...x, person: profiles[x.user_id] || null })), split: k.shares.length,
+        shares: sharesFor(k).map((x) => ({ ...x, person: profiles[x.user_id] || null })), split: k.mine_only ? 0 : k.shares.length,
         canCheckin: k.source === 'CHECKIN' && canCheckin(ctx, k, objective, ownerDept),
         canAdd: k.source === 'ENTRIES' && canAdd(ctx, k, objective, ownerDept, k.shares),
       })),
@@ -611,7 +601,8 @@ exports.createEntry = handler('Could not add this.', async (req, res) => {
   const after = await standing(req.company.id, objective);
   await tellOwner(req, before, after);
   await logActivity(req, 'OKR_AMOUNT_ADDED', `${keyResult.title}: ${v.value.amount}`);
-  res.status(201).json({ success: true, entry: data, progress: after.keyResults.find((k) => k.id === keyResult.id)?.progress });
+  const seen = (await goalViewer(req, [after]))(after);
+  res.status(201).json({ success: true, entry: data, progress: seen?.keyResults.find((k) => k.id === keyResult.id)?.progress });
 });
 
 // GET /okrs/key-results/:id/entries: newest first. Whoever does not run the goal sees their own.
@@ -679,12 +670,16 @@ exports.createCheckin = handler('Failed to record the check-in.', async (req, re
   const after = await standing(req.company.id, objective);
   await tellOwner(req, before, after);
   await logActivity(req, 'OKR_CHECKIN', `${keyResult.title}: ${v.value}`);
-  res.status(201).json({ success: true, checkin: data, keyResult: shown(after.keyResults.find((k) => k.id === keyResult.id)), objectiveProgress: after.progress });
+  const seen = (await goalViewer(req, [after]))(after) || after; // whoever may type a number sees it
+  res.status(201).json({ success: true, checkin: data, keyResult: shown(seen.keyResults.find((k) => k.id === keyResult.id)), objectiveProgress: seen.progress });
 });
 
 exports.listCheckins = handler('Failed to load check-ins.', async (req, res) => {
-  const keyResult = await findInCompany('key_results', req.params.keyResultId, req.company.id, 'id');
-  if (!keyResult) return notFound(res, 'That number');
+  const chain = await loadKeyResultChain(req, res, req.params.keyResultId);
+  if (!chain) return;
+  const { keyResult, objective } = chain;
+  const see = await goalViewer(req, [objective]);
+  if (!see({ ...objective, keyResults: [{ ...keyResult, shares: [], progress: { progress_pct: null, health: null } }], progress: { elapsed_pct: null } })) return notFound(res, 'That number');
   const { data, error } = await supabaseAdmin.from('okr_checkins').select('*').eq('key_result_id', keyResult.id).eq('company_id', req.company.id).order('created_at', { ascending: false }).limit(200);
   if (error) throw error;
   const profiles = await profilesById((data || []).map((c) => c.user_id));
@@ -714,7 +709,8 @@ exports.getMine = handler('Failed to load your OKRs.', async (req, res) => {
   if (cycle) q = q.eq('cycle_id', cycle);
   const { data: objectives, error } = await q;
   if (error) throw error;
-  const goals = (await withNumbers(req.company.id, objectives)).filter((g) => cycle || !g.over);
+  const see = await goalViewer(req, objectives);
+  const goals = (await withNumbers(req.company.id, objectives)).filter((g) => cycle || !g.over).map(see).filter(Boolean);
 
   const keyResults = goals.flatMap((g) => g.keyResults.filter((k) => ownResults.some((o) => o.id === k.id)).map((k) => ({
     ...shown(k), share: shareOf(k, req.user.id), period: g.period, elapsed_pct: g.progress.elapsed_pct,

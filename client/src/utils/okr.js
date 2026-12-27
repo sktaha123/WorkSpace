@@ -82,6 +82,7 @@ export const SOURCES = {
 export const sourceLabel = (kr) => (kr.source !== 'CHECKIN' ? SOURCES[kr.source].label : kr.type === 'BINARY' ? 'Marked by hand' : 'Typed by hand');
 
 export const targetText = (kr, target = kr.progress?.target ?? kr.target_value) => {
+  if (target === null) return ''; // somebody's own part, without a number to reach
   if (kr.aim === 'AT_LEAST') return `at least ${formatValue(kr, target)}`;
   if (kr.aim === 'AT_MOST') return `at most ${formatValue(kr, target)}`;
   return `of ${formatValue(kr, target)}`;
@@ -92,7 +93,7 @@ export const valueText = (kr, value = kr.progress?.value) => (value === null || 
 export function numberLine(kr) {
   if (kr.type === 'BINARY') return valueText(kr);
   if (kr.source === 'WORK') return `${formatPct(Math.round(kr.progress.value))} of its work is done`;
-  if (kr.aim === 'REACH') return `${valueText(kr)} ${targetText(kr)}`;
+  if (kr.aim === 'REACH') return `${kr.mine_only ? 'You: ' : ''}${valueText(kr)} ${targetText(kr)}`.trim();
   return `${valueText(kr)}${kr.progress.value === null ? '' : ' now'}, ${targetText(kr)}`;
 }
 export function goalLine(goal) {
@@ -111,9 +112,12 @@ export const todayAmounts = (kr, today) => {
   const target = Math.ceil(today.target);
   return { done: formatValue(kr, today.done), target: formatValue(kr, target), reached: today.done >= today.target, share: Math.max(0, Math.min(100, (today.done / target) * 100)) };
 };
+/** Only somebody's own part of a money goal, without a number to reach: there is nothing to judge. */
+export const hasNoTarget = ({ keyResults = [] }) => keyResults.length === 1 && keyResults[0].mine_only === true && keyResults[0].target_value === null;
 /** The large figure of a goal: how far it is, or for a level to keep, where it stands. */
 export function goalFigure(goal) {
   const numbers = goal.keyResults || [];
+  if (hasNoTarget(goal)) return formatValue(numbers[0], numbers[0].progress.value);
   if (numbers.length === 1 && numbers[0].aim !== 'REACH') return numbers[0].progress.value === null ? '-' : formatValue(numbers[0], numbers[0].progress.value);
   return `${Math.round(goal.progress?.progress_pct || 0)}%`;
 }
@@ -160,6 +164,6 @@ export const actionLabel = (kr) => (kr.source === 'ENTRIES' ? 'Add' : 'Update');
 export function myLine(kr) {
   const { share } = kr;
   if (!share) return [numberLine(kr), kr.source === 'CHECKIN' ? checkinAgeLabel(kr) : needText(kr)].filter(Boolean).join(' · ');
-  if (share.target === null) return `You added ${formatValue(kr, share.value)} · ${numberLine(kr)}`;
+  if (share.target === null) return [`You added ${formatValue(kr, share.value)}`, !kr.mine_only && numberLine(kr)].filter(Boolean).join(' · ');
   return [`You: ${formatValue(kr, share.value)} of ${formatValue(kr, share.target)}`, needText(kr, share.need_per_day)].filter(Boolean).join(' · ');
 }

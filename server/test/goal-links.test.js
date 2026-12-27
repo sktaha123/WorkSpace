@@ -91,7 +91,7 @@ test('a goal can be linked only when it is open and in this company', async () =
 
 test('a task helps its own goal, else its project\'s', async () => {
   const project = { objective_id: GOAL };
-  const [a, b, c] = await withGoals(COMPANY, [{ projects: project }, { objective_id: SECOND, projects: project }, { projects: null }]);
+  const [a, b, c] = await withGoals(reqOf('EMPLOYEE', WORKER), [{ projects: project }, { objective_id: SECOND, projects: project }, { projects: null }]);
   assert.deepEqual([a.goal?.title, b.goal?.title, c.goal], ['Grow', 'Hire', null]);
 });
 
