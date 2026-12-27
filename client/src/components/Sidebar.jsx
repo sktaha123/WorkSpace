@@ -11,7 +11,7 @@ import Avatar from './ui/Avatar';
 import AppearancePanel from './ui/AppearancePanel';
 import {
   HomeIcon, GoalsIcon, ProjectsIcon, TasksIcon, ReviewIcon, BellIcon,
-  AttendanceIcon, CalendarIcon, ChatIcon, ReportsIcon, PeopleIcon, SettingsIcon, SearchIcon, PlusIcon,
+  AttendanceIcon, CalendarIcon, CustomersIcon, ChatIcon, ReportsIcon, PeopleIcon, SettingsIcon, SearchIcon, PlusIcon,
   ShieldIcon,
 } from './Icons';
 
@@ -31,6 +31,7 @@ const GROUPS = [
       { label: 'Today', path: '/dashboard/day', icon: ReportsIcon, permission: 'REPORTS_SEE', without: 'REPORTS' }, // otherwise a tab of Reports
       { label: 'My work', path: '/tasks', icon: TasksIcon, tourClass: 'tour-tasks' },
       { label: 'Calendar', path: '/calendar', icon: CalendarIcon },
+      { label: 'Customers', path: '/customers', icon: CustomersIcon, permission: 'CUSTOMERS_SEE' },
       { label: 'Projects', employeeLabel: 'My projects', path: '/projects', icon: ProjectsIcon, tourClass: 'tour-projects', feature: 'PROJECTS' },
       { label: 'Reviews', path: '/verifications', icon: ReviewIcon, badge: 'reviews', permission: 'TASKS_APPROVE' },
     ],

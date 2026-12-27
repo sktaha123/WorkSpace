@@ -10,7 +10,7 @@ import AlertsRow from '../components/phone/AlertsRow';
 import SoundRow from '../components/phone/SoundRow';
 import Avatar from '../components/ui/Avatar';
 import { EffectsSwitch, ThemeSwitch } from '../components/ui/AppearancePanel';
-import { AttendanceIcon, CalendarIcon, ChatIcon, GoalsIcon, LeaveIcon, PeopleIcon, ProjectsIcon, ReportsIcon, ReviewIcon, TasksIcon } from '../components/Icons';
+import { AttendanceIcon, CalendarIcon, ChatIcon, CustomersIcon, GoalsIcon, LeaveIcon, PeopleIcon, ProjectsIcon, ReportsIcon, ReviewIcon, TasksIcon } from '../components/Icons';
 
 const roleLabel = (role) => String(role || 'member').toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
@@ -69,6 +69,7 @@ export default function PhoneMenu() {
           {!hasTab('/tasks') && <Place to="/tasks" icon={TasksIcon} label="My work" />}
           {!hasTab('/chat') && <Place to="/chat" icon={ChatIcon} label="Chat" count={chat} />}
           <Place to="/calendar" icon={CalendarIcon} label="Calendar" />
+          {may('CUSTOMERS_SEE') && <Place to="/customers" icon={CustomersIcon} label="Customers" />}
           {has('PROJECTS') && <Place to="/projects" icon={ProjectsIcon} label="Projects" />}
           {has('GOALS') && !hasTab('/okrs') && <Place to="/okrs" icon={GoalsIcon} label="Goals" />}
           <Place to="/members" icon={PeopleIcon} label="People" />

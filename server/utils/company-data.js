@@ -18,7 +18,7 @@ const companyData = async (companyId) => {
     if (all.length >= MOST) throw new Error(`${table} is too large to download`);
     return all;
   };
-  const [members, departments, projects, tasks, attendance, leaves, cycles, objectives, results, entries] = await Promise.all([
+  const [members, departments, projects, tasks, attendance, leaves, cycles, objectives, results, entries, customers] = await Promise.all([
     rows('company_members', 'id, user_id, role, status, department_id, joined_at', 'joined_at'),
     rows('departments', 'id, name'),
     rows('projects', 'id, name'),
@@ -29,6 +29,7 @@ const companyData = async (companyId) => {
     rows('objectives', 'id, cycle_id, title, level, owner_id, status, repeats, start_date, end_date'),
     rows('key_results', 'id, objective_id, owner_id, title, unit, start_value, target_value, current_value, due_date'),
     rows('goal_entries', 'id, key_result_id, user_id, day, amount, note', 'day'),
+    rows('customers', 'id, name, phone, address, note'),
   ]);
 
   // Names of everyone who appears anywhere, also of people who left.
@@ -58,6 +59,10 @@ const companyData = async (companyId) => {
       ['Task', 'Description', 'Customer', 'Project', 'Who does it', 'Made by', 'Status', 'Priority', 'Due', 'Made on', 'Sent for review', 'Reviewed', 'Review'],
       ...tasks.map((t) => [t.title, t.description, t.customer, project(t.project_id), person(t.assigned_to), person(t.created_by), taskStatus(t.status), words(t.priority),
         day(t.deadline), t.created_at, t.submitted_at, t.reviewed_at, t.verification_status === 'NONE' ? '' : words(t.verification_status)]),
+    ] },
+    { name: 'Customers', rows: [
+      ['Name', 'Phone', 'Address', 'Note'],
+      ...customers.map((c) => [c.name, c.phone, c.address, c.note]),
     ] },
     { name: 'People', rows: [
       ['Name', 'Role', 'Department', 'Joined', 'Still here'],

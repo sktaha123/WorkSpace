@@ -20,6 +20,8 @@ export const PERMISSION_GROUPS = [
     { id: 'TASKS_APPROVE', name: 'Approve finished work', usual: 'LEAD', choices: DOWN_TO_LEAD },
     { id: 'TASKS_DELETE', name: 'Delete tasks', text: 'Department managers delete only tasks they made.', usual: 'LEAD', choices: DOWN_TO_LEAD },
     { id: 'CUSTOMERS_SEND', name: 'Send finished work to customers', usual: 'LEAD', choices: DOWN_TO_LEAD },
+    { id: 'CUSTOMERS_SEE', name: 'See and change the customer list', usual: 'MANAGER', choices: DOWN_TO_MANAGER },
+    { id: 'CUSTOMERS_CONTACT', name: 'See the customer’s phone and address', text: 'On the tasks they can open.', usual: 'EMPLOYEE', choices: [...DOWN_TO_MANAGER, 'EMPLOYEE'] },
     { id: 'PROJECTS_MANAGE', name: 'Create and change projects', feature: 'PROJECTS', usual: 'MANAGER', choices: DOWN_TO_MANAGER },
     { id: 'PROJECTS_DELETE', name: 'Delete projects', text: 'With all their tasks.', feature: 'PROJECTS', usual: 'ADMIN', choices: DOWN_TO_MANAGER },
     { id: 'GOALS_COMPANY', name: 'Set company goals', feature: 'GOALS', usual: 'ADMIN', choices: DOWN_TO_MANAGER },

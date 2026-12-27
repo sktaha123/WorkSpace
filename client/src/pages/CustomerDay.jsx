@@ -144,7 +144,7 @@ function Diary() {
           </div>
         </div>
       )}
-      {sending && <SendDay company={activeCompany} day={day} customer={diary.customer} tasks={done} last={page} onMade={() => reload({ quiet: true })} onClose={() => setSending(false)} />}
+      {sending && <SendDay company={activeCompany} day={day} customer={diary.customer} phone={diary.phone} tasks={done} last={page} onMade={() => reload({ quiet: true })} onClose={() => setSending(false)} />}
     </div>
   );
 }

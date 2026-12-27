@@ -109,10 +109,11 @@ export default function Tasks() {
 
   const [suggestion, setSuggestion] = useState(null); // the one this new task comes from
 
-  const handleOpenCreateModal = (from = null) => {
+  const handleOpenCreateModal = (from = null, customer = '') => {
     setSuggestion(from);
     setNewTask({
       ...EMPTY_TASK,
+      customer,
       permissions: { ...EMPTY_TASK.permissions, requires_proof_of_work: Boolean(workplaceOf(activeCompany)?.photo) },
       projectId: selectedProjectId || '',
       ...(from && { title: from.title, customer: from.customer || '', description: from.note || '', assignedTo: from.created_by }),
@@ -322,7 +323,7 @@ export default function Tasks() {
   // "Create a task" from the top bar, Home or the command menu lands here.
   useEffect(() => {
     if (!location.state?.create || loading) return;
-    if (canCreateTask) handleOpenCreateModal(location.state.suggestion);
+    if (canCreateTask) handleOpenCreateModal(location.state.suggestion, location.state.customer);
     navigate(location.pathname, { replace: true, state: null });
   }, [location.state, loading]); // eslint-disable-line react-hooks/exhaustive-deps
 

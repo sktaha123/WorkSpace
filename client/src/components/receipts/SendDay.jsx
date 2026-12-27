@@ -9,7 +9,7 @@ import ShareLink from './ShareLink';
 import { dayPageUrl } from './receiptUrl';
 
 /** Makes the page about one day of work for a customer, then shares it (docs/site-diary.md). `tasks`: approved ones. */
-export default function SendDay({ company, day, customer, tasks, last, onClose, onMade }) {
+export default function SendDay({ company, day, customer, phone, tasks, last, onClose, onMade }) {
   const [work, setWork] = useState(() => tasks.map((t) => ({ task: t.id, on: true, photos: t.photos.map((p) => p.id) })));
   const [message, setMessage] = useState(last?.message || '');
   const [made, setMade] = useState(null);
@@ -35,7 +35,7 @@ export default function SendDay({ company, day, customer, tasks, last, onClose, 
     const url = dayPageUrl(made);
     return (
       <Modal isOpen onClose={onClose} title="Send to customer">
-        <ShareLink url={url} customer={made.customer} note="Send it now." message={`Our work for you on ${longDay(made.day)}:\n${url}\n${company.name}`} foot="They open it without an account. It works for 90 days, and you can turn it off here." />
+        <ShareLink url={url} customer={made.customer} phone={phone} note="Send it now." message={`Our work for you on ${longDay(made.day)}:\n${url}\n${company.name}`} foot="They open it without an account. It works for 90 days, and you can turn it off here." />
       </Modal>
     );
   }

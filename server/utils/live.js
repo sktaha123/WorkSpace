@@ -12,7 +12,7 @@ const SILENT = ['communication'];
 /** 'tasks' for /api/companies/:id/tasks/123. Anything on the company itself (members, invites, profile) is 'company'. */
 const areaOf = (url) => {
   const [, segment] = String(url || '').split('?')[0].match(/\/companies\/[^/]+\/([^/]+)/) || [];
-  return ['tasks', 'projects', 'okrs', 'departments', 'attendance', 'verification', ...SILENT].includes(segment) ? segment : 'company';
+  return ['tasks', 'projects', 'okrs', 'departments', 'attendance', 'verification', 'customers', ...SILENT].includes(segment) ? segment : 'company';
 };
 
 /** After a successful change to a company, announce it. One place, so no controller can forget. */

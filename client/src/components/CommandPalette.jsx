@@ -10,7 +10,7 @@ import { useAuth } from '../context/AuthContext';
 import {
   AttendanceIcon, ChatIcon, DepartmentsIcon, GoalsIcon, HomeIcon, LeaveIcon, PeopleIcon,
   PlusIcon, ProjectsIcon, ReviewIcon, SearchIcon, SettingsIcon, TasksIcon,
-  CalendarIcon, ReportsIcon,
+  CalendarIcon, CustomersIcon, ReportsIcon,
 } from './Icons';
 
 const PAGES = [
@@ -20,6 +20,7 @@ const PAGES = [
   { label: 'Go to Reports', path: '/dashboard/reports', feature: 'REPORTS', icon: ReportsIcon, permission: 'REPORTS_SEE' },
   { label: 'Go to My work', path: '/tasks', icon: TasksIcon },
   { label: 'Go to Calendar', path: '/calendar', icon: CalendarIcon },
+  { label: 'Go to Customers', path: '/customers', icon: CustomersIcon, permission: 'CUSTOMERS_SEE' },
   { label: 'Go to Goals', path: '/okrs', feature: 'GOALS', icon: GoalsIcon },
   { label: 'Go to Projects', path: '/projects', feature: 'PROJECTS', icon: ProjectsIcon },
   { label: 'Go to Inbox', path: '/notifications', icon: ReviewIcon },
@@ -35,22 +36,24 @@ const PAGES = [
 const WORK_LIMIT = 6; // of each kind
 
 // The company's own work, matched here by name. The lists are the ones this person may see anyway.
-async function loadWork(companyId, has) {
+async function loadWork(companyId, has, sees) {
   const part = (promise) => promise.catch((err) => { console.error('Search:', err); return []; });
-  const [tasks, projects, goals] = await Promise.all([
+  const [tasks, projects, goals, customers] = await Promise.all([
     part(API.get(`/companies/${companyId}/tasks`).then((r) => r.data.tasks || [])),
     has('PROJECTS') ? part(API.get(`/companies/${companyId}/projects`).then((r) => r.data.projects || [])) : [],
     has('GOALS') ? part(okrApi.listObjectives(companyId).then((r) => r.objectives || [])) : [],
+    sees ? part(API.get(`/companies/${companyId}/customers`).then((r) => r.data.customers || [])) : [],
   ]);
   return [
     ...tasks.map((t) => ({ kind: 'task', label: t.title, hint: t.projects?.name || 'Task', path: '/tasks', state: { openTask: t.id }, icon: TasksIcon, id: t.id })),
     ...projects.map((p) => ({ kind: 'project', label: p.name, hint: 'Project', path: `/projects/${p.id}`, icon: ProjectsIcon, id: p.id })),
+    ...customers.map((c) => ({ kind: 'customer', label: c.name, hint: 'Customer', path: `/customers/${c.id}`, icon: CustomersIcon, id: c.id })),
     ...goals.map((o) => ({ kind: 'goal', label: o.title, hint: 'Goal', path: `/okrs/${o.id}`, icon: GoalsIcon, id: o.id })),
   ];
 }
 
 // Names that start with the words come first.
-const matchWork = (work, q) => ['task', 'project', 'goal'].flatMap((kind) => work
+const matchWork = (work, q) => ['customer', 'task', 'project', 'goal'].flatMap((kind) => work
   .filter((item) => item.kind === kind && String(item.label || '').toLowerCase().includes(q))
   .sort((a, b) => b.label.toLowerCase().startsWith(q) - a.label.toLowerCase().startsWith(q))
   .slice(0, WORK_LIMIT));
@@ -69,12 +72,13 @@ function Palette({ onClose }) {
   // Loaded once, when the person starts to type.
   const companyId = activeCompany?.id;
   const typing = Boolean(query.trim());
+  const seesCustomers = who.may('CUSTOMERS_SEE');
   useEffect(() => {
     if (!typing || !companyId) return undefined;
     let cancelled = false;
-    loadWork(companyId, has).then((next) => { if (!cancelled) setWork(next); });
+    loadWork(companyId, has, seesCustomers).then((next) => { if (!cancelled) setWork(next); });
     return () => { cancelled = true; };
-  }, [typing, companyId, has]);
+  }, [typing, companyId, has, seesCustomers]);
 
   // People and companies are searched on the server, a moment after typing stops.
   useEffect(() => {

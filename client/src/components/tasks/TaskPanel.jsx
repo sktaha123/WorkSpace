@@ -12,6 +12,8 @@ import WorkPhotos from '../photos/WorkPhotos';
 import TaskReceipt from '../receipts/TaskReceipt';
 import { stuckText } from '../../utils/stuck';
 import { useAuth } from '../../context/AuthContext';
+import ContactLinks from '../customers/ContactLinks';
+import { usePermissions } from '../../hooks/usePermissions';
 import SentBack from './SentBack';
 import TaskNotes from './TaskNotes';
 import { STAGES, dueOf, nextStep, priorityOf, subtaskCount, tickedAt } from './taskMeta';
@@ -22,6 +24,7 @@ import { STAGES, dueOf, nextStep, priorityOf, subtaskCount, tickedAt } from './t
  */
 export default function TaskPanel({ task: current, company, decides, moves, canEdit, canDelete, canSend, isMine, onEdit, onStuck, onGoOn, onPhoto, onClose, onGoal, onMove, onAddSubtask, onToggleSubtask, onDeleteSubtask, onDelete }) {
   const has = useFeatures();
+  const { mayAll } = usePermissions();
   const { user } = useAuth();
   const [title, setTitle] = useState('');
   const [adding, setAdding] = useState(false);
@@ -94,9 +97,17 @@ export default function TaskPanel({ task: current, company, decides, moves, canE
             </dd>
           </div>
           {task.customer && (
-            <div className="flex min-h-12 items-center justify-between gap-4">
-              <dt className="shrink-0 text-fg-3">Customer</dt>
-              <dd className="min-w-0 break-words text-right text-fg">{task.customer}</dd>
+            <div className="py-3">
+              <div className="flex items-center justify-between gap-4">
+                <dt className="shrink-0 text-fg-3">Customer</dt>
+                <dd className="min-w-0 break-words text-right text-fg">{task.customer_id && mayAll('CUSTOMERS_SEE') ? <Link to={`/customers/${task.customer_id}`} className="underline decoration-line-strong underline-offset-4 hover:decoration-fg">{task.customer}</Link> : task.customer}</dd>
+              </div>
+              {(task.contact?.phone || task.contact?.address) && (
+                <>
+                  {task.contact.address && <dd className="mt-1.5 whitespace-pre-line break-words text-right text-xs text-fg-3">{task.contact.address}</dd>}
+                  <dd><ContactLinks name={task.customer} {...task.contact} className="mt-3" /></dd>
+                </>
+              )}
             </div>
           )}
           <div className="flex min-h-12 items-center justify-between gap-4">

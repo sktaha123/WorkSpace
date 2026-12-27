@@ -2,6 +2,7 @@ import { useCallback, useState } from 'react';
 import toast from 'react-hot-toast';
 import API from '../../services/api';
 import useLoad from '../../hooks/useLoad';
+import { sameName } from '../../utils/customers';
 import Modal from '../Modal';
 import { Spinner } from '../Brand';
 import PhotoPicks from './PhotoPicks';
@@ -51,7 +52,7 @@ export default function SendReceipt({ company, task, onClose, onMade }) {
     const url = receiptUrl(made);
     return (
       <Modal isOpen onClose={onClose} title="Send to customer">
-        <ShareLink url={url} customer={made.customer} note="Send it now. We tell you when they answer." message={`Your work is done: ${made.title}. Please have a look and tell us if everything is fine.\n${url}\n${company.name}`} foot="They open it without an account. It works for 90 days, and you can turn it off in the task." />
+        <ShareLink url={url} customer={made.customer} phone={sameName(made.customer, task.customer) ? task.contact?.phone : null} note="Send it now. We tell you when they answer." message={`Your work is done: ${made.title}. Please have a look and tell us if everything is fine.\n${url}\n${company.name}`} foot="They open it without an account. It works for 90 days, and you can turn it off in the task." />
       </Modal>
     );
   }

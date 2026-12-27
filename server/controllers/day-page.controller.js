@@ -44,6 +44,13 @@ const turnOff = async (companyId, id) => {
   return data.length > 0;
 };
 
+/** To send the page straight to them. Without it the page is still there to share. */
+const phoneOf = async (taskId) => {
+  const { data, error } = await supabaseAdmin.from('tasks').select('contact:customers(phone)').eq('id', taskId).maybeSingle();
+  if (error) console.error('Customer phone:', error.message);
+  return data?.contact?.phone || null;
+};
+
 // GET /dashboard/day/customer?day=&customer=
 exports.getCustomerDay = async (req, res) => {
   try {
@@ -51,7 +58,8 @@ exports.getCustomerDay = async (req, res) => {
     if (!want) return;
     const diary = await customerDay(req.company.id, want.day, want.customer);
     const page = await currentPage(req.company.id, want.day, diary?.customer || want.customer);
-    res.status(200).json({ success: true, today: clock().today, diary, page });
+    const phone = diary ? await phoneOf(diary.tasks[0].id) : null;
+    res.status(200).json({ success: true, today: clock().today, diary: diary && { ...diary, phone }, page });
   } catch (error) {
     failed(res, 'Get customer day', 'Could not load this day.', error);
   }

@@ -77,7 +77,7 @@ test('the download has every row with names, or it fails', async () => {
     goal_entries: [{ id: 'e', key_result_id: 'k', user_id: 'u2', day: '2026-12-01', amount: '500.0000' }],
   };
   const sheets = Object.fromEntries((await companyData('acme')).map((s) => [s.name, s.rows]));
-  assert.deepEqual(Object.keys(sheets), ['Tasks', 'People', 'Attendance', 'Leave', 'Goals', 'Goal amounts']);
+  assert.deepEqual(Object.keys(sheets), ['Tasks', 'Customers', 'People', 'Attendance', 'Leave', 'Goals', 'Goal amounts']);
   assert.equal(sheets.Tasks.length, 1501);
   assert.deepEqual([sheets.Tasks[1][4], sheets.Tasks[1][6]], ['Ravi (left)', 'In progress']);
   assert.deepEqual(sheets.Goals.slice(1).map((r) => [r[0], r[1], r[5], r[9]]), [['Q4', 'Grow', 'Shops', 10], ['Every month', 'Empty', '', '']]);

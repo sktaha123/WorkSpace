@@ -66,6 +66,10 @@ const sentBack = async (tasks) => {
   return Object.fromEntries(data.map((r) => [r.task_id, { reason: r.reason, by: r.reviewer?.name || null, at: r.created_at }]));
 };
 
+/** How to reach the customer of a task (docs/customers.md). */
+const CONTACT = ', contact:customers(id, phone, address)';
+const seesContact = (req) => can(req, 'CUSTOMERS_CONTACT') || can(req, 'CUSTOMERS_SEE');
+
 const RECENT_DAYS = 30;
 
 /**
@@ -97,7 +101,7 @@ exports.getTasks = async (req, res) => {
 
     const [tasks, { count: older, error: olderError }] = await Promise.all([
       allRows(() => {
-        const query = narrow(from('*, projects(id, name, status, priority, objective_id), subtasks(*), photos:task_photos(kind), repeat:task_repeats(frequency, weekdays, month_day, paused)')
+        const query = narrow(from(`*, projects(id, name, status, priority, objective_id), subtasks(*), photos:task_photos(kind), repeat:task_repeats(frequency, weekdays, month_day, paused)${seesContact(req) ? CONTACT : ''}`)
           .order('updated_at', { ascending: false })
           .order('id', { ascending: true }));
         return since ? query.or(`status.neq.COMPLETED,updated_at.gte.${since}`) : query;
@@ -1005,7 +1009,7 @@ exports.getPendingVerifications = async (req, res) => {
   try {
     let query = supabaseAdmin
       .from('tasks')
-      .select('*, projects(id, name, priority), subtasks(id, title, status, done_at, created_at)')
+      .select(`*, projects(id, name, priority), subtasks(id, title, status, done_at, created_at)${seesContact(req) ? CONTACT : ''}`)
       .eq('company_id', req.company.id)
       .eq('status', 'REVIEW')
       .order('updated_at', { ascending: false });

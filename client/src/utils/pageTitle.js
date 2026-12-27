@@ -13,6 +13,7 @@ const TITLES = {
   '/setup/ready': 'Ready-made start',
   '/okrs': 'Goals',
   '/calendar': 'Calendar',
+  '/customers': 'Customers',
   '/projects': 'Projects',
   '/tasks': 'My work',
   '/verifications': 'Reviews',

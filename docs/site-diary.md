@@ -4,7 +4,7 @@ Reports > Today lists the customers someone worked for ("Work for customers"). A
 `/dashboard/day/customer?day=&customer=`: who worked, what was finished with its photos, what is stuck and what is not
 finished. For owners, admins and managers, up to 30 days back. Nobody writes it.
 
-- **A customer** is the name on the task. "sharma  clinic" and "Sharma Clinic" are the same one. Tasks without a name
+- **A customer** is the name on the task (docs/customers.md). "sharma  clinic" and "Sharma Clinic" are the same one. Tasks without a name
   are not here.
 - **Finished** work counts on the day it was sent, also when it was approved the next day. That is the day the work was
   done. Reports > Today counts approved work on the day it was approved, so the two can differ.
