@@ -2,6 +2,7 @@ const { supabaseAdmin } = require('../config/supabase');
 const { isOpen } = require('../config/closing');
 const { announce } = require('../utils/live');
 const { tell } = require('../utils/notify');
+const { endPay, markPay } = require('../utils/pay');
 const crypto = require('crypto');
 const {
   COMPANY_ROLES, can, canAssign, canManage, roleChangeError, actorRole,
@@ -263,7 +264,7 @@ exports.getUserCompanies = async (req, res) => {
       .eq('status', 'ACTIVE');
 
     if (error) throw error;
-    res.status(200).json({ success: true, memberships: redactMemberships(memberships).filter((m) => m.companies?.status !== 'CLOSED') });
+    res.status(200).json({ success: true, memberships: (await markPay(req.user.id, redactMemberships(memberships))).filter((m) => m.companies?.status !== 'CLOSED') });
   } catch (error) {
     console.error('Get My Companies Error:', error.message);
     res.status(500).json({ success: false, message: 'Could not load companies. Try again.' });
@@ -573,6 +574,7 @@ exports.updateMemberRole = async (req, res) => {
     if (error) throw error;
 
     if (updates.status === 'INACTIVE') {
+      await endPay(req.company.id, member);
       await evictFromCompany(req.io, member.user_id, req.company.id);
     }
 
@@ -633,6 +635,7 @@ exports.removeMember = async (req, res) => {
 
     if (removeError) throw removeError;
 
+    await endPay(req.company.id, memberToRemove);
     await evictFromCompany(req.io, memberToRemove.user_id, req.company.id);
 
     await tell(req.io, [memberToRemove.user_id], {

@@ -25,6 +25,7 @@ export function usePermissions() {
       // For goals: whoever sets the company's counts as an Admin, and an Admin who does not as a Manager.
       goalRole: ['ADMIN', 'MANAGER'].includes(role) ? (mayAll('GOALS_COMPANY') ? 'ADMIN' : 'MANAGER') : role,
       isOwner: role === 'OWNER',
+      pays: role === 'OWNER' || Boolean(membership?.companies?.has_pay), // there is a Pay page for them (docs/pay.md)
       isAdmin: role === 'ADMIN',
       isManager: role === 'MANAGER',
       isEmployee: role === 'EMPLOYEE',

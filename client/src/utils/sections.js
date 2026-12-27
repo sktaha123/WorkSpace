@@ -42,6 +42,7 @@ export const SECTIONS = {
 
 /** Whether this role may open a tab or a menu item. Of several permissions one is enough. `who` comes from usePermissions. */
 export const mayOpen = (entry, who) => (!entry.roles || entry.roles.includes(who.role))
+  && (!entry.pays || who.pays)
   && (!entry.permission || [].concat(entry.permission).some(who.may));
 
 export const sectionFor = (pathname) =>
@@ -50,7 +51,7 @@ export const sectionFor = (pathname) =>
 // Screens that need a company. Without one, the app shows the workspace setup instead.
 const COMPANY_PATHS = [
   '/dashboard', '/calendar', '/tasks', '/customers', '/okrs', '/projects', '/verifications', '/members', '/departments',
-  '/attendance', '/leaves', '/chat', '/company-profile', '/company-verification', '/setup/ready', '/work-setup',
+  '/attendance', '/leaves', '/chat', '/company-profile', '/company-verification', '/setup/ready', '/work-setup', '/pay',
 ];
 
 export const needsCompany = (pathname) =>

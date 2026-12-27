@@ -297,6 +297,7 @@ exports.createTask = async (req, res) => {
         title,
         description,
         status: status || 'TODO',
+        ...(status === 'COMPLETED' && { reviewed_at: new Date().toISOString() }),
         priority: taskPriority,
         deadline: deadline || null,
         due_date: dueDate || null,
@@ -539,6 +540,9 @@ exports.updateTaskStatus = async (req, res) => {
     }
     if (finalStatus === 'COMPLETED' && existingTask.status !== 'COMPLETED') {
       updates.reviewed_at = now;
+    } else if (existingTask.status === 'COMPLETED' && !existingTask.reviewed_at) {
+      // Pay and goals count it on the day it was finished, whatever changes later.
+      updates.reviewed_at = existingTask.updated_at;
     }
 
     if (items) await saveSale(existingTask, items);
@@ -750,7 +754,7 @@ exports.updateSubtask = async (req, res) => {
           await supabaseAdmin.from('tasks').update({
             status: targetStatus,
             updated_at: new Date().toISOString(),
-            ...(targetStatus === 'REVIEW' ? sentForReview(parent) : {}),
+            ...(targetStatus === 'REVIEW' ? sentForReview(parent) : { reviewed_at: new Date().toISOString() }),
           }).eq('id', parentTask.id);
           req.io?.to(`company_${req.company.id}`).emit('task_updated', { ...parentTask, status: targetStatus });
 

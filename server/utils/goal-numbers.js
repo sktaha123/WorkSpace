@@ -160,4 +160,47 @@ const lastThirtyDays = async (companyId, { source, taskWord = null, level, depar
   return valueOf({ source, task_word: taskWord, start_value: 0 }, goal, facts, period, peopleOf(goal, members));
 };
 
-module.exports = { PERCENT_SOURCES, SPLIT_SOURCES, withNumbers, lastThirtyDays };
+/**
+ * For pay: the periods of these numbers that end between two days, and whether they were reached.
+ * Map(key result → [{ start, end, met, own, people }]). `own`: the people who reached their own part. `people`: whose
+ * goal it is, or null for everyone's. Something to reach counts as soon as it is; a level to keep only when it is over.
+ */
+const reachedIn = async (companyId, keyResultIds, { start, end }, now = new Date()) => {
+  const found = new Map();
+  if (!keyResultIds.length) return found;
+  const { today } = clock(now);
+  const keyResults = await inGroups('key_results', '*', 'id', keyResultIds);
+  const goals = await inGroups('objectives', '*', 'id', [...new Set(keyResults.map((k) => k.objective_id))]);
+  const cycleIds = [...new Set(goals.map((g) => g.cycle_id).filter(Boolean))];
+  const cycles = cycleIds.length ? await inGroups('okr_cycles', 'id, start_date, end_date, created_at', 'id', cycleIds) : [];
+  const wanted = keyResults.map((k) => {
+    const goal = goals.find((g) => g.id === k.objective_id && g.company_id === companyId);
+    if (!goal || goal.status === 'DRAFT') return null;
+    const periods = [];
+    let period = periodOf(goal, cycles.find((c) => c.id === goal.cycle_id), start);
+    while (period && period.start <= end) {
+      if (period.end >= start && period.end <= end) periods.push(period);
+      period = goal.repeats ? periodOf(goal, null, addDays(period.end, 1)) : null;
+    }
+    return { k, goal, periods };
+  }).filter((w) => w?.periods.length);
+  if (!wanted.length) return found;
+  const [facts, shares, members] = await Promise.all([
+    factsSince(companyId, wanted.flatMap((w) => w.periods.map((p) => p.start)).sort()[0], [...new Set(keyResults.map((k) => k.task_word).filter(Boolean))]),
+    inGroups('goal_shares', 'id, key_result_id, user_id, target, created_at', 'key_result_id', wanted.map((w) => w.k.id)),
+    read(supabaseAdmin.from('company_members').select('user_id, department_id').eq('company_id', companyId).eq('status', 'ACTIVE')),
+  ]);
+  wanted.forEach(({ k, goal, periods }) => {
+    const people = peopleOf(goal, members);
+    found.set(k.id, periods.map((p) => {
+      const ended = today > p.end;
+      const value = !goal.repeats && k.source === 'CHECKIN' && k.aim === 'REACH' ? Number(k.current_value) : valueOf(k, goal, facts, p, people);
+      const { progress_pct: pct, health } = judge(k, value, { ended, left: 0, elapsed: 100 }, targetOn(k, p.end));
+      const own = shares.filter((s) => s.key_result_id === k.id && Number(s.target) > 0 && valueOf(k, goal, facts, p, people, s.user_id) >= Number(s.target));
+      return { ...p, people, met: k.aim === 'REACH' ? pct >= 100 : ended && value !== null && health === 'ON_TRACK', own: new Set(own.map((s) => s.user_id)) };
+    }));
+  });
+  return found;
+};
+
+module.exports = { PERCENT_SOURCES, SPLIT_SOURCES, withNumbers, lastThirtyDays, reachedIn };
