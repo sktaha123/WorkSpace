@@ -28,7 +28,7 @@ export default function Overview({ headline, note, segments = [], selected = nul
               <span key={s.key} className={`h-full transition-[flex-grow,opacity] duration-300 ease-ws ${s.bar} ${selected && selected !== s.key ? 'opacity-30' : ''}`} style={{ flexGrow: s.value, flexBasis: 0 }} />
             ))}
           </div>
-          <div className="mt-1 grid auto-cols-fr grid-flow-col gap-2">
+          <div className={`mt-1 grid gap-2 ${segments.length > 4 ? 'grid-cols-3' : 'auto-cols-fr grid-flow-col'}`}>
             {segments.map((s) => (onSelect ? (
               <button
                 key={s.key}

@@ -1,7 +1,7 @@
 // What a message shows besides its words (docs/chat-plan.md): a shared task as it is now, or a poll with its votes.
 const { supabaseAdmin } = require('../config/supabase');
 
-const TASK = 'id, title, status, deadline, assigned_to, stuck_reason';
+const TASK = 'id, title, status, stage, deadline, assigned_to, stuck_reason';
 const MAX_ROWS = 1000; // the most the database gives at once
 
 const read = async (query) => {

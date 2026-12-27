@@ -16,7 +16,9 @@ import { PlusIcon, WriteIcon } from '../components/Icons';
 import { RouteSkeleton, SkeletonBody } from '../components/SkeletonLoader';
 import ContactLinks from '../components/customers/ContactLinks';
 import CustomerForm from '../components/customers/CustomerForm';
-import { dueOf, STAGES } from '../components/tasks/taskMeta';
+import { dueOf } from '../components/tasks/taskMeta';
+import useStages from '../hooks/useStages';
+import { money, stageOf } from '../utils/work';
 import MoreMenu from '../components/ui/MoreMenu';
 
 const AREAS = ['customers', 'tasks'];
@@ -47,6 +49,7 @@ function Customer({ id, beside, onClose, onOther }) {
   const { activeCompany } = useAuth();
   const { canCreateTask, isOwner } = usePermissions();
   const confirm = useConfirm();
+  const stages = useStages();
   const navigate = useNavigate();
   const [customer, setCustomer] = useState(null);
   const [gone, setGone] = useState(false);
@@ -90,7 +93,7 @@ function Customer({ id, beside, onClose, onOther }) {
   const newTask = canCreateTask && (
     <button type="button" onClick={() => navigate('/tasks', { state: { create: true, customer: customer.name } })} className="ws-btn-primary min-h-11 w-full"><PlusIcon className="h-4 w-4" /> New task for them</button>
   );
-  const stage = (t) => (t.stuck_reason ? 'Stuck' : STAGES.find((s) => s.id === t.status)?.title);
+  const stage = (t) => (t.stuck_reason ? 'Stuck' : stageOf(stages, t).title);
 
   return (
     <div className={beside ? 'space-y-5' : 'max-w-3xl space-y-3 px-4 py-4 sm:space-y-4 sm:px-6 sm:py-6 lg:px-8'}>
@@ -125,7 +128,7 @@ function Customer({ id, beside, onClose, onOther }) {
 
       {done.length > 0 && (
         <section aria-labelledby="customer-done" className={card}>
-          <h2 id="customer-done" className="ws-h px-4 pb-1 sm:px-5">Done <span className="font-normal text-fg-3">{doneCount}</span></h2>
+          <h2 id="customer-done" className="ws-h px-4 pb-1 sm:px-5">Done <span className="font-normal text-fg-3">{doneCount}{customer.sold > 0 && `, worth ${money(activeCompany, customer.sold)}`}</span></h2>
           <ul className="divide-y divide-line">
             {done.map((t) => (
               <Row key={t.id} id={t.id} title={t.title} about={[t.person?.name, t.photo_count > 0 && `${t.photo_count} ${t.photo_count === 1 ? 'photo' : 'photos'}`].filter(Boolean).join(', ')} side={{ text: shortDate(t.at) }}>

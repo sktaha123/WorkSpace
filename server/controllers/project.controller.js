@@ -153,7 +153,7 @@ exports.getProjectById = async (req, res) => {
     }
 
     // B8: employees see task titles and status, but not proof material or notes on others' tasks.
-    const PRIVATE_FIELDS = ['verification_image_url', 'verification_note', 'stuck_note'];
+    const PRIVATE_FIELDS = ['verification_image_url', 'verification_note', 'stuck_note', 'details'];
     const redact = (t) => (isManager(req) || [t.assigned_to, t.created_by].includes(req.user.id)
       ? t
       : Object.fromEntries(Object.entries(t).filter(([key]) => !PRIVATE_FIELDS.includes(key))));

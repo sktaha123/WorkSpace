@@ -11,6 +11,7 @@ const query = (table) => {
   const b = {
     select: () => b, order: () => b, lte: (_, day) => { calls.push(['before', day]); return b; }, limit: async () => ({ data: rows, error: null }),
     eq: (k, v) => { rows = rows.filter((r) => !(k in r) || r[k] === v); return b; },
+    single: async () => ({ data: rows[0], error: null }),
     in: async (k, ids) => ({ data: rows.filter((r) => ids.includes(r[k])), error: null }),
     range: async (from, to) => ({ data: rows.slice(from, to + 1), error: tables.failing === table ? new Error('down') : null }),
   };
@@ -68,18 +69,21 @@ test('when the files cannot be removed, the company waits for the next time', as
 
 test('the download has every row with names, or it fails', async () => {
   tables = {
+    companies: [{ id: 'acme', task_fields: [{ id: 'f', name: 'Car number', type: 'TEXT' }, { id: 'y', name: 'Paid', type: 'YESNO' }] }],
+    task_sales: [{ task_id: 0, items: [{ name: 'Haircut', price: 300, qty: 2 }], total: '600.00' }],
     profiles: [{ id: 'u1', name: 'Meera' }, { id: 'u2', name: 'Ravi (left)' }],
     company_members: [{ id: 'm', user_id: 'u1', role: 'OWNER', status: 'ACTIVE' }],
-    tasks: Array.from({ length: 1500 }, (_, i) => ({ id: i, title: `Task ${i}`, assigned_to: 'u2', status: 'IN_PROGRESS', verification_status: 'NONE' })),
+    tasks: Array.from({ length: 1500 }, (_, i) => ({ id: i, title: `Task ${i}`, assigned_to: 'u2', status: 'IN_PROGRESS', verification_status: 'NONE', details: { f: 'MH 01', y: false } })),
     okr_cycles: [{ id: 'q', name: 'Q4' }],
     objectives: [{ id: 'o1', cycle_id: 'q', title: 'Grow' }, { id: 'o2', repeats: 'MONTH', title: 'Empty' }],
     key_results: [{ id: 'k', objective_id: 'o1', title: 'Shops', target_value: '10.0000' }],
     goal_entries: [{ id: 'e', key_result_id: 'k', user_id: 'u2', day: '2026-12-01', amount: '500.0000' }],
   };
   const sheets = Object.fromEntries((await companyData('acme')).map((s) => [s.name, s.rows]));
-  assert.deepEqual(Object.keys(sheets), ['Tasks', 'Customers', 'People', 'Attendance', 'Leave', 'Goals', 'Goal amounts']);
+  assert.deepEqual(Object.keys(sheets), ['Tasks', 'Customers', 'Price list', 'People', 'Attendance', 'Leave', 'Goals', 'Goal amounts']);
   assert.equal(sheets.Tasks.length, 1501);
   assert.deepEqual([sheets.Tasks[1][4], sheets.Tasks[1][6]], ['Ravi (left)', 'In progress']);
+  assert.deepEqual([sheets.Tasks[1].slice(-4), sheets.Tasks[2].slice(-4)], [[600, '2 x Haircut', 'MH 01', 'No'], ['', '', 'MH 01', 'No']]);
   assert.deepEqual(sheets.Goals.slice(1).map((r) => [r[0], r[1], r[5], r[9]]), [['Q4', 'Grow', 'Shops', 10], ['Every month', 'Empty', '', '']]);
   assert.deepEqual(sheets['Goal amounts'][1], ['2026-12-01', 'Shops', 'Ravi (left)', 500, '']);
   Object.values(sheets).forEach((rows) => rows.forEach((row) => assert.equal(row.length, rows[0].length)));

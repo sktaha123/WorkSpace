@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { okrApi } from '../../services/okrApi';
+import { useAuth } from '../../context/AuthContext';
+import { currencyOf } from '../../utils/work';
 import { SOURCES, formatValue } from '../../utils/okr';
 import Segmented from '../ui/Segmented';
 import { typeOf } from './goalForm';
@@ -8,7 +10,7 @@ const LABEL = 'mb-1.5 block text-sm font-medium text-fg-2';
 const KINDS = [{ value: 'REACH', label: 'Reach a number' }, { value: 'KEEP', label: 'Keep a level' }, { value: 'FINISH', label: 'Finish something' }];
 const EXAMPLES = { REACH: 'Sales, new customers or finished jobs.', KEEP: 'Always on time, few complaints, happy customers.', FINISH: 'Open the second branch, launch the website.' };
 const FROM = {
-  REACH: [['ENTRIES'], ['TASKS_DONE'], ['CHECKIN', 'Somebody types the total', 'For a number you read somewhere else, such as followers.']],
+  REACH: [['ENTRIES'], ['TASKS_DONE'], ['SALES'], ['CHECKIN', 'Somebody types the total', 'For a number you read somewhere else, such as followers.']],
   KEEP: [['ON_TIME'], ['FIRST_TIME'], ['HAPPY'], ['COMPLAINTS'], ['CHECKIN', 'Somebody types it', 'For a number you read somewhere else, such as a rating.']],
   FINISH: [['WORK'], ['CHECKIN', 'Somebody marks it as done', 'It is done or it is not.']],
 };
@@ -30,7 +32,7 @@ function LastDays({ companyId, value, about }) {
     return () => { cancelled = true; clearTimeout(timer); };
   }, [companyId, source, word, level, department, owner]);
   if (found === undefined) return null;
-  return <p className="text-xs text-fg-3">{found === null ? 'Nothing to count in the last 30 days yet.' : `The last 30 days: ${formatValue({ type: SOURCES[source].percent ? 'PERCENT' : 'NUMERIC' }, found)}.`}</p>;
+  return <p className="text-xs text-fg-3">{found === null ? 'Nothing to count in the last 30 days yet.' : `The last 30 days: ${formatValue({ type: SOURCES[source].percent ? 'PERCENT' : 'NUMERIC', unit: value.unit }, found)}.`}</p>;
 }
 
 /**
@@ -39,10 +41,11 @@ function LastDays({ companyId, value, about }) {
  */
 export default function NumberFields({ value, onChange, companyId, about, locked = false, fresh = false }) {
   const { kind, source, aim } = value;
+  const { activeCompany } = useAuth();
   const set = (key) => (e) => onChange({ ...value, [key]: e.target.value });
   const choose = (next, nextKind = kind) => onChange({
     ...value, kind: nextKind, source: next, aim: nextKind !== 'KEEP' ? 'REACH' : SOURCES[next].most ? 'AT_MOST' : 'AT_LEAST',
-    target_value: SOURCES[next].usual ?? '', unit: next === source ? value.unit : '',
+    target_value: SOURCES[next].usual ?? '', unit: SOURCES[next].money ? currencyOf(activeCompany) : next === source ? value.unit : '',
   });
   const options = FROM[kind];
   const [, , own] = options.find(([id]) => id === source) || [];
@@ -82,7 +85,7 @@ export default function NumberFields({ value, onChange, companyId, about, locked
             </div>
           )}
           <div>
-            <label htmlFor="num-target" className={LABEL}>{aim === 'REACH' ? 'How much?' : aim === 'AT_LEAST' ? 'At least' : 'At most'}{percent && !free ? ' (%)' : ''}</label>
+            <label htmlFor="num-target" className={LABEL}>{aim === 'REACH' ? 'How much?' : aim === 'AT_LEAST' ? 'At least' : 'At most'}{percent && !free ? ' (%)' : ''}{rule.money ? ` (${value.unit})` : ''}</label>
             <input id="num-target" type="number" inputMode="decimal" step="any" min="0" max={percent ? 100 : undefined} required className="ws-input w-full" placeholder={source === 'ENTRIES' ? '300000' : ''} value={value.target_value} onChange={set('target_value')} />
           </div>
           {free && (

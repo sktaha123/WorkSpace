@@ -13,16 +13,20 @@ const number = (value) => (value === null || value === undefined ? '' : Number(v
  * which the app writes in the owner's own time (client/src/utils/xlsx.js).
  */
 const companyData = async (companyId) => {
+  const { data: company, error: companyError } = await supabaseAdmin.from('companies').select('task_fields').eq('id', companyId).single();
+  if (companyError) throw companyError;
+  const fields = company.task_fields || [];
+  const answer = (value) => (value === undefined ? '' : value === true ? 'Yes' : value === false ? 'No' : value);
   const rows = async (table, columns, order = 'created_at') => {
     const all = await allRows(() => supabaseAdmin.from(table).select(columns).eq('company_id', companyId).order(order).order('id'), MOST);
     if (all.length >= MOST) throw new Error(`${table} is too large to download`);
     return all;
   };
-  const [members, departments, projects, tasks, attendance, leaves, cycles, objectives, results, entries, customers] = await Promise.all([
+  const [members, departments, projects, tasks, attendance, leaves, cycles, objectives, results, entries, customers, services, sales] = await Promise.all([
     rows('company_members', 'id, user_id, role, status, department_id, joined_at', 'joined_at'),
     rows('departments', 'id, name'),
     rows('projects', 'id, name'),
-    rows('tasks', 'id, title, description, customer, project_id, assigned_to, created_by, status, priority, deadline, created_at, submitted_at, reviewed_at, verification_status'),
+    rows('tasks', 'id, title, description, customer, project_id, assigned_to, created_by, status, priority, deadline, created_at, submitted_at, reviewed_at, verification_status, details'),
     rows('attendance', 'id, user_id, date, clock_in, clock_out, duration_minutes, status', 'date'),
     rows('leaves', 'id, user_id, leave_type, start_date, end_date, reason, status, reviewed_by, reviewer_comment'),
     rows('okr_cycles', 'id, name'),
@@ -30,6 +34,8 @@ const companyData = async (companyId) => {
     rows('key_results', 'id, objective_id, owner_id, title, unit, start_value, target_value, current_value, due_date'),
     rows('goal_entries', 'id, key_result_id, user_id, day, amount, note', 'day'),
     rows('customers', 'id, name, phone, address, note'),
+    rows('services', 'id, name, price, active'),
+    allRows(() => supabaseAdmin.from('task_sales').select('task_id, items, total').eq('company_id', companyId).order('task_id'), MOST),
   ]);
 
   // Names of everyone who appears anywhere, also of people who left.
@@ -51,18 +57,25 @@ const companyData = async (companyId) => {
   const REPEATS = { WEEK: 'Every week', MONTH: 'Every month', QUARTER: 'Every quarter' };
   const period = (o) => cycle(o.cycle_id) || REPEATS[o.repeats] || (o.end_date ? `${o.start_date} to ${o.end_date}` : '');
   const result = lookup(results, 'title');
+  const soldFor = new Map(sales.map((s) => [s.task_id, s]));
+  const sale = (id) => soldFor.get(id);
   const objective = new Map(objectives.map((o) => [o.id, o]));
   const withResults = new Set(results.map((r) => r.objective_id));
 
   return [
     { name: 'Tasks', rows: [
-      ['Task', 'Description', 'Customer', 'Project', 'Who does it', 'Made by', 'Status', 'Priority', 'Due', 'Made on', 'Sent for review', 'Reviewed', 'Review'],
+      ['Task', 'Description', 'Customer', 'Project', 'Who does it', 'Made by', 'Status', 'Priority', 'Due', 'Made on', 'Sent for review', 'Reviewed', 'Review', 'Price', 'What for', ...fields.map((f) => f.name)],
       ...tasks.map((t) => [t.title, t.description, t.customer, project(t.project_id), person(t.assigned_to), person(t.created_by), taskStatus(t.status), words(t.priority),
-        day(t.deadline), t.created_at, t.submitted_at, t.reviewed_at, t.verification_status === 'NONE' ? '' : words(t.verification_status)]),
+        day(t.deadline), t.created_at, t.submitted_at, t.reviewed_at, t.verification_status === 'NONE' ? '' : words(t.verification_status),
+        number(sale(t.id)?.total), (sale(t.id)?.items || []).map((i) => (i.qty === 1 ? i.name : `${i.qty} x ${i.name}`)).join(', '), ...fields.map((f) => answer(t.details?.[f.id]))]),
     ] },
     { name: 'Customers', rows: [
       ['Name', 'Phone', 'Address', 'Note'],
       ...customers.map((c) => [c.name, c.phone, c.address, c.note]),
+    ] },
+    { name: 'Price list', rows: [
+      ['What', 'Price', 'Still offered'],
+      ...services.map((s) => [s.name, number(s.price), s.active ? 'Yes' : 'No']),
     ] },
     { name: 'People', rows: [
       ['Name', 'Role', 'Department', 'Joined', 'Still here'],

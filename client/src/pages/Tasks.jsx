@@ -4,7 +4,7 @@ import useLoad from '../hooks/useLoad';
 import LoadFailed from '../components/LoadFailed';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
-import { Plus, ListChecks, Repeat } from 'lucide-react';
+import { Plus, ListChecks, Repeat, SlidersHorizontal } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 import SendWork from '../components/photos/SendWork';
@@ -22,7 +22,9 @@ import EditTask from '../components/tasks/EditTask';
 import TaskFields from '../components/tasks/TaskFields';
 import RepeatingTasks from '../components/tasks/RepeatingTasks';
 import Checklists from '../components/tasks/Checklists';
-import { dueOf, NEW_TASK_PERMISSIONS, STAGES, stepsLeftText, stepsToTick } from '../components/tasks/taskMeta';
+import useStages from '../hooks/useStages';
+import { detailsLeft, detailsLeftText, stageOf } from '../utils/work';
+import { dueOf, NEW_TASK_PERMISSIONS, stepsLeftText, stepsToTick } from '../components/tasks/taskMeta';
 import { useConfirm } from '../context/confirmStore';
 import { useIsPhone } from '../hooks/useIsPhone';
 import Modal from '../components/Modal';
@@ -46,6 +48,8 @@ const EMPTY_TASK = {
   steps: [],
   mustTick: true, // all steps before it can be sent
   keepSteps: false, // as a checklist
+  items: [], // what is charged, see ItemsField
+  details: {}, // the company's own, see DetailFields
   permissions: NEW_TASK_PERMISSIONS,
 };
 
@@ -61,6 +65,7 @@ export default function Tasks() {
   const { canCreateTask, isOwner, leadsDepartment, may, mayAll } = usePermissions();
   const team = useMyTeam();
   const has = useFeatures();
+  const stages = useStages();
 
   const [tasks, setTasks] = useState([]);
   const [projects, setProjects] = useState([]);
@@ -175,26 +180,32 @@ export default function Tasks() {
   const decides = (task) => rights(task).can_approve; // may mark it done outright
   const moves = (task) => [task?.assigned_to, task?.created_by].includes(user?.id) || rights(task).can_edit || rights(task).can_approve;
 
+  // Only a company with steps of its own needs to say which one.
+  const moveBody = (to) => (activeCompany.stages ? { stage: to.id } : { status: to.kind });
   // Puts a task back where it was, with the steps that marking it done had ticked off.
   const undoMove = async (before) => {
     const base = `/companies/${activeCompany.id}/tasks`;
     try {
-      await API.patch(`${base}/${before.id}/status`, { status: before.status });
+      await API.patch(`${base}/${before.id}/status`, moveBody(stageOf(stages, before)));
       for (const step of (before.subtasks || []).filter((s) => s.status !== 'COMPLETED')) {
         await API.patch(`${base}/subtasks/${step.id}`, { status: step.status });
       }
-      toast.success(`Task moved back to ${STAGES.find((col) => col.id === before.status)?.title || before.status}`);
+      toast.success(`Task moved back to ${stageOf(stages, before).title}`);
     } catch (err) {
       toast.error(err.response?.data?.message || 'Could not undo that.');
     }
     reload({ quiet: true });
   };
-  const handleUpdateStatus = async (taskId, newStatus) => {
+  const handleUpdateStatus = async (taskId, stageId) => {
     const task = tasks.find(t => t.id === taskId);
+    const target = stages.find((s) => s.id === stageId);
+    const newStatus = target.kind;
     // Intercept employee status update if task requires proof of work
     if (!decides(task) && (newStatus === 'REVIEW' || newStatus === 'COMPLETED')) {
       const left = stepsToTick(task);
       if (left) { toast.error(stepsLeftText(left)); setOpenId(taskId); return; }
+      const missing = detailsLeft(activeCompany, task);
+      if (missing.length) { toast.error(detailsLeftText(missing)); setOpenId(taskId); return; }
       const perms = task?.permissions || {};
       if (perms.requires_proof_of_work && task?.verification_status !== 'APPROVED') {
         setVerificationTask(task);
@@ -203,28 +214,29 @@ export default function Tasks() {
     }
 
     // Shown at once; put back if the server says no.
-    const show = (status) => setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, status } : t)));
-    if (task) show(newStatus);
+    const show = (status, stage) => setTasks((prev) => prev.map((t) => (t.id === taskId ? { ...t, status, stage } : t)));
+    if (task) show(newStatus, target.id);
     try {
-      const res = await API.patch(`/companies/${activeCompany.id}/tasks/${taskId}/status`, { status: newStatus });
+      const res = await API.patch(`/companies/${activeCompany.id}/tasks/${taskId}/status`, moveBody(target));
       if (res.data.success) {
         // The server may send finished work to review instead of marking it done.
         const landed = res.data.task?.status || newStatus;
+        const stage = res.data.task?.stage ?? null;
         setTasks(prev => prev.map(t => {
           if (t.id === taskId) {
             const updatedSubtasks = landed === 'COMPLETED'
               ? (t.subtasks || []).map(s => ({ ...s, status: 'COMPLETED' }))
               : t.subtasks;
-            return { ...t, status: landed, subtasks: updatedSubtasks, stuck_reason: res.data.task?.stuck_reason ?? null };
+            return { ...t, status: landed, stage, subtasks: updatedSubtasks, stuck_reason: res.data.task?.stuck_reason ?? null };
           }
           return t;
         }));
-        const text = `Task moved to ${STAGES.find((col) => col.id === landed)?.title || landed}`;
+        const text = `Task moved to ${stageOf(stages, { status: landed, stage }).title}`;
         if (task && task.status !== 'COMPLETED' && landed !== task.status) offerUndo(text, () => undoMove(task));
         else toast.success(text);
       }
     } catch (err) {
-      if (task) show(task.status);
+      if (task) show(task.status, task.stage);
       if (err.response?.data?.requiresProof && task) {
         setVerificationTask(task);
       } else {
@@ -274,7 +286,7 @@ export default function Tasks() {
           const targetStatus = decides(task) ? 'COMPLETED' : 'REVIEW';
           
           // As on the server: the last tick sends the work, unless a photo is still missing or all steps are a rule.
-          const sends = allCompleted && !task.permissions?.requires_steps && !res.data.requiresProof;
+          const sends = allCompleted && !task.permissions?.requires_steps && !res.data.requiresProof && !res.data.held;
           const newParentStatus = sends ? targetStatus : !allCompleted && task.status === 'COMPLETED' ? 'IN_PROGRESS' : task.status;
 
           return {
@@ -358,7 +370,7 @@ export default function Tasks() {
   const dueToday = openTasks.filter(task => dueOf(task)?.text === 'Due today').length;
   const headline = [overdue && `${overdue} overdue`, dueToday && `${dueToday} due today`].filter(Boolean).join(', ')
     || (openTasks.length ? 'Nothing overdue or due today' : 'No open work');
-  const listed = isPhone && stage ? boardTasks.filter(task => task.status === stage) : boardTasks;
+  const listed = isPhone && stage ? boardTasks.filter(task => stageOf(stages, task).id === stage) : boardTasks;
   const View = layout === 'BOARD' && !isPhone ? TaskBoard : TaskList;
 
   const firstTask = {
@@ -378,6 +390,7 @@ export default function Tasks() {
               <MoreMenu items={[
                 { label: 'Repeating tasks', icon: Repeat, onClick: () => setShowRepeats(true) },
                 { label: 'Checklists', icon: ListChecks, onClick: () => setShowChecklists(true) },
+                mayAll('WORK_SETUP') && { label: 'Prices, steps and details', icon: SlidersHorizontal, onClick: () => navigate('/work-setup') },
               ]} />
             )}
             actions={
@@ -410,7 +423,7 @@ export default function Tasks() {
 
           {(boardTasks.length > 0 || older > 0) && <Overview
             headline={headline}
-            segments={STAGES.map((s) => ({ key: s.id, label: s.id === 'COMPLETED' && older ? 'Done lately' : s.title, bar: s.bar, value: boardTasks.filter(task => task.status === s.id).length }))}
+            segments={stages.map((s) => ({ key: s.id, label: s.id === 'COMPLETED' && older ? `${s.title} lately` : s.title, bar: s.bar, value: boardTasks.filter(task => stageOf(stages, task) === s).length }))}
             selected={stage}
             onSelect={setStage}
           />}
@@ -440,6 +453,7 @@ export default function Tasks() {
         onToggleSubtask={handleToggleSubtask}
         onDeleteSubtask={handleDeleteSubtask}
         onDelete={handleDeleteTask}
+        onChanged={() => reload({ quiet: true })}
       />
 
       <Modal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} title="New task" variant="sheet">

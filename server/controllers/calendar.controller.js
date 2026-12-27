@@ -30,7 +30,7 @@ exports.getMonth = async (req, res) => {
     const mine = [req.user.id, ...(req.team?.userIds || [])];
     const due = (query) => query.eq('company_id', companyId).gte('deadline', `${first}T00:00:00Z`).lt('deadline', `${next}T00:00:00Z`);
 
-    let taskQuery = due(supabaseAdmin.from('tasks').select('id, title, status, deadline, assigned_to, projects(name)'));
+    let taskQuery = due(supabaseAdmin.from('tasks').select('id, title, status, stage, deadline, assigned_to, projects(name)'));
     let leaveQuery = supabaseAdmin.from('leaves').select('id, user_id, start_date, end_date')
       .eq('company_id', companyId).eq('status', 'APPROVED').lt('start_date', next).gte('end_date', first);
     if (employee) taskQuery = taskQuery.in('assigned_to', mine);
@@ -53,7 +53,7 @@ exports.getMonth = async (req, res) => {
 
     res.status(200).json({
       success: true,
-      tasks: tasks.map((t) => ({ id: t.id, title: t.title, status: t.status, due: dayOf(t.deadline), project: t.projects?.name || null, person: person(t.assigned_to) })),
+      tasks: tasks.map((t) => ({ id: t.id, title: t.title, status: t.status, stage: t.stage ?? null, due: dayOf(t.deadline), project: t.projects?.name || null, person: person(t.assigned_to) })),
       projects: projects.filter((p) => !visible || visible.has(p.id)).map((p) => ({ id: p.id, name: p.name, status: p.status, due: dayOf(p.deadline) })),
       holidays,
       away: away.map((l) => ({ id: l.id, person: person(l.user_id), start: l.start_date, end: l.end_date })),

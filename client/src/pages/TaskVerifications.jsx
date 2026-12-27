@@ -23,6 +23,7 @@ import { PhotoGrid } from '../components/photos/WorkPhotos';
 import { placeOf } from '../components/tasks/taskMeta';
 import TaskNotes from '../components/tasks/TaskNotes';
 import StepRows from '../components/tasks/StepRows';
+import TaskExtras from '../components/work/TaskExtras';
 import SendReceipt from '../components/receipts/SendReceipt';
 import { usePermissions } from '../hooks/usePermissions';
 
@@ -122,6 +123,7 @@ export default function TaskVerifications() {
                   <p className="mt-1 whitespace-pre-line text-sm text-fg-2">{selected.verification_note}</p>
                 </div>
               )}
+              <dl className="divide-y divide-line text-sm empty:hidden"><TaskExtras key={selected.id} task={selected} canPrice={!ownWork} canFill={false} onChanged={() => reload({ quiet: true })} /></dl>
               {selected.subtasks?.length > 0 && (
                 <div>
                   <h3 className="mb-2 text-xs font-medium text-fg-3">Steps, and when each was ticked</h3>

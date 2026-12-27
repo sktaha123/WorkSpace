@@ -6,7 +6,7 @@ A goal is a name, a number, a time and an owner. There is nothing to set up firs
 
 | Kind | Example | Where the number comes from |
 |---|---|---|
-| Reach a number | Sales of ₹3,00,000 | `ENTRIES` amounts people add, `TASKS_DONE` finished tasks, `CHECKIN` somebody types the total |
+| Reach a number | Sales of ₹3,00,000 | `ENTRIES` amounts people add, `TASKS_DONE` finished tasks, `SALES` prices of finished work (docs/prices.md), `CHECKIN` somebody types the total |
 | Keep a level | 90% on time, at most 2 complaints | `ON_TIME`, `FIRST_TIME`, `HAPPY`, `COMPLAINTS`, or `CHECKIN` |
 | Finish something | Open the second branch | `WORK` its linked projects and tasks, or `CHECKIN` done or not |
 

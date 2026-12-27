@@ -27,6 +27,7 @@ const CalendarPage = screen(mainPages.calendar);
 const Projects = screen(mainPages.projects);
 const ProjectDetail = screen(() => import('./pages/ProjectDetail'));
 const Customers = screen(() => import('./pages/Customers'));
+const WorkSetup = screen(() => import('./pages/WorkSetup'));
 const CustomerDetail = screen(() => import('./pages/CustomerDetail'));
 const Okrs = screen(mainPages.okrs);
 const ObjectiveDetail = screen(() => import('./pages/ObjectiveDetail'));
@@ -150,6 +151,7 @@ function Screens() {
                 <Route path="/okrs/:objectiveId" element={<ObjectiveDetail />} />
               </Route>
               <Route path="/setup/ready" element={<ReadyMade />} />
+              <Route path="/work-setup" element={<WorkSetup />} />
               <Route path="/customers" element={<Customers />} />
               <Route path="/customers/:customerId" element={<CustomerDetail />} />
               <Route path="/tasks" element={<Tasks />} />

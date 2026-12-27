@@ -12,6 +12,8 @@ const { photosOf, isStale } = require('../utils/photos');
 const { decide, reopen, becameTask } = require('../utils/suggestions');
 const { messageForTask, claimMessage, copyPhoto, showOnMessage, TAKEN } = require('../utils/message-tasks');
 const { readSteps, addSteps, inOrder, stepsLeft, MAX_STEP } = require('../utils/steps');
+const { SALE, readItems, ownServices, saveSale } = require('../utils/sales');
+const { stagesOf, readDetails, detailsLeft } = require('../config/work');
 const { sentForReview } = require('../utils/due');
 const { readGoalLink, withGoals } = require('../utils/goals');
 const { manages } = require('../utils/departments');
@@ -70,6 +72,10 @@ const sentBack = async (tasks) => {
 const CONTACT = ', contact:customers(id, phone, address)';
 const seesContact = (req) => can(req, 'CUSTOMERS_CONTACT') || can(req, 'CUSTOMERS_SEE');
 
+const seesPrices = (req) => can(req, 'PRICES_SEE');
+/** Why this work cannot be sent yet, or null: a step that must be ticked, or a detail that must be filled in. */
+const workLeft = async (req, task) => (await stepsLeft(task)) || detailsLeft(req.company, task);
+
 const RECENT_DAYS = 30;
 
 /**
@@ -101,7 +107,7 @@ exports.getTasks = async (req, res) => {
 
     const [tasks, { count: older, error: olderError }] = await Promise.all([
       allRows(() => {
-        const query = narrow(from(`*, projects(id, name, status, priority, objective_id), subtasks(*), photos:task_photos(kind), repeat:task_repeats(frequency, weekdays, month_day, paused)${seesContact(req) ? CONTACT : ''}`)
+        const query = narrow(from(`*, projects(id, name, status, priority, objective_id), subtasks(*), photos:task_photos(kind), repeat:task_repeats(frequency, weekdays, month_day, paused)${seesContact(req) ? CONTACT : ''}${seesPrices(req) ? SALE : ''}`)
           .order('updated_at', { ascending: false })
           .order('id', { ascending: true }));
         return since ? query.or(`status.neq.COMPLETED,updated_at.gte.${since}`) : query;
@@ -214,6 +220,12 @@ exports.createTask = async (req, res) => {
     if (goal.error) return res.status(400).json({ success: false, message: goal.error });
     const steps = readSteps(req.body.steps);
     if (steps.error) return res.status(400).json({ success: false, message: steps.error });
+    const details = readDetails(req.company, req.body.details || {});
+    if (details.error) return res.status(400).json({ success: false, message: details.error });
+    const priced = readItems(req.body.items || []);
+    if (priced.error) return res.status(400).json({ success: false, message: priced.error });
+    if (priced.value.length && !seesPrices(req)) return res.status(403).json({ success: false, message: 'You cannot set prices.' });
+    const items = await ownServices(req.company.id, priced.value);
 
     const taskPermissions = permissions || {
       can_create_subtasks: true,
@@ -261,6 +273,8 @@ exports.createTask = async (req, res) => {
           priority: taskPriority,
           effort_points: effortPoints || 1,
           permissions: taskPermissions,
+          items,
+          details: details.value,
           assigned_to: assignedTo,
           created_by: req.user.id,
           ...schedule.value,
@@ -290,6 +304,7 @@ exports.createTask = async (req, res) => {
         assigned_to: assignedTo,
         checklists: Array.isArray(checklists) ? checklists : [],
         permissions: taskPermissions,
+        details: details.value,
         created_by: req.user.id,
       })
       .select('*, projects(id, name)')
@@ -306,6 +321,7 @@ exports.createTask = async (req, res) => {
     let claimed = true;
     try {
       await addSteps(task, steps.value, req.user.id);
+      if (items.length) await saveSale(task, items);
       if (source) claimed = await claimMessage(source, task);
     } catch (stepError) { // a task without the steps it was given would be the wrong task
       await undo();
@@ -400,8 +416,12 @@ exports.updateTaskStatus = async (req, res) => {
       return res.status(400).json({ success: false, message: `The customer's name can have up to ${MAX_CUSTOMER} letters.` });
     }
 
+    // A step of the company's own says which status it is (config/work.js).
+    const stage = req.body.stage === undefined ? null : stagesOf(req.company).find((s) => s.id === req.body.stage);
+    if (stage === undefined || (stage && status && stage.kind !== status)) return res.status(400).json({ success: false, message: 'That step is no longer there.' });
+
     // B5: completing your own work, as anything but an Owner, goes to review.
-    let finalStatus = status;
+    let finalStatus = stage ? stage.kind : status;
     if (finalStatus === 'COMPLETED' && existingTask.status !== 'COMPLETED' && !approves) finalStatus = 'REVIEW';
     if (existingTask.status === 'COMPLETED' && finalStatus && finalStatus !== 'COMPLETED' && !approves) {
       return deny('This work was approved. Only someone who approves it can open it again.');
@@ -435,10 +455,30 @@ exports.updateTaskStatus = async (req, res) => {
         return deny('You do not have permission to reassign this task.');
       }
     }
+    // Another step of the same status: whoever does the work, until it is finished.
+    if (stage && stage.kind === existingTask.status && stage.id !== existingTask.stage && !edits && !approves
+        && !((isAssignee || isCreator) && taskPerms.can_mark_complete !== false && stage.kind !== 'COMPLETED')) {
+      return deny('You do not have permission to move this task.');
+    }
+    const working = ['TODO', 'IN_PROGRESS'].includes(existingTask.status);
+    let details = null;
+    if (req.body.details !== undefined) {
+      if (!edits && !(working && (isAssignee || isCreator))) return deny('You do not have permission to change the details.');
+      details = readDetails(req.company, req.body.details, existingTask.details || {});
+      if (details.error) return res.status(400).json({ success: false, message: details.error });
+    }
+    let items = null;
+    if (req.body.items !== undefined) {
+      if (!seesPrices(req) || !(edits || (working && taskPerms.can_edit_task))) return deny('You do not have permission to change the price.');
+      const priced = readItems(req.body.items);
+      if (priced.error) return res.status(400).json({ success: false, message: priced.error });
+      items = await ownServices(req.company.id, priced.value);
+    }
+
     // Whoever approves the work may move it on as it is. Everyone else, also a manager with work of their own, shows it first.
     if (!approves) {
       if (finalStatus === 'REVIEW' && existingTask.status !== 'REVIEW') {
-        const left = await stepsLeft(existingTask);
+        const left = await workLeft(req, details ? { ...existingTask, details: details.value } : existingTask);
         if (left) return res.status(400).json({ success: false, message: left });
       }
       if (finalStatus === 'REVIEW' && taskPerms.requires_proof_of_work
@@ -478,6 +518,9 @@ exports.updateTaskStatus = async (req, res) => {
     const updates = { updated_at: now };
     if (goal.value !== undefined) updates.objective_id = goal.value;
     if (finalStatus) updates.status = finalStatus;
+    if (stage && stage.kind === finalStatus) updates.stage = stage.id;
+    else if (finalStatus && finalStatus !== existingTask.status) updates.stage = null;
+    if (details) updates.details = details.value;
     if (newPriority) updates.priority = newPriority;
     if (title) updates.title = title.trim();
     if (customer !== undefined) updates.customer = customer || null;
@@ -497,6 +540,8 @@ exports.updateTaskStatus = async (req, res) => {
     if (finalStatus === 'COMPLETED' && existingTask.status !== 'COMPLETED') {
       updates.reviewed_at = now;
     }
+
+    if (items) await saveSale(existingTask, items);
 
     const { data: task, error } = await supabaseAdmin
       .from('tasks')
@@ -673,6 +718,7 @@ exports.updateSubtask = async (req, res) => {
     if (error) throw error;
 
     let proofStillRequired = false;
+    let held = false;
     if (existingSubtask?.task_id) {
       // Auto-complete logic for parent task
       if (status) {
@@ -690,6 +736,7 @@ exports.updateSubtask = async (req, res) => {
 
         // B5: finishing your own work, as anything but an Owner, goes to review.
         const targetStatus = approves ? 'COMPLETED' : 'REVIEW';
+        held = !approves && Boolean(detailsLeft(req.company, parent)); // something must still be filled in
 
         // Same rule as updateTaskStatus: a task that requires proof of work cannot reach
         // review through its subtasks. The assignee must submit proof first.
@@ -698,7 +745,7 @@ exports.updateSubtask = async (req, res) => {
           && !['APPROVED', 'PENDING'].includes(parent.verification_status);
 
         // With steps that must all be ticked, the last tick does not send the work: the person says when it is done.
-        if (allCompleted && !allNeeded && !proofStillRequired
+        if (allCompleted && !allNeeded && !proofStillRequired && !held
             && parentTask?.status !== targetStatus && parentTask?.status !== 'COMPLETED') {
           await supabaseAdmin.from('tasks').update({
             status: targetStatus,
@@ -723,6 +770,7 @@ exports.updateSubtask = async (req, res) => {
         : 'Subtask updated.',
       subtask,
       requiresProof: proofStillRequired,
+      held,
     });
   } catch (error) {
     console.error('Update Subtask Error:', error.message);
@@ -842,7 +890,7 @@ exports.submitTaskVerification = async (req, res) => {
     if (!['TODO', 'IN_PROGRESS'].includes(existingTask.status)) {
       return res.status(409).json({ success: false, message: 'This task is already finished or with your manager.' });
     }
-    const left = canForTask(req, 'TASKS_APPROVE', existingTask) ? null : await stepsLeft(existingTask);
+    const left = canForTask(req, 'TASKS_APPROVE', existingTask) ? null : await workLeft(req, existingTask);
     if (left) return res.status(400).json({ success: false, message: left });
 
     // The photos were saved one by one as they were taken (photo.controller.js). Apps from before that send the
@@ -1009,7 +1057,7 @@ exports.getPendingVerifications = async (req, res) => {
   try {
     let query = supabaseAdmin
       .from('tasks')
-      .select(`*, projects(id, name, priority), subtasks(id, title, status, done_at, created_at)${seesContact(req) ? CONTACT : ''}`)
+      .select(`*, projects(id, name, priority), subtasks(id, title, status, done_at, created_at)${seesContact(req) ? CONTACT : ''}${seesPrices(req) ? SALE : ''}`)
       .eq('company_id', req.company.id)
       .eq('status', 'REVIEW')
       .order('updated_at', { ascending: false });

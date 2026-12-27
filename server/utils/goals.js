@@ -50,7 +50,7 @@ const withGoals = async (companyId, tasks) => {
  */
 const workBehind = async (req, objectiveId) => {
   const companyId = req.company.id;
-  const TASK = 'id, title, status, deadline, assigned_to, project_id';
+  const TASK = 'id, title, status, stage, deadline, assigned_to, project_id';
   const [projects, own] = await Promise.all([
     read(supabaseAdmin.from('projects').select('id, name, progress').eq('company_id', companyId).eq('objective_id', objectiveId)),
     read(supabaseAdmin.from('tasks').select(TASK).eq('company_id', companyId).eq('objective_id', objectiveId)),

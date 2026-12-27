@@ -13,6 +13,7 @@ const { departmentInCompany, redactCompany, redactMemberships } = require('../ut
 const { COMPANY_TYPES, normalizeEnum, upper } = require('../utils/enums');
 const { changed } = require('../config/permissions');
 const { setupColumns } = require('../config/levels');
+const { CURRENCIES, readStages, readFields } = require('../config/work');
 const { evictFromCompany } = require('../src/socket');
 
 const generateCode = (prefix = 'WS') =>
@@ -146,6 +147,41 @@ exports.updateSetup = async (req, res) => {
     res.status(200).json({ success: true, company });
   } catch (error) {
     console.error('Update Company Setup Error:', error.message);
+    res.status(500).json({ success: false, message: 'Could not save this. Try again.' });
+  }
+};
+
+// PATCH /api/companies/:companyId/work  { currency, stages, taskFields }: the company's own steps and details (docs/work-setup.md).
+exports.updateWork = async (req, res) => {
+  try {
+    const { currency, stages, taskFields } = req.body;
+    const refuse = (message) => res.status(400).json({ success: false, message });
+    const columns = {};
+    if (currency !== undefined) {
+      if (!CURRENCIES.includes(currency)) return refuse(`Choose one of: ${CURRENCIES.join(', ')}.`);
+      columns.currency = currency;
+    }
+    if (stages !== undefined) {
+      const { error, value } = readStages(stages);
+      if (error) return refuse(error);
+      columns.stages = value;
+    }
+    if (taskFields !== undefined) {
+      const { error, value } = readFields(taskFields);
+      if (error) return refuse(error);
+      columns.task_fields = value;
+    }
+    if (!Object.keys(columns).length) return refuse('Nothing to change.');
+    const { data: company, error } = await supabaseAdmin
+      .from('companies')
+      .update({ ...columns, updated_at: new Date().toISOString() })
+      .eq('id', req.company.id)
+      .select('id, currency, stages, task_fields')
+      .single();
+    if (error) throw error;
+    res.status(200).json({ success: true, company });
+  } catch (error) {
+    console.error('Update Work Error:', error.message);
     res.status(500).json({ success: false, message: 'Could not save this. Try again.' });
   }
 };

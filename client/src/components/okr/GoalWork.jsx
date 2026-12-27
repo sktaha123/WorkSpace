@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Avatar from '../ui/Avatar';
-import { STAGES, dueOf } from '../tasks/taskMeta';
+import useStages from '../../hooks/useStages';
+import { stageOf } from '../../utils/work';
+import { dueOf } from '../tasks/taskMeta';
 
 const FIRST = 6;
 const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
 /** The projects and tasks that help a goal. `counts`: finishing them is what fills the goal. */
 export default function GoalWork({ work, counts }) {
+  const stages = useStages();
   const [all, setAll] = useState(false);
   const { projects, projectCount, taskCount, doneCount, lateCount } = work;
   const rank = (t) => (t.status === 'COMPLETED' ? 2 : dueOf(t)?.late ? 0 : 1);
@@ -44,7 +47,7 @@ export default function GoalWork({ work, counts }) {
           ))}
           {shown.map((t) => {
             const due = t.status === 'COMPLETED' ? null : dueOf(t);
-            const stage = STAGES.find((s) => s.id === t.status) || STAGES[0];
+            const stage = stageOf(stages, t);
             const project = nameOf(t.project_id);
             return (
               <Link key={t.id} to="/tasks" state={{ openTask: t.id }} className="flex min-h-12 items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2 sm:px-5">

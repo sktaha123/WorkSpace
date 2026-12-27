@@ -3,6 +3,9 @@ import { CameraIcon } from '../Icons';
 import GoalSelect from '../okr/GoalSelect';
 import RepeatFields from './RepeatFields';
 import NewSteps from './NewSteps';
+import ItemsField from '../work/ItemsField';
+import DetailFields from '../work/DetailFields';
+import useServices from '../../hooks/useServices';
 import CustomerField from '../customers/CustomerField';
 import DueDay from './DueDay';
 import useFeatures from '../../hooks/useFeatures';
@@ -27,6 +30,7 @@ const nameOf = (m) => `${m.profiles?.name || m.profiles?.username} (${String(m.r
 export default function TaskFields({ value, onChange, people, projects, companyId, editing = false, sent = false, hasSteps = false }) {
   const has = useFeatures();
   const { activeCompany } = useAuth();
+  const { sees, services } = useServices(companyId);
   const examples = workplaceOf(activeCompany) || WORKPLACES[0];
   const id = editing ? 'edit-task' : 'new-task';
   const set = (more) => onChange({ ...value, ...more });
@@ -79,6 +83,13 @@ export default function TaskFields({ value, onChange, people, projects, companyI
           <label htmlFor={`${id}-customer`} className={LABEL}>Customer <span className="font-normal text-fg-3">(optional)</span></label>
           <CustomerField id={`${id}-customer`} companyId={companyId} value={value.customer} onChange={(customer) => set({ customer })} placeholder={examples.customer} />
         </div>
+        {sees && (services.length > 0 || value.items.length > 0) && (
+          <div className="space-y-1.5">
+            <label htmlFor={`${id}-items`} className={LABEL}>Price <span className="font-normal text-fg-3">(optional)</span></label>
+            <ItemsField id={`${id}-items`} items={value.items} services={services} onChange={(items) => set({ items, ...(!value.title.trim() && items.length === 1 && { title: items[0].name }) })} />
+          </div>
+        )}
+        <DetailFields id={id} value={value.details} onChange={(details) => set({ details })} />
         {!sent && (
           <label className="flex min-h-14 cursor-pointer items-center gap-3 border-y border-line py-3">
             <CameraIcon className="h-6 w-6 shrink-0 text-fg-2" />

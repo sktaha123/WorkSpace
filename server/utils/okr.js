@@ -13,6 +13,7 @@ const SOURCES = {
   CHECKIN: { aims: AIMS, types: KR_TYPES },
   ENTRIES: { aims: ['REACH'], types: ['NUMERIC'] },
   TASKS_DONE: { aims: ['REACH'], types: ['NUMERIC'], word: true },
+  SALES: { aims: ['REACH'], types: ['NUMERIC'], word: true },
   ON_TIME: { aims: ['AT_LEAST'], types: ['PERCENT'], word: true },
   FIRST_TIME: { aims: ['AT_LEAST'], types: ['PERCENT'], word: true },
   HAPPY: { aims: ['AT_LEAST'], types: ['PERCENT'] },
@@ -240,7 +241,7 @@ function validateKeyResultFields(body, { partial, type }) {
   }
   if (!partial && (out.aim !== 'REACH' || source === 'WORK')) out.start_value = 0;
   if (!partial && source === 'WORK') out.target_value = 100;
-  if (!partial && ['ENTRIES', 'TASKS_DONE'].includes(source) && !(out.target_value > out.start_value && out.start_value === 0)) return { error: 'The number to reach must be above 0.' };
+  if (!partial && ['ENTRIES', 'TASKS_DONE', 'SALES'].includes(source) && !(out.target_value > out.start_value && out.start_value === 0)) return { error: 'The number to reach must be above 0.' };
   if (!partial && out.aim !== 'REACH' && out.target_value < 0) return { error: 'The number cannot be below 0.' };
   const start = out.start_value;
   const target = out.target_value;

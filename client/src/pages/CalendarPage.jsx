@@ -14,7 +14,8 @@ import { RouteSkeleton } from '../components/SkeletonLoader';
 import Avatar from '../components/ui/Avatar';
 import Segmented from '../components/ui/Segmented';
 import { holidayOn } from '../utils/holidays';
-import { STAGES } from '../components/tasks/taskMeta';
+import useStages from '../hooks/useStages';
+import { stageOf } from '../utils/work';
 
 const AREAS = ['tasks', 'projects', 'attendance', 'company'];
 const IN_CELL = 3; // entries a day shows on a computer before "more"
@@ -23,7 +24,6 @@ const localDay = (date) => date.toLocaleDateString('en-CA'); // YYYY-MM-DD
 const dateOf = (day) => new Date(`${day}T00:00:00`);
 const longDate = (day) => dateOf(day).toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 const shortDate = (day) => dateOf(day).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
-const stageName = (status) => STAGES.find((s) => s.id === status)?.title || status;
 const EMPTY = { holiday: null, away: [], projects: [], tasks: [], holidays: [] };
 
 /** { day: { holiday, away, projects, tasks } } for the days of one month. */
@@ -80,6 +80,7 @@ const ROW = 'flex min-h-14 items-center gap-3 px-4 py-2.5 sm:px-5';
 const LINK = `${ROW} transition-colors active:bg-surface-2 lg:hover:bg-surface-2`;
 
 function Day({ day, today, entries }) {
+  const stages = useStages();
   const { holiday, away, projects, tasks } = entries;
   return (
     <section className="ws-section overflow-hidden" aria-live="polite" aria-label={longDate(day)}>
@@ -124,7 +125,7 @@ function Day({ day, today, entries }) {
                 <span className="min-w-0 flex-1">
                   <span className={`block truncate text-sm ${task.status === 'COMPLETED' ? 'text-fg-3 line-through' : 'text-fg'}`}>{task.title}</span>
                   <span className="block truncate text-xs text-fg-3">
-                    <span className={task.late ? 'text-bad' : ''}>{task.late ? `Late, ${stageName(task.status).toLowerCase()}` : stageName(task.status)}</span>
+                    <span className={task.late ? 'text-bad' : ''}>{task.late ? `Late, ${stageOf(stages, task).title.toLowerCase()}` : stageOf(stages, task).title}</span>
                     {task.project ? ` · ${task.project}` : ''}
                   </span>
                 </span>

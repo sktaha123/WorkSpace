@@ -145,6 +145,7 @@ const ROUTES = {
   '/members': { overview: true },
   '/attendance': { shape: 'sheet' },
   '/leaves': { rows: 4, width: 'max-w-4xl' },
+  '/work-setup': { shape: 'settings', width: 'max-w-5xl' },
   '/company-profile': { shape: 'settings', width: 'max-w-5xl' },
   '/notifications': { width: 'max-w-3xl' },
   '/invites': { rows: 2, width: 'max-w-3xl' },

@@ -1,11 +1,4 @@
-// Names, colours and small rules every task view shares. The same four stage names are used on Home and Reports.
-export const STAGES = [
-  { id: 'TODO', title: 'To do', bar: 'bg-fg-3', empty: 'Tasks not started yet.' },
-  { id: 'IN_PROGRESS', title: 'In progress', bar: 'bg-fg-2', empty: 'Drag a task here when you start it.' },
-  { id: 'REVIEW', title: 'In review', bar: 'bg-warn', empty: 'Finished work waiting for a manager.' },
-  { id: 'COMPLETED', title: 'Done', bar: 'bg-ok', empty: 'Approved work ends up here.' },
-];
-
+// Names, colours and small rules every task view shares. The steps a task goes through are in utils/work.js.
 /** What the person who gets a new task may do, until someone chooses otherwise. */
 export const NEW_TASK_PERMISSIONS = {
   can_create_subtasks: true,
@@ -60,16 +53,6 @@ export const tickedAt = ({ done_at: at }) => {
   const clock = time.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
   return time.toDateString() === new Date().toDateString() ? clock : `${time.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}, ${clock}`;
 };
-
-/**
- * The one step that comes next, or null when it is someone else's move. `decides`: may approve this task
- * outright. `moves`: may change where it stands at all; someone else's task is only to look at. */
-export function nextStep(task, decides, moves = true) {
-  if (!moves) return null;
-  if (task.status === 'TODO') return { label: 'Start', status: 'IN_PROGRESS' };
-  if (task.status === 'IN_PROGRESS') return decides ? { label: 'Mark done', status: 'COMPLETED' } : { label: 'Send for review', status: 'REVIEW' };
-  return null;
-}
 
 /** Who or what a task is for, in one short line: its customer, else its project. */
 export const placeOf = (task) => task.customer || task.projects?.name;
