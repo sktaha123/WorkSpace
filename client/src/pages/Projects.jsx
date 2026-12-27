@@ -28,7 +28,7 @@ const EMPTY_PROJECT = { name: '', description: '', priority: 'MEDIUM', budget: '
 export default function Projects() {
   const { activeCompany, user } = useAuth();
   const companyId = activeCompany?.id;
-  const { canManage } = usePermissions();
+  const { canManage, canManageProjects } = usePermissions();
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -71,7 +71,7 @@ export default function Projects() {
   // "Create a project" from the top bar or the command menu lands here.
   useEffect(() => {
     if (!location.state?.create || loading) return;
-    if (canManage) setShowModal(true);
+    if (canManageProjects) setShowModal(true);
     navigate(location.pathname, { replace: true, state: null });
   }, [location.state, loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -89,7 +89,7 @@ export default function Projects() {
             description="Tasks grouped under one deadline. Progress comes from finished tasks."
             actions={
               <>
-              {canManage && (
+              {canManageProjects && (
                 <button onClick={() => setShowModal(true)} className="ws-btn-primary shrink-0 max-lg:hidden">
                   <Plus className="w-4 h-4" />
                   <span>New project</span>
@@ -104,8 +104,8 @@ export default function Projects() {
               <EmptyState
                 scene="projects"
                 title="No projects yet"
-                description={canManage ? 'A project groups related tasks and tracks them against one deadline.' : 'Projects appear here once you are added to one.'}
-                action={canManage && (
+                description={canManageProjects ? 'A project groups related tasks and tracks them against one deadline.' : 'Projects appear here once you are added to one.'}
+                action={canManageProjects && (
                   <button onClick={() => setShowModal(true)} className="ws-btn-primary">
                     <Plus className="w-4 h-4" />
                     <span>Create project</span>

@@ -44,7 +44,7 @@ export default function TaskVerifications() {
   const [selectedId, setSelectedId] = useState(null);
   const [wait, setWait] = useState(null); // phones: the overview filters the list by how long work has waited
 
-  const { canReviewWork: canReview } = usePermissions();
+  const { canReviewWork: canReview, may, mayAll } = usePermissions();
 
   const load = useCallback(async () => {
     // Employees get the Access restricted screen and never call the endpoint (it would answer 403).
@@ -83,13 +83,14 @@ export default function TaskVerifications() {
   };
 
   if (!canReview) {
-    return <AccessRestricted message="Only Managers, department managers, Admins and Owners can review finished work." />;
+    return <AccessRestricted message="You do not approve work here. The owner decides who does." />;
   }
 
   // Desktop always shows one task beside the list. A phone shows the list until one is chosen.
   const selected = verifications.find((task) => task.id === selectedId) || (isPhone ? null : verifications[0]) || null;
   const who = (task) => task?.assignee?.name || task?.assignee?.username || 'Someone';
   const isOwnWork = (task) => task.assigned_to === user?.id && userRole !== 'OWNER';
+  const sends = (task) => mayAll('CUSTOMERS_SEND') || (may('CUSTOMERS_SEND') && task.assigned_to !== user?.id);
   const ownWork = selected && isOwnWork(selected);
   const forMe = verifications.filter((task) => !isOwnWork(task)).length;
   const waitCount = (key) => verifications.filter((task) => waitOf(task).key === key).length;
@@ -140,18 +141,20 @@ export default function TaskVerifications() {
 
             <div className="flex flex-wrap items-center justify-end gap-2 border-t border-line p-4 max-lg:*:flex-1 sm:px-5">
               {ownWork ? (
-                <p className="mr-auto text-sm text-fg-3">You cannot review your own work. Another manager will.</p>
+                <p className="mr-auto text-sm text-fg-3">You cannot review your own work. Someone above you will.</p>
               ) : (
                 <>
                   <button type="button" onClick={() => { setRejectReason(''); setRejectTarget(selected); }} disabled={busy} className="ws-btn-secondary">
                     <X className="h-4 w-4" /> Send back
                   </button>
-                  <button type="button" onClick={() => handleReview(selected.id, 'APPROVE')} disabled={busy} className="ws-btn-secondary">
+                  <button type="button" onClick={() => handleReview(selected.id, 'APPROVE')} disabled={busy} className={sends(selected) ? 'ws-btn-secondary' : 'ws-btn-primary'}>
                     <Check className="h-4 w-4" /> Approve
                   </button>
-                  <button type="button" onClick={() => handleReview(selected.id, 'APPROVE', { customer: true })} disabled={busy} className="ws-btn-primary max-lg:min-h-12 max-lg:!basis-full">
-                    {busy && <Spinner className="w-4" />} Approve and send to customer
-                  </button>
+                  {sends(selected) && (
+                    <button type="button" onClick={() => handleReview(selected.id, 'APPROVE', { customer: true })} disabled={busy} className="ws-btn-primary max-lg:min-h-12 max-lg:!basis-full">
+                      {busy && <Spinner className="w-4" />} Approve and send to customer
+                    </button>
+                  )}
                 </>
               )}
             </div>
@@ -175,7 +178,7 @@ export default function TaskVerifications() {
         <>
         <Overview
           headline={forMe ? `${forMe} ${forMe === 1 ? 'task needs' : 'tasks need'} your decision` : 'Nothing here needs you'}
-          note={forMe < verifications.length ? `${verifications.length - forMe} of your own ${verifications.length - forMe === 1 ? 'is' : 'are'} with another manager.` : null}
+          note={forMe < verifications.length ? `${verifications.length - forMe} of your own ${verifications.length - forMe === 1 ? 'is' : 'are'} with someone above you.` : null}
           segments={Object.entries(WAIT).map(([key, meta]) => ({ key, ...meta, value: waitCount(key) }))}
           selected={waitCount(wait) ? wait : null}
           onSelect={setWait}

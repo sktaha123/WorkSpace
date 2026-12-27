@@ -51,12 +51,12 @@ function TaskRow({ task, open, showPerson, step, onOpen, onMove }) {
 }
 
 /** Tasks by stage, most urgent first. Finished work stays folded away until someone asks for it. */
-export default function TaskList({ tasks, openId, showPerson, decides, onOpen, onMove, older = 0, onOlder, empty }) {
+export default function TaskList({ tasks, openId, showPerson, decides, moves, onOpen, onMove, older = 0, onOlder, empty }) {
   const open = STAGES.filter((stage) => stage.id !== 'COMPLETED');
   const inStage = (id) => tasks.filter((task) => task.status === id)
     .sort((a, b) => String(a.deadline || '9999').localeCompare(String(b.deadline || '9999')));
   const done = tasks.filter((task) => task.status === 'COMPLETED');
-  const row = (task) => <TaskRow key={task.id} task={task} open={task.id === openId} showPerson={showPerson} step={nextStep(task, decides(task))} onOpen={onOpen} onMove={onMove} />;
+  const row = (task) => <TaskRow key={task.id} task={task} open={task.id === openId} showPerson={showPerson} step={nextStep(task, decides(task), moves(task))} onOpen={onOpen} onMove={onMove} />;
 
   if (!tasks.length && !older) {
     return (

@@ -13,6 +13,7 @@ import toast from 'react-hot-toast';
 import { shrinkPhoto } from '../utils/photo';
 import useUnsaved from '../hooks/useUnsaved';
 import SetupSection from '../components/settings/SetupSection';
+import PermissionsSection from '../components/settings/PermissionsSection';
 import HandOverSection from '../components/settings/HandOverSection';
 import CloseSection from '../components/settings/CloseSection';
 import StorageSection from '../components/settings/StorageSection';
@@ -35,8 +36,9 @@ const LOGO_PIXELS = 512 * 512;
 function Settings() {
   const { activeCompany, updateActiveCompany, refreshProfile } = useAuth();
   const companyId = activeCompany?.id;
-  // Owners and Admins edit the profile; the server enforces the same rule.
-  const { canEditCompanyProfile: canManage, isOwner } = usePermissions();
+  // The Owner decides who edits the profile (Permissions); the server enforces the same rule.
+  const { canEditCompanyProfile: canManage, mayAll, isOwner } = usePermissions();
+  const clearsFiles = mayAll('COMPANY_FILES');
 
   const [companyDetails, setCompanyDetails] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -132,7 +134,7 @@ function Settings() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!canManage) {
-      toast.error('Only owners and admins can change these details.');
+      toast.error('You can look at these details, not change them.');
       return;
     }
 
@@ -205,7 +207,7 @@ function Settings() {
         header={(
           <PageHeader
             title="Company profile"
-            description={canManage ? 'What people see about your company, inside Goalstrand and on its public page.' : 'Only owners and admins can change these details.'}
+            description={canManage ? 'What people see about your company, inside Goalstrand and on its public page.' : 'You can look at these details, not change them.'}
             actions={companyDetails?.is_verified ? (
               <span className="ws-badge ws-badge-green"><ShieldCheck className="h-4 w-4" /> Verified</span>
             ) : (
@@ -215,15 +217,17 @@ function Settings() {
         )}
         sections={[
           { id: 'setup', label: 'How you use it', hint: 'Which screens your team sees' },
+          { id: 'permissions', label: 'Permissions', hint: 'Who may do what' },
           { id: 'general', label: 'General', hint: 'Logo, name and what you do' },
           { id: 'contact', label: 'Contact', hint: 'Email, phone and website' },
           { id: 'location', label: 'Location', hint: 'Your address' },
           { id: 'links', label: 'Links', hint: 'LinkedIn, Instagram and others' },
-          ...(canManage ? [{ id: 'storage', label: 'File space', hint: 'How much photos and files take up' }] : []),
+          ...(clearsFiles ? [{ id: 'storage', label: 'File space', hint: 'How much photos and files take up' }] : []),
           ...(isOwner ? [{ id: 'hand-over', label: 'Hand over', hint: 'Make someone else the owner' }, { id: 'data', label: 'Company data', hint: 'Download everything in Excel' }, { id: 'close', label: 'Close the company', hint: 'For everyone in it' }] : []),
         ]}
       >
         <SetupSection canChange={isOwner} />
+        <PermissionsSection canChange={isOwner} />
 
         <form onSubmit={handleSubmit} onInvalidCapture={showWrong} id="company-profile-form">
           <SettingsSection id="general" title="General">
@@ -288,7 +292,7 @@ function Settings() {
           )}
         </form>
 
-        {canManage && <StorageSection companyId={companyId} />}
+        {clearsFiles && <StorageSection companyId={companyId} />}
 
         {isOwner && <HandOverSection people={people} />}
         {isOwner && <CloseSection />}
@@ -299,6 +303,6 @@ function Settings() {
 
 /** Company settings: only for those who can change them. */
 export default function CompanyProfile() {
-  const { canEditCompanyProfile } = usePermissions();
-  return canEditCompanyProfile ? <Settings /> : <AccessRestricted message="Company settings are for owners and admins." />;
+  const { may } = usePermissions();
+  return may('COMPANY_PROFILE') || may('COMPANY_FILES') ? <Settings /> : <AccessRestricted message="Company settings are for the people the owner chose." />;
 }

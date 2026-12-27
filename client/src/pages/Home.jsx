@@ -27,20 +27,22 @@ export default function Home() {
 
 function ManagerHome() {
   const { user, activeCompany } = useAuth();
-  const { canManage, isOwner, isAdmin, canInviteMembers } = usePermissions();
+  const { may, canInviteMembers, canCreateTask } = usePermissions();
+  const reviews = may('TASKS_APPROVE');
+  const customers = may('CUSTOMERS_SEND');
   const has = useFeatures();
   const goals = has('GOALS');
   const companyId = activeCompany?.id;
 
   const [data, setData] = useState(null);
   const [checkinFor, setCheckinFor] = useState(null);
-  const refresh = useCallback(() => loadHome(companyId, canManage, goals).then((next) => setData(mergeHome(next))), [companyId, canManage, goals]);
+  const refresh = useCallback(() => loadHome(companyId, { reviews, customers }, goals).then((next) => setData(mergeHome(next))), [companyId, reviews, customers, goals]);
 
   useEffect(() => {
     let cancelled = false;
-    openHome((next) => { if (!cancelled) setData(mergeHome(next)); }, companyId, canManage, goals);
+    openHome((next) => { if (!cancelled) setData(mergeHome(next)); }, companyId, { reviews, customers }, goals);
     return () => { cancelled = true; };
-  }, [companyId, canManage, goals]);
+  }, [companyId, reviews, customers, goals]);
   useLive(refresh, HOME_AREAS);
 
   if (!data) {
@@ -54,7 +56,7 @@ function ManagerHome() {
   const greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 18 ? 'Good afternoon' : 'Good evening';
   const firstName = String(user?.name || user?.username || '').split(' ')[0];
 
-  const items = doNext(data, user?.id, canManage, today);
+  const items = doNext(data, user?.id, true, today);
   const stuck = stuckTasks(data, user?.id);
   const urgent = items.filter((i) => i.urgent).length + stuck.length + (data.customers?.wrong.length || 0);
   const companyGoals = (data.objectives || []).filter((o) => o.level === 'COMPANY' && o.status !== 'ARCHIVED');
@@ -73,7 +75,7 @@ function ManagerHome() {
     goal: !goals || companyGoals.length > 0,
     task: (data.tasks || []).length > 0 || data.tasks?.older > 0,
   };
-  const showSetup = (isOwner || isAdmin)
+  const showSetup = canInviteMembers && canCreateTask
     && data.members !== null && data.objectives !== null && data.tasks !== null
     && !(done.people && done.goal && done.task);
 
@@ -98,7 +100,7 @@ function ManagerHome() {
     </section>
   );
   const stuckList = <><CustomerAnswers companyId={companyId} answers={data.customers} onChanged={refresh} />{stuck.length > 0 && <StuckList companyId={companyId} tasks={stuck} onChanged={refresh} />}<SuggestionList companyId={companyId} suggestions={data.suggestions} onChanged={refresh} /></>;
-  const evening = now.getHours() >= EVENING && <Link to="/dashboard/day" className="ws-btn-secondary mt-3 max-lg:min-h-12 max-lg:w-full"><ReportsIcon className="h-5 w-5" /> See how today went</Link>;
+  const evening = may('REPORTS_SEE') && now.getHours() >= EVENING && <Link to="/dashboard/day" className="ws-btn-secondary mt-3 max-lg:min-h-12 max-lg:w-full"><ReportsIcon className="h-5 w-5" /> See how today went</Link>;
   const checkin = <CheckinModal isOpen={Boolean(checkinFor)} onClose={() => setCheckinFor(null)} companyId={companyId} keyResult={checkinFor} onSaved={refresh} />;
 
   return (

@@ -1,5 +1,5 @@
 // Screens that belong together, shown as tabs under one title, the same name the sidebar uses. The sidebar highlights a section on any of its tabs.
-// `roles` only hides a tab; the server still enforces access. `feature` hides it in companies that turned it off (utils/levels.js).
+// `permission` (or `roles`) only hides a tab; the server still enforces access. `feature` hides it in companies that turned it off (utils/levels.js).
 export const SECTIONS = {
   inbox: {
     title: 'Inbox',
@@ -11,9 +11,9 @@ export const SECTIONS = {
   reports: {
     title: 'Reports',
     tabs: [
-      { label: 'Numbers', path: '/dashboard/reports', feature: 'REPORTS', roles: ['OWNER', 'ADMIN', 'MANAGER'] },
-      { label: 'Today', path: '/dashboard/day', roles: ['OWNER', 'ADMIN', 'MANAGER'] },
-      { label: 'Weekly summary', path: '/dashboard/week', feature: 'REPORTS', roles: ['OWNER', 'ADMIN', 'MANAGER'] },
+      { label: 'Numbers', path: '/dashboard/reports', feature: 'REPORTS', permission: 'REPORTS_SEE' },
+      { label: 'Today', path: '/dashboard/day', permission: 'REPORTS_SEE' },
+      { label: 'Weekly summary', path: '/dashboard/week', feature: 'REPORTS', permission: 'REPORTS_SEE' },
     ],
   },
   people: {
@@ -33,11 +33,15 @@ export const SECTIONS = {
   settings: {
     title: 'Settings',
     tabs: [
-      { label: 'Company profile', path: '/company-profile', roles: ['OWNER', 'ADMIN'] },
+      { label: 'Company profile', path: '/company-profile', permission: ['COMPANY_PROFILE', 'COMPANY_FILES'] },
       { label: 'Verification', path: '/company-verification', roles: ['OWNER'] },
     ],
   },
 };
+
+/** Whether this role may open a tab or a menu item. Of several permissions one is enough. `who` comes from usePermissions. */
+export const mayOpen = (entry, who) => (!entry.roles || entry.roles.includes(who.role))
+  && (!entry.permission || [].concat(entry.permission).some(who.may));
 
 export const sectionFor = (pathname) =>
   Object.values(SECTIONS).find(({ tabs }) => tabs.some((tab) => tab.path === pathname)) || null;

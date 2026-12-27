@@ -1,5 +1,6 @@
 const { supabaseAdmin } = require('../config/supabase');
-const { actorRole, isManager, canReviewOwn } = require('../utils/roles');
+const { actorRole, isManager } = require('../utils/roles');
+const { can, canForTask, canDeleteTask, taskRights, decidersFor } = require('../utils/permissions');
 const { findInCompany, canAccessTask, requireTask, areActiveMembers } = require('../utils/access');
 const { isHttpsUrl, isDay, isUuid, words } = require('../utils/input');
 const { allRows } = require('../utils/rows');
@@ -13,7 +14,7 @@ const { messageForTask, claimMessage, copyPhoto, showOnMessage, TAKEN } = requir
 const { readSteps, addSteps, inOrder, stepsLeft, MAX_STEP } = require('../utils/steps');
 const { sentForReview } = require('../utils/due');
 const { readGoalLink, withGoals } = require('../utils/goals');
-const { manages, departmentManagerOf } = require('../utils/departments');
+const { manages } = require('../utils/departments');
 const { privatePath, signPath, signMany, signTaskProofs, stripProof } = require('../utils/storage');
 const { storeFiles, dropFiles, taskFiles, answerRefusal } = require('../utils/company-files');
 
@@ -26,17 +27,6 @@ const MAX_TITLE = 200;
 const MAX_DESCRIPTION = 5000;
 const MAX_EFFORT = 5; // the CHECK on tasks.effort_points
 const MAX_REJECT_REASON_LENGTH = 2000;
-
-// Notification recipients: active managers of this company only.
-const activeManagerIds = async (companyId) => {
-  const { data } = await supabaseAdmin
-    .from('company_members')
-    .select('user_id')
-    .eq('company_id', companyId)
-    .eq('status', 'ACTIVE')
-    .in('role', ['OWNER', 'ADMIN', 'MANAGER']);
-  return (data || []).map((m) => m.user_id);
-};
 
 /** A deadline as a form sends it: a day, or a moment. Empty means none. */
 const isDeadline = (value) => !value || isDay(value) || (typeof value === 'string' && value.length < 40 && /^\d{4}-\d{2}-\d{2}T/.test(value) && !Number.isNaN(Date.parse(value)));
@@ -56,11 +46,11 @@ const tellAbout = (req, task, people, title, message, type, link = '/tasks') => 
 
 const nameOf = (req) => req.user.name || req.user.username || 'Someone';
 
-/** Work was sent: company managers and the assignee's department manager can look at it. */
+/** Work was sent: everyone who may approve it hears of it. */
 const tellReviewers = async (req, task) => {
   try {
-    const [managers, lead] = await Promise.all([activeManagerIds(req.company.id), departmentManagerOf(req.company.id, task.assigned_to)]);
-    await tellAbout(req, task, [...managers, lead], 'Work to approve', `${nameOf(req)} finished '${task.title}'.`, 'TASK_REVIEW', '/verifications');
+    const deciders = await decidersFor(req.company, 'TASKS_APPROVE', task.assigned_to, task.created_by);
+    await tellAbout(req, task, deciders, 'Work to approve', `${nameOf(req)} finished '${task.title}'.`, 'TASK_REVIEW', '/verifications');
   } catch (error) { // the work was sent; that must not look like a failure
     console.error('Tell reviewers:', error.message);
   }
@@ -132,6 +122,7 @@ exports.getTasks = async (req, res) => {
 
     const result = linked.map(t => ({
       ...t,
+      rights: taskRights(req, t),
       subtasks: inOrder(t.subtasks),
       sent_back: back[t.id] || null,
       assignee: profilesMap[t.assigned_to] || null,
@@ -193,6 +184,11 @@ exports.createTask = async (req, res) => {
 
     if (!(await areActiveMembers(req.company.id, [assignedTo]))) {
       return res.status(400).json({ success: false, message: 'Assignee must be an active member.' });
+    }
+
+    // Work that starts out finished would never be looked at.
+    if (['REVIEW', 'COMPLETED'].includes(status) && !canForTask(req, 'TASKS_APPROVE', { assigned_to: assignedTo, created_by: req.user.id })) {
+      return res.status(400).json({ success: false, message: 'A new task starts as to do or in progress.' });
     }
 
     // A department manager gives tasks to their own people, without a project or in one they belong to.
@@ -335,7 +331,7 @@ exports.createTask = async (req, res) => {
       `${nameOf(req)} gave you '${title}'${customer ? ` for ${customer}` : project ? ` in ${project.name}` : ''}.`, 'TASK_ASSIGNED');
     req.io?.to(`company_${req.company.id}`).emit('task_created', stripProof(task));
 
-    res.status(201).json({ success: true, message: 'Task created.', task, ...(note && { note }) });
+    res.status(201).json({ success: true, message: 'Task created.', task: { ...task, rights: taskRights(req, task) }, ...(note && { note }) });
   } catch (error) {
     if (suggestion) await reopen(suggestion);
     console.error('Create Task Error:', error.message);
@@ -377,7 +373,9 @@ exports.updateTaskStatus = async (req, res) => {
     const existingTask = await requireTask(req, res, taskId);
     if (!existingTask) return;
 
-    const manager = isManager(req) || manages(req, existingTask.assigned_to);
+    // What someone above gave you is your work, whatever your role: you do it, and they decide (utils/permissions.js).
+    const edits = canForTask(req, 'TASKS_GIVE', existingTask, { own: true });
+    const approves = canForTask(req, 'TASKS_APPROVE', existingTask);
     const isAssignee = existingTask.assigned_to === req.user.id;
     const isCreator = existingTask.created_by === req.user.id;
     const taskPerms = existingTask.permissions || {};
@@ -400,11 +398,12 @@ exports.updateTaskStatus = async (req, res) => {
 
     // B5: completing your own work, as anything but an Owner, goes to review.
     let finalStatus = status;
-    if (finalStatus === 'COMPLETED' && (!manager || (isAssignee && !canReviewOwn(req)))) {
-      finalStatus = 'REVIEW';
+    if (finalStatus === 'COMPLETED' && existingTask.status !== 'COMPLETED' && !approves) finalStatus = 'REVIEW';
+    if (existingTask.status === 'COMPLETED' && finalStatus && finalStatus !== 'COMPLETED' && !approves) {
+      return deny('This work was approved. Only someone who approves it can open it again.');
     }
 
-    if (!manager) {
+    if (!edits) {
       // "Changed" means present AND different, so unchanged form values are allowed.
       const changes = (value, current) =>
         value !== undefined && JSON.stringify(value) !== JSON.stringify(current);
@@ -418,7 +417,7 @@ exports.updateTaskStatus = async (req, res) => {
           || changes(effortPoints, existingTask.effort_points)) {
         return deny('Only managers can change those fields.');
       }
-      if (changes(finalStatus, existingTask.status)
+      if (changes(finalStatus, existingTask.status) && !approves
           && !((isAssignee || isCreator) && taskPerms.can_mark_complete !== false)) {
         return deny('You do not have permission to update task status.');
       }
@@ -431,6 +430,9 @@ exports.updateTaskStatus = async (req, res) => {
       if (changes(assignedTo, existingTask.assigned_to) && !taskPerms.can_reassign_task) {
         return deny('You do not have permission to reassign this task.');
       }
+    }
+    // Whoever approves the work may move it on as it is. Everyone else, also a manager with work of their own, shows it first.
+    if (!approves) {
       if (finalStatus === 'REVIEW' && existingTask.status !== 'REVIEW') {
         const left = await stepsLeft(existingTask);
         if (left) return res.status(400).json({ success: false, message: left });
@@ -445,7 +447,7 @@ exports.updateTaskStatus = async (req, res) => {
       }
     }
 
-    if (manager && !isManager(req) && assignedTo !== undefined
+    if (edits && !isManager(req) && assignedTo !== undefined
         && assignedTo !== existingTask.assigned_to && !manages(req, assignedTo)) {
       return deny('You can give tasks only to people in your department.');
     }
@@ -526,7 +528,7 @@ exports.updateTaskStatus = async (req, res) => {
 
     req.io?.to(`company_${req.company.id}`).emit('task_updated', stripProof(task));
     const [signedTask] = await signTaskProofs([task]);
-    res.status(200).json({ success: true, message: 'Task updated.', task: signedTask });
+    res.status(200).json({ success: true, message: 'Task updated.', task: { ...signedTask, rights: taskRights(req, task) } });
   } catch (error) {
     console.error('Update Task Error:', error.message);
     res.status(500).json({ success: false, message: 'Could not save task. Try again.' });
@@ -580,7 +582,8 @@ exports.createSubtask = async (req, res) => {
 
     const task = await requireTask(req, res, taskId);
     if (!task) return;
-    if (!isManager(req) && !manages(req, task.assigned_to) && task.permissions?.can_create_subtasks === false) {
+    const theirs = [task.assigned_to, task.created_by].includes(req.user.id) && task.permissions?.can_create_subtasks !== false;
+    if (!theirs && !canForTask(req, 'TASKS_GIVE', task, { own: true })) {
       return res.status(403).json({ success: false, message: 'You cannot add subtasks to this task.' });
     }
     if (assignedTo && !(await areActiveMembers(req.company.id, [assignedTo]))) {
@@ -631,9 +634,14 @@ exports.updateSubtask = async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid status.' });
     }
 
-    const decides = isManager(req) || manages(req, parent.assigned_to);
+    const approves = canForTask(req, 'TASKS_APPROVE', parent);
+    const decides = approves || canForTask(req, 'TASKS_GIVE', parent, { own: true });
+    if (!decides && ![parent.assigned_to, parent.created_by, existingSubtask.assigned_to].includes(req.user.id)) {
+      return res.status(403).json({ success: false, message: 'This is not your task.' });
+    }
     const allNeeded = Boolean(parent.permissions?.requires_steps);
-    if (allNeeded && !decides && status && ['REVIEW', 'COMPLETED'].includes(parent.status)) {
+    // Approved work stays approved: its steps would open it again.
+    if (status && ((parent.status === 'COMPLETED' && !approves) || (parent.status === 'REVIEW' && allNeeded && !decides))) {
       return res.status(409).json({ success: false, message: 'This work was already sent. Its steps cannot change now.' });
     }
     if (title && title !== existingSubtask.title && !decides && existingSubtask.created_by !== req.user.id) {
@@ -677,9 +685,7 @@ exports.updateSubtask = async (req, res) => {
           .single();
 
         // B5: finishing your own work, as anything but an Owner, goes to review.
-        const completesDirectly = manages(req, parent.assigned_to)
-          || (isManager(req) && (parent.assigned_to !== req.user.id || canReviewOwn(req)));
-        const targetStatus = completesDirectly ? 'COMPLETED' : 'REVIEW';
+        const targetStatus = approves ? 'COMPLETED' : 'REVIEW';
 
         // Same rule as updateTaskStatus: a task that requires proof of work cannot reach
         // review through its subtasks. The assignee must submit proof first.
@@ -728,12 +734,13 @@ exports.deleteSubtask = async (req, res) => {
     const parent = subtask && await findInCompany('tasks', subtask.task_id, req.company.id);
     if (!parent) return res.status(404).json({ success: false, message: 'Subtask not found.' });
 
-    const decides = isManager(req) || manages(req, parent.assigned_to);
-    if (!decides && ![subtask.created_by, subtask.assigned_to].includes(req.user.id)) {
+    const approves = canForTask(req, 'TASKS_APPROVE', parent);
+    const decides = approves || canForTask(req, 'TASKS_GIVE', parent, { own: true });
+    if (!decides && subtask.created_by !== req.user.id) {
       return res.status(403).json({ success: false, message: 'You do not have permission to delete this subtask.' });
     }
     // The same rule as for ticking a step.
-    if (!decides && parent.permissions?.requires_steps && ['REVIEW', 'COMPLETED'].includes(parent.status)) {
+    if ((parent.status === 'COMPLETED' && !approves) || (parent.status === 'REVIEW' && !decides && parent.permissions?.requires_steps)) {
       return res.status(409).json({ success: false, message: 'This work was already sent. Its steps cannot change now.' });
     }
 
@@ -756,11 +763,13 @@ exports.deleteTask = async (req, res) => {
   try {
     const { taskId } = req.params;
 
-    const task = await findInCompany('tasks', taskId, req.company.id, 'id, created_by');
-
-    // A department manager deletes only tasks they created.
-    if (!task || (!isManager(req) && task.created_by !== req.user.id)) {
+    const task = await findInCompany('tasks', taskId, req.company.id, 'id, created_by, assigned_to');
+    if (!task || !canAccessTask(req, task)) {
       return res.status(404).json({ success: false, message: 'Task not found.' });
+    }
+
+    if (!canDeleteTask(req, task)) {
+      return res.status(403).json({ success: false, message: 'Only the person who gave this task, or someone above, can delete it.' });
     }
 
     const files = await taskFiles(req.company.id, 'id', taskId);
@@ -829,7 +838,7 @@ exports.submitTaskVerification = async (req, res) => {
     if (!['TODO', 'IN_PROGRESS'].includes(existingTask.status)) {
       return res.status(409).json({ success: false, message: 'This task is already finished or with your manager.' });
     }
-    const left = isManager(req) || manages(req, existingTask.assigned_to) ? null : await stepsLeft(existingTask);
+    const left = canForTask(req, 'TASKS_APPROVE', existingTask) ? null : await stepsLeft(existingTask);
     if (left) return res.status(400).json({ success: false, message: left });
 
     // The photos were saved one by one as they were taken (photo.controller.js). Apps from before that send the
@@ -913,15 +922,12 @@ exports.reviewTaskVerification = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Task not found.' });
     }
 
-    if (existingTask.status !== 'REVIEW' && (isManager(req) || manages(req, existingTask.assigned_to))) return res.status(409).json({ success: false, message: ANSWERED });
-
-    // B5: nobody reviews their own work, except an Owner.
-    if (existingTask.assigned_to === req.user.id && !canReviewOwn(req)) {
-      return res.status(403).json({ success: false, message: 'You cannot review your own work.' });
+    // B5: nobody reviews their own work, except an Owner, and nobody that of someone on their step or above.
+    if (!canForTask(req, 'TASKS_APPROVE', existingTask)) {
+      if (!canAccessTask(req, existingTask)) return res.status(404).json({ success: false, message: 'Task not found.' });
+      return res.status(403).json({ success: false, message: existingTask.assigned_to === req.user.id ? 'You cannot review your own work.' : 'Someone above this person approves their work.' });
     }
-    if (!isManager(req) && !manages(req, existingTask.assigned_to)) {
-      return res.status(404).json({ success: false, message: 'Task not found.' });
-    }
+    if (existingTask.status !== 'REVIEW') return res.status(409).json({ success: false, message: ANSWERED });
 
     const isApproved = action === 'APPROVE';
     const finalStatus = isApproved ? 'COMPLETED' : 'IN_PROGRESS';
@@ -1003,10 +1009,12 @@ exports.getPendingVerifications = async (req, res) => {
       .eq('company_id', req.company.id)
       .eq('status', 'REVIEW')
       .order('updated_at', { ascending: false });
-    if (!isManager(req)) query = query.in('assigned_to', [...(req.team?.userIds || [])]);
-    const { data: tasks, error } = await query;
+    if (!can(req, 'TASKS_APPROVE')) query = query.in('assigned_to', [...(req.team?.userIds || [])]);
+    const { data: waiting, error } = await query;
 
     if (error) throw error;
+    // Their own waits here too, for someone else to decide.
+    const tasks = waiting.filter((t) => t.assigned_to === req.user.id || canForTask(req, 'TASKS_APPROVE', t));
 
     const photos = await photosOf((tasks || []).map((t) => t.id));
     const userIds = Array.from(new Set([
@@ -1025,6 +1033,7 @@ exports.getPendingVerifications = async (req, res) => {
 
     const result = (tasks || []).map(t => ({
       ...t,
+      can_decide: canForTask(req, 'TASKS_APPROVE', t),
       subtasks: inOrder(t.subtasks),
       photos: photos[t.id] || [],
       assignee: profilesMap[t.assigned_to] || null,

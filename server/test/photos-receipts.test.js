@@ -55,7 +55,7 @@ const T = uuid(50);
 const ROLES = { [OWN]: 'OWNER', [MAN]: 'MANAGER' };
 const call = async (handler, user, { params = {}, body = {}, file, query: q = {}, company = 'c', team = [] } = {}) => {
   const res = { status(c) { this.code = c; return this; }, json(b) { this.body = b; } };
-  await handler({ user: { id: user }, membership: { role: ROLES[user] || 'EMPLOYEE' }, team: { userIds: new Set(team) }, company: { id: company, name: 'Acme' }, params: { taskId: T, ...params }, body, query: q, file }, res);
+  await handler({ user: { id: user }, membership: { role: ROLES[user] || 'EMPLOYEE' }, seniors: new Set(), team: { userIds: new Set(team) }, company: { id: company, name: 'Acme' }, params: { taskId: T, ...params }, body, query: q, file }, res);
   return res;
 };
 const FILE = { originalname: 'Photo.jpg', mimetype: 'image/jpeg', size: 3, buffer: Buffer.from('abc') };

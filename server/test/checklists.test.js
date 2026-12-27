@@ -47,7 +47,7 @@ const id = (k) => `${String(k).repeat(8)}-0000-4000-8000-000000000000`;
 const [C, OWN, LEAD, ANA, TASK] = ['c', 1, 2, 3, 4].map(id);
 const call = async (handler, { user = OWN, role = 'OWNER', team = [], params = {}, body = {} } = {}) => {
   const res = { code: 200, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
-  await handler({ user: { id: user }, membership: { role }, company: { id: C }, team: { userIds: new Set(team), departmentIds: new Set() }, query: {}, params, body }, res);
+  await handler({ user: { id: user }, membership: { role }, seniors: new Set(), company: { id: C }, team: { userIds: new Set(team), departmentIds: new Set() }, query: {}, params, body }, res);
   return res;
 };
 const lead = { user: LEAD, role: 'EMPLOYEE', team: [ANA] };

@@ -42,7 +42,7 @@ const attendance = require('../controllers/attendance.controller');
 const ANA = '00000000-0000-4000-8000-00000000000a';
 const call = async (handler, { user = 'own', role = 'OWNER', team = [], ...more } = {}) => {
   const res = { status(c) { this.code = c; return this; }, json(b) { this.body = b; } };
-  await handler({ user: { id: user }, membership: { role }, company: { id: 'c' }, team: { userIds: new Set(team) }, query: {}, params: {}, body: {}, ...more }, res);
+  await handler({ user: { id: user }, membership: { role }, seniors: new Set(), company: { id: 'c' }, team: { userIds: new Set(team) }, query: {}, params: {}, body: {}, ...more }, res);
   return res;
 };
 const RULES = { company_id: 'c', casual_days: 12, sick_days: null, annual_days: 5, maternity_days: null, year_start_month: 1, saturday_off: false };

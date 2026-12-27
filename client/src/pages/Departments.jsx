@@ -25,7 +25,7 @@ export default function Departments() {
   const isPhone = useIsPhone();
   const { activeCompany, userRole } = useAuth();
   const companyId = activeCompany?.id;
-  const { canManageDepartments } = usePermissions();
+  const { canManageDepartments, canManageMembers } = usePermissions();
   // Owners are assigned from the Members page, not here.
   const roles = assignableRoles(userRole).filter((r) => r !== 'OWNER');
 
@@ -226,7 +226,7 @@ export default function Departments() {
               <ul className="divide-y divide-line">
                 {members.map((m) => {
                   const prof = m.profile || {};
-                  const editable = canManageDepartments && m.role !== 'OWNER' && (roles.includes('ADMIN') || m.role !== 'ADMIN');
+                  const editable = canManageMembers && m.role !== 'OWNER' && (roles.includes('ADMIN') || m.role !== 'ADMIN');
                   return (
                     <li key={m.id || m.user_id} className="flex items-center gap-3 px-4 py-3 sm:px-5">
                       <Avatar name={prof.name || prof.username} src={prof.avatar_url} size="md" />

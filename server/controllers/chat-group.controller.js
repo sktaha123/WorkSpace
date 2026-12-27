@@ -2,7 +2,8 @@
 // those of them who are in a group look after it.
 const { supabaseAdmin } = require('../config/supabase');
 const { requireChat, findChat, areActiveMembers, chatMemberIds } = require('../utils/access');
-const { isManager, MANAGER_ROLES } = require('../utils/roles');
+const { can } = require('../utils/permissions');
+const { rolesWith } = require('../config/permissions');
 const { isUuid } = require('../utils/input');
 const { tellApps, clearChat } = require('../utils/chat-people');
 const { tell } = require('../utils/notify');
@@ -27,15 +28,15 @@ const requireGroup = async (req, res, { manage = false } = {}) => {
   const chat = await requireChat(req, res, req.params.chatId);
   if (!chat) return null;
   if (chat.type !== 'GROUP') { refuse(res, 400, 'This chat is not a group.'); return null; }
-  if (manage && !isManager(req)) { refuse(res, 403, 'Only an Owner, Admin or Manager can change a group.'); return null; }
+  if (manage && !can(req, 'CHAT_GROUPS')) { refuse(res, 403, 'You cannot change a group.'); return null; }
   return chat;
 };
 
 /** A group nobody can look after could never be changed again. */
-const hasManager = async (companyId, userIds) => {
+const hasManager = async (company, userIds) => {
   if (!userIds.length) return false;
   const { count, error } = await supabaseAdmin.from('company_members').select('id', { count: 'exact', head: true })
-    .eq('company_id', companyId).eq('status', 'ACTIVE').in('user_id', userIds).in('role', MANAGER_ROLES);
+    .eq('company_id', company.id).eq('status', 'ACTIVE').in('user_id', userIds).in('role', rolesWith(company, 'CHAT_GROUPS'));
   if (error) throw error;
   return count > 0;
 };
@@ -66,7 +67,7 @@ const answer = async (req, res, code, chatId, message) => {
 /** Body: { name, members: [user ids] }. Whoever makes it is in it. */
 exports.createGroup = async (req, res) => {
   try {
-    if (!isManager(req)) return refuse(res, 403, 'Only an Owner, Admin or Manager can make a group.');
+    if (!can(req, 'CHAT_GROUPS')) return refuse(res, 403, 'You cannot make a group.');
     const name = nameFrom(req.body.name);
     if (!name) return refuse(res, 400, `Give the group a name of up to ${NAME_LENGTH} letters.`);
     const others = idsFrom(req.body.members)?.filter((id) => id !== req.user.id);
@@ -120,8 +121,8 @@ exports.leaveGroup = async (req, res) => {
     const chat = await requireGroup(req, res);
     if (!chat) return undefined;
     const others = chatMemberIds(chat).filter((id) => id !== req.user.id);
-    if (isManager(req) && !(await hasManager(req.company.id, others))) {
-      return refuse(res, 409, 'You are the only one who can look after this group. Add another manager first, or delete the group.');
+    if (can(req, 'CHAT_GROUPS') && !(await hasManager(req.company, others))) {
+      return refuse(res, 409, 'You are the only one who can look after this group. Add someone else who can first, or delete the group.');
     }
     await removePeople(chat.id, [req.user.id]);
     tellApps(req.io, chat.id, [req.user.id], true);

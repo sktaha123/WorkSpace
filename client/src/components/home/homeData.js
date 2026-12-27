@@ -16,20 +16,21 @@ export const dayKey = (date) => `${date.getFullYear()}-${String(date.getMonth() 
 export const timeOf = (value) => (value ? new Date(value).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '');
 export const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
 
-/** Everything Home shows, from the same endpoints the other screens use. A failed part is null, not empty. Without `goals` those are not read. */
-export async function loadHome(companyId, canReview, goals = true) {
+/** Everything Home shows, from the same endpoints the other screens use. A failed part is null, not empty. `reviews` and `customers`: whether this person
+ * approves work, and hears what customers say. Without `goals` those are not read. */
+export async function loadHome(companyId, { reviews, customers: answers }, goals = true) {
   const asked = question();
   const part = (promise) => promise.catch((err) => { console.error('Home:', err); return null; });
   const [tasks, mine, verifications, leaves, attendance, company, cycles, projects, customers, suggestions, holidays] = await Promise.all([
     part(API.get(`/companies/${companyId}/tasks`, { params: { finished: 'recent' } }).then((r) => Object.assign(r.data.tasks || [], { older: r.data.older }))),
     goals ? part(okrApi.getMine(companyId).then((r) => r.keyResults || [])) : [],
-    canReview ? part(API.get(`/companies/${companyId}/tasks/verifications/pending`).then((r) => r.data.verifications || [])) : [],
+    reviews ? part(API.get(`/companies/${companyId}/tasks/verifications/pending`).then((r) => r.data.verifications || [])) : [],
     part(API.get(`/companies/${companyId}/attendance/leaves`).then((r) => r.data.leaves || [])),
     part(API.get(`/companies/${companyId}/attendance`).then((r) => r.data.attendances || [])),
     part(API.get(`/companies/${companyId}`).then((r) => r.data.company?.company_members || [])),
     goals ? part(okrApi.listCycles(companyId).then((r) => r.cycles || [])) : [],
     part(API.get(`/companies/${companyId}/projects`).then((r) => r.data.projects || [])),
-    canReview ? part(API.get(`/companies/${companyId}/tasks/receipts`).then((r) => r.data)) : { wrong: [], good: [] },
+    answers ? part(API.get(`/companies/${companyId}/tasks/receipts`).then((r) => r.data)) : { wrong: [], good: [] },
     part(API.get(`/companies/${companyId}/tasks/suggestions`).then((r) => r.data)),
     part(API.get(`/companies/${companyId}/attendance/holidays`).then((r) => r.data.holidays || [])),
   ]);
@@ -56,8 +57,8 @@ export const mergeHome = (next) => (prev) => (prev ? Object.fromEntries(Object.e
 
 export const HOME_AREAS = ['tasks', 'projects', 'okrs', 'attendance', 'company', 'departments'];
 
-/** What this person should do, most urgent first. */
-export function doNext(data, userId, canReview, today) {
+/** What this person should do, most urgent first. `leads`: also the late work of others. */
+export function doNext(data, userId, leads, today) {
   const items = [];
   const myTasks = (data.tasks || []).filter((t) => t.assigned_to === userId && t.status !== 'COMPLETED' && t.status !== 'REVIEW');
 
@@ -85,7 +86,7 @@ export function doNext(data, userId, canReview, today) {
     }));
 
   // Late work of the others: whoever runs the team hears of it here, not only in Reports. Stuck work has its own list.
-  const teamLate = canReview ? (data.tasks || []).filter((t) => t.assigned_to && t.assigned_to !== userId && !t.stuck_reason
+  const teamLate = leads ? (data.tasks || []).filter((t) => t.assigned_to && t.assigned_to !== userId && !t.stuck_reason
     && (t.status === 'TODO' || t.status === 'IN_PROGRESS') && t.deadline && String(t.deadline).slice(0, 10) < today) : [];
   if (teamLate.length) {
     const nameOf = (id) => data.members?.find((m) => m.user_id === id)?.profiles?.name;
@@ -97,16 +98,17 @@ export function doNext(data, userId, canReview, today) {
     });
   }
 
-  if (canReview && data.verifications?.length) {
+  const reviews = (data.verifications || []).filter((t) => t.can_decide !== false);
+  if (reviews.length) {
     items.push({
       key: 'reviews', rank: 3, urgent: true, icon: ReviewIcon, to: '/verifications', sort: '',
-      title: `Review ${plural(data.verifications.length, 'task', 'tasks')}`,
-      meta: data.verifications.slice(0, 2).map((t) => t.title).join(', '),
+      title: `Review ${plural(reviews.length, 'task', 'tasks')}`,
+      meta: reviews.slice(0, 2).map((t) => t.title).join(', '),
       tag: null,
     });
   }
 
-  const pendingLeaves = canReview ? (data.leaves || []).filter((l) => l.status === 'PENDING' && l.user_id !== userId) : [];
+  const pendingLeaves = (data.leaves || []).filter((l) => l.user_id !== userId && l.can_decide);
   if (pendingLeaves.length) {
     items.push({
       key: 'leaves', rank: 3, urgent: true, icon: LeaveIcon, to: '/leaves', sort: '',

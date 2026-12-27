@@ -1,7 +1,7 @@
 // Checklists: steps written once and put on many tasks (docs/checklists.md). For whoever may give out tasks.
 const { supabaseAdmin } = require('../config/supabase');
 const { isUuid } = require('../utils/input');
-const { isManager } = require('../utils/roles');
+const { can } = require('../utils/permissions');
 const { readSteps } = require('../utils/steps');
 
 const MAX_NAME = 80;
@@ -30,13 +30,13 @@ const readList = (body) => {
 };
 
 /** A department manager uses every list, but changes only the ones they made. */
-const own = (req, query) => (isManager(req) ? query : query.eq('created_by', req.user.id));
+const own = (req, query) => (can(req, 'TASKS_GIVE') ? query : query.eq('created_by', req.user.id));
 
 // GET /tasks/checklists
 exports.getChecklists = async (req, res) => {
   try {
     const checklists = await run(supabaseAdmin.from('checklists').select(FIELDS).eq('company_id', req.company.id).order('name'));
-    res.status(200).json({ success: true, checklists: checklists.map((c) => ({ ...c, can_change: isManager(req) || c.created_by === req.user.id })) });
+    res.status(200).json({ success: true, checklists: checklists.map((c) => ({ ...c, can_change: can(req, 'TASKS_GIVE') || c.created_by === req.user.id })) });
   } catch (error) { failed(res, error, 'The checklists did not load.'); }
 };
 

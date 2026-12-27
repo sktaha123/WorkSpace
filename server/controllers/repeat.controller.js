@@ -1,5 +1,5 @@
 const { supabaseAdmin } = require('../config/supabase');
-const { isManager } = require('../utils/roles');
+const { can } = require('../utils/permissions');
 const { findInCompany, areActiveMembers } = require('../utils/access');
 const { manages } = require('../utils/departments');
 const { clock } = require('../utils/clock');
@@ -12,7 +12,7 @@ const MAX_TITLE = 200; // as for a task
 /** Company managers change every repeat, a department manager those they made, as with deleting tasks. */
 const requireRepeat = async (req, res) => {
   const repeat = await findInCompany('task_repeats', req.params.repeatId, req.company.id);
-  if (repeat && (isManager(req) || repeat.created_by === req.user.id)) return repeat;
+  if (repeat && (can(req, 'TASKS_GIVE') || repeat.created_by === req.user.id)) return repeat;
   res.status(404).json({ success: false, message: 'Repeating task not found.' });
   return null;
 };
@@ -29,7 +29,7 @@ exports.getRepeats = async (req, res) => {
   try {
     let query = supabaseAdmin.from('task_repeats').select('*, projects(id, name)')
       .eq('company_id', req.company.id).order('next_due', { ascending: true });
-    if (!isManager(req)) query = query.eq('created_by', req.user.id);
+    if (!can(req, 'TASKS_GIVE')) query = query.eq('created_by', req.user.id);
     const { data: repeats, error } = await query;
     if (error) throw error;
 
@@ -68,7 +68,7 @@ exports.updateRepeat = async (req, res) => {
     }
     if (assignedTo !== undefined) {
       if (!(await areActiveMembers(req.company.id, [assignedTo]))) return refuse('Assignee must be an active member.');
-      if (!isManager(req) && !manages(req, assignedTo)) return refuse('You can give tasks only to people in your department.', 403);
+      if (!can(req, 'TASKS_GIVE') && !manages(req, assignedTo)) return refuse('You can give tasks only to people in your department.', 403);
       changes.assigned_to = assignedTo;
     }
     if (paused !== undefined) {

@@ -88,7 +88,10 @@ export default function RealtimeChat() {
   const [caughtUp, setCaughtUp] = useState(null); // the conversation whose newest page is here
   const ask = useConfirm();
   const navigate = useNavigate();
-  const { canManage } = usePermissions();
+  const { canManage, mayAll } = usePermissions();
+  const makesGroups = mayAll('CHAT_GROUPS');
+  const writesNews = mayAll('CHAT_NEWS');
+  const pinsAndPolls = mayAll('CHAT_PIN');
   const [adding, setAdding] = useState(null); // 'menu' | 'task' | 'poll': what is being added to the conversation
   const [taskFrom, setTaskFrom] = useState(null); // the message a task is being made from
 
@@ -640,8 +643,8 @@ export default function RealtimeChat() {
     : isDirect ? (onlineUserIds.has(activeChat.recipient_user_id) ? 'Online' : 'Only the two of you')
     : `${isNews ? 'Company news, ' : activeChat.type === 'PROJECT' ? 'Project, ' : ''}${present.length} ${present.length === 1 ? 'person' : 'people'}${online > 1 ? `, ${online} online` : ''}`;
   const seen = reads[activeId];
-  const mayPin = isDirect || canManage;
-  const mayWrite = !isNews || canManage;
+  const mayPin = isDirect || pinsAndPolls;
+  const mayWrite = !isNews || writesNews;
   const menuMessage = messages.find((m) => m.id === menuId);
   const nameOf = (id) => teamMembers.find((m) => m.user_id === id)?.profiles?.name || 'Team member';
 
@@ -664,8 +667,8 @@ export default function RealtimeChat() {
           results={found}
           onOpen={openChat}
           onOpenPerson={handleOpenDM}
-          onNewGroup={canManage ? () => setGroupView('new') : null}
-          writesNews={canManage}
+          onNewGroup={makesGroups ? () => setGroupView('new') : null}
+          writesNews={writesNews}
           onRetry={() => { setListState('loading'); fetchChatsAndMembers(); }}
         />
       )}
@@ -726,7 +729,7 @@ export default function RealtimeChat() {
         <div className="w-fit empty:hidden" aria-live="polite">
           <TypingBubble names={typing[activeId] || []} />
         </div>
-        {!mayWrite ? <p className="ws-glass rounded-[26px] border border-line px-4 py-3.5 text-center text-sm text-fg-2">Only the owner, admins and managers write here.</p> : (
+        {!mayWrite ? <p className="ws-glass rounded-[26px] border border-line px-4 py-3.5 text-center text-sm text-fg-2">You can read here, not write.</p> : (
         <form onSubmit={handleSendMessage} className="ws-glass relative rounded-[26px] border border-line-strong shadow-[0_4px_20px_rgb(0_0_0/0.08)] transition-colors focus-within:border-fg-3">
           <MentionList people={mention.list} active={mention.active} onPick={mention.pick} />
           {draft && (
@@ -784,7 +787,7 @@ export default function RealtimeChat() {
         direct={isDirect}
         viewers={menuMessage ? seenBy(seen, menuMessage).map(nameOf) : []}
         members={seen?.members || 0}
-        makesTasks={canManage}
+        makesTasks={mayAll('TASKS_GIVE')}
         mayWrite={mayWrite}
         pin={!mayPin ? null : pinnedIds.has(menuId) ? 'unpin' : 'pin'}
         onReact={(emoji) => { setMenuId(null); handleToggleReaction(menuId, emoji); }}
@@ -810,13 +813,13 @@ export default function RealtimeChat() {
           people={workspace.people}
           departments={workspace.departments}
           failed={workspace.failed}
-          canManage={canManage}
+          canManage={makesGroups}
           onChanged={keepChat}
           onGone={() => { setGroupView(null); if (isPhone) closeChat(); forgetChat(activeId); fetchChatsAndMembers(); announceChange('chat'); }}
           onClose={() => setGroupView(null)}
         />
       )}
-      {adding === 'menu' && <AddMenu polls={canManage && !isDirect} onClose={() => setAdding(null)} onPick={(kind) => { if (kind === 'files') { setAdding(null); chooseFiles(files.add); } else setAdding(kind); }} />}
+      {adding === 'menu' && <AddMenu polls={pinsAndPolls && !isDirect} onClose={() => setAdding(null)} onPick={(kind) => { if (kind === 'files') { setAdding(null); chooseFiles(files.add); } else setAdding(kind); }} />}
       {adding === 'task' && <ShareTask companyId={companyId} chatName={isDirect ? 'this chat' : activeChat.name} onPick={(task) => sendCard(task.title, { task })} onClose={() => setAdding(null)} />}
       {adding === 'poll' && <NewPoll onSend={(question, options) => sendCard(question, { poll: { options } })} onClose={() => setAdding(null)} />}
       {taskFrom && (

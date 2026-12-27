@@ -2,7 +2,7 @@
 // Being a department manager is a position (departments.manager_id), not a company role: the
 // person stays an Employee, and these powers reach only the members of the departments they manage.
 const { supabaseAdmin } = require('../config/supabase');
-const { actorRole, isManager } = require('./roles');
+const { actorRole } = require('./roles');
 
 const nobody = () => ({ departmentIds: new Set(), userIds: new Set() });
 
@@ -25,10 +25,21 @@ const loadTeam = async (companyId, userId) => {
   };
 };
 
-/** Middleware, after checkCompanyAccess. Company managers need no team: their role covers everyone. */
+/** The others on the same step as this Admin or Manager, or above: people they do not decide about. An Owner decides about everyone. */
+const loadSeniors = async (companyId, userId, role) => {
+  if (!['ADMIN', 'MANAGER'].includes(role)) return new Set();
+  const { data, error } = await supabaseAdmin.from('company_members').select('user_id').eq('company_id', companyId)
+    .eq('status', 'ACTIVE').in('role', role === 'ADMIN' ? ['OWNER', 'ADMIN'] : ['OWNER', 'ADMIN', 'MANAGER']);
+  if (error) throw error;
+  return new Set(data.map((m) => m.user_id).filter((id) => id !== userId));
+};
+
+/** Middleware, after checkCompanyAccess: whose work and leave this person decides about (utils/permissions.js). */
 const withTeam = async (req, res, next) => {
   try {
-    req.team = actorRole(req) === 'EMPLOYEE' ? await loadTeam(req.company.id, req.user.id) : nobody();
+    const role = actorRole(req);
+    req.team = role === 'EMPLOYEE' ? await loadTeam(req.company.id, req.user.id) : nobody();
+    req.seniors = await loadSeniors(req.company.id, req.user.id, role);
     next();
   } catch (error) {
     console.error('Load team error:', error.message);
@@ -38,13 +49,6 @@ const withTeam = async (req, res, next) => {
 
 /** True when the caller is the department manager of this person. */
 const manages = (req, userId) => Boolean(req.team?.userIds.has(userId));
-
-/** Company managers, or someone who manages a department. Use after withTeam. */
-const requireLead = (req, res, next) => (
-  isManager(req) || req.team?.departmentIds.size
-    ? next()
-    : res.status(403).json({ success: false, message: 'Permission denied.' })
-);
 
 /** The manager of this person's department, when that is someone else. */
 const departmentManagerOf = async (companyId, userId) => {
@@ -58,4 +62,4 @@ const departmentManagerOf = async (companyId, userId) => {
   return department?.manager_id && department.manager_id !== userId ? department.manager_id : null;
 };
 
-module.exports = { loadTeam, withTeam, manages, requireLead, departmentManagerOf };
+module.exports = { loadTeam, loadSeniors, withTeam, manages, departmentManagerOf };

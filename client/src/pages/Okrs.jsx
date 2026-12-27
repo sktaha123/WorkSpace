@@ -55,9 +55,9 @@ const LAYOUTS = [{ value: 'LIST', label: 'List' }, { value: 'MAP', label: 'Map' 
 
 export default function Okrs() {
   const { user, activeCompany } = useAuth();
-  const { role, isOwner, isAdmin, canCreateGoals } = usePermissions();
+  const { goalRole, isOwner, mayAll, canCreateGoals } = usePermissions();
   const companyId = activeCompany?.id;
-  const canManageCycles = isOwner || isAdmin;
+  const canManageCycles = mayAll('GOALS_COMPANY');
 
   const [cycles, setCycles] = useState([]);
   const [cycleId, setCycleId] = useState(null);
@@ -180,7 +180,7 @@ export default function Okrs() {
     if (!canCreateGoals) { /* employees do not create goals */ }
     else if (cycle && (!closed || ownerOverride)) openCreate();
     else if (!cycle && canManageCycles) setShowCycles(true);
-    else toast('An owner or admin needs to start a goal cycle first.');
+    else toast('Your company has no goal cycle yet.');
     navigate(location.pathname, { replace: true, state: null });
   }, [location.state, cyclesLoaded, state.loading]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -263,7 +263,7 @@ export default function Okrs() {
       ) : cycles.length === 0 ? (
         <EmptyState
           title="No goal cycle yet"
-          body={canManageCycles ? 'Create a cycle, such as a quarter, to start setting goals.' : 'An owner or admin needs to create a goal cycle first.'}
+          body={canManageCycles ? 'Create a cycle, such as a quarter, to start setting goals.' : 'Your company has no goal cycle yet. Whoever sets company goals creates it.'}
         >
           {canManageCycles && (
             <button type="button" className="ws-btn-primary" onClick={() => setShowCycles(true)}>
@@ -309,7 +309,7 @@ export default function Okrs() {
       )}
       <ObjectiveFormModal
         isOpen={showForm} onClose={() => setShowForm(false)} companyId={companyId} cycleId={cycleId}
-        role={role} currentUserId={user?.id}
+        role={goalRole} currentUserId={user?.id}
         members={lookups.members} departments={lookups.departments} candidateParents={objectives}
         onSaved={reload}
       />

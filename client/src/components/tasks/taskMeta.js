@@ -61,8 +61,11 @@ export const tickedAt = ({ done_at: at }) => {
   return time.toDateString() === new Date().toDateString() ? clock : `${time.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}, ${clock}`;
 };
 
-/** The one step that comes next, or null when it is someone else's move. `decides`: may approve this task outright. */
-export function nextStep(task, decides) {
+/**
+ * The one step that comes next, or null when it is someone else's move. `decides`: may approve this task
+ * outright. `moves`: may change where it stands at all; someone else's task is only to look at. */
+export function nextStep(task, decides, moves = true) {
+  if (!moves) return null;
   if (task.status === 'TODO') return { label: 'Start', status: 'IN_PROGRESS' };
   if (task.status === 'IN_PROGRESS') return decides ? { label: 'Mark done', status: 'COMPLETED' } : { label: 'Send for review', status: 'REVIEW' };
   return null;

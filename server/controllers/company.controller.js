@@ -4,13 +4,14 @@ const { announce } = require('../utils/live');
 const { tell } = require('../utils/notify');
 const crypto = require('crypto');
 const {
-  COMPANY_ROLES, isOwnerOrAdmin, canAssign, canManage, roleChangeError, actorRole,
+  COMPANY_ROLES, can, canAssign, canManage, roleChangeError, actorRole,
 } = require('../utils/roles');
 const {
   isUuid, escapeLike, hasStar, toSearchTerm, safeFileName, words,
 } = require('../utils/input');
 const { departmentInCompany, redactCompany, redactMemberships } = require('../utils/access');
 const { COMPANY_TYPES, normalizeEnum, upper } = require('../utils/enums');
+const { changed } = require('../config/permissions');
 const { setupColumns } = require('../config/levels');
 const { evictFromCompany } = require('../src/socket');
 
@@ -149,15 +150,29 @@ exports.updateSetup = async (req, res) => {
   }
 };
 
+// PATCH /api/companies/:companyId/permissions  { changes: { LEAVE_DECIDE: 'ADMIN' } }: who may do what (docs/permissions.md).
+exports.updatePermissions = async (req, res) => {
+  try {
+    const { error: invalid, value } = changed(req.company, req.body.changes);
+    if (invalid) return res.status(400).json({ success: false, message: invalid });
+    const { data: company, error } = await supabaseAdmin
+      .from('companies')
+      .update({ permissions: value, updated_at: new Date().toISOString() })
+      .eq('id', req.company.id)
+      .select('id, permissions')
+      .single();
+    if (error) throw error;
+    res.status(200).json({ success: true, company });
+  } catch (error) {
+    console.error('Update Permissions Error:', error.message);
+    res.status(500).json({ success: false, message: 'Could not save this. Try again.' });
+  }
+};
+
 // PUT /api/companies/:companyId/profile
 exports.updateCompanyProfile = async (req, res) => {
   try {
     const { name, companyType, employeeCount, socialLinks } = req.body;
-
-    // Check RBAC permission (OWNER or ADMIN)
-    if (!isOwnerOrAdmin(req)) {
-      return res.status(403).json({ success: false, message: 'Permission denied. Only company admins can update profile.' });
-    }
 
     const updates = { updated_at: new Date().toISOString() };
 
@@ -602,7 +617,7 @@ exports.removeMember = async (req, res) => {
   }
 };
 
-// GET /api/companies/:companyId/invitations   (Owner / Admin / Manager, read only)
+// GET /api/companies/:companyId/invitations   (whoever invites)
 exports.getPendingInvitations = async (req, res) => {
   try {
     const { data: invitations, error } = await supabaseAdmin

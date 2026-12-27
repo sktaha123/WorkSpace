@@ -1,5 +1,7 @@
 # Stage 5-2: department managers and department tasks
 
+What they may do now is chosen by the Owner: see docs/permissions.md.
+
 Status (2026-12-13): 5-2a is built, with the recommended decisions 1 to 4. 5-2b is proposed and migration 16 is not applied. It expands stage 5-2 of
 [phase-5-project-first-plan.md](phase-5-project-first-plan.md).
 

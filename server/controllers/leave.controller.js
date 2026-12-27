@@ -1,5 +1,5 @@
 const { supabaseAdmin } = require('../config/supabase');
-const { actorRole, isManager } = require('../utils/roles');
+const { can, canFor } = require('../utils/permissions');
 const { LEAVE_TYPES, normalizeEnum, upper } = require('../utils/enums');
 const { isUuid } = require('../utils/input');
 const { clock } = require('../utils/clock');
@@ -43,7 +43,7 @@ exports.getBalances = async (req, res) => {
     if (members.error) throw members.error;
     const ids = members.data.map((m) => m.user_id);
     const isMine = (id) => id === req.user.id;
-    const theirs = ids.filter((id) => !isMine(id) && (isManager(req) || req.team?.userIds.has(id)));
+    const theirs = ids.filter((id) => !isMine(id) && (canFor(req, 'LEAVE_DECIDE', id) || can(req, 'LEAVE_RULES')));
     const shown = [...theirs, ...ids.filter(isMine)];
 
     const { today } = clock();
@@ -61,7 +61,7 @@ exports.getBalances = async (req, res) => {
       year,
       me: shown.some(isMine) ? types(req.user.id) : null,
       people: profiles.data
-        .map((p) => ({ id: p.id, name: p.name, avatar_url: p.avatar_url, types: types(p.id), ...(actorRole(req) === 'OWNER' ? { own: own(p.id) } : {}) }))
+        .map((p) => ({ id: p.id, name: p.name, avatar_url: p.avatar_url, types: types(p.id), ...(canFor(req, 'LEAVE_RULES', p.id) ? { own: own(p.id) } : {}) }))
         .sort((a, b) => String(a.name).localeCompare(String(b.name))),
     });
   } catch (error) { fail(res, error, 'Could not load the days left.'); }
@@ -106,6 +106,7 @@ exports.savePerson = async (req, res) => {
   const { userId } = req.params;
   const { value, error: wrong } = readDays(req.body.days);
   if (wrong) return res.status(400).json({ success: false, message: wrong });
+  if (!canFor(req, 'LEAVE_RULES', userId)) return res.status(403).json({ success: false, message: 'You cannot change the days of this person.' });
   try {
     const { data: member, error: memberError } = isUuid(userId)
       ? await supabaseAdmin.from('company_members').select('user_id').eq('company_id', req.company.id).eq('user_id', userId).eq('status', 'ACTIVE').maybeSingle()

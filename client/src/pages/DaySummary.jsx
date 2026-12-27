@@ -184,8 +184,8 @@ function Tomorrow({ due, away, holiday }) {
 
 /** One day on one screen, for owners, admins and managers (docs/day-summary.md). The evening alert opens it. */
 export default function DaySummary() {
-  const { canManage } = usePermissions();
-  return canManage ? <Summary /> : <AccessRestricted message="This page is for owners, admins and managers." />;
+  const { may } = usePermissions();
+  return may('REPORTS_SEE') ? <Summary /> : <AccessRestricted message="This page is for people who see reports. The owner decides who that is." />;
 }
 
 function Summary() {

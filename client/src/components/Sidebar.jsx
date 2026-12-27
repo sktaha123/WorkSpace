@@ -6,7 +6,7 @@ import { usePermissions } from '../hooks/usePermissions';
 import useFeatures from '../hooks/useFeatures';
 import { useCounts } from '../context/liveStore';
 import useSwitchCompany from '../hooks/useSwitchCompany';
-import { needsCompany, SECTIONS } from '../utils/sections';
+import { needsCompany, SECTIONS, mayOpen } from '../utils/sections';
 import Avatar from './ui/Avatar';
 import AppearancePanel from './ui/AppearancePanel';
 import {
@@ -22,17 +22,17 @@ const GROUPS = [
     title: 'Plan',
     items: [
       { label: 'Goals', path: '/okrs', icon: GoalsIcon, tourClass: 'tour-okrs', feature: 'GOALS' },
-      { label: 'Reports', path: '/dashboard/reports', icon: ReportsIcon, section: 'reports', roles: ['OWNER', 'ADMIN', 'MANAGER'], feature: 'REPORTS' },
+      { label: 'Reports', path: '/dashboard/reports', icon: ReportsIcon, section: 'reports', permission: 'REPORTS_SEE', feature: 'REPORTS' },
     ],
   },
   {
     title: 'Work',
     items: [
-      { label: 'Today', path: '/dashboard/day', icon: ReportsIcon, roles: ['OWNER', 'ADMIN', 'MANAGER'], without: 'REPORTS' }, // otherwise a tab of Reports
+      { label: 'Today', path: '/dashboard/day', icon: ReportsIcon, permission: 'REPORTS_SEE', without: 'REPORTS' }, // otherwise a tab of Reports
       { label: 'My work', path: '/tasks', icon: TasksIcon, tourClass: 'tour-tasks' },
       { label: 'Calendar', path: '/calendar', icon: CalendarIcon },
       { label: 'Projects', employeeLabel: 'My projects', path: '/projects', icon: ProjectsIcon, tourClass: 'tour-projects', feature: 'PROJECTS' },
-      { label: 'Reviews', path: '/verifications', icon: ReviewIcon, badge: 'reviews', reviewers: true },
+      { label: 'Reviews', path: '/verifications', icon: ReviewIcon, badge: 'reviews', permission: 'TASKS_APPROVE' },
     ],
   },
   {
@@ -46,7 +46,7 @@ const GROUPS = [
 ];
 const FOOTER = [
   { label: 'Inbox', path: '/notifications', icon: BellIcon, section: 'inbox', badge: 'inbox' },
-  { label: 'Settings', path: '/company-profile', icon: SettingsIcon, section: 'settings', roles: ['OWNER', 'ADMIN'], tourClass: 'tour-verify' },
+  { label: 'Settings', path: '/company-profile', icon: SettingsIcon, section: 'settings', permission: ['COMPANY_PROFILE', 'COMPANY_FILES'], tourClass: 'tour-verify' },
 ];
 
 const isActive = (item, pathname) => {
@@ -187,7 +187,8 @@ function NavItem({ item, active, count }) {
 
 function SidebarBody({ counts, onSearch }) {
   const { pathname } = useLocation();
-  const { role, canReviewWork } = usePermissions();
+  const who = usePermissions();
+  const { role } = who;
   const has = useFeatures();
 
   const item = (entry) => (
@@ -214,8 +215,7 @@ function SidebarBody({ counts, onSearch }) {
           // Without a company only Home and Inbox lead anywhere.
           const items = group.items.filter((entry) => (activeCompany || entry.path === '/dashboard')
             && has(entry.feature) && !(entry.without && has(entry.without))
-            && (!entry.roles || entry.roles.includes(role))
-            && (!entry.reviewers || canReviewWork))
+            && mayOpen(entry, who))
             .map((entry) => (role === 'EMPLOYEE' && entry.employeeLabel ? { ...entry, label: entry.employeeLabel } : entry));
           if (!items.length) return null;
           return (
@@ -225,7 +225,7 @@ function SidebarBody({ counts, onSearch }) {
             </div>
           );
         })}
-        <div className="mt-auto space-y-0.5">{FOOTER.filter((entry) => (activeCompany || entry.section === 'inbox') && (!entry.roles || entry.roles.includes(role))).map(item)}</div>
+        <div className="mt-auto space-y-0.5">{FOOTER.filter((entry) => (activeCompany || entry.section === 'inbox') && mayOpen(entry, who)).map(item)}</div>
       </nav>
 
       <AccountMenu />

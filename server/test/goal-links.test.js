@@ -72,7 +72,7 @@ test.beforeEach(() => {
   ];
 });
 
-const reqOf = (role, user, more = {}) => ({ company: { id: COMPANY }, membership: { role }, user: { id: user }, params: {}, body: {}, query: {}, team: { departmentIds: new Set(), userIds: new Set() }, ...more });
+const reqOf = (role, user, more = {}) => ({ company: { id: COMPANY }, membership: { role }, user: { id: user }, seniors: new Set(), params: {}, body: {}, query: {}, team: { departmentIds: new Set(), userIds: new Set() }, ...more });
 const call = async (handler, req) => {
   const res = { code: 200, body: null, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
   await handler(req, res);

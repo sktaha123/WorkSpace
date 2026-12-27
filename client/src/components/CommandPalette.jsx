@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Building2, User } from 'lucide-react';
 import API from '../services/api';
 import { okrApi } from '../services/okrApi';
+import { mayOpen } from '../utils/sections';
 import { usePermissions } from '../hooks/usePermissions';
 import useFeatures from '../hooks/useFeatures';
 import { useAuth } from '../context/AuthContext';
@@ -14,21 +15,21 @@ import {
 
 const PAGES = [
   { label: 'Go to Home', path: '/dashboard', icon: HomeIcon },
-  { label: 'Go to Today', path: '/dashboard/day', icon: ReportsIcon, roles: ['OWNER', 'ADMIN', 'MANAGER'] },
-  { label: 'Go to Weekly summary', path: '/dashboard/week', feature: 'REPORTS', icon: ReportsIcon, roles: ['OWNER', 'ADMIN', 'MANAGER'] },
-  { label: 'Go to Reports', path: '/dashboard/reports', feature: 'REPORTS', icon: ReportsIcon, roles: ['OWNER', 'ADMIN', 'MANAGER'] },
+  { label: 'Go to Today', path: '/dashboard/day', icon: ReportsIcon, permission: 'REPORTS_SEE' },
+  { label: 'Go to Weekly summary', path: '/dashboard/week', feature: 'REPORTS', icon: ReportsIcon, permission: 'REPORTS_SEE' },
+  { label: 'Go to Reports', path: '/dashboard/reports', feature: 'REPORTS', icon: ReportsIcon, permission: 'REPORTS_SEE' },
   { label: 'Go to My work', path: '/tasks', icon: TasksIcon },
   { label: 'Go to Calendar', path: '/calendar', icon: CalendarIcon },
   { label: 'Go to Goals', path: '/okrs', feature: 'GOALS', icon: GoalsIcon },
   { label: 'Go to Projects', path: '/projects', feature: 'PROJECTS', icon: ProjectsIcon },
   { label: 'Go to Inbox', path: '/notifications', icon: ReviewIcon },
-  { label: 'Go to Reviews', path: '/verifications', icon: ReviewIcon, reviewers: true },
+  { label: 'Go to Reviews', path: '/verifications', icon: ReviewIcon, permission: 'TASKS_APPROVE' },
   { label: 'Go to Members', path: '/members', icon: PeopleIcon },
   { label: 'Go to Departments', path: '/departments', feature: 'DEPARTMENTS', icon: DepartmentsIcon },
   { label: 'Go to Attendance', path: '/attendance', icon: AttendanceIcon },
   { label: 'Go to Leave', path: '/leaves', icon: LeaveIcon },
   { label: 'Go to Chat', path: '/chat', icon: ChatIcon },
-  { label: 'Go to Company settings', path: '/company-profile', icon: SettingsIcon, roles: ['OWNER', 'ADMIN'] },
+  { label: 'Go to Company settings', path: '/company-profile', icon: SettingsIcon, permission: ['COMPANY_PROFILE', 'COMPANY_FILES'] },
 ];
 
 const WORK_LIMIT = 6; // of each kind
@@ -56,7 +57,7 @@ const matchWork = (work, q) => ['task', 'project', 'goal'].flatMap((kind) => wor
 
 function Palette({ onClose }) {
   const navigate = useNavigate();
-  const { role, canCreateTask, canManageProjects, canCreateGoals, canReviewWork } = usePermissions();
+  const who = usePermissions();
   const { activeCompany } = useAuth();
   const has = useFeatures();
   const [query, setQuery] = useState('');
@@ -97,13 +98,12 @@ function Palette({ onClose }) {
   const items = useMemo(() => {
     const q = query.trim().toLowerCase();
     const create = !activeCompany ? [] : [
-      canCreateTask && { label: 'Create a task', path: '/tasks', state: { create: true }, icon: PlusIcon },
-      canManageProjects && has('PROJECTS') && { label: 'Create a project', path: '/projects', state: { create: true }, icon: PlusIcon },
-      canCreateGoals && has('GOALS') && { label: 'Create a goal', path: '/okrs', state: { create: true }, icon: PlusIcon },
+      who.canCreateTask && { label: 'Create a task', path: '/tasks', state: { create: true }, icon: PlusIcon },
+      who.canManageProjects && has('PROJECTS') && { label: 'Create a project', path: '/projects', state: { create: true }, icon: PlusIcon },
+      who.canCreateGoals && has('GOALS') && { label: 'Create a goal', path: '/okrs', state: { create: true }, icon: PlusIcon },
     ].filter(Boolean);
     const pages = PAGES.filter((p) => (activeCompany || p.path === '/dashboard' || p.path === '/notifications')
-      && has(p.feature) && (!p.roles || p.roles.includes(role))
-      && (!p.reviewers || canReviewWork));
+      && has(p.feature) && mayOpen(p, who));
     const commands = [...pages, ...create].filter((c) => c.label.toLowerCase().includes(q));
     if (!q) return commands;
     return [
@@ -112,7 +112,7 @@ function Palette({ onClose }) {
       ...found.users.map((u) => ({ label: u.name || u.username, hint: `@${u.username}`, path: `/users/${u.username}`, icon: User })),
       ...found.companies.map((c) => ({ label: c.name, hint: c.industry || 'Company', path: `/companies/${c.id}`, icon: Building2 })),
     ];
-  }, [query, found, work, canCreateTask, canManageProjects, canCreateGoals, canReviewWork, activeCompany, role, has]);
+  }, [query, found, work, who, activeCompany, has]);
 
   const index = Math.min(selected, Math.max(items.length - 1, 0));
   const run = (item) => {

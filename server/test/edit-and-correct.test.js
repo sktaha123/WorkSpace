@@ -170,18 +170,21 @@ test('attendance is open for today and the 7 days before it, and closed after th
   assert.equal(db.attendance.length, 4);
 });
 
-test('only an Owner reaches the routes that mark other people', async () => {
+test('only an Owner reaches the routes that mark other people, unless the company changed it', async () => {
   const router = require('../routes/attendance.routes');
   const layers = router.stack.filter((l) => l.route?.path.startsWith('/missed-days'));
   assert.equal(layers.length, 2);
   for (const { route } of layers) {
-    const guard = route.stack[2].handle; // after authenticateToken and checkCompanyAccess
+    const guard = route.stack[3].handle; // after authenticateToken, checkCompanyAccess and withTeam
     for (const role of ['OWNER', 'ADMIN', 'MANAGER', 'EMPLOYEE']) {
       let passed = false;
       const res = { status(c) { this.code = c; return this; }, json() {} };
       guard({ user: { id: OWNER }, membership: { role }, company: { id: COMPANY } }, res, () => { passed = true; });
       assert.equal(passed, role === 'OWNER', role);
       if (!passed) assert.equal(res.code, 403);
+      passed = false;
+      guard({ user: { id: OWNER }, membership: { role }, company: { id: COMPANY, permissions: { ATTENDANCE_MARK: 'MANAGER' } } }, res, () => { passed = true; });
+      assert.equal(passed, role !== 'EMPLOYEE', role);
     }
   }
 });

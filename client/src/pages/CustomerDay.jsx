@@ -57,9 +57,9 @@ function Work({ task, isToday }) {
 
 /** Everything done for one customer on one day, for owners, admins and managers (docs/site-diary.md). */
 export default function CustomerDay() {
-  const { canManage } = usePermissions();
+  const { mayAll } = usePermissions();
   const [search] = useSearchParams();
-  if (!canManage) return <AccessRestricted message="This page is for owners, admins and managers." />;
+  if (!mayAll('CUSTOMERS_SEND')) return <AccessRestricted message="This page is for people who send work to customers. The owner decides who that is." />;
   // Without a day and a customer there is nothing to show: the day has the list.
   return search.get('day') && search.get('customer') ? <Diary /> : <Navigate to="/dashboard/day" replace />;
 }

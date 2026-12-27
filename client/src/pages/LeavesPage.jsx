@@ -41,7 +41,10 @@ const EMPTY_LEAVE = { leaveType: 'CASUAL', startDate: '', endDate: '', reason: '
 export default function LeavesPage() {
   const confirm = useConfirm();
   const { user } = useAuth();
-  const { isOwner, canApproveLeave } = usePermissions();
+  const { isOwner, canApproveLeave, may, mayAll } = usePermissions();
+  const seesOthers = canApproveLeave || may('ATTENDANCE_SEE');
+  const setsDays = mayAll('LEAVE_RULES');
+  const setsHolidays = mayAll('HOLIDAYS');
   const { activeCompany } = useAuth();
   const companyId = activeCompany?.id;
 
@@ -129,14 +132,10 @@ export default function LeavesPage() {
     }
   };
 
-  const displayedLeaves = isOwner
-    ? leaves
-    : leaves.filter(l => canApproveLeave || l.user_id === user?.id);
-
   const views = [
-    { value: 'requests', label: 'Requests', count: canApproveLeave ? leaves.filter((l) => l.status === 'PENDING' && l.user_id !== user?.id).length : 0 },
-    ...(canApproveLeave && balances && (isOwner || balances.rules) ? [{ value: 'days', label: 'Days left' }] : []),
-    ...(holidays && (isOwner || holidays.length) ? [{ value: 'holidays', label: 'Holidays' }] : []),
+    { value: 'requests', label: 'Requests', count: leaves.filter((l) => l.can_decide && l.user_id !== user?.id).length },
+    ...((canApproveLeave || setsDays) && balances && (setsDays || balances.rules) ? [{ value: 'days', label: 'Days left' }] : []),
+    ...(holidays && (setsHolidays || holidays.length) ? [{ value: 'holidays', label: 'Holidays' }] : []),
   ];
   const [view, open] = useView(views);
 
@@ -144,19 +143,19 @@ export default function LeavesPage() {
   if (failed) return <LoadFailed onRetry={reload} />;
 
   const todayKey = new Date().toLocaleDateString('en-CA');
-  const approved = displayedLeaves.filter((l) => l.status === 'APPROVED');
-  const waiting = displayedLeaves.filter((l) => l.status === 'PENDING');
-  const toDecide = canApproveLeave ? waiting.filter((l) => l.user_id !== user?.id) : [];
+  const approved = leaves.filter((l) => l.status === 'APPROVED');
+  const waiting = leaves.filter((l) => l.status === 'PENDING');
+  const toDecide = waiting.filter((l) => l.can_decide && l.user_id !== user?.id);
   const byStart = (a, b) => a.start_date.localeCompare(b.start_date);
   const away = approved.filter((l) => l.start_date <= todayKey && todayKey <= l.end_date).sort(byStart);
   const coming = approved.filter((l) => l.start_date > todayKey).sort(byStart);
   const groups = [
     { title: 'Waiting for you', items: toDecide, decide: true },
     { title: 'Waiting for an answer', items: waiting.filter((l) => !toDecide.includes(l)) },
-    { title: canApproveLeave ? 'Away now' : 'On leave now', items: away },
+    { title: seesOthers ? 'Away now' : 'On leave now', items: away },
     { title: 'Coming up', items: coming },
   ].filter((g) => g.items.length);
-  const earlier = displayedLeaves.filter((l) => l.status !== 'PENDING' && !away.includes(l) && !coming.includes(l));
+  const earlier = leaves.filter((l) => l.status !== 'PENDING' && !away.includes(l) && !coming.includes(l));
 
   const row = (l, { decide, answered } = {}) => {
     const emp = l.profiles || {};
@@ -218,7 +217,7 @@ export default function LeavesPage() {
 
       {view === 'requests' && (
         <>
-          {!canApproveLeave && balances?.me && <MyDaysLeft types={balances.me} year={balances.year} />}
+          {!(canApproveLeave || setsDays) && balances?.me && <MyDaysLeft types={balances.me} year={balances.year} />}
           {groups.map(({ title, items, decide }) => (
             <section key={title} aria-label={title} className="ws-section">
               <h2 className="ws-h px-4 pb-1.5 pt-4 sm:px-5 lg:pt-5">{title} <span className="font-normal text-fg-3">{items.length}</span></h2>
@@ -234,10 +233,10 @@ export default function LeavesPage() {
               )}
             </section>
           )}
-          {!displayedLeaves.length && (
+          {!leaves.length && (
             <EmptyState
-              scene="leave" title={canApproveLeave ? 'No leave requests' : 'No requests yet'}
-              description={canApproveLeave ? 'When someone asks for time off, you answer it here.' : 'Ask for time off, and see the answer here.'}
+              scene="leave" title={seesOthers ? 'No leave requests' : 'No requests yet'}
+              description={canApproveLeave ? 'When someone asks for time off, you answer it here.' : seesOthers ? 'Time off that people ask for shows here.' : 'Ask for time off, and see the answer here.'}
             />
           )}
         </>
@@ -245,11 +244,11 @@ export default function LeavesPage() {
 
       {view === 'days' && (
         <>
-          {balances.rules && isOwner && (
+          {balances.rules && setsDays && (
             <button type="button" onClick={() => setShowRules(true)} className="ws-btn-secondary"><SlidersHorizontal className="h-4 w-4" aria-hidden="true" /> Leave rules</button>
           )}
           {balances.me && <MyDaysLeft types={balances.me} year={balances.year} />}
-          {balances.rules ? <TeamDaysLeft people={balances.people} onEdit={isOwner ? setPerson : undefined} /> : isOwner && (
+          {balances.rules ? <TeamDaysLeft people={balances.people} onEdit={setsDays ? setPerson : undefined} /> : setsDays && (
             <EmptyState
               scene="rest" title="No leave rules yet" description="Say how many days people get in a year. Then you see here how many each person has left."
               action={<button type="button" onClick={() => setShowRules(true)} className="ws-btn-primary">Set leave rules</button>}
@@ -258,7 +257,7 @@ export default function LeavesPage() {
         </>
       )}
 
-      {view === 'holidays' && <Holidays companyId={companyId} holidays={holidays} today={todayKey} isOwner={isOwner} onChanged={() => reload({ quiet: true })} />}
+      {view === 'holidays' && <Holidays companyId={companyId} holidays={holidays} today={todayKey} canChange={setsHolidays} onChanged={() => reload({ quiet: true })} />}
 
       {/* Apply Leave Modal */}
       <Modal

@@ -24,7 +24,7 @@ const { getMonth } = require('../controllers/calendar.controller');
 
 const ask = async (month, { user = 'own', role = 'OWNER', team = [] } = {}) => {
   const res = { status(c) { this.code = c; return this; }, json(b) { this.body = b; } };
-  await getMonth({ user: { id: user }, membership: { role }, company: { id: 'c' }, team: { userIds: new Set(team) }, query: { month } }, res);
+  await getMonth({ user: { id: user }, membership: { role }, seniors: new Set(), company: { id: 'c' }, team: { userIds: new Set(team) }, query: { month } }, res);
   return res;
 };
 const ids = (list) => list.map((x) => x.id).sort();
