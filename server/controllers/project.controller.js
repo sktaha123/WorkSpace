@@ -3,7 +3,8 @@ const { actorRole, isManager } = require('../utils/roles');
 const { areActiveMembers, findInCompany, isChatParticipant } = require('../utils/access');
 const { isUuid, isDay } = require('../utils/input');
 const { addProjectMembers, visibleProjectIds, membersByProject } = require('../utils/projects');
-const { readGoalLink, goalsById } = require('../utils/goals');
+const { readGoalLink } = require('../utils/goals');
+const { goalNames } = require('../utils/goal-view');
 const { signTaskProofs } = require('../utils/storage');
 const { taskFiles, dropFiles } = require('../utils/company-files');
 const { clearChat, projectChat, openProjectChat, projectChatChanged, tellApps } = require('../utils/chat-people');
@@ -165,7 +166,7 @@ exports.getProjectById = async (req, res) => {
     })));
 
     const calculatedProgress = project.progress || 0;
-    const goals = await goalsById(req.company.id, [project.objective_id]);
+    const goals = await goalNames(req, [project.objective_id]);
 
     res.status(200).json({
       success: true,

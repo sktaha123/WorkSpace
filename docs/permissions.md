@@ -20,6 +20,7 @@ department manager is an Employee with a position, so theirs always covers only 
 | Create and change projects | Managers | up to Owner only |
 | Delete projects | Admins | down to Managers |
 | Set company goals and cycles | Admins | down to Managers |
+| See goals about money (docs/goals.md) | Managers | up to Owner only, or everyone |
 | See reports and summaries | Managers | up to Owner only |
 | Announcements, chat groups | Managers | up to Owner only |
 | Pin messages and make polls | Managers | also everyone |

@@ -26,6 +26,7 @@ const PERMISSIONS = {
   PROJECTS_MANAGE: { usual: 'MANAGER', choices: DOWN_TO_MANAGER },
   PROJECTS_DELETE: { usual: 'ADMIN', choices: DOWN_TO_MANAGER },
   GOALS_COMPANY: { usual: 'ADMIN', choices: DOWN_TO_MANAGER },
+  GOALS_MONEY: { usual: 'MANAGER', choices: [...DOWN_TO_MANAGER, 'EMPLOYEE'] },
   REPORTS_SEE: { usual: 'MANAGER', choices: DOWN_TO_MANAGER },
   CHAT_GROUPS: { usual: 'MANAGER', choices: DOWN_TO_MANAGER },
   CHAT_NEWS: { usual: 'MANAGER', choices: DOWN_TO_MANAGER },

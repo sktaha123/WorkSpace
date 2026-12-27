@@ -124,7 +124,7 @@ exports.getTasks = async (req, res) => {
 
     const [{ data: profiles, error: profilesError }, linked, back] = await Promise.all([
       userIds.length ? supabaseAdmin.from('profiles').select('id, name, username, avatar_url').in('id', userIds) : { data: [] },
-      withGoals(req.company.id, tasks),
+      withGoals(req, tasks),
       sentBack(tasks),
     ]);
     if (profilesError) throw profilesError;

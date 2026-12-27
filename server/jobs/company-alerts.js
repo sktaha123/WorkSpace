@@ -5,7 +5,8 @@ const logger = require('../utils/logger');
 const { clock, mondayOf } = require('../utils/clock');
 const { MANAGER_ROLES } = require('../utils/roles');
 const { hasFeature } = require('../config/levels');
-const { rolesWith } = require('../config/permissions');
+const { roleHas, rolesWith } = require('../config/permissions');
+const { isMoney } = require('../utils/goal-view');
 const weekly = require('../utils/weekly-summary');
 const day = require('../utils/day-summary');
 
@@ -96,8 +97,14 @@ const sendWeeklySummaries = companyAlert({
   },
 });
 
+/** One message for Owners and Admins: without money goals when Admins may not see those. */
+const forAdmins = (company) => {
+  const open = roleHas(company, 'ADMIN', 'GOALS_MONEY') || roleHas(company, 'ADMIN', 'GOALS_COMPANY');
+  return (goal) => (open || !goal.keyResults.some(isMoney) ? goal : null);
+};
+
 const dayInShort = async (company, now) => {
-  const [summary, goals] = await Promise.all([day.daySummary(company.id, now), hasFeature(company, 'GOALS') ? day.goalsToday(company.id, now) : []]);
+  const [summary, goals] = await Promise.all([day.daySummary(company.id, now), hasFeature(company, 'GOALS') ? day.goalsToday(company.id, now, () => forAdmins(company)) : []]);
   return day.inShort({ ...summary, goals });
 };
 

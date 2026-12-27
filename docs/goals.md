@@ -38,7 +38,9 @@ Working days leave out the weekly days off (leave rules) and holidays. Today doe
 
 - A number of amounts or finished tasks can be split. Everyone in the split may add amounts; a part (target) is optional.
 - An amount can be for a day in the running period, or up to seven days back. It can be negative, to correct. Whoever added it, the goal's owner and those who manage the goal can take it back while that time runs.
-- Everyone in the company can open every goal and see its total. What each person added is seen by the goal's owner and those who manage it. Everyone else sees their own.
+- Everyone in the company can open every goal and see its total, except goals about money: a number in ₹, $, € or £, or `SALES`. Those are for Managers and above; the Owner chooses (`GOALS_MONEY`). Whoever owns or manages the goal always sees it.
+- Someone with a part in a money goal sees that part as if it were the whole goal, on every screen, and never the total. To everyone else it does not exist; a task linked to it says "A money goal" where it can be changed and nothing elsewhere. The server cuts it (`server/utils/goal-view.js`); every new place that shows a goal must go through `goalViewer` or `goalNames`.
+- What each person added is seen by the goal's owner and those who manage it. Everyone else sees their own.
 
 ## Code
 

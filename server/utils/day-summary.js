@@ -34,11 +34,15 @@ const finishedOn = async (companyId, day) => {
   ].sort((a, b) => b.at - a.at);
 };
 
-/** What today asked for and what came in, for the goals of the whole company: [{ id, title, unit, done, target, people }]. */
-const goalsToday = async (companyId, now = new Date()) => {
+/**
+ * What today asked for and what came in, for the goals of the whole company: [{ id, title, unit, done, target, people }].
+ * `only`: from the goals to a function that says what may be seen of one (utils/goal-view.js).
+ */
+const goalsToday = async (companyId, now = new Date(), only = () => (goal) => goal) => {
   const goals = await read(supabaseAdmin.from('objectives').select('*').eq('company_id', companyId).eq('level', 'COMPANY').eq('status', 'ACTIVE')
     .order('created_at', { ascending: true }));
-  const numbers = (await withNumbers(companyId, goals, { now })).filter((g) => !g.over && !g.waits)
+  const see = await only(goals);
+  const numbers = (await withNumbers(companyId, goals, { now })).map(see).filter(Boolean).filter((g) => !g.over && !g.waits)
     .flatMap((goal) => goal.keyResults.filter((k) => k.today).map((k) => ({ goal, k })));
   const ids = [...new Set(numbers.flatMap(({ k }) => k.shares.map((s) => s.user_id)))];
   const profiles = ids.length ? await read(supabaseAdmin.from('profiles').select('id, name, avatar_url').in('id', ids)) : [];

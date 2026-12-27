@@ -2,6 +2,7 @@ const { supabaseAdmin } = require('../config/supabase');
 const { can } = require('../utils/permissions');
 const { hasFeature } = require('../config/levels');
 const { isLate } = require('../utils/due');
+const { goalViewer } = require('../utils/goal-view');
 const { weeklySummary } = require('../utils/weekly-summary');
 const { daySummary, goalsToday, withPhotos, LOOK_BACK_DAYS } = require('../utils/day-summary');
 const { customersOn, inLines } = require('../utils/site-diary');
@@ -324,7 +325,7 @@ exports.getDashboardStats = async (req, res) => {
 exports.getWeeklySummary = async (req, res) => {
   if (!can(req, 'REPORTS_SEE')) return res.status(403).json({ success: false, message: 'Permission denied.' });
   try {
-    res.status(200).json({ success: true, summary: await weeklySummary(req.company.id) });
+    res.status(200).json({ success: true, summary: await weeklySummary(req.company.id, new Date(), (goals) => goalViewer(req, goals)) });
   } catch (error) {
     console.error('Weekly Summary Error:', error.message);
     res.status(500).json({ success: false, message: 'Could not load the weekly summary. Try again.' });
@@ -343,7 +344,7 @@ exports.getDaySummary = async (req, res) => {
     const [summary, customers, goals] = await Promise.all([
       daySummary(req.company.id, new Date(), day).then(withPhotos),
       customersOn(req.company.id, day),
-      day === clock().today && hasFeature(req.company, 'GOALS') ? goalsToday(req.company.id) : [],
+      day === clock().today && hasFeature(req.company, 'GOALS') ? goalsToday(req.company.id, new Date(), (goals) => goalViewer(req, goals)) : [],
     ]);
     res.status(200).json({ success: true, summary: { ...summary, goals, workFor: inLines(customers) } });
   } catch (error) {

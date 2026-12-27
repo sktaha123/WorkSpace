@@ -14,11 +14,13 @@ const read = async (query) => {
 };
 
 /** The goals that are running, those in trouble first, with how far each moved since `from` (a day). */
-const loadGoals = async (companyId, now, from) => {
+const loadGoals = async (companyId, now, from, only) => {
   const objectives = await read(supabaseAdmin.from('objectives').select('*').eq('company_id', companyId)
     .eq('status', 'ACTIVE').order('created_at', { ascending: true }));
+  const see = await only(objectives);
   const rank = (goal) => (HEALTH_ORDER.indexOf(goal.progress.health) + 1 || HEALTH_ORDER.length + 1);
-  return (await withNumbers(companyId, objectives, { now, since: from })).filter((g) => !g.over && !g.waits)
+  // One that is seen only in part has no story of its own here.
+  return (await withNumbers(companyId, objectives, { now, since: from })).filter((g) => see(g) === g).filter((g) => !g.over && !g.waits)
     .map(({ id, title, level, owner_id, period, progress, moved, updated }) => ({ id, title, level, owner_id, period, progress, moved, updated }))
     .sort((a, b) => rank(a) - rank(b));
 };
@@ -26,7 +28,8 @@ const loadGoals = async (companyId, now, from) => {
 /** When a task was finished. Reports counts the same way. */
 const doneAt = (task) => new Date(task.reviewed_at || task.updated_at);
 
-const weeklySummary = async (companyId, now = new Date()) => {
+/** `only`: as in goalsToday (utils/day-summary.js). */
+const weeklySummary = async (companyId, now = new Date(), only = () => (goal) => goal) => {
   const { today } = clock(now);
   const monday = mondayOf(today);
   const week = { start: addDays(monday, -7), end: addDays(monday, -1) };
@@ -36,7 +39,7 @@ const weeklySummary = async (companyId, now = new Date()) => {
   const tasks = () => supabaseAdmin.from('tasks').select(TASK).eq('company_id', companyId);
   const since = before.toISOString();
   const [goals, late, dueThisWeek, finished] = await Promise.all([
-    loadGoals(companyId, now, week.start),
+    loadGoals(companyId, now, week.start, only),
     read(tasks().neq('status', 'COMPLETED').lt('deadline', `${today}T00:00:00Z`).order('deadline', { ascending: true })),
     read(tasks().neq('status', 'COMPLETED').gte('deadline', `${today}T00:00:00Z`).lt('deadline', `${addDays(monday, 7)}T00:00:00Z`)),
     read(supabaseAdmin.from('tasks').select(`${TASK}, reviewed_at, updated_at`).eq('company_id', companyId).eq('status', 'COMPLETED')

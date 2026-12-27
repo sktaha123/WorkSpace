@@ -27,6 +27,7 @@ export const PERMISSION_GROUPS = [
     { id: 'PROJECTS_MANAGE', name: 'Create and change projects', feature: 'PROJECTS', usual: 'MANAGER', choices: DOWN_TO_MANAGER },
     { id: 'PROJECTS_DELETE', name: 'Delete projects', text: 'With all their tasks.', feature: 'PROJECTS', usual: 'ADMIN', choices: DOWN_TO_MANAGER },
     { id: 'GOALS_COMPANY', name: 'Set company goals', feature: 'GOALS', usual: 'ADMIN', choices: DOWN_TO_MANAGER },
+    { id: 'GOALS_MONEY', name: 'See money goals', text: 'Such as monthly sales. Whoever runs a goal always sees it. Someone with a part in it sees only that part.', feature: 'GOALS', usual: 'MANAGER', choices: [...DOWN_TO_MANAGER, 'EMPLOYEE'] },
     { id: 'REPORTS_SEE', name: 'See reports and summaries', usual: 'MANAGER', choices: DOWN_TO_MANAGER },
   ] },
   { title: 'Chat', items: [

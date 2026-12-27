@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { CornerDownRight } from 'lucide-react';
-import { LEVEL_LABELS, STATUS_LABELS, goalFigure, goalLine, needText, periodName } from '../../utils/okr';
+import { LEVEL_LABELS, STATUS_LABELS, goalFigure, goalLine, hasNoTarget, needText, periodName } from '../../utils/okr';
 import Avatar from '../ui/Avatar';
 import HealthBadge from './HealthBadge';
 import ProgressBar from './ProgressBar';
@@ -60,14 +60,14 @@ export default function PaceBoard({ goals, depths, detail = false, beside }) {
                   </span>
                 </span>
                 <span className="block min-w-0">
-                  <ProgressBar value={goal.progress?.progress_pct} elapsed={goal.over ? null : goal.progress?.elapsed_pct} health={goal.progress?.health} label={`Progress of ${goal.title}`} />
+                  {!hasNoTarget(goal) && <ProgressBar value={goal.progress?.progress_pct} elapsed={goal.over ? null : goal.progress?.elapsed_pct} health={goal.progress?.health} label={`Progress of ${goal.title}`} />}
                   <span className="mt-2 flex justify-between gap-3 text-xs text-fg-3">
                     <span className="truncate">{goalLine(goal)}</span>
                     {need && <span className="shrink-0">{need} to get there</span>}
                   </span>
                 </span>
                 <span className="truncate text-right text-sm font-medium text-fg">{goalFigure(goal)}</span>
-                <span><HealthBadge health={goal.progress?.health} /></span>
+                <span>{!hasNoTarget(goal) && <HealthBadge health={goal.progress?.health} />}</span>
               </Link>
             </li>
           );

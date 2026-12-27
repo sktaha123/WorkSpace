@@ -76,7 +76,7 @@ export default function TaskPanel({ task: current, company, decides, moves, canE
             ]} />
           </div>
           {task.description && <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-fg-2">{task.description}</p>}
-          {task.goal && has('GOALS') && (
+          {task.goal && !task.goal.hidden && has('GOALS') && (
             <Link to={`/okrs/${task.goal.id}`} className="mt-3 block text-sm text-fg-3 hover:text-fg">Helps the goal <span className="font-medium text-fg-2">{task.goal.title}</span></Link>
           )}
         </div>

@@ -2,12 +2,12 @@ import { Link } from 'react-router-dom';
 import { CornerDownRight } from 'lucide-react';
 import ProgressBar from '../okr/ProgressBar';
 import Avatar from '../ui/Avatar';
-import { goalFigure, goalLine, healthMeta } from '../../utils/okr';
+import { goalFigure, goalLine, hasNoTarget, healthMeta } from '../../utils/okr';
 import { PROJECT_PACE, projectPace, shortDate } from '../../utils/project';
 
 const URGENT = { CRITICAL: { text: 'Critical', tone: 'text-bad' }, HIGH: { text: 'High', tone: 'text-warn' } };
 
-/** One thing that moves towards an end: its name, how far it is, and one line that says how that is going. */
+/** One thing that moves towards an end: its name, how far it is, and one line that says how that is going. Without an end, `value` is null. */
 export function ProgressRow({ to, title, value, figure = `${value}%`, elapsed, bar, note, tone = 'text-fg-3', badge, people = [], supports = false }) {
   return (
     <li>
@@ -20,7 +20,7 @@ export function ProgressRow({ to, title, value, figure = `${value}%`, elapsed, b
           </span>
           <span className="shrink-0 text-base font-medium text-fg">{figure}</span>
         </span>
-        <span className="mt-2.5 block"><ProgressBar value={value} elapsed={elapsed} tone={bar} label={`${title} progress`} /></span>
+        {value !== null && <span className="mt-2.5 block"><ProgressBar value={value} elapsed={elapsed} tone={bar} label={`${title} progress`} /></span>}
         <span className="mt-2.5 flex items-center justify-between gap-3">
           <span className={`min-w-0 truncate text-xs ${tone}`}>{note}</span>
           {people.length > 0 && (
@@ -57,7 +57,7 @@ export function GoalItem({ goal, supports }) {
   return (
     <ProgressRow
       to={`/okrs/${goal.id}`} title={goal.title} bar={health.bar} elapsed={goal.over ? null : goal.progress?.elapsed_pct} supports={supports}
-      value={Math.round(Math.max(0, Math.min(100, Number(goal.progress?.progress_pct) || 0)))} figure={goalFigure(goal)}
+      value={hasNoTarget(goal) ? null : Math.round(Math.max(0, Math.min(100, Number(goal.progress?.progress_pct) || 0)))} figure={goalFigure(goal)}
       note={<>{goal.progress?.health && <><span className={health.text}>{health.label}</span>, </>}{goalLine(goal)}{status}</>}
       people={goal.owner?.name && goal.owner.name !== 'You' ? [{ id: goal.owner.id || goal.id, name: goal.owner.name, avatar: goal.owner.avatar_url }] : undefined}
     />
