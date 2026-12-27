@@ -1,6 +1,6 @@
 // Words and numbers for the goal screens. No rules live here: the server decides what is allowed and works out how a
 // goal is going (server/utils/goal-math.js). This only formats and labels.
-import { dayText } from './days';
+import { dayText } from './days.js';
 
 export const LEVELS = ['COMPANY', 'DEPARTMENT', 'INDIVIDUAL'];
 export const LEVEL_LABELS = { COMPANY: 'Company', DEPARTMENT: 'Department', INDIVIDUAL: 'Individual' };
@@ -70,6 +70,7 @@ export const running = (goals) => (goals || []).filter((g) => !isPast(g));
 export const SOURCES = {
   ENTRIES: { kind: 'REACH', label: 'People add it as it happens', text: 'Whoever made the sale or did the visit adds it.' },
   TASKS_DONE: { kind: 'REACH', label: 'Finished tasks', text: 'The app counts every task that is finished.', counted: true, word: true },
+  SALES: { kind: 'REACH', label: 'Prices of finished work', text: 'The app adds up the price of every task that is finished.', counted: true, word: true, money: true },
   ON_TIME: { kind: 'KEEP', label: 'Tasks finished on time', text: 'The app counts it from the due dates.', counted: true, word: true, percent: true, usual: 90 },
   FIRST_TIME: { kind: 'KEEP', label: 'Work right the first time', text: 'Work that was approved without being sent back.', counted: true, word: true, percent: true, usual: 90 },
   HAPPY: { kind: 'KEEP', label: 'Happy customers', text: 'Of the customers who answered on their receipt.', counted: true, percent: true, usual: 95 },

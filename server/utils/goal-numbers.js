@@ -11,7 +11,7 @@ const IDS_AT_ONCE = 100;
 const SHARES_OF = { ON_TIME: ['tasks', 'on_time', 'dated'], FIRST_TIME: ['tasks', 'first_time', 'done'], HAPPY: ['answers', 'good', 'answered'] };
 const PERCENT_SOURCES = Object.keys(SHARES_OF);
 /** Sources that can be split between people. */
-const SPLIT_SOURCES = ['ENTRIES', 'TASKS_DONE'];
+const SPLIT_SOURCES = ['ENTRIES', 'TASKS_DONE', 'SALES'];
 
 const read = async (query) => {
   const { data, error } = await query;
@@ -47,6 +47,7 @@ const valueOf = (keyResult, goal, facts, { start, end }, people, person = null) 
   const { source } = keyResult;
   if (source === 'ENTRIES') return Number(keyResult.start_value) * (person ? 0 : 1) + total(within(facts.entries.filter((e) => e.kr === keyResult.id), true), 'amount');
   if (source === 'TASKS_DONE') return total(within(facts.tasks.filter((t) => t.word === (keyResult.task_word || ''))), 'done');
+  if (source === 'SALES') return total(within(facts.tasks.filter((t) => t.word === (keyResult.task_word || ''))), 'sales');
   if (source === 'COMPLAINTS') return total(within(facts.answers), 'wrong');
   if (SHARES_OF[source]) {
     const [table, part, whole] = SHARES_OF[source];

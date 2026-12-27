@@ -2,17 +2,20 @@ import { useState } from 'react';
 import Avatar from '../ui/Avatar';
 import { stuckText } from '../../utils/stuck';
 import DoneRows from './DoneRows';
-import { STAGES, dueOf, placeOf, priorityOf, subtaskCount } from './taskMeta';
+import useStages from '../../hooks/useStages';
+import { stageOf } from '../../utils/work';
+import { dueOf, placeOf, priorityOf, subtaskCount } from './taskMeta';
 
 /** Desktop board: drag a task to its next stage. Dropping runs the same change as the list, so the same rules apply. */
 export default function TaskBoard({ tasks, openId, decides, moves, onOpen, onMove, older = 0, onOlder }) {
+  const stages = useStages();
   const [dragId, setDragId] = useState(null);
   const [over, setOver] = useState(null);
   const dragged = tasks.find((t) => t.id === dragId);
-  const canDrop = (stageId) => dragged && (stageId !== 'COMPLETED' || decides(dragged));
+  const canDrop = (stage) => dragged && (stage.kind !== 'COMPLETED' || decides(dragged));
 
-  const drop = (stageId) => {
-    if (canDrop(stageId) && dragged.status !== stageId) onMove(dragged.id, stageId);
+  const drop = (stage) => {
+    if (canDrop(stage) && stageOf(stages, dragged) !== stage) onMove(dragged.id, stage.id);
     setDragId(null);
     setOver(null);
   };
@@ -41,16 +44,16 @@ export default function TaskBoard({ tasks, openId, decides, moves, onOpen, onMov
   };
 
   return (
-    <div className="grid grid-cols-4 gap-4">
-      {STAGES.map((stage) => {
-        const rows = tasks.filter((t) => t.status === stage.id);
+    <div className="grid gap-4 overflow-x-auto" style={{ gridTemplateColumns: `repeat(${stages.length}, minmax(${stages.length > 4 ? '11rem' : '0px'}, 1fr))` }}>
+      {stages.map((stage) => {
+        const rows = tasks.filter((t) => stageOf(stages, t) === stage);
         return (
           <section
             key={stage.id}
             aria-label={stage.title}
-            onDragOver={(e) => { if (canDrop(stage.id)) { e.preventDefault(); setOver(stage.id); } }}
+            onDragOver={(e) => { if (canDrop(stage)) { e.preventDefault(); setOver(stage.id); } }}
             onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(null); }}
-            onDrop={(e) => { e.preventDefault(); drop(stage.id); }}
+            onDrop={(e) => { e.preventDefault(); drop(stage); }}
             className={`flex min-h-[calc(100dvh-260px)] flex-col rounded-2xl transition-colors ${over === stage.id ? 'bg-accent-soft' : ''}`}
           >
             <h2 className="flex items-center gap-2 py-3 ws-h">
@@ -59,7 +62,7 @@ export default function TaskBoard({ tasks, openId, decides, moves, onOpen, onMov
             </h2>
             <div className="ws-stagger max-h-[calc(100dvh-310px)] flex-1 space-y-2 overflow-y-auto pb-4" data-lenis-prevent>
               {rows.length === 0 && <p className="py-2 text-xs text-fg-3">{stage.empty}</p>}
-              {stage.id === 'COMPLETED' ? <DoneRows className="space-y-2" tasks={rows} row={card} older={older} onOlder={onOlder} /> : rows.map(card)}
+              {stage.kind === 'COMPLETED' ? <DoneRows className="space-y-2" tasks={rows} row={card} older={stage === stages.at(-1) ? older : 0} onOlder={onOlder} /> : rows.map(card)}
             </div>
           </section>
         );

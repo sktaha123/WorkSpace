@@ -1,10 +1,12 @@
 import { ChevronRight } from 'lucide-react';
 import Avatar from '../ui/Avatar';
-import { dueOf, STAGES } from '../tasks/taskMeta';
+import useStages from '../../hooks/useStages';
+import { stageOf } from '../../utils/work';
+import { dueOf } from '../tasks/taskMeta';
 
 /** A task in a message, as it is now: who does it, how far it is and when it is due. `onOpen` only for who may see it. */
 export default function TaskCard({ task, person, onOpen }) {
-  const stage = STAGES.find((s) => s.id === task.status) || STAGES[0];
+  const stage = stageOf(useStages(), task);
   const due = task.status === 'COMPLETED' ? null : dueOf(task);
   const name = person?.name || (task.assigned_to ? 'Team member' : 'Nobody yet');
   const Box = onOpen ? 'button' : 'div';

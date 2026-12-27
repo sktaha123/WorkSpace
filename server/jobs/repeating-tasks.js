@@ -9,6 +9,7 @@ const { clock, addDays } = require('../utils/clock');
 const { plan } = require('../utils/repeats');
 const { addSteps } = require('../utils/steps');
 const { closedOn } = require('../utils/holidays');
+const { saveSale } = require('../utils/sales');
 const logger = require('../utils/logger');
 
 const FROM_HOUR = 9;
@@ -78,6 +79,7 @@ const make = async (repeat, due) => {
     assigned_to: repeat.assigned_to,
     checklists: [],
     permissions: repeat.permissions,
+    details: repeat.details || {},
     created_by: repeat.created_by,
     repeat_id: repeat.id,
     repeat_on: due,
@@ -86,6 +88,7 @@ const make = async (repeat, due) => {
   if (error) throw error;
   // The task stands even if these fail.
   await copySteps(repeat, task).catch((e) => logger.error('repeat_steps_failed', { message: e.message }));
+  if (repeat.items?.length) await saveSale(task, repeat.items).catch((e) => logger.error('repeat_prices_failed', { message: e.message }));
   if (repeat.project_id) await addProjectMembers(repeat.project_id, [repeat.assigned_to]).catch((e) => logger.error('repeat_member_failed', { message: e.message }));
   return task;
 };

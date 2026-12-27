@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import Ring from '../ui/Ring';
-import { STAGES } from '../tasks/taskMeta';
+import { STAGES } from '../../utils/work';
 import { howLong } from '../../utils/report';
 
 const COLORS = { TODO: 'var(--ws-line-strong)', IN_PROGRESS: 'var(--ws-fg-2)', REVIEW: 'var(--ws-warn)', COMPLETED: 'var(--ws-ok)' };

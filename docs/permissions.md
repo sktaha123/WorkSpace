@@ -15,6 +15,8 @@ department manager is an Employee with a position, so theirs always covers only 
 | Give out tasks, approve finished work, delete tasks, send work to customers | department managers | up to Owner only |
 | See and change the customer list | Managers | up to Owner only |
 | See the customer's phone and address, on tasks they can open | everyone | up to Owner only |
+| See the price list, and prices on tasks they can open | everyone | up to Owner only |
+| Change prices, work steps and task details | admins | Managers to Owner only |
 | Create and change projects | Managers | up to Owner only |
 | Delete projects | Admins | down to Managers |
 | Set company goals and cycles | Admins | down to Managers |

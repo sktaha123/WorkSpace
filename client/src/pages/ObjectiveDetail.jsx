@@ -29,7 +29,7 @@ import useLookups from '../components/okr/useLookups';
 import { RouteSkeleton, SkeletonBody } from '../components/SkeletonLoader';
 
 const MAX_KEY_RESULTS = 10;
-const SPLIT = ['ENTRIES', 'TASKS_DONE'];
+const SPLIT = ['ENTRIES', 'TASKS_DONE', 'SALES'];
 
 /** One goal. As a page of its own, or beside the list of goals: then `id` says which, and `onClose` and `onGoal` stay in the list. */
 export default function ObjectiveDetail({ id, onClose, onGoal }) {

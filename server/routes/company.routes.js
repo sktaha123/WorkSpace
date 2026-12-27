@@ -38,6 +38,8 @@ router.put(
 // How much of the app the company sees. It changes everyone's screens, so only the Owner decides.
 router.patch('/:companyId/setup', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER'), companyController.updateSetup);
 router.patch('/:companyId/permissions', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER'), companyController.updatePermissions);
+// Its own steps, details and currency (docs/work-setup.md)
+router.patch('/:companyId/work', authenticateToken, checkCompanyAccess, allow('WORK_SETUP'), companyController.updateWork);
 
 // The Owner gives the company to another member and becomes an Admin.
 router.post('/:companyId/hand-over', loginLimiter, authenticateToken, checkCompanyAccess, authorizeRoles('OWNER'), accountController.handOver);

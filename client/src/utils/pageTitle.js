@@ -14,6 +14,7 @@ const TITLES = {
   '/okrs': 'Goals',
   '/calendar': 'Calendar',
   '/customers': 'Customers',
+  '/work-setup': 'Work and prices',
   '/projects': 'Projects',
   '/tasks': 'My work',
   '/verifications': 'Reviews',

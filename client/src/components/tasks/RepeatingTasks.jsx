@@ -8,6 +8,8 @@ import { repeatText } from '../../utils/repeat';
 import LoadFailed from '../LoadFailed';
 import Modal from '../Modal';
 import { SkeletonBody } from '../SkeletonLoader';
+import ItemsField from '../work/ItemsField';
+import useServices from '../../hooks/useServices';
 import RepeatFields from './RepeatFields';
 import { shortDate } from './taskMeta';
 
@@ -36,7 +38,7 @@ function List({ repeats, onOpen }) {
   );
 }
 
-function Editor({ repeat, people, saving, onSave, onStop }) {
+function Editor({ companyId, repeat, people, saving, onSave, onStop }) {
   const today = localToday();
   const known = people.some((m) => m.user_id === repeat.assigned_to);
   const before = {
@@ -44,7 +46,9 @@ function Editor({ repeat, people, saving, onSave, onStop }) {
     assignedTo: known ? repeat.assigned_to : '',
     schedule: repeat.frequency === 'WEEK' ? { frequency: 'WEEK', weekdays: repeat.weekdays } : { frequency: 'MONTH' },
     nextDue: repeat.next_due >= today ? repeat.next_due : '',
+    items: repeat.items || [],
   };
+  const { sees, services } = useServices(companyId);
   const [form, setForm] = useState(before);
   const [touchedDue, setTouchedDue] = useState(false);
   const newSchedule = JSON.stringify(form.schedule) !== JSON.stringify(before.schedule);
@@ -56,6 +60,7 @@ function Editor({ repeat, people, saving, onSave, onStop }) {
     if (form.assignedTo !== before.assignedTo) changes.assignedTo = form.assignedTo;
     if (newSchedule) changes.schedule = form.schedule;
     if (touchedDue && form.nextDue && form.nextDue !== before.nextDue) changes.nextDue = form.nextDue;
+    if (JSON.stringify(form.items) !== JSON.stringify(before.items)) changes.items = form.items;
     if (repeat.paused) changes.paused = false;
     onSave(changes);
   };
@@ -76,6 +81,12 @@ function Editor({ repeat, people, saving, onSave, onStop }) {
           {people.map((m) => <option key={m.user_id} value={m.user_id}>{m.profiles?.name || m.profiles?.username}</option>)}
         </select>
       </div>
+      {sees && (services.length > 0 || form.items.length > 0) && (
+        <div className="space-y-1.5">
+          <label htmlFor="repeat-items" className="text-xs font-medium text-fg-2">Price</label>
+          <ItemsField id="repeat-items" items={form.items} services={services} onChange={(items) => setForm({ ...form, items })} />
+        </div>
+      )}
       <RepeatFields id="repeat-often" value={form.schedule} onChange={(schedule) => setForm({ ...form, schedule })} day={repeat.next_due} required />
       <div className="space-y-1.5">
         <label htmlFor="repeat-due" className="text-xs font-medium text-fg-2">Next due date</label>
@@ -135,7 +146,7 @@ export default function RepeatingTasks({ companyId, people, onClose }) {
     <Modal isOpen onClose={open ? () => setOpenId(null) : onClose} title={open ? 'Repeating task' : 'Repeating tasks'} variant="sheet">
       {failed ? <LoadFailed onRetry={reload} />
         : loading ? <SkeletonBody rows={3} />
-          : open ? <Editor key={open.id} repeat={open} people={people} saving={saving} onSave={save} onStop={stop} />
+          : open ? <Editor key={open.id} companyId={companyId} repeat={open} people={people} saving={saving} onSave={save} onStop={stop} />
             : <List repeats={repeats} onOpen={setOpenId} />}
     </Modal>
   );

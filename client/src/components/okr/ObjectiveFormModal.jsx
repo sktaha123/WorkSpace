@@ -11,7 +11,7 @@ import TimeFields from './TimeFields';
 import { Spinner } from '../Brand';
 
 const WHOSE = { COMPANY: 'The whole company', DEPARTMENT: 'A department', INDIVIDUAL: 'One person' };
-const SPLIT = ['ENTRIES', 'TASKS_DONE'];
+const SPLIT = ['ENTRIES', 'TASKS_DONE', 'SALES'];
 const RANK = { COMPANY: 1, DEPARTMENT: 2, INDIVIDUAL: 3 };
 
 /**

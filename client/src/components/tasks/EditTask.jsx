@@ -14,6 +14,8 @@ const formOf = (task) => ({
   priority: String(task.priority || 'MEDIUM').toUpperCase(),
   projectId: task.project_id || '',
   permissions: task.permissions || {},
+  items: task.sale?.items || [],
+  details: task.details || {},
 });
 
 /** Corrects a task that is not done yet. Mount it to open it, so the form starts from the task as it is now. */

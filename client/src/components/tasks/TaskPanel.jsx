@@ -16,14 +16,18 @@ import ContactLinks from '../customers/ContactLinks';
 import { usePermissions } from '../../hooks/usePermissions';
 import SentBack from './SentBack';
 import TaskNotes from './TaskNotes';
-import { STAGES, dueOf, nextStep, priorityOf, subtaskCount, tickedAt } from './taskMeta';
+import TaskExtras from '../work/TaskExtras';
+import useStages from '../../hooks/useStages';
+import { nextStep, stageOf } from '../../utils/work';
+import { dueOf, priorityOf, subtaskCount, tickedAt } from './taskMeta';
 
 /**
  * One task: what it is, where it stands and its steps. Beside the list on a computer, a sheet on phones.
  * `decides`: approves this work. `moves`: may change where it stands. The others say what else this person may do with it.
  */
-export default function TaskPanel({ task: current, company, decides, moves, canEdit, canDelete, canSend, isMine, onEdit, onStuck, onGoOn, onPhoto, onClose, onGoal, onMove, onAddSubtask, onToggleSubtask, onDeleteSubtask, onDelete }) {
+export default function TaskPanel({ task: current, company, decides, moves, canEdit, canDelete, canSend, isMine, onEdit, onStuck, onGoOn, onPhoto, onClose, onGoal, onMove, onAddSubtask, onToggleSubtask, onDeleteSubtask, onDelete, onChanged }) {
   const has = useFeatures();
+  const all = useStages();
   const { mayAll } = usePermissions();
   const { user } = useAuth();
   const [title, setTitle] = useState('');
@@ -36,13 +40,14 @@ export default function TaskPanel({ task: current, company, decides, moves, canE
   const due = dueOf(task);
   const priority = priorityOf(task);
   const { done, total } = subtaskCount(task);
-  const step = nextStep(task, decides, moves);
+  const step = nextStep(all, task, decides, moves);
   const mustTick = Boolean(task.permissions?.requires_steps) && total > 0;
   // Someone else's work is only to look at. Approved work stays as it was, and once sent, steps that are a rule are part of the proof.
   const locked = !moves || (task.status === 'COMPLETED' && !decides) || (mustTick && !decides && task.status === 'REVIEW');
   const canLink = canEdit || Boolean(task.permissions?.can_edit_task); // as for editing the task (the server decides)
   // Only someone who may approve this work can put it in Done.
-  const stages = !decides && task.status === 'COMPLETED' ? STAGES.filter((s) => s.id === 'COMPLETED') : STAGES.filter((s) => decides || s.id !== 'COMPLETED');
+  const stages = !decides && task.status === 'COMPLETED' ? [stageOf(all, task)] : all.filter((s) => decides || s.kind !== 'COMPLETED');
+  const working = ['TODO', 'IN_PROGRESS'].includes(task.status);
 
   const add = async (e) => {
     e.preventDefault();
@@ -59,7 +64,7 @@ export default function TaskPanel({ task: current, company, decides, moves, canE
     <SidePanel
       onClose={onClose}
       title={task.projects?.name || 'Task'}
-      footer={step && <button type="button" onClick={() => onMove(task.id, step.status)} className="ws-btn-primary">{step.label}</button>}
+      footer={step && <button type="button" onClick={() => onMove(task.id, step.stage)} className="ws-btn-primary">{step.label}</button>}
     >
       <div className="space-y-6">
         <div>
@@ -91,7 +96,7 @@ export default function TaskPanel({ task: current, company, decides, moves, canE
           <div className="flex min-h-12 items-center justify-between gap-4">
             <dt className="text-fg-3"><label htmlFor="task-status">Stage</label></dt>
             <dd>
-              <select id="task-status" value={task.status} onChange={(e) => onMove(task.id, e.target.value)} disabled={!moves || stages.length < 2} className="cursor-pointer disabled:cursor-default rounded-lg bg-surface-2 px-3 py-1.5 text-sm text-fg">
+              <select id="task-status" value={stageOf(all, task).id} onChange={(e) => onMove(task.id, e.target.value)} disabled={!moves || stages.length < 2} className="cursor-pointer disabled:cursor-default rounded-lg bg-surface-2 px-3 py-1.5 text-sm text-fg">
                 {stages.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
               </select>
             </dd>
@@ -118,6 +123,7 @@ export default function TaskPanel({ task: current, company, decides, moves, canE
             <dt className="text-fg-3">Due</dt>
             <dd className={due?.late ? 'text-bad' : 'text-fg'}>{due ? due.text.replace(/^Due /, '').replace(/^t/, 'T') : 'No date'}</dd>
           </div>
+          <TaskExtras key={task.id} task={task} canPrice={canEdit || (working && canLink)} canFill={canEdit || (working && (isMine || task.created_by === user?.id || task.assigned_to === user?.id))} onChanged={onChanged} />
           {task.repeat && (
             <div className="flex min-h-12 items-center justify-between gap-4">
               <dt className="text-fg-3">Repeats</dt>

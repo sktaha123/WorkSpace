@@ -82,6 +82,7 @@ export default function PhoneMenu() {
       <ul className="ws-section divide-y divide-line">
         <Item to="/notifications" label="Inbox and invitations" count={inbox} />
         {activeCompany && (may('COMPANY_PROFILE') || may('COMPANY_FILES')) && <Item to="/company-profile" label="Company settings" />}
+        {activeCompany && may('WORK_SETUP') && <Item to="/work-setup" label="Work and prices" />}
         <Item to="/companies/new" label="Create a company" />
         {isSuperAdmin && <Item to="/superadmin" label="Admin console" tone="text-warn" />}
       </ul>

@@ -6,13 +6,15 @@ import SearchInput from '../SearchInput';
 import EmptyState from '../EmptyState';
 import LoadFailed from '../LoadFailed';
 import Avatar from '../ui/Avatar';
-import { STAGES } from '../tasks/taskMeta';
+import useStages from '../../hooks/useStages';
+import { stageOf } from '../../utils/work';
 
 const MOST = 50; // shown at once; the rest is found by searching
 
 /** The tasks this person can see, open ones first, to send one into the chat. */
 export default function ShareTask({ companyId, chatName, onPick, onClose }) {
   const [tasks, setTasks] = useState([]);
+  const stages = useStages();
   const [query, setQuery] = useState('');
   const load = useCallback(async () => {
     const { data } = await API.get(`/companies/${companyId}/tasks`);
@@ -41,7 +43,7 @@ export default function ShareTask({ companyId, chatName, onPick, onClose }) {
                   <Avatar name={task.assignee?.name || '?'} src={task.assignee?.avatar_url} size="sm" />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-medium text-fg">{task.title}</span>
-                    <span className="block truncate text-xs text-fg-3">{task.assignee?.name || 'Nobody yet'}, {(STAGES.find((s) => s.id === task.status) || STAGES[0]).title.toLowerCase()}</span>
+                    <span className="block truncate text-xs text-fg-3">{task.assignee?.name || 'Nobody yet'}, {stageOf(stages, task).title.toLowerCase()}</span>
                   </span>
                 </button>
               </li>

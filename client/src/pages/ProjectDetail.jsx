@@ -6,14 +6,10 @@ import PageHeader from '../components/PageHeader';
 import ProgressBar from '../components/okr/ProgressBar';
 import Mark from '../components/tasks/Mark';
 import Avatar from '../components/ui/Avatar';
+import useStages from '../hooks/useStages';
+import { stageOf } from '../utils/work';
 import { ChatIcon, ProjectsIcon, TasksIcon } from '../components/Icons';
 
-const STAGES = {
-  TODO: { label: 'To do', dot: 'bg-fg-3' },
-  IN_PROGRESS: { label: 'In progress', dot: 'bg-fg-2' },
-  REVIEW: { label: 'In review', dot: 'bg-warn' },
-  COMPLETED: { label: 'Done', dot: 'bg-ok' },
-};
 import { useAuth } from '../context/AuthContext';
 import { dueOf } from '../components/tasks/taskMeta';
 import useLoad from '../hooks/useLoad';
@@ -37,6 +33,7 @@ export default function ProjectDetail() {
   const { projectId } = useParams();
   const has = useFeatures();
   const { activeCompany, user } = useAuth();
+  const stages = useStages();
   const companyId = activeCompany?.id;
   const { canManage, canManageProjects, canDeleteProjects } = usePermissions();
   const navigate = useNavigate();
@@ -172,7 +169,7 @@ export default function ProjectDetail() {
             {tasks.map((t) => {
               const subtasks = t.subtasks || [];
               const done = subtasks.filter((s) => s.status === 'COMPLETED').length;
-              const stage = STAGES[t.status] || STAGES.TODO;
+              const stage = stageOf(stages, t);
               return (
                 <li key={t.id}>
                 <Row {...(canManage || t.assigned_to === user?.id ? { to: '/tasks', state: { openTask: t.id }, className: `${ROW} transition-colors hover:bg-surface-2/60 active:bg-surface-2` } : { className: ROW })}>
@@ -183,7 +180,7 @@ export default function ProjectDetail() {
                       {subtasks.length ? `${done} of ${subtasks.length} steps done` : dueOf(t)?.text || 'No date'}
                     </span>
                   </span>
-                  <span className="shrink-0 text-xs text-fg-2">{stage.label}</span>
+                  <span className="shrink-0 text-xs text-fg-2">{stage.title}</span>
                   {t.assignee && <Avatar name={t.assignee.name} src={t.assignee.avatar_url} size="sm" />}
                 </Row>
                 </li>

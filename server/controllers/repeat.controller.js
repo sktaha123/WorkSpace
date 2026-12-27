@@ -5,6 +5,7 @@ const { manages } = require('../utils/departments');
 const { clock } = require('../utils/clock');
 const { isDay } = require('../utils/input');
 const { TASK_PRIORITIES, lower, normalizeEnum } = require('../utils/enums');
+const { readItems, ownServices } = require('../utils/sales');
 const { plan, readSchedule, dayNumber } = require('../utils/repeats');
 
 const MAX_TITLE = 200; // as for a task
@@ -40,7 +41,7 @@ exports.getRepeats = async (req, res) => {
     if (peopleError) throw peopleError;
     res.status(200).json({
       success: true,
-      repeats: repeats.map((r) => ({ ...r, assignee: people.find((p) => p.id === r.assigned_to) || null })),
+      repeats: repeats.map(({ items, ...r }) => ({ ...r, ...(can(req, 'PRICES_SEE') && { items }), assignee: people.find((p) => p.id === r.assigned_to) || null })),
     });
   } catch (error) {
     console.error('Get Repeats Error:', error.message);
@@ -70,6 +71,12 @@ exports.updateRepeat = async (req, res) => {
       if (!(await areActiveMembers(req.company.id, [assignedTo]))) return refuse('Assignee must be an active member.');
       if (!can(req, 'TASKS_GIVE') && !manages(req, assignedTo)) return refuse('You can give tasks only to people in your department.', 403);
       changes.assigned_to = assignedTo;
+    }
+    if (req.body.items !== undefined) {
+      if (!can(req, 'PRICES_SEE')) return refuse('You cannot change prices.', 403);
+      const items = readItems(req.body.items);
+      if (items.error) return refuse(items.error);
+      changes.items = await ownServices(req.company.id, items.value);
     }
     if (paused !== undefined) {
       if (typeof paused !== 'boolean') return refuse('Paused must be true or false.');

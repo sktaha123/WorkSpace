@@ -48,7 +48,7 @@ test.beforeEach(() => {
 test('a month holds its own due days, and leave that touches it', async () => {
   const { body } = await ask('2026-12');
   assert.deepEqual([ids(body.tasks), ids(body.projects), ids(body.away)], [['first', 'last'], ['p1', 'p2'], ['edge', 'over']]);
-  assert.deepEqual(body.tasks.find((t) => t.id === 'last'), { id: 'last', title: 'last', status: 'COMPLETED', due: '2026-12-31', project: 'Site', person: { id: 'ben', name: 'Ben' } });
+  assert.deepEqual(body.tasks.find((t) => t.id === 'last'), { id: 'last', title: 'last', status: 'COMPLETED', stage: null, due: '2026-12-31', project: 'Site', person: { id: 'ben', name: 'Ben' } });
   assert.deepEqual(ids((await ask('2027-01')).body.tasks), ['jan']);
 });
 

@@ -2,6 +2,8 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { isUuid } = require('../utils/input');
 const { allRows } = require('../utils/rows');
+const { can } = require('../utils/permissions');
+const { cents } = require('../utils/sales');
 const { doneAt } = require('../utils/weekly-summary');
 
 const LIMITS = { name: 80, phone: 25, address: 300, note: 1000 };
@@ -73,11 +75,12 @@ exports.getCustomer = async (req, res) => {
     if (!customer) return refuse(res, 404, 'This customer is no longer here.');
     const mine = (columns, options) => supabaseAdmin.from('tasks').select(columns, options).eq('company_id', req.company.id).eq('customer_id', customer.id);
     const [open, done, { count, error }] = await Promise.all([
-      run(mine('id, title, status, deadline, assigned_to, stuck_reason').neq('status', 'COMPLETED').order('deadline', { ascending: true, nullsFirst: false }).limit(SHOWN)),
+      run(mine('id, title, status, stage, deadline, assigned_to, stuck_reason').neq('status', 'COMPLETED').order('deadline', { ascending: true, nullsFirst: false }).limit(SHOWN)),
       run(mine('id, title, status, assigned_to, submitted_at, reviewed_at, updated_at, photos:task_photos(id)').eq('status', 'COMPLETED').order('updated_at', { ascending: false }).limit(SHOWN)),
       mine('id', { count: 'exact', head: true }).eq('status', 'COMPLETED'),
     ]);
     if (error) throw error;
+    const sold = can(req, 'PRICES_SEE') ? await allRows(() => mine('id, sale:task_sales!inner(total)').eq('status', 'COMPLETED').order('id'), MOST) : [];
     const people = [...new Set([...open, ...done].map((t) => t.assigned_to).filter(Boolean))];
     const [profiles, answers] = await Promise.all([
       people.length ? run(supabaseAdmin.from('profiles').select('id, name, username, avatar_url').in('id', people)) : [],
@@ -93,6 +96,7 @@ exports.getCustomer = async (req, res) => {
         photo_count: t.photos?.length || 0, answer: answers.find((a) => a.task_id === t.id) || null,
       })).sort((a, b) => String(b.at).localeCompare(String(a.at))),
       done_count: count || 0,
+      sold: cents(sold.reduce((sum, t) => sum + Number(t.sale.total), 0)),
     } });
   } catch (error) { failed(res, error, 'This customer did not load.'); }
 };

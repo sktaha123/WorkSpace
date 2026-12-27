@@ -7,6 +7,9 @@ import useStuck from '../../hooks/useStuck';
 import { offerUndo } from '../../utils/undo';
 import { stuckText } from '../../utils/stuck';
 import EmptyState from '../EmptyState';
+import { FillIn } from '../work/TaskExtras';
+import { useAuth } from '../../context/AuthContext';
+import { detailsLeft, detailsLeftText } from '../../utils/work';
 import { dueOf, stepsLeftText, stepsToTick, subtaskCount } from '../tasks/taskMeta';
 import SentBack from '../tasks/SentBack';
 import StuckSheet from '../tasks/StuckSheet';
@@ -43,6 +46,9 @@ function NowTask({ task: saved, companyId, busy, onDone, onPhoto, onStuck, onCha
   const [ticks, setTicks] = useState({}); // shown at once, before the server has answered
   const task = { ...saved, subtasks: (saved.subtasks || []).map((s) => ({ ...s, status: ticks[s.id] ?? s.status })) };
   const left = stepsToTick(task);
+  const { activeCompany } = useAuth();
+  const missing = detailsLeft(activeCompany, task);
+  const [filling, setFilling] = useState(false);
   const tick = async (step) => {
     const status = step.status === 'COMPLETED' ? 'TODO' : 'COMPLETED';
     setTicks((all) => ({ ...all, [step.id]: status }));
@@ -71,17 +77,20 @@ function NowTask({ task: saved, companyId, busy, onDone, onPhoto, onStuck, onCha
         {steps.total > 0 ? `${steps.done} of ${steps.total} steps done` : 'Open the task'}<ChevronRight className="h-4 w-4" aria-hidden="true" />
       </Link>
       <div className="mt-1 space-y-3 lg:mt-2 lg:flex lg:flex-wrap lg:items-center lg:gap-3 lg:space-y-0">
-        {!mayFinish ? <p className="text-sm text-fg-3">Your manager marks this one done.</p> : needsPhoto ? (
+        {!mayFinish ? <p className="text-sm text-fg-3">Your manager marks this one done.</p> : missing.length > 0 ? (
+          <button type="button" onClick={() => setFilling(true)} className={`ws-btn-primary ${BIG}`}>Fill in the details</button>
+        ) : needsPhoto ? (
           <button type="button" disabled={left > 0} onClick={() => onPhoto(task)} className={`ws-btn-primary ${BIG}`}><CameraIcon className="h-[22px] w-[22px]" /> Done, take photo</button>
         ) : (
           <button type="button" disabled={busy || left > 0} onClick={() => onDone(task)} className={`ws-btn-primary ${BIG}`}>Done</button>
         )}
-        {mayFinish && left > 0 && <p className="text-center text-sm text-fg-3">{stepsLeftText(left)}</p>}
+        {mayFinish && (missing.length > 0 || left > 0) && <p className="text-center text-sm text-fg-3">{missing.length ? detailsLeftText(missing) : stepsLeftText(left)}</p>}
         <div className="flex gap-3">
           {needsPhoto && mayFinish && !task.photos?.length && <button type="button" onClick={() => onPhoto(task, true)} className={`ws-btn-secondary !px-2 ${BIG}`}>Photo before</button>}
           <button type="button" onClick={() => onStuck(task)} className={`ws-btn-secondary !px-2 ${BIG}`}>I&apos;m stuck</button>
         </div>
       </div>
+      {filling && <FillIn task={saved} what="details" onClose={() => setFilling(false)} onSaved={onChanged} />}
     </div>
   );
 }
