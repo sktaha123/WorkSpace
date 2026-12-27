@@ -24,6 +24,7 @@ export const LeaveIcon = icon('M7 15.5a5 5 0 0 1 10 0M12 4.5v2.2M4.6 8.1l1.6 1.6
 export const ChatIcon = icon('M17 5.8A8 8 0 0 0 5.2 16.2L4.2 19.8l3.8-1A8 8 0 0 0 20 12.5', 'M9.3 12h5');
 export const PeopleIcon = icon('M12.4 8.3a3.4 3.4 0 1 1-6.8 0 3.4 3.4 0 0 1 6.8 0zM3 19.5a6 6 0 0 1 12 0', 'M16 5.4a3.4 3.4 0 0 1 0 5.8M18.2 14.6a6 6 0 0 1 2.8 4.9');
 export const CustomersIcon = icon('M18.5 12v4.5a3 3 0 0 1-3 3h-7a3 3 0 0 1-3-3v-9a3 3 0 0 1 3-3h7a3 3 0 0 1 3 3M14 9.6a2 2 0 1 1-4 0 2 2 0 0 1 4 0z', 'M8.8 16.2a3.3 3.3 0 0 1 6.4 0');
+export const CountIcon = icon('M6 19.5V6M10 19.5V6M14 19.5V6M18 19.5V6', 'M3.8 16.2 20.2 9');
 export const PayIcon = icon('M20 12.5v3a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3v-7a3 3 0 0 1 3-3h10a3 3 0 0 1 2.6 1.5', 'M14.2 12a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 0 1 4.4 0z');
 export const ReportsIcon = icon('M5.5 19.5v-5M12 19.5v-10', 'M18.5 19.5v-15');
 export const CompanyIcon = icon('M5 19.5V8a3 3 0 0 1 3-3h3a3 3 0 0 1 3 3v11.5M14 11h2a3 3 0 0 1 3 3v5.5', 'M8.2 10h2.6');

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import API from '../../services/api';
 import { useAuth } from '../../context/AuthContext';
@@ -38,7 +39,7 @@ function ExtraForm({ month, busy, onSave, onCancel }) {
 }
 
 /** One person's month, for the owner. */
-export default function PersonPay({ path, row, month, over, onClose, reload }) {
+export default function PersonPay({ path, row, month, over, waiting, onClose, reload }) {
   const { activeCompany } = useAuth();
   const confirm = useConfirm();
   const [adding, setAdding] = useState(false);
@@ -73,6 +74,7 @@ export default function PersonPay({ path, row, month, over, onClose, reload }) {
     <Modal isOpen onClose={onClose} title={row.name} variant="sheet">
       <div className="space-y-4">
         <p className="text-sm text-fg-3">{monthText(month)}{row.paid ? `, paid on ${dayText(row.paid.at.slice(0, 10), { day: 'numeric', month: 'long' })}` : over ? '' : ', so far'}</p>
+        {waiting > 0 && !row.paid && <p className="text-sm text-warn">{waiting} {waiting === 1 ? 'number' : 'numbers'} in the Daily count still {waiting === 1 ? 'waits' : 'wait'} for a check and {waiting === 1 ? 'is' : 'are'} not in here. <Link to={`/counts?month=${month}`} className="font-medium underline">Look at {waiting === 1 ? 'it' : 'them'}</Link></p>}
         {row.lines.length ? <PayLines row={row} onRemove={row.paid ? null : (line) => run(() => API.delete(`${path}/extras/${line.id}`), 'Removed')} /> : <p className="text-sm text-fg-3">Nothing to pay this month yet.</p>}
         {row.paid ? <button type="button" onClick={undo} disabled={busy} className="ws-btn-secondary w-full">Not paid after all</button> : (
           <>

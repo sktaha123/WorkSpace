@@ -138,6 +138,7 @@ const ROUTES = {
   '/setup/ready': { rows: 6 },
   '/customers': { rows: 6 },
   '/pay': { rows: 5 },
+  '/counts': { rows: 5 },
   '/customers/': { shape: 'columns' },
   '/projects': { rows: 4, overview: true },
   '/projects/': { shape: 'columns' },

@@ -4,14 +4,14 @@ const assert = require('node:assert/strict');
 const config = require.resolve('../config/supabase');
 require.cache[config] = { id: config, filename: config, loaded: true, exports: { supabaseAdmin: {} } };
 const { payOf, sameThing, lastDay } = require('../utils/pay-math');
-const { readRule } = require('../controllers/pay.controller');
+const { readRule, readRules } = require('../controllers/pay.controller');
 const { areaOf } = require('../utils/live');
 
 const MONTH = { start: '2026-11-01', end: '2026-11-30' };
 const ravi = { user_id: 'ravi', role: 'EMPLOYEE', active: true, joined: '2026-01-01' };
 const boss = { user_id: 'boss', role: 'OWNER', active: true, joined: '2026-01-01' };
-let made = 0;
-const rule = (kind, amount, more = {}) => ({ id: `r${++made}`, user_id: null, kind, amount, about: 'ALL', service_id: null, key_result_id: null, task_word: null, own_part: false, starts_on: '2026-01-01', ends_on: null, ...more });
+let number = 0;
+const rule = (kind, amount, more = {}) => ({ id: `r${++number}`, user_id: null, kind, amount, about: 'ALL', service_id: null, key_result_id: null, task_word: null, own_part: false, item_id: null, over_count: null, per: null, starts_on: '2026-01-01', ends_on: null, ...more });
 const facts = (more = {}) => ({ days: [], tasks: [], entries: [], goals: new Map(), extras: [], ...more });
 const pay = (rules, more, person = ravi) => payOf(rules, person, MONTH, facts(more));
 const cut = { service: 'cut', name: 'Haircut', price: 300, qty: 1 };
@@ -99,6 +99,75 @@ test('rules as sent are checked, and never start before this month', () => {
     { kind: 'MONTH', about: 'GOAL', amount: 1 }, { kind: 'GOAL', amount: 1 }, { kind: 'TASK', about: 'SERVICE', amount: 1 }, { kind: 'DAY', amount: 1, userId: 'me' }].forEach(bad);
   assert.ok(sameThing(ok({ kind: 'TASK', amount: 5, taskWord: 'AC' }), ok({ kind: 'TASK', amount: 9, taskWord: 'ac' })));
   assert.ok(!sameThing(ok({ kind: 'TASK', amount: 5 }), ok({ kind: 'TASK', amount: 9, userId: id })));
+});
+
+const made = (day, qty, item_id = 'shirt', user_id = 'ravi') => ({ user_id, item_id, day: `2026-11-${day}`, qty });
+const piece = (kind, amount, more = {}) => rule(kind, amount, { item_id: 'shirt', ...more });
+
+test('pieces are paid by their own price', () => {
+  const counts = [made('02', 40), made('03', 60), made('03', 10, 'trouser'), made('03', 99, 'shirt', 'asha')];
+  const rules = [piece('PIECE', 12), piece('PIECE', 20, { item_id: 'trouser' })];
+  assert.deepEqual(pay(rules, { counts }).lines.map((l) => [l.count, l.amount]), [[100, 1200], [10, 200]]);
+  // Their own price for one thing leaves the others alone.
+  assert.equal(pay([...rules, piece('PIECE', 15, { user_id: 'ravi' })], { counts }).total, 1700);
+  // A new price from the 3rd.
+  assert.equal(pay([piece('PIECE', 10, { ends_on: '2026-11-02' }), piece('PIECE', 20, { starts_on: '2026-11-03' })], { counts }).total, 1600);
+  assert.equal(pay([piece('PIECE', 4.5)], { counts: [made('02', 12.5)] }).total, 56.25);
+  assert.equal(pay(rules, { counts: counts.map((c) => ({ ...c, user_id: 'boss' })) }, boss).total, 0);
+});
+
+test('above a number each one pays more, in a day or in the month', () => {
+  const counts = [made('02', 60), made('02', 10), made('03', 40), made('04', 80)]; // 70, 40 and 80: 190
+  const over = (n, more) => piece('OVER', 2, { over_count: n, per: 'MONTH', ...more });
+  assert.deepEqual(pay([over(100)], { counts }).lines.map((l) => [l.count, l.over, l.per, l.amount]), [[90, 100, 'MONTH', 180]]);
+  assert.equal(pay([over(50, { per: 'DAY' })], { counts }).total, 100); // 20 + 30
+  assert.equal(pay([over(100), over(150)], { counts }).total, 260); // steps add up: 90 and 40
+  assert.equal(pay([over(100), over(150), over(180, { user_id: 'ravi' })], { counts }).total, 20); // own steps replace all of them
+  assert.equal(pay([over(200)], { counts }).total, 0);
+});
+
+test('a bonus for making enough comes once for each day or month', () => {
+  const counts = [made('02', 30), made('02', 20), made('03', 49), made('04', 80)];
+  const target = (n, per, more) => piece('TARGET', 100, { over_count: n, per, ...more });
+  assert.equal(pay([target(50, 'DAY')], { counts }).total, 200);
+  assert.equal(pay([target(50, 'MONTH')], { counts }).total, 100);
+  assert.equal(pay([target(180, 'MONTH')], { counts }).total, 0);
+  // Reached before the rule began.
+  assert.equal(pay([target(50, 'MONTH', { starts_on: '2026-11-04' })], { counts }).total, 0);
+});
+
+test('days off, coming often and allowances', () => {
+  const days = Array.from({ length: 24 }, (_, i) => ({ user_id: 'ravi', day: `2026-11-${String(i + 1).padStart(2, '0')}`, off: i % 7 === 0 }));
+  assert.equal(pay([rule('OFFDAY', 300), rule('DAY', 500)], { days }).total, 4 * 300 + 24 * 500);
+  assert.equal(pay([rule('FULL', 1000, { over_count: 24, per: 'MONTH' }), rule('FULL', 500, { over_count: 26, per: 'MONTH' })], { days }).total, 1000);
+  const travel = (amount, more) => rule('ALLOWANCE', amount, { task_word: 'Travel', per: 'MONTH', ...more });
+  assert.deepEqual(pay([travel(1500), rule('ALLOWANCE', 100, { task_word: 'Food', per: 'DAY' })], { days }).lines.map((l) => [l.label, l.amount]), [['Travel', 1500], ['Food', 2400]]);
+  assert.equal(pay([travel(1500), travel(2000, { user_id: 'ravi', task_word: 'travel' })]).total, 2000);
+  assert.equal(pay([travel(1500, { starts_on: '2026-11-16' })]).total, 750);
+  assert.equal(pay([travel(1500)], {}, { ...ravi, active: false }).total, 0);
+  assert.ok(!('rule_id' in pay([travel(1500)]).lines[0]));
+});
+
+test('work on time and happy customers', () => {
+  const tasks = [task('a', [], { on_time: true }), task('b', [], { on_time: false }), task('c', [], { on_time: true })];
+  assert.equal(pay([rule('ON_TIME', 20)], { tasks }).total, 40);
+  const paidTasks = new Map([['ravi', new Set(['a'])]]);
+  assert.equal(pay([rule('ON_TIME', 20)], { tasks, paidTasks }).total, 20);
+  // The answer to work that was paid before still counts.
+  assert.equal(pay([rule('HAPPY', 50)], { tasks, paidTasks, answers: [{ id: 'a', user_id: 'ravi', day: '2026-11-12' }, { id: 'z', user_id: 'asha', day: '2026-11-12' }] }).total, 50);
+});
+
+test('rules by number are checked as sent', () => {
+  const read = (body) => readRules(body, '2026-11-20');
+  const list = read({ kind: 'PIECE', lines: [{ item: ' Shirt ', amount: 12 }, { item: 'Trouser', amount: '20' }] }).list;
+  assert.deepEqual(list.map((l) => [l.item, l.value.amount, l.value.per, l.value.over_count]), [['Shirt', 12, null, null], ['Trouser', 20, null, null]]);
+  assert.deepEqual([read({ kind: 'OVER', item: 'Shirt', amount: 2, over: '500', per: 'MONTH' }).list[0].value.over_count, read({ kind: 'FULL', amount: 2, over: 26 }).list[0].value.per], [500, 'MONTH']);
+  [{ kind: 'PIECE', amount: 1 }, { kind: 'PIECE', lines: [] }, { kind: 'PIECE', lines: [null] }, { kind: 'PIECE', lines: [{ item: 'a', amount: 1 }, { item: 'A', amount: 2 }] }, { kind: 'DAY', lines: [{ amount: 1 }] },
+    { kind: 'OVER', item: 'a', amount: 1, per: 'MONTH' }, { kind: 'OVER', item: 'a', amount: 1, over: 5 }, { kind: 'OVER', item: 'a', amount: 1, over: 5, per: 'YEAR' }, { kind: 'TARGET', item: 'a', amount: 1, over: 0, per: 'DAY' },
+    { kind: 'FULL', amount: 1, over: 32 }, { kind: 'FULL', amount: 1, over: 2.5 }, { kind: 'ALLOWANCE', amount: 1, per: 'DAY' }, { kind: 'ALLOWANCE', amount: 1, taskWord: 'Food' }].forEach((body) => assert.ok(read(body).error, JSON.stringify(body)));
+  const step = (over) => ({ ...rule('OVER', 1), item_id: 'a', per: 'DAY', over_count: over });
+  assert.ok(!sameThing(step(5), step(6)));
+  assert.ok(sameThing(step(5), step(5)));
 });
 
 test('nobody hears that pay changed', () => assert.equal(areaOf('/api/companies/1/pay/rules'), 'pay'));

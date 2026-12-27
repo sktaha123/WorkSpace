@@ -1,18 +1,19 @@
 import { useCallback, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Lock } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ChevronRight, Lock } from 'lucide-react';
 import API from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import useLoad from '../hooks/useLoad';
 import { usePermissions } from '../hooks/usePermissions';
 import { dayText, workToday } from '../utils/days';
-import { monthBy, monthText, paidMoney, ruleText } from '../utils/pay';
+import { isCounted, monthBy, MONTHS_BACK, paidMoney, ruleText } from '../utils/pay';
 import { money } from '../utils/work';
 import EmptyState from '../components/EmptyState';
 import LoadFailed from '../components/LoadFailed';
 import PageHeader from '../components/PageHeader';
 import { PlusIcon } from '../components/Icons';
 import { SkeletonBody, RouteSkeleton } from '../components/SkeletonLoader';
+import MonthSwitch from '../components/pay/MonthSwitch';
 import PayLines from '../components/pay/PayLines';
 import PersonPay from '../components/pay/PersonPay';
 import RuleEdit from '../components/pay/RuleEdit';
@@ -20,8 +21,7 @@ import RuleForm from '../components/pay/RuleForm';
 import Avatar from '../components/ui/Avatar';
 import Segmented from '../components/ui/Segmented';
 
-const MONTHS_BACK = 24;
-const AREAS = ['tasks', 'attendance', 'okrs']; // what pay is counted from
+const AREAS = ['tasks', 'attendance', 'okrs', 'counts']; // what pay is counted from
 const ROW = 'flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left sm:px-5';
 
 /** Pay and bonuses (docs/pay.md): everyone's for the owner, and for each person their own. */
@@ -37,21 +37,20 @@ export default function Pay() {
   return <Page key={activeCompany.id} path={`/companies/${activeCompany.id}/pay`} month={month} now={now} onMonth={setMonth} />;
 }
 
-function MonthSwitch({ month, now, onMonth }) {
-  const button = 'flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-fg-2 hover:bg-surface-2 hover:text-fg disabled:opacity-30';
+const paidOn = (paid) => `Paid ${dayText(paid.at.slice(0, 10), { day: 'numeric', month: 'short' })}`;
+
+/** To where the numbers are written down that some rules count. */
+function CountLink({ month, now, waiting }) {
   return (
-    <div className="flex items-center justify-between gap-2 sm:justify-start">
-      <button type="button" onClick={() => onMonth(monthBy(month, -1))} disabled={month <= monthBy(now, -MONTHS_BACK)} aria-label="The month before" className={button}><ChevronLeft className="h-5 w-5" /></button>
-      <p className="min-w-36 text-center text-base font-medium text-fg" aria-live="polite">{monthText(month)}</p>
-      <button type="button" onClick={() => onMonth(monthBy(month, 1))} disabled={month >= now} aria-label="The month after" className={button}><ChevronRight className="h-5 w-5" /></button>
-    </div>
+    <Link to={month === now ? '/counts' : `/counts?month=${month}`} className="ws-section flex min-h-16 items-center gap-3 px-4 py-3 active:bg-surface-2 sm:px-5 lg:hover:bg-surface-2/60">
+      <span className="min-w-0 flex-1"><span className="block text-sm font-medium text-fg">Daily count</span><span className={`block text-xs ${waiting ? 'text-warn' : 'text-fg-3'}`}>{waiting ? `${waiting} ${waiting === 1 ? 'number waits' : 'numbers wait'} for a check. Until then they are not in the pay.` : 'Write down how much everyone made.'}</span></span>
+      <ChevronRight className="h-4 w-4 shrink-0 text-fg-3" aria-hidden="true" />
+    </Link>
   );
 }
 
-const paidOn = (paid) => `Paid ${dayText(paid.at.slice(0, 10), { day: 'numeric', month: 'short' })}`;
-
 function Everyone({ path, month, now, onMonth }) {
-  const { activeCompany } = useAuth();
+  const { activeCompany, refreshProfile } = useAuth();
   const [data, setData] = useState(null);
   const [staff, setStaff] = useState([]);
   const [view, setView] = useState('PEOPLE');
@@ -69,7 +68,8 @@ function Everyone({ path, month, now, onMonth }) {
   if (failed && !data) return <LoadFailed onRetry={reload} />;
   if (!data) return <RouteSkeleton />;
 
-  const { rules, over } = data;
+  const { rules, over, waiting = {} } = data;
+  const unchecked = Object.values(waiting).reduce((sum, n) => sum + n, 0);
   const wrong = data.month !== month || loading; // another month is on its way
   // Everyone in the company, so that an advance can be given to whoever has nothing yet.
   const rows = [...data.people, ...staff.filter((s) => s.role !== 'OWNER' && !data.people.some((p) => p.user_id === s.user_id)).map((s) => ({ ...s, lines: [], total: 0, paid: null, active: true }))];
@@ -79,16 +79,17 @@ function Everyone({ path, month, now, onMonth }) {
   const add = <button type="button" onClick={() => setAdding(true)} className="ws-btn-primary"><PlusIcon className="h-4 w-4" /> Add a rule</button>;
   const open = rows.find((r) => r.user_id === person);
   const nothing = !rules.length && !data.people.length && month === now;
-  const saved = () => { setAdding(false); setRule(null); reload({ quiet: true }); };
+  const saved = () => { setAdding(false); setRule(null); reload({ quiet: true }); refreshProfile(); }; // the first rule by number brings the Daily count into the menu
 
   return (
     <div className="w-full space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
       <PageHeader title="Pay" description="What everyone earned, worked out from your own rules." actions={!nothing && add} />
       {nothing ? (
-        <section className="ws-section"><EmptyState scene="people" title="No pay rules yet" description="Say how people are paid: a salary, an amount for each day, a share of their work, or a bonus for a goal. The app then adds up every month." action={add} /></section>
+        <section className="ws-section"><EmptyState scene="people" title="No pay rules yet" description="Say how people are paid: a salary, an amount for each piece, day or hour, a share of their work, or a bonus. The app then adds up every month." action={add} /></section>
       ) : (
         <>
           <Segmented label="Show" value={view} onChange={setView} options={[{ value: 'PEOPLE', label: 'People' }, { value: 'RULES', label: `Rules ${rules.length}` }]} />
+          {(rules.some(isCounted) || unchecked > 0) && !wrong && <CountLink month={month} now={now} waiting={unchecked} />}
           {view === 'PEOPLE' ? (
             <section aria-label="People" className="ws-section">
               <div className="space-y-4 border-b border-line p-4 sm:p-5">
@@ -139,7 +140,7 @@ function Everyone({ path, month, now, onMonth }) {
       )}
       {adding && <RuleForm path={path} people={staff} onClose={() => setAdding(false)} onSaved={saved} />}
       {rule && <RuleEdit path={path} rule={rule} who={nameOf(rule.user_id)} onClose={() => setRule(null)} onSaved={saved} />}
-      {open && !wrong && <PersonPay path={path} row={open} month={month} over={over} onClose={() => setPerson(null)} reload={reload} />}
+      {open && !wrong && <PersonPay path={path} row={open} month={month} over={over} waiting={waiting[open.user_id] || 0} onClose={() => setPerson(null)} reload={reload} />}
     </div>
   );
 }

@@ -26,6 +26,8 @@ export function usePermissions() {
       goalRole: ['ADMIN', 'MANAGER'].includes(role) ? (mayAll('GOALS_COMPANY') ? 'ADMIN' : 'MANAGER') : role,
       isOwner: role === 'OWNER',
       pays: role === 'OWNER' || Boolean(membership?.companies?.has_pay), // there is a Pay page for them (docs/pay.md)
+      // The daily count: for whoever is paid by number, and whoever checks it (docs/daily-count.md)
+      counts: membership?.companies?.counts === 'OWN' || (Boolean(membership?.companies?.counts) && may('COUNTS_CHECK')),
       isAdmin: role === 'ADMIN',
       isManager: role === 'MANAGER',
       isEmployee: role === 'EMPLOYEE',

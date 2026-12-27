@@ -12,6 +12,7 @@ router.get('/mine', pay.getMine);
 router.use(authorizeRoles('OWNER'));
 router.get('/', pay.getPay);
 router.get('/goals', pay.getGoals);
+router.get('/items', pay.getItems);
 router.post('/rules', pay.createRule);
 router.post('/rules/try', pay.tryRule);
 router.patch('/rules/:ruleId', pay.updateRule);

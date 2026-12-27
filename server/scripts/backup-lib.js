@@ -12,7 +12,7 @@ const TABLES = [
   'okr_cycles', 'objectives', 'projects', 'project_members', 'customers', 'task_repeats', 'tasks', 'subtasks', 'proof_of_work', 'task_rejections',
   'task_comments', 'task_files', 'task_photos', 'task_suggestions', 'checklists', 'receipts', 'day_pages', 'leaves', 'leave_rules', 'leave_allowances', 'holidays', 'attendance', 'chats', 'chat_members', 'messages', 'poll_votes', 'notifications',
   'activity_logs', 'profile_connections',
-  'key_results', 'okr_checkins', 'goal_shares', 'goal_entries', 'chat_reads', 'push_subscriptions', 'task_reminders', 'message_hides', 'services', 'task_sales', 'pay_rules', 'pay_extras', 'pay_months', 'setup_templates', 'app_errors',
+  'key_results', 'okr_checkins', 'goal_shares', 'goal_entries', 'chat_reads', 'push_subscriptions', 'task_reminders', 'message_hides', 'services', 'task_sales', 'pay_items', 'work_counts', 'pay_rules', 'pay_extras', 'pay_months', 'setup_templates', 'app_errors',
 ];
 
 const BUCKETS = ['worksphere-avatars', 'worksphere-files', 'worksphere-private'];
@@ -109,6 +109,11 @@ const REFERENCES = [
   ['pay_rules', 'user_id', 'profiles'],
   ['pay_rules', 'service_id', 'services'],
   ['pay_rules', 'key_result_id', 'key_results'],
+  ['pay_rules', 'item_id', 'pay_items'],
+  ['pay_items', 'company_id', 'companies'],
+  ['work_counts', 'company_id', 'companies'],
+  ['work_counts', 'item_id', 'pay_items'],
+  ['work_counts', 'user_id', 'profiles'],
   ['pay_extras', 'company_id', 'companies'],
   ['pay_extras', 'user_id', 'profiles'],
   ['pay_months', 'company_id', 'companies'],

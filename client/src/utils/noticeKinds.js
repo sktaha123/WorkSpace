@@ -1,5 +1,5 @@
 import {
-  AlarmClock, Banknote, BarChart3, Bell, Building2, CalendarDays, Check, ClipboardList, Clock, Eye, Hand, HardDrive, Lightbulb, Mail, MessageSquare, Pause, Shield, Target,
+  AlarmClock, Banknote, BarChart3, Bell, Building2, CalendarDays, Check, ClipboardList, Clock, Eye, Hand, HardDrive, Hash, Lightbulb, Mail, MessageSquare, Pause, Shield, Target,
   ThumbsDown, ThumbsUp, TriangleAlert, Undo2, UserMinus, UserPlus, X,
 } from 'lucide-react';
 
@@ -17,7 +17,7 @@ const KINDS = {
   COMPANY_INVITATION: [Mail, 'warn'], INVITATION_ACCEPTED: [Check, 'ok'], INVITATION_REJECTED: [X],
   OKR: [Target, 'warn'], DAY_SUMMARY: [BarChart3], WEEKLY_SUMMARY: [BarChart3], COMPANY_CLOSED: [Building2, 'bad'], COMPANY_OPENED: [Building2, 'ok'],
   COMPANY_VERIFICATION_SUBMITTED: [Shield, 'warn'], COMPANY_VERIFICATION_APPROVED: [Shield, 'ok'], COMPANY_VERIFICATION_REJECTED: [Shield, 'bad'],
-  PAY: [Banknote, 'ok'],
+  PAY: [Banknote, 'ok'], COUNT_CHECK: [Hash, 'warn'], COUNT_CHANGED: [Hash],
   STORAGE: [HardDrive, 'warn'], APP_ERROR: [TriangleAlert, 'bad'],
 };
 
@@ -30,7 +30,7 @@ export const CATEGORIES = [
     ],
   },
   { value: 'customers', label: 'Customers', types: ['CUSTOMER_GOOD', 'CUSTOMER_WRONG'] },
-  { value: 'time', label: 'Time and pay', types: ['LEAVE_REQUEST', 'LEAVE_APPROVED', 'LEAVE_REJECTED', 'ATTENDANCE_CORRECTED', 'PAY'] },
+  { value: 'time', label: 'Time and pay', types: ['LEAVE_REQUEST', 'LEAVE_APPROVED', 'LEAVE_REJECTED', 'ATTENDANCE_CORRECTED', 'PAY', 'COUNT_CHECK', 'COUNT_CHANGED'] },
   {
     value: 'people', label: 'People', types: [
       'JOIN_REQUEST', 'JOIN_ACCEPTED', 'JOIN_DECLINED', 'EMPLOYEE_ADDED', 'EMPLOYEE_REMOVED', 'ROLE_CHANGED', 'FOLLOW_REQUEST', 'INVITE', 'NEW_FOLLOWER',
@@ -53,7 +53,7 @@ export function noticeKind({ type, link }) {
 }
 
 // Of these the message is a whole sentence. Of the others it only adds to the title.
-const SENTENCES = /^(TASK_ASSIGNED|SUBTASK_ASSIGNED|TASK_COMPLETED|TASK_REVIEW|LEAVE_|ATTENDANCE_|INVIT|COMPANY_INVITATION|ROLE_CHANGED|NEW_FOLLOWER|FOLLOW_|EMPLOYEE_|COMPANY_VERIFICATION_|STORAGE|PAY)/;
+const SENTENCES = /^(TASK_ASSIGNED|SUBTASK_ASSIGNED|TASK_COMPLETED|TASK_REVIEW|LEAVE_|ATTENDANCE_|INVIT|COMPANY_INVITATION|ROLE_CHANGED|NEW_FOLLOWER|FOLLOW_|EMPLOYEE_|COMPANY_VERIFICATION_|STORAGE|PAY|COUNT_)/;
 
 /** What to write: { bold, text }. Bold is who did it, or what happened when nobody did. */
 export function noticeWords({ type, title, message, actor, meta }) {

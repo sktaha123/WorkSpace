@@ -11,7 +11,7 @@ import Avatar from './ui/Avatar';
 import AppearancePanel from './ui/AppearancePanel';
 import {
   HomeIcon, GoalsIcon, ProjectsIcon, TasksIcon, ReviewIcon, BellIcon,
-  AttendanceIcon, CalendarIcon, CustomersIcon, PayIcon, ChatIcon, ReportsIcon, PeopleIcon, SettingsIcon, SearchIcon, PlusIcon,
+  AttendanceIcon, CalendarIcon, CustomersIcon, PayIcon, CountIcon, ChatIcon, ReportsIcon, PeopleIcon, SettingsIcon, SearchIcon, PlusIcon,
   ShieldIcon,
 } from './Icons';
 
@@ -41,6 +41,7 @@ const GROUPS = [
     items: [
       { label: 'People', path: '/members', icon: PeopleIcon, section: 'people', tourClass: 'tour-members' },
       { label: 'Time', path: '/attendance', icon: AttendanceIcon, section: 'time' },
+      { label: 'Daily count', path: '/counts', icon: CountIcon, counts: true },
       { label: 'Pay', path: '/pay', icon: PayIcon, pays: true },
       { label: 'Chat', path: '/chat', icon: ChatIcon, tourClass: 'tour-chat' },
     ],
