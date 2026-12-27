@@ -3,6 +3,7 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import API from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import useBeside from '../hooks/useBeside';
+import useAsked from '../hooks/useAsked';
 import useLoad from '../hooks/useLoad';
 import { usePermissions } from '../hooks/usePermissions';
 import { ago } from '../utils/ago';
@@ -45,6 +46,7 @@ function List() {
     return () => setCustomers(data.customers);
   }, [companyId]);
   const { loading, failed, reload } = useLoad(load, AREAS);
+  useAsked({ create: () => setAdding(true) }, !loading);
 
   if (beside.id && !beside.wide) return <Navigate to={`/customers/${beside.id}`} replace />;
   if (loading) return <RouteSkeleton />;

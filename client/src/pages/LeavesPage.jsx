@@ -4,6 +4,7 @@ import PageHeader from '../components/PageHeader';
 import React, { useState, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import useLoad from '../hooks/useLoad';
+import useAsked from '../hooks/useAsked';
 import LoadFailed from '../components/LoadFailed';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
@@ -138,6 +139,7 @@ export default function LeavesPage() {
     ...(holidays && (setsHolidays || holidays.length) ? [{ value: 'holidays', label: 'Holidays' }] : []),
   ];
   const [view, open] = useView(views);
+  useAsked({ create: !isOwner && (() => setShowModal(true)) }, !loading);
 
   if (loading) return <RouteSkeleton />;
   if (failed) return <LoadFailed onRetry={reload} />;

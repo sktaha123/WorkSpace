@@ -84,7 +84,7 @@ Text: one font, Instrument Sans (`font-sans`), for everything. Page titles are `
 - A row shows information and one action. Rarer actions, such as a member's role, open in a sheet.
 - Toolbars wrap; nothing is cut off at the screen edge.
 - The company you are in is always at the top left of a tab screen, and opens the list of your companies (`components/phone/CompanySwitcher.jsx`). A screen that is not one of this person's tabs has a back button instead (`hooks/usePhoneTabs.js`).
-- The tab bar is icons only; each has its name for screen readers. Menu is a card with who you are, a card of places (icon tile, small name, a count when work waits), then cards of plain words for things opened now and then.
+- The tab bar is icons only; each has its name for screen readers. Menu is a card with who you are, "What do you want to do?", a card for each group of places (icon tile, name, one line on what it is for, a count when work waits), then cards of plain words for things opened now and then.
 - Work that waits is counted where people look for it: a dot on Menu, a number on Reviews and Inbox.
 - **Gestures repeat what a button already does.** Swiping a row right runs its one action (`components/phone/SwipeRow.jsx`), dragging a sheet's header down closes it (`Modal.jsx`), pulling a page down loads it again (`PullToRefresh.jsx`). A swipe that approves work asks first. Swipes that start at the screen edge belong to the phone.
 - Marking a task done offers Undo for six seconds. It restores the stage and the steps that were open.
@@ -120,13 +120,14 @@ Say only what the account is allowed to see. Employees receive their own attenda
 
 ## Navigation
 
-The menu follows the work, and each thing has one place:
+The menu follows the work, and each thing has one place. Phones and computers have the same groups (docs/finding-things.md):
 
 - **Home**: what needs you today
-- **Plan**: Goals, Reports
-- **Work**: My work, Projects, Reviews (owners, admins, managers)
-- **Team**: People, Time, Chat
-- Bottom: Inbox, Settings, your account
+- **Work**: My work, Reviews, Calendar, Customers, Projects
+- **Team**: Chat, People
+- **Time and pay**: Attendance, Leave, Daily count, Pay
+- **Goals and results**: Goals, Reports
+- Bottom: What you can do, Inbox, Settings, your account
 
 A company on the Simple level sees fewer (docs/company-levels.md). Without a company only Home and Inbox are shown. Screens that belong together share tabs (`utils/sections.js`).
 

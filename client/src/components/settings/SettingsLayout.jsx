@@ -7,8 +7,8 @@ import { useIsPhone } from '../../hooks/useIsPhone';
 // to the list of sections, on a phone the list comes first and opens one. The open one is in the address (?show=).
 const Open = createContext(undefined);
 
-/** `sections` is [{ id, label, hint }]. `header` is the page's own; on a phone it goes with the list. */
-export default function SettingsLayout({ sections, header, children }) {
+/** `sections` is [{ id, label, hint }]. `header` is the page's own; on a phone it goes with the list. `after` stands below the list. */
+export default function SettingsLayout({ sections, header, after, children }) {
   const isPhone = useIsPhone();
   const [params, setParams] = useSearchParams();
   const asked = sections.find((section) => section.id === params.get('show'))?.id;
@@ -26,7 +26,7 @@ export default function SettingsLayout({ sections, header, children }) {
       {(!isPhone || !current) && header}
       <div className="grid items-start gap-y-6 lg:grid-cols-[180px_minmax(0,1fr)] lg:gap-6">
         {isPhone ? !current && (
-          <nav aria-label="Sections on this page">
+          <div className="space-y-3"><nav aria-label="Sections on this page">
             <ul className="ws-section divide-y divide-line">
               {sections.map(({ id, label, hint }) => (
                 <li key={id}>
@@ -40,9 +40,9 @@ export default function SettingsLayout({ sections, header, children }) {
                 </li>
               ))}
             </ul>
-          </nav>
+          </nav>{after}</div>
         ) : (
-          <nav className="sticky top-4" aria-label="Sections on this page">
+          <div className="sticky top-4"><nav aria-label="Sections on this page">
             <ul className="space-y-px">
               {sections.map(({ id, label }) => (
                 <li key={id}>
@@ -55,7 +55,7 @@ export default function SettingsLayout({ sections, header, children }) {
                 </li>
               ))}
             </ul>
-          </nav>
+          </nav>{after}</div>
         )}
         <div className="min-w-0"><Open value={current}>{children}</Open></div>
       </div>

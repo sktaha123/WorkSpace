@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import useLoad from '../hooks/useLoad';
+import useAsked from '../hooks/useAsked';
 import LoadFailed from '../components/LoadFailed';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
@@ -332,12 +333,11 @@ export default function Tasks() {
     }
   };
 
-  // "Create a task" from the top bar, Home or the command menu lands here.
-  useEffect(() => {
-    if (!location.state?.create || loading) return;
-    if (canCreateTask) handleOpenCreateModal(location.state.suggestion, location.state.customer);
-    navigate(location.pathname, { replace: true, state: null });
-  }, [location.state, loading]); // eslint-disable-line react-hooks/exhaustive-deps
+  useAsked(canCreateTask ? {
+    create: () => handleOpenCreateModal(location.state.suggestion, location.state.customer),
+    checklists: () => setShowChecklists(true),
+    repeats: () => setShowRepeats(true),
+  } : {}, !loading);
 
   // A task chosen in search opens here.
   useEffect(() => {

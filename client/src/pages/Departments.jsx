@@ -1,6 +1,7 @@
 import Avatar from '../components/ui/Avatar';
 import Overview from '../components/phone/Overview';
 import { useIsPhone } from '../hooks/useIsPhone';
+import useAsked from '../hooks/useAsked';
 import EmptyState from '../components/EmptyState';
 import PageHeader from '../components/PageHeader';
 import React, { useState, useCallback } from 'react';
@@ -53,6 +54,7 @@ export default function Departments() {
     };
   }, [companyId]);
   const { loading, failed, reload } = useLoad(load, ['departments', 'company']);
+  useAsked({ create: canManageDepartments && (() => setShowCreateModal(true)) }, !loading);
 
   const handleCreateDepartment = async (e) => {
     e.preventDefault();

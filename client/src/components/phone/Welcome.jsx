@@ -12,7 +12,7 @@ const TAB_TEXT = {
   '/okrs': 'What the company wants to reach, and how far it is.',
   '/projects': 'The projects you are on.',
   '/chat': 'One person, a group or everyone.',
-  '/menu': 'Everything else, and your settings.',
+  '/menu': 'Everything else. Tap “What do you want to do?” there to find anything.',
 };
 
 /** Phones: three short steps for someone new, in place of the desktop tour. Shown once. */

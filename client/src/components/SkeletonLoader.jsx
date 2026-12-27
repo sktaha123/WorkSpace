@@ -137,6 +137,7 @@ const ROUTES = {
   '/okrs/': { shape: 'columns' },
   '/setup/ready': { rows: 6 },
   '/customers': { rows: 6 },
+  '/guide': { shape: 'cards' },
   '/pay': { rows: 5 },
   '/counts': { rows: 5 },
   '/customers/': { shape: 'columns' },

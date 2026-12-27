@@ -9,6 +9,7 @@ import {
   Shield, Camera, ShieldCheck
 } from 'lucide-react';
 import SettingsLayout, { SettingsSection, SettingsRow } from '../components/settings/SettingsLayout';
+import Elsewhere from '../components/settings/Elsewhere';
 import toast from 'react-hot-toast';
 import { shrinkPhoto } from '../utils/photo';
 import useUnsaved from '../hooks/useUnsaved';
@@ -215,6 +216,7 @@ function Settings() {
             )}
           />
         )}
+        after={<Elsewhere />}
         sections={[
           { id: 'setup', label: 'How you use it', hint: 'Which screens your team sees' },
           { id: 'permissions', label: 'Permissions', hint: 'Who may do what' },

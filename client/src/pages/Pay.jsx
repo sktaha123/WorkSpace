@@ -4,6 +4,7 @@ import { ChevronRight, Lock } from 'lucide-react';
 import API from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import useLoad from '../hooks/useLoad';
+import useAsked from '../hooks/useAsked';
 import { usePermissions } from '../hooks/usePermissions';
 import { dayText, workToday } from '../utils/days';
 import { isCounted, monthBy, MONTHS_BACK, paidMoney, ruleText } from '../utils/pay';
@@ -65,6 +66,7 @@ function Everyone({ path, month, now, onMonth }) {
     };
   }, [path, month]);
   const { loading, failed, reload } = useLoad(load, AREAS);
+  useAsked({ create: () => setAdding(true) }, Boolean(data));
   if (failed && !data) return <LoadFailed onRetry={reload} />;
   if (!data) return <RouteSkeleton />;
 

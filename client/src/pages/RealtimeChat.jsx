@@ -6,6 +6,7 @@ import { openSocket } from '../services/socket';
 import toast from 'react-hot-toast';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useIsPhone } from '../hooks/useIsPhone';
+import useAsked from '../hooks/useAsked';
 import useLostConnection from '../hooks/useLostConnection';
 import useLive, { announceChange } from '../hooks/useLive';
 import useTyping from '../hooks/useTyping';
@@ -91,6 +92,7 @@ export default function RealtimeChat() {
   const { canManage, mayAll } = usePermissions();
   const makesGroups = mayAll('CHAT_GROUPS');
   const writesNews = mayAll('CHAT_NEWS');
+  useAsked({ group: makesGroups && (() => setGroupView('new')) }, listState === 'ready');
   const pinsAndPolls = mayAll('CHAT_PIN');
   const [adding, setAdding] = useState(null); // 'menu' | 'task' | 'poll': what is being added to the conversation
   const [taskFrom, setTaskFrom] = useState(null); // the message a task is being made from

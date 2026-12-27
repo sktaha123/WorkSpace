@@ -3,39 +3,15 @@ import { useNavigate } from 'react-router-dom';
 import { Building2, User } from 'lucide-react';
 import API from '../services/api';
 import { okrApi } from '../services/okrApi';
-import { mayOpen } from '../utils/sections';
+import { findPlaces } from '../utils/places';
+import usePlaces from '../hooks/usePlaces';
 import { usePermissions } from '../hooks/usePermissions';
 import useFeatures from '../hooks/useFeatures';
 import { useAuth } from '../context/AuthContext';
-import {
-  AttendanceIcon, ChatIcon, DepartmentsIcon, GoalsIcon, HomeIcon, LeaveIcon, PeopleIcon,
-  PlusIcon, ProjectsIcon, ReviewIcon, SearchIcon, SettingsIcon, TasksIcon,
-  CalendarIcon, CustomersIcon, PayIcon, CountIcon, ReportsIcon,
-} from './Icons';
+import { CustomersIcon, GoalsIcon, HelpIcon, ProjectsIcon, SearchIcon, TasksIcon } from './Icons';
 
-const PAGES = [
-  { label: 'Go to Home', path: '/dashboard', icon: HomeIcon },
-  { label: 'Go to Today', path: '/dashboard/day', icon: ReportsIcon, permission: 'REPORTS_SEE' },
-  { label: 'Go to Weekly summary', path: '/dashboard/week', feature: 'REPORTS', icon: ReportsIcon, permission: 'REPORTS_SEE' },
-  { label: 'Go to Reports', path: '/dashboard/reports', feature: 'REPORTS', icon: ReportsIcon, permission: 'REPORTS_SEE' },
-  { label: 'Go to My work', path: '/tasks', icon: TasksIcon },
-  { label: 'Go to Calendar', path: '/calendar', icon: CalendarIcon },
-  { label: 'Go to Customers', path: '/customers', icon: CustomersIcon, permission: 'CUSTOMERS_SEE' },
-  { label: 'Go to Goals', path: '/okrs', feature: 'GOALS', icon: GoalsIcon },
-  { label: 'Go to Projects', path: '/projects', feature: 'PROJECTS', icon: ProjectsIcon },
-  { label: 'Go to Inbox', path: '/notifications', icon: ReviewIcon },
-  { label: 'Go to Reviews', path: '/verifications', icon: ReviewIcon, permission: 'TASKS_APPROVE' },
-  { label: 'Go to Members', path: '/members', icon: PeopleIcon },
-  { label: 'Go to Departments', path: '/departments', feature: 'DEPARTMENTS', icon: DepartmentsIcon },
-  { label: 'Go to Attendance', path: '/attendance', icon: AttendanceIcon },
-  { label: 'Go to Leave', path: '/leaves', icon: LeaveIcon },
-  { label: 'Go to Chat', path: '/chat', icon: ChatIcon },
-  { label: 'Go to Daily count', path: '/counts', icon: CountIcon, counts: true },
-  { label: 'Go to Pay', path: '/pay', icon: PayIcon, pays: true },
-  { label: 'Go to Work and prices', path: '/work-setup', icon: SettingsIcon, permission: 'WORK_SETUP' },
-  { label: 'Go to Company settings', path: '/company-profile', icon: SettingsIcon, permission: ['COMPANY_PROFILE', 'COMPANY_FILES'] },
-];
-
+const GUIDE = { id: 'guide', label: 'What you can do', text: 'Everything in the app, in one list.', path: '/guide', icon: HelpIcon };
+const COMMAND_LIMIT = 7;
 const WORK_LIMIT = 6; // of each kind
 
 // The company's own work, matched here by name. The lists are the ones this person may see anyway.
@@ -66,6 +42,7 @@ function Palette({ onClose }) {
   const who = usePermissions();
   const { activeCompany } = useAuth();
   const has = useFeatures();
+  const { all } = usePlaces();
   const [query, setQuery] = useState('');
   const [found, setFound] = useState({ users: [], companies: [] });
   const [work, setWork] = useState(null); // null until loaded
@@ -104,22 +81,18 @@ function Palette({ onClose }) {
 
   const items = useMemo(() => {
     const q = query.trim().toLowerCase();
-    const create = !activeCompany ? [] : [
-      who.canCreateTask && { label: 'Create a task', path: '/tasks', state: { create: true }, icon: PlusIcon },
-      who.canManageProjects && has('PROJECTS') && { label: 'Create a project', path: '/projects', state: { create: true }, icon: PlusIcon },
-      who.canCreateGoals && has('GOALS') && { label: 'Create a goal', path: '/okrs', state: { create: true }, icon: PlusIcon },
-    ].filter(Boolean);
-    const pages = PAGES.filter((p) => (activeCompany || p.path === '/dashboard' || p.path === '/notifications')
-      && has(p.feature) && mayOpen(p, who));
-    const commands = [...pages, ...create].filter((c) => c.label.toLowerCase().includes(q));
-    if (!q) return commands;
+    if (!q) return [...all, ...(activeCompany ? [GUIDE] : [])].map((place) => ({ id: place.id, label: place.label, note: place.text, path: place.path, icon: place.icon }));
+    // Places and things to do, by any word people use for them.
+    const commands = findPlaces(all, q).slice(0, COMMAND_LIMIT).map(({ place, action }) => (action
+      ? { id: place.id + action.label, label: action.label, note: action.how, hint: `in ${place.label}`, path: action.to, state: action.state, icon: place.icon }
+      : { id: place.id, label: place.label, note: place.text, path: place.path, icon: place.icon }));
     return [
       ...commands,
       ...matchWork(work || [], q),
       ...found.users.map((u) => ({ label: u.name || u.username, hint: `@${u.username}`, path: `/users/${u.username}`, icon: User })),
       ...found.companies.map((c) => ({ label: c.name, hint: c.industry || 'Company', path: `/companies/${c.id}`, icon: Building2 })),
     ];
-  }, [query, found, work, who, activeCompany, has]);
+  }, [query, found, work, all, activeCompany]);
 
   const index = Math.min(selected, Math.max(items.length - 1, 0));
   const run = (item) => {
@@ -149,7 +122,7 @@ function Palette({ onClose }) {
             value={query}
             onChange={(e) => { setQuery(e.target.value); setSelected(0); }}
             onKeyDown={onKeyDown}
-            placeholder="Find a task, project, goal or person"
+            placeholder="Find anything, or what you want to do"
             aria-label="Command"
             className="h-14 w-full border-none bg-transparent text-base !outline-none !shadow-none !ring-0 placeholder:text-fg-3"
           />
@@ -165,8 +138,11 @@ function Palette({ onClose }) {
               className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm font-medium ${i === index ? 'bg-surface-2 text-fg' : 'text-fg-2'}`}
             >
               <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-surface-2"><item.icon className="h-5 w-5" /></span>
-              <span className="flex-1 truncate">{item.label}</span>
-              {item.hint && <span className="truncate text-xs text-fg-3">{item.hint}</span>}
+              <span className="min-w-0 flex-1">
+                <span className={`block ${item.note || item.hint?.startsWith('in ') ? '' : 'truncate'}`}>{item.label}</span>
+                {item.note && <span className="block text-xs font-normal text-fg-3">{item.note}</span>}
+              </span>
+              {item.hint && <span className="max-w-[40%] shrink-0 truncate text-xs font-normal text-fg-3">{item.hint}</span>}
             </button>
           ))}
         </div>

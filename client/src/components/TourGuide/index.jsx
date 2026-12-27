@@ -1,18 +1,16 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { useTour } from '../../context/TourContext';
 import TourOverlay from './TourOverlay';
-import TOUR_STEPS from './steps';
-import useFeatures from '../../hooks/useFeatures';
-import { usePermissions } from '../../hooks/usePermissions';
+import tourSteps from './steps';
+import usePlaces from '../../hooks/usePlaces';
 
 export default function TourGuide() {
   const { isActive, currentStep, next, skip } = useTour();
   const [targetRect, setTargetRect] = useState(null);
   const rafRef = useRef(null);
 
-  const has = useFeatures();
-  const { isOwner } = usePermissions();
-  const steps = TOUR_STEPS.filter((s) => has(s.feature) && (!s.owner || isOwner)); // a step without its menu item would never show
+  const { all } = usePlaces();
+  const steps = useMemo(() => tourSteps(all), [all]);
   const step = steps[currentStep];
 
   useEffect(() => {
