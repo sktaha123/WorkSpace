@@ -1,6 +1,8 @@
 // Company role rules. Mirrors private.role_can_assign in supabase/migrations.
 // Approved 2026-12-08 (docs/phase-0-plan.md, section 2).
 
+const { roleHas } = require('../config/permissions');
+
 const COMPANY_ROLES = ['OWNER', 'ADMIN', 'MANAGER', 'EMPLOYEE'];
 const MANAGER_ROLES = ['OWNER', 'ADMIN', 'MANAGER'];
 
@@ -22,6 +24,9 @@ const MANAGEABLE = {
 
 // Only what the company gave them. Being a Super Admin of the platform says nothing about a company.
 const actorRole = (req) => req.membership.role;
+
+/** Whether they have this permission for the whole company (config/permissions.js). */
+const can = (req, key) => roleHas(req.company, actorRole(req), key);
 
 const isManager = (req) => MANAGER_ROLES.includes(actorRole(req));
 const isOwnerOrAdmin = (req) => ['OWNER', 'ADMIN'].includes(actorRole(req));
@@ -47,6 +52,7 @@ module.exports = {
   ASSIGNABLE,
   MANAGEABLE,
   actorRole,
+  can,
   isManager,
   isOwnerOrAdmin,
   canAssign,

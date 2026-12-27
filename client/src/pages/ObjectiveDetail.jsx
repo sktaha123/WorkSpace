@@ -37,7 +37,7 @@ export default function ObjectiveDetail({ id, onClose, onGoal }) {
   const beside = Boolean(id);
   const navigate = useNavigate();
   const { user, activeCompany } = useAuth();
-  const { role, isOwner } = usePermissions();
+  const { goalRole, isOwner } = usePermissions();
   const companyId = activeCompany?.id;
 
   const [objective, setObjective] = useState(null);
@@ -305,7 +305,7 @@ export default function ObjectiveDetail({ id, onClose, onGoal }) {
       />
       <ObjectiveFormModal
         isOpen={showEdit} onClose={() => setShowEdit(false)} companyId={companyId} cycleId={objective.cycle_id} objective={objective}
-        role={role} currentUserId={user?.id} members={lookups.members} departments={lookups.departments}
+        role={goalRole} currentUserId={user?.id} members={lookups.members} departments={lookups.departments}
         candidateParents={cycleObjectives} onSaved={load}
       />
     </div>

@@ -58,7 +58,7 @@ export default function Tasks() {
   const { activeCompany, user, userRole } = useAuth();
   const companyId = activeCompany?.id;
   const location = useLocation();
-  const { canCreateTask, isOwner, leadsDepartment } = usePermissions();
+  const { canCreateTask, isOwner, leadsDepartment, may, mayAll } = usePermissions();
   const team = useMyTeam();
   const has = useFeatures();
 
@@ -166,8 +166,13 @@ export default function Tasks() {
   const [verificationTask, setVerificationTask] = useState(null);
 
   const isCompanyAdmin = ['OWNER', 'ADMIN', 'MANAGER'].includes(userRole || '');
-  // Who may mark this task done outright: company managers, or the assignee's department manager.
-  const decides = (task) => isCompanyAdmin || team.has(task?.assigned_to);
+  // The server says what this person may do with each task. Without that (a moment after an update) the old rule shows.
+  const rights = (task) => {
+    const old = isCompanyAdmin || team.has(task?.assigned_to);
+    return task?.rights || { can_edit: old, can_approve: old, can_delete: isCompanyAdmin || (leadsDepartment && task?.created_by === user?.id) };
+  };
+  const decides = (task) => rights(task).can_approve; // may mark it done outright
+  const moves = (task) => [task?.assigned_to, task?.created_by].includes(user?.id) || rights(task).can_edit || rights(task).can_approve;
 
   // Puts a task back where it was, with the steps that marking it done had ticked off.
   const undoMove = async (before) => {
@@ -339,7 +344,7 @@ export default function Tasks() {
   const seesOthers = isCompanyAdmin || leadsDepartment;
   const activeScope = scope || (tasks.some(task => task.assigned_to === user?.id) ? 'MINE' : 'ALL');
   const boardTasks = seesOthers && activeScope === 'MINE' ? tasks.filter(task => task.assigned_to === user?.id) : tasks;
-  const assignable = leadsDepartment ? members.filter(m => team.has(m.user_id)) : members;
+  const assignable = !mayAll('TASKS_GIVE') ? members.filter(m => team.has(m.user_id)) : members;
 
   const chooseLayout = (value) => {
     setLayout(value);
@@ -410,7 +415,7 @@ export default function Tasks() {
           />}
 
           <div aria-busy={refreshing} className={`transition-opacity delay-150 ${refreshing ? 'opacity-50' : ''}`}>
-            <View tasks={listed} openId={openId} showPerson={showsOthers} decides={decides} onOpen={setOpenId} onMove={handleUpdateStatus} older={older} onOlder={() => setWithOlder(true)} empty={showsOthers && !selectedProjectId && canCreateTask ? firstTask : undefined} />
+            <View tasks={listed} openId={openId} showPerson={showsOthers} decides={decides} moves={moves} onOpen={setOpenId} onMove={handleUpdateStatus} older={older} onOlder={() => setWithOlder(true)} empty={showsOthers && !selectedProjectId && canCreateTask ? firstTask : undefined} />
           </div>
         </div>
 
@@ -421,7 +426,10 @@ export default function Tasks() {
         onPhoto={(task) => setVerificationTask({ ...task, before: true })}
         onGoal={handleGoal}
         decides={openTask ? Boolean(decides(openTask)) : false}
-        canDelete={Boolean(openTask) && (isCompanyAdmin || (leadsDepartment && openTask.created_by === user?.id))}
+        moves={openTask ? moves(openTask) : false}
+        canEdit={openTask ? rights(openTask).can_edit : false}
+        canDelete={openTask ? rights(openTask).can_delete : false}
+        canSend={mayAll('CUSTOMERS_SEND') || (may('CUSTOMERS_SEND') && team.has(openTask?.assigned_to))}
         isMine={!isOwner && openTask?.assigned_to === user?.id}
         onStuck={setStuckTask}
         onGoOn={goOn}

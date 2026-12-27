@@ -31,7 +31,7 @@ const [OWN, MAN, LEAD, RAVI, MIA] = [1, 2, 3, 4, 5].map((n) => `00000000-0000-40
 const TASK = '00000000-0000-4000-8000-0000000000aa';
 const call = async (handler, user, body = {}, { company = 'c', role = 'EMPLOYEE' } = {}) => {
   const res = { status(c) { this.code = c; return this; }, json(b) { this.body = b; } };
-  await handler({ user: { id: user }, membership: { role }, company: { id: company }, team: { userIds: new Set() }, params: { taskId: TASK }, body }, res);
+  await handler({ user: { id: user }, membership: { role }, seniors: new Set(), company: { id: company }, team: { userIds: new Set() }, params: { taskId: TASK }, body }, res);
   return res;
 };
 const told = () => db.notifications.map((n) => n.user_id).sort();

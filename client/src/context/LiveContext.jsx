@@ -81,7 +81,7 @@ export function LiveProvider({ children }) {
   const countReviews = useCallback(async () => {
     if (!companyId || !canReviewWork) return 0;
     const res = await API.get(`/companies/${companyId}/tasks/verifications/pending`);
-    return res.data.verifications?.length || 0;
+    return (res.data.verifications || []).filter((t) => t.can_decide !== false).length;
   }, [companyId, canReviewWork]);
 
   useEffect(() => {

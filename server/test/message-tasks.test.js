@@ -51,7 +51,7 @@ const make = async (user, messageId, more) => {
   const res = { status(c) { this.code = c; return this; }, json(b) { this.body = b; } };
   const io = { to: (room) => ({ emit: (event, data) => sent.push([room, event, data]) }) };
   await createTask({
-    io, user: { id: user }, membership: { role: ROLES[user] || 'EMPLOYEE' }, team: { userIds: new Set(user === LEAD ? [RAVI] : []), departmentIds: new Set() },
+    io, user: { id: user }, membership: { role: ROLES[user] || 'EMPLOYEE' }, seniors: new Set(), team: { userIds: new Set(user === LEAD ? [RAVI] : []), departmentIds: new Set() },
     company: { id: 'c', name: 'Acme' }, params: {}, query: {}, body: { title: 'Repair the AC at Sharma Clinic', assignedTo: RAVI, messageId, ...more },
   }, res);
   return res;

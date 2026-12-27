@@ -2,7 +2,8 @@
 // Accepting happens in createTask, with `suggestionId`.
 const { supabaseAdmin } = require('../config/supabase');
 const { isUuid } = require('../utils/input');
-const { isManager } = require('../utils/roles');
+const { can, forLeads } = require('../utils/permissions');
+const { levelOf } = require('../config/permissions');
 const { departmentManagerOf } = require('../utils/departments');
 const { photoTime } = require('../utils/photos');
 const { decide } = require('../utils/suggestions');
@@ -32,9 +33,9 @@ const text = (value) => (typeof value === 'string' ? value.trim() : '');
 exports.getSuggestions = async (req, res) => {
   try {
     const all = () => supabaseAdmin.from('task_suggestions').select(FIELDS).eq('company_id', req.company.id);
-    const people = [...(req.team?.userIds || [])];
+    const people = forLeads(req, 'TASKS_GIVE') ? [...(req.team?.userIds || [])] : [];
     const [waiting, own] = await Promise.all([
-      isManager(req) ? read(all().eq('status', 'PENDING').order('created_at'))
+      can(req, 'TASKS_GIVE') ? read(all().eq('status', 'PENDING').order('created_at'))
         : people.length ? read(all().eq('status', 'PENDING').in('created_by', people).order('created_at')) : [],
       read(all().eq('created_by', req.user.id).order('created_at', { ascending: false }).limit(MAX_OPEN + MINE_SHOWN)),
     ]);
@@ -62,7 +63,7 @@ exports.getSuggestions = async (req, res) => {
 exports.suggest = async (req, res) => {
   try {
     const received = Date.now();
-    if (isManager(req)) return refuse(res, 403, 'You can create the task yourself.');
+    if (can(req, 'TASKS_GIVE')) return refuse(res, 403, 'You can create the task yourself.');
     const [title, customer, note] = [req.body.title, req.body.customer, req.body.note].map(text);
     if (!title) return refuse(res, 400, 'Write what needs to be done.');
     for (const [name, value] of Object.entries({ title, customer, note })) {
@@ -96,7 +97,7 @@ exports.suggest = async (req, res) => {
 
 /** The person's department manager. Without one, the Owner. */
 const tellDeciders = async (req, title) => {
-  const lead = await departmentManagerOf(req.company.id, req.user.id);
+  const lead = levelOf(req.company, 'TASKS_GIVE') === 'LEAD' ? await departmentManagerOf(req.company.id, req.user.id) : null;
   const [members, person] = await Promise.all([
     read(supabaseAdmin.from('company_members').select('user_id, role').eq('company_id', req.company.id).eq('status', 'ACTIVE')),
     read(supabaseAdmin.from('profiles').select('name, username').eq('id', req.user.id).maybeSingle()),

@@ -27,11 +27,11 @@ import { Spinner } from '../components/Brand';
 import JoinLink from '../components/people/JoinLink';
 import JoinRequests from '../components/people/JoinRequests';
 
-// What each role may do (mirrors hooks/usePermissions.js; the server enforces it).
+// What each role usually does. The Owner can change it under Settings, Permissions.
 const ROLES = [
-  { id: 'OWNER', can: 'Everything, including roles and company verification.' },
-  { id: 'ADMIN', can: 'Manages people, departments, projects and the company profile.' },
-  { id: 'MANAGER', can: 'Creates projects and tasks, reviews finished work, decides leave.' },
+  { id: 'OWNER', can: 'Everything, and decides who may do what.' },
+  { id: 'ADMIN', can: 'Usually runs people, departments, projects and the company profile.' },
+  { id: 'MANAGER', can: 'Usually creates projects and tasks, approves finished work and leave.' },
   { id: 'EMPLOYEE', can: 'Works on their tasks, checks in on key results, marks attendance, asks for leave.' },
 ];
 
@@ -89,7 +89,7 @@ export default function MembersPage() {
   const { loading, failed, reload } = useLoad(load, ['company', 'departments', 'attendance']);
 
   const fetchPendingInvites = useCallback(async () => {
-    if (!activeCompany || !canManageMembers) return;
+    if (!activeCompany || !canInviteMembers) return;
     try {
       const res = await API.get(`/companies/${activeCompany.id}/invitations`);
       if (res.data.success) {
@@ -98,7 +98,7 @@ export default function MembersPage() {
     } catch (err) {
       console.error('Error loading invitations:', err);
     }
-  }, [activeCompany, canManageMembers]);
+  }, [activeCompany, canInviteMembers]);
 
   useEffect(() => {
     fetchPendingInvites();
@@ -362,7 +362,7 @@ export default function MembersPage() {
             ))}
           </section>
 
-          {canManageMembers && pendingInvites.length > 0 && (
+          {canInviteMembers && pendingInvites.length > 0 && (
             <section className="ws-section p-4" aria-label="Invitations waiting">
               <h2 className="ws-h">Invited, not joined yet</h2>
               <ul className="mt-2 space-y-2">

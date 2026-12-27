@@ -49,7 +49,7 @@ const ROLES = { [OWN]: 'OWNER', [MAN]: 'MANAGER' };
 const call = async (handler, user, { params = {}, body = {}, file, company = 'c' } = {}) => {
   const res = { status(c) { this.code = c; return this; }, json(b) { this.body = b; } };
   await handler({
-    user: { id: user }, membership: { role: ROLES[user] || 'EMPLOYEE' }, team: { userIds: new Set(user === LEAD ? [RAVI] : []), departmentIds: new Set() },
+    user: { id: user }, membership: { role: ROLES[user] || 'EMPLOYEE' }, seniors: new Set(), team: { userIds: new Set(user === LEAD ? [RAVI] : []), departmentIds: new Set() },
     company: { id: company, name: 'Acme' }, params, body, query: {}, file,
   }, res);
   return res;

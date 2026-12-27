@@ -19,19 +19,21 @@ export default function EmployeeHome() {
   const { user, activeCompany } = useAuth();
   const companyId = activeCompany?.id;
   // A department manager also has their people's work and leave waiting for them.
-  const { leadsDepartment } = usePermissions();
+  const { leadsDepartment, may } = usePermissions();
+  const reviews = may('TASKS_APPROVE');
+  const customers = may('CUSTOMERS_SEND');
   const has = useFeatures();
   const goals = has('GOALS');
 
   const [data, setData] = useState(null);
   const [checkinFor, setCheckinFor] = useState(null);
-  const refresh = useCallback(() => loadHome(companyId, leadsDepartment, goals).then((next) => setData(mergeHome(next))), [companyId, leadsDepartment, goals]);
+  const refresh = useCallback(() => loadHome(companyId, { reviews, customers }, goals).then((next) => setData(mergeHome(next))), [companyId, reviews, customers, goals]);
 
   useEffect(() => {
     let cancelled = false;
-    openHome((next) => { if (!cancelled) setData(mergeHome(next)); }, companyId, leadsDepartment, goals);
+    openHome((next) => { if (!cancelled) setData(mergeHome(next)); }, companyId, { reviews, customers }, goals);
     return () => { cancelled = true; };
-  }, [companyId, leadsDepartment, goals]);
+  }, [companyId, reviews, customers, goals]);
   useLive(refresh, HOME_AREAS);
 
   if (!data) return <RouteSkeleton />;

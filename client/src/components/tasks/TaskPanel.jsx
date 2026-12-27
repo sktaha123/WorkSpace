@@ -16,8 +16,11 @@ import SentBack from './SentBack';
 import TaskNotes from './TaskNotes';
 import { STAGES, dueOf, nextStep, priorityOf, subtaskCount, tickedAt } from './taskMeta';
 
-/** One task: what it is, where it stands and its steps. Beside the list on a computer, a sheet on phones. */
-export default function TaskPanel({ task: current, company, decides, canDelete, isMine, onEdit, onStuck, onGoOn, onPhoto, onClose, onGoal, onMove, onAddSubtask, onToggleSubtask, onDeleteSubtask, onDelete }) {
+/**
+ * One task: what it is, where it stands and its steps. Beside the list on a computer, a sheet on phones.
+ * `decides`: approves this work. `moves`: may change where it stands. The others say what else this person may do with it.
+ */
+export default function TaskPanel({ task: current, company, decides, moves, canEdit, canDelete, canSend, isMine, onEdit, onStuck, onGoOn, onPhoto, onClose, onGoal, onMove, onAddSubtask, onToggleSubtask, onDeleteSubtask, onDelete }) {
   const has = useFeatures();
   const { user } = useAuth();
   const [title, setTitle] = useState('');
@@ -30,12 +33,13 @@ export default function TaskPanel({ task: current, company, decides, canDelete, 
   const due = dueOf(task);
   const priority = priorityOf(task);
   const { done, total } = subtaskCount(task);
-  const step = nextStep(task, decides);
+  const step = nextStep(task, decides, moves);
   const mustTick = Boolean(task.permissions?.requires_steps) && total > 0;
-  const locked = mustTick && !decides && ['REVIEW', 'COMPLETED'].includes(task.status); // sent: the steps are part of the proof
-  const canLink = decides || Boolean(task.permissions?.can_edit_task); // as for editing the task (the server decides)
+  // Someone else's work is only to look at. Approved work stays as it was, and once sent, steps that are a rule are part of the proof.
+  const locked = !moves || (task.status === 'COMPLETED' && !decides) || (mustTick && !decides && task.status === 'REVIEW');
+  const canLink = canEdit || Boolean(task.permissions?.can_edit_task); // as for editing the task (the server decides)
   // Only someone who may approve this work can put it in Done.
-  const stages = STAGES.filter((s) => decides || s.id !== 'COMPLETED' || task.status === 'COMPLETED');
+  const stages = !decides && task.status === 'COMPLETED' ? STAGES.filter((s) => s.id === 'COMPLETED') : STAGES.filter((s) => decides || s.id !== 'COMPLETED');
 
   const add = async (e) => {
     e.preventDefault();
@@ -59,7 +63,7 @@ export default function TaskPanel({ task: current, company, decides, canDelete, 
           <div className="flex items-start justify-between gap-4">
             <h3 className="min-w-0 break-words text-2xl font-medium leading-[1.1] tracking-[-0.04em] text-fg">{task.title}</h3>
             <MoreMenu label="More for this task" items={[
-              decides && task.status !== 'COMPLETED' && { label: 'Edit task', icon: WriteIcon, onClick: onEdit },
+              canEdit && task.status !== 'COMPLETED' && { label: 'Edit task', icon: WriteIcon, onClick: onEdit },
               canDelete && { label: 'Delete', icon: Trash2, onClick: () => onDelete(task), danger: true },
             ]} />
           </div>
@@ -84,7 +88,7 @@ export default function TaskPanel({ task: current, company, decides, canDelete, 
           <div className="flex min-h-12 items-center justify-between gap-4">
             <dt className="text-fg-3"><label htmlFor="task-status">Stage</label></dt>
             <dd>
-              <select id="task-status" value={task.status} onChange={(e) => onMove(task.id, e.target.value)} className="cursor-pointer rounded-lg bg-surface-2 px-3 py-1.5 text-sm text-fg">
+              <select id="task-status" value={task.status} onChange={(e) => onMove(task.id, e.target.value)} disabled={!moves || stages.length < 2} className="cursor-pointer disabled:cursor-default rounded-lg bg-surface-2 px-3 py-1.5 text-sm text-fg">
                 {stages.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
               </select>
             </dd>
@@ -140,7 +144,7 @@ export default function TaskPanel({ task: current, company, decides, canDelete, 
           </section>
         )}
 
-        {decides && task.status === 'COMPLETED' && <TaskReceipt key={task.id} company={company} task={task} />}
+        {canSend && task.status === 'COMPLETED' && <TaskReceipt key={task.id} company={company} task={task} />}
 
         <section aria-labelledby="task-steps">
           <h4 id="task-steps" className="text-sm font-medium text-fg">Steps {total > 0 && <span className="font-normal text-fg-3">{done} of {total}</span>}</h4>
@@ -153,7 +157,7 @@ export default function TaskPanel({ task: current, company, decides, canDelete, 
                   <span className={subtask.status === 'COMPLETED' ? 'text-fg-3 line-through' : 'text-fg'}>{subtask.title}</span>
                 </label>
                 {subtask.status === 'COMPLETED' && <span className="shrink-0 tabular-nums text-xs text-fg-3">{tickedAt(subtask)}</span>}
-                {(decides || subtask.created_by === user?.id) && !locked && <button type="button" onClick={() => onDeleteSubtask(subtask.id)} className="rounded-md p-2 text-fg-3 hover:text-bad focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100" aria-label={`Delete ${subtask.title}`}>
+                {(decides || canEdit || subtask.created_by === user?.id) && !locked && <button type="button" onClick={() => onDeleteSubtask(subtask.id)} className="rounded-md p-2 text-fg-3 hover:text-bad focus-visible:opacity-100 lg:opacity-0 lg:group-hover:opacity-100" aria-label={`Delete ${subtask.title}`}>
                   <X className="h-4 w-4" />
                 </button>}
               </li>

@@ -2,18 +2,19 @@ const express = require('express');
 const router = express.Router({ mergeParams: true });
 const okr = require('../controllers/okr.controller');
 const { authenticateToken } = require('../middleware/auth.middleware');
-const { checkCompanyAccess, authorizeRoles } = require('../middleware/tenant.middleware');
+const { checkCompanyAccess } = require('../middleware/tenant.middleware');
+const { allow } = require('../utils/permissions');
 const { withTeam } = require('../utils/departments');
 
 // Every route needs a signed-in, active member of the company. Fine-grained rules (who may edit
 // which objective, closed cycles, archived objectives) live in utils/okr.js and the controller.
 const member = [authenticateToken, checkCompanyAccess];
-const ownerAdmin = authorizeRoles('OWNER', 'ADMIN');
+const forCompany = allow('GOALS_COMPANY');
 
 router.get('/cycles', member, okr.listCycles);
-router.post('/cycles', member, ownerAdmin, okr.createCycle);
-router.patch('/cycles/:cycleId', member, ownerAdmin, okr.updateCycle);
-router.post('/cycles/:cycleId/close', member, ownerAdmin, okr.closeCycle);
+router.post('/cycles', member, forCompany, okr.createCycle);
+router.patch('/cycles/:cycleId', member, forCompany, okr.updateCycle);
+router.post('/cycles/:cycleId/close', member, forCompany, okr.closeCycle);
 
 router.get('/me', member, okr.getMine);
 

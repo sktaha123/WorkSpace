@@ -38,7 +38,7 @@ export default function ProjectDetail() {
   const has = useFeatures();
   const { activeCompany, user } = useAuth();
   const companyId = activeCompany?.id;
-  const { canManageProjects, canDeleteProjects } = usePermissions();
+  const { canManage, canManageProjects, canDeleteProjects } = usePermissions();
   const navigate = useNavigate();
 
   const [project, setProject] = useState(null);
@@ -175,7 +175,7 @@ export default function ProjectDetail() {
               const stage = STAGES[t.status] || STAGES.TODO;
               return (
                 <li key={t.id}>
-                <Row {...(canManageProjects || t.assigned_to === user?.id ? { to: '/tasks', state: { openTask: t.id }, className: `${ROW} transition-colors hover:bg-surface-2/60 active:bg-surface-2` } : { className: ROW })}>
+                <Row {...(canManage || t.assigned_to === user?.id ? { to: '/tasks', state: { openTask: t.id }, className: `${ROW} transition-colors hover:bg-surface-2/60 active:bg-surface-2` } : { className: ROW })}>
                   <Mark status={t.status} />
                   <span className="min-w-0 flex-1">
                     <span className="line-clamp-2 text-base font-medium leading-snug text-fg">{t.title}</span>

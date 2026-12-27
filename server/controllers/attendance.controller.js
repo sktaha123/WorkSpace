@@ -1,6 +1,5 @@
 const { supabaseAdmin } = require('../config/supabase');
-const { actorRole, isManager, canReviewOwn } = require('../utils/roles');
-const { manages, departmentManagerOf } = require('../utils/departments');
+const { visibleIds, reaches, canFor, decidersFor } = require('../utils/permissions');
 const { LEAVE_TYPES, normalizeEnum, upper } = require('../utils/enums');
 const { pushNotification } = require('../utils/push');
 const { tell } = require('../utils/notify');
@@ -122,7 +121,8 @@ exports.getCompanyAttendance = async (req, res) => {
         .order('clock_in', { ascending: false })
         .order('id', { ascending: true });
       // B7: employees see only their own attendance; a department manager also their people's.
-      return actorRole(req) === 'EMPLOYEE' ? query.in('user_id', [req.user.id, ...(req.team?.userIds || [])]) : query;
+      const ids = visibleIds(req, 'ATTENDANCE_SEE', 'ATTENDANCE_MARK');
+      return ids ? query.in('user_id', ids) : query;
     };
 
     let attendances;
@@ -168,9 +168,11 @@ exports.getCompanyAttendance = async (req, res) => {
   }
 };
 
-// Only the Owner marks attendance for other people (see the routes), and only for today and the 7 days before it.
+// Who marks attendance for other people is the company's choice (ATTENDANCE_MARK; the Owner, unless they changed it).
+// Never for themself or someone above, and only for today and the 7 days before it.
 const CORRECTION_DAYS = 7;
 const TOO_OLD = `Attendance can only be changed for the last ${CORRECTION_DAYS} days.`;
+const NOT_YOURS = 'You cannot change the attendance of this person.';
 const tooOld = (date) => date < addDays(clock().today, -CORRECTION_DAYS);
 
 /**
@@ -185,6 +187,7 @@ exports.addMissedDay = async (req, res) => {
     if (date > clock().today) {
       return res.status(400).json({ success: false, message: 'That day has not happened yet.' });
     }
+    if (!canFor(req, 'ATTENDANCE_MARK', userId)) return res.status(403).json({ success: false, message: NOT_YOURS });
     if (tooOld(date)) return res.status(403).json({ success: false, message: TOO_OLD });
     if (!(await areActiveMembers(req.company.id, [userId]))) {
       return res.status(400).json({ success: false, message: 'That person is not an active member.' });
@@ -233,7 +236,7 @@ exports.removeMissedDay = async (req, res) => {
     const { data: record, error: readError } = isUuid(attendanceId)
       ? await supabaseAdmin
         .from('attendance')
-        .select('id, date, clock_in')
+        .select('id, user_id, date, clock_in')
         .eq('id', attendanceId)
         .eq('company_id', req.company.id)
         .maybeSingle()
@@ -242,6 +245,7 @@ exports.removeMissedDay = async (req, res) => {
     if (!record) {
       return res.status(404).json({ success: false, message: 'Attendance record not found.' });
     }
+    if (!canFor(req, 'ATTENDANCE_MARK', record.user_id)) return res.status(403).json({ success: false, message: NOT_YOURS });
     if (tooOld(record.date)) return res.status(403).json({ success: false, message: TOO_OLD });
     if (record.clock_in) {
       return res.status(409).json({ success: false, message: 'They marked this day themselves, so it cannot be removed.' });
@@ -349,23 +353,15 @@ exports.applyLeave = async (req, res) => {
 
     if (error) throw error;
 
-    // Notify company managers and the applicant's department manager
-    const [{ data: admins }, { data: applicant }] = await Promise.all([
-      supabaseAdmin
-        .from('company_members')
-        .select('user_id')
-        .eq('company_id', req.company.id)
-        .eq('status', 'ACTIVE')
-        .in('role', ['OWNER', 'ADMIN', 'MANAGER']),
+    // Everyone who may decide hears of it. The request is saved, so a failure here must not look like one.
+    const [recipients, { data: applicant }] = await Promise.all([
+      decidersFor(req.company, 'LEAVE_DECIDE', req.user.id).catch((e) => { console.error('Tell leave deciders:', e.message); return []; }),
       supabaseAdmin
         .from('profiles')
         .select('name')
         .eq('id', req.user.id)
         .single(),
     ]);
-
-    const lead = await departmentManagerOf(req.company.id, req.user.id);
-    const recipients = [...(admins || []).map(a => a.user_id), lead].filter((id) => id !== req.user.id);
 
     const days = startDate === endDate ? `on ${shortDay(startDate)}` : `from ${shortDay(startDate)} to ${shortDay(endDate)}`;
     await tell(req.io, recipients, {
@@ -392,7 +388,8 @@ exports.getLeaves = async (req, res) => {
         .eq('company_id', req.company.id)
         .order('created_at', { ascending: false })
         .order('id', { ascending: true });
-      return actorRole(req) === 'EMPLOYEE' ? query.in('user_id', [req.user.id, ...(req.team?.userIds || [])]) : query;
+      const ids = visibleIds(req, 'ATTENDANCE_SEE', 'LEAVE_DECIDE');
+      return ids ? query.in('user_id', ids) : query;
     });
 
     // Who decides on a request sees what it leaves the person with.
@@ -415,6 +412,7 @@ exports.getLeaves = async (req, res) => {
 
     const result = leaves?.map(l => ({
       ...l,
+      can_decide: l.status === 'PENDING' && canFor(req, 'LEAVE_DECIDE', l.user_id),
       days: countDays(l.start_date, l.end_date, rules, holidays),
       balance: waiting.includes(l) ? effectOf(l, rules, balanceOf) : null,
       profiles: profilesMap[l.user_id] || { id: l.user_id, name: 'User', username: 'user' }
@@ -479,12 +477,12 @@ exports.reviewLeave = async (req, res) => {
       .eq('id', leaveId)
       .eq('company_id', req.company.id)
       .maybeSingle();
-    if (!existing || (!isManager(req) && existing.user_id !== req.user.id && !manages(req, existing.user_id))) {
+    if (!existing || (existing.user_id !== req.user.id && !reaches(req, 'LEAVE_DECIDE', existing.user_id))) {
       return res.status(404).json({ success: false, message: 'Leave not found.' });
     }
-    // B5: nobody approves their own leave, except an Owner.
-    if (existing.user_id === req.user.id && !canReviewOwn(req)) {
-      return res.status(403).json({ success: false, message: 'You cannot review your own leave.' });
+    // B5: nobody approves their own leave, except an Owner, and nobody that of someone on their step or above.
+    if (!canFor(req, 'LEAVE_DECIDE', existing.user_id)) {
+      return res.status(403).json({ success: false, message: existing.user_id === req.user.id ? 'You cannot review your own leave.' : 'Someone above this person decides their leave.' });
     }
     if (existing.status !== 'PENDING') {
       return res.status(409).json({ success: false, message: 'This leave has already been reviewed.' });

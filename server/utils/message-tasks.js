@@ -1,7 +1,7 @@
 // A task made from a chat message (docs/chat-plan.md).
 const { supabaseAdmin } = require('../config/supabase');
 const { isUuid } = require('./input');
-const { isManager } = require('./roles');
+const { can } = require('./permissions');
 const { findChat, isChatParticipant } = require('./access');
 const { PRIVATE_BUCKET, isLegacyUrl, privatePath } = require('./storage');
 const { storeFiles, dropFiles } = require('./company-files');
@@ -10,8 +10,8 @@ const TAKEN = { code: 409, message: 'Someone has already made a task from this m
 
 /** The message to make a task from: { message }, or { code, message } when this person cannot. */
 const messageForTask = async (req, id) => {
-  // Owners, admins and managers only. A department manager is an employee, and gives out work in My work.
-  if (!isManager(req)) return { code: 403, message: 'Only an Owner, Admin or Manager can make a task from a message.' };
+  // Whoever gives out tasks for the whole company. A department manager is an employee, and gives out work in My work.
+  if (!can(req, 'TASKS_GIVE')) return { code: 403, message: 'You cannot make a task from a message.' };
   const gone = { code: 404, message: 'This message is no longer here.' };
   if (!isUuid(id)) return gone;
   const { data: found, error } = await supabaseAdmin.from('messages')

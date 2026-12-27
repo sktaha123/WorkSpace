@@ -42,7 +42,7 @@ const Item = ({ to, label, count = 0, tone = 'text-fg' }) => (
 export default function PhoneMenu() {
   const isPhone = useIsPhone();
   const { user, logout, activeCompany, userRole } = useAuth();
-  const { canManage, canReviewWork, canEditCompanyProfile, isSuperAdmin } = usePermissions();
+  const { may, canReviewWork, isSuperAdmin } = usePermissions();
   const { reviews, inbox, chat } = useCounts();
   const { tabs } = usePhoneTabs();
   const has = useFeatures();
@@ -74,13 +74,13 @@ export default function PhoneMenu() {
           <Place to="/members" icon={PeopleIcon} label="People" />
           <Place to="/attendance" icon={AttendanceIcon} label="Attendance" />
           <Place to="/leaves" icon={LeaveIcon} label="Leave" />
-          {canManage && (has('REPORTS') ? <Place to="/dashboard/reports" icon={ReportsIcon} label="Reports" /> : <Place to="/dashboard/day" icon={ReportsIcon} label="Today" />)}
+          {may('REPORTS_SEE') && (has('REPORTS') ? <Place to="/dashboard/reports" icon={ReportsIcon} label="Reports" /> : <Place to="/dashboard/day" icon={ReportsIcon} label="Today" />)}
         </ul>
       )}
 
       <ul className="ws-section divide-y divide-line">
         <Item to="/notifications" label="Inbox and invitations" count={inbox} />
-        {activeCompany && canEditCompanyProfile && <Item to="/company-profile" label="Company settings" />}
+        {activeCompany && (may('COMPANY_PROFILE') || may('COMPANY_FILES')) && <Item to="/company-profile" label="Company settings" />}
         <Item to="/companies/new" label="Create a company" />
         {isSuperAdmin && <Item to="/superadmin" label="Admin console" tone="text-warn" />}
       </ul>

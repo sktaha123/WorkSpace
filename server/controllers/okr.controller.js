@@ -1,7 +1,7 @@
 // OKR API (Phase 3, stage P3-3). Structure and integrity live in the database (migrations 13 and 14);
 // who-may-do-what lives in utils/okr.js; this file wires requests to both.
 const { supabaseAdmin } = require('../config/supabase');
-const { actorRole } = require('../utils/roles');
+const { actorRole, can } = require('../utils/roles');
 const { isUuid } = require('../utils/input');
 const { tell } = require('../utils/notify');
 const { findInCompany, areActiveMembers, departmentInCompany } = require('../utils/access');
@@ -44,9 +44,16 @@ async function notify(req, userId, title, message, link) {
   await tell(req.io, [userId], { company_id: req.company.id, title, message, type: 'OKR', link });
 }
 
+/** The role utils/okr.js goes by. Whoever has GOALS_COMPANY counts as an Admin there, and an Admin without it as a Manager. */
+const goalRole = (req) => {
+  const role = actorRole(req);
+  if (role === 'OWNER' || role === 'EMPLOYEE') return role;
+  return can(req, 'GOALS_COMPANY') ? 'ADMIN' : 'MANAGER';
+};
+
 /** Who the caller is for permission checks: role plus the departments they manage. */
 async function getContext(req) {
-  const role = actorRole(req);
+  const role = goalRole(req);
   const managed = new Set();
   const { data: depts, error } = await supabaseAdmin.from('departments').select('id').eq('company_id', req.company.id).eq('manager_id', req.user.id);
   if (error) throw error;
@@ -103,7 +110,7 @@ exports.createCycle = handler('Failed to create the cycle.', async (req, res) =>
 exports.updateCycle = handler('Failed to update the cycle.', async (req, res) => {
   const cycle = await loadCycle(req, req.params.cycleId);
   if (!cycle) return notFound(res, 'Cycle');
-  const block = mutationBlock({ role: actorRole(req) }, cycle, null);
+  const block = mutationBlock({ role: goalRole(req) }, cycle, null);
   if (block) return bad(res, block, 403);
   const v = validateCycle(req.body || {}, cycle);
   if (v.error) return bad(res, v.error);

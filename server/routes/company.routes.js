@@ -7,6 +7,7 @@ const joinController = require('../controllers/join.controller');
 const storageController = require('../controllers/storage.controller');
 const { authenticateToken } = require('../middleware/auth.middleware');
 const { checkCompanyAccess, authorizeRoles } = require('../middleware/tenant.middleware');
+const { allow } = require('../utils/permissions');
 const { logoUpload } = require('../middleware/upload.middleware');
 const { loginLimiter, lookupLimiter, uploadLimiter } = require('../middleware/rate-limit.middleware');
 
@@ -29,13 +30,14 @@ router.put(
   '/:companyId/profile',
   authenticateToken,
   checkCompanyAccess,
-  authorizeRoles('OWNER', 'ADMIN'),
+  allow('COMPANY_PROFILE'),
   uploadLimiter, logoUpload.single('logo'),
   companyController.updateCompanyProfile
 );
 
 // How much of the app the company sees. It changes everyone's screens, so only the Owner decides.
 router.patch('/:companyId/setup', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER'), companyController.updateSetup);
+router.patch('/:companyId/permissions', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER'), companyController.updatePermissions);
 
 // The Owner gives the company to another member and becomes an Admin.
 router.post('/:companyId/hand-over', loginLimiter, authenticateToken, checkCompanyAccess, authorizeRoles('OWNER'), accountController.handOver);
@@ -46,23 +48,23 @@ router.post('/:companyId/close', loginLimiter, authenticateToken, checkCompanyAc
 router.post('/:companyId/reopen', loginLimiter, authenticateToken, closingController.reopenCompany);
 
 // File space
-router.get('/:companyId/storage', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER', 'ADMIN'), storageController.getStorage);
-router.post('/:companyId/storage/clear-chat', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER', 'ADMIN'), storageController.clearChat);
+router.get('/:companyId/storage', authenticateToken, checkCompanyAccess, allow('COMPANY_FILES'), storageController.getStorage);
+router.post('/:companyId/storage/clear-chat', authenticateToken, checkCompanyAccess, allow('COMPANY_FILES'), storageController.clearChat);
 
 // Approved B3: only Owners and Admins invite.
-router.get('/:companyId/search-users', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER', 'ADMIN'), companyController.searchUsersToInvite);
-router.get('/:companyId/invitations', authenticateToken, checkCompanyAccess, authorizeRoles('OWNER', 'ADMIN', 'MANAGER'), companyController.getPendingInvitations);
+router.get('/:companyId/search-users', authenticateToken, checkCompanyAccess, allow('PEOPLE_INVITE'), companyController.searchUsersToInvite);
+router.get('/:companyId/invitations', authenticateToken, checkCompanyAccess, allow('PEOPLE_INVITE'), companyController.getPendingInvitations);
 
 router.post(
   '/:companyId/invite',
   authenticateToken,
   checkCompanyAccess,
-  authorizeRoles('OWNER', 'ADMIN'),
+  allow('PEOPLE_INVITE'),
   companyController.inviteUser
 );
 
 // Join by link (docs/join-by-link.md)
-const deciders = [authenticateToken, checkCompanyAccess, authorizeRoles('OWNER', 'ADMIN')];
+const deciders = [authenticateToken, checkCompanyAccess, allow('PEOPLE_INVITE')];
 router.get('/:companyId/join-link', deciders, joinController.getLink);
 router.post('/:companyId/join-link', deciders, joinController.makeLink);
 router.delete('/:companyId/join-link', deciders, joinController.turnOffLink);
@@ -73,7 +75,7 @@ router.put(
   '/:companyId/members/:memberId',
   authenticateToken,
   checkCompanyAccess,
-  authorizeRoles('OWNER', 'ADMIN'),
+  allow('PEOPLE_MANAGE'),
   companyController.updateMemberRole
 );
 
@@ -81,7 +83,7 @@ router.delete(
   '/:companyId/members/:memberId',
   authenticateToken,
   checkCompanyAccess,
-  authorizeRoles('OWNER', 'ADMIN'),
+  allow('PEOPLE_MANAGE'),
   companyController.removeMember
 );
 

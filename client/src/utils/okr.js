@@ -14,7 +14,7 @@ export const HEALTH = {
 export const healthMeta = (health) => HEALTH[health] || { label: 'Not measured', badge: 'ws-badge-gray', bar: 'bg-surface-3', text: 'text-fg-3' };
 
 /** Convenience only: which levels to offer in the create form. The server still decides. */
-export const levelsForRole = (role) => {
+export const levelsForRole = (role) => { // goalRole of usePermissions
   if (role === 'OWNER' || role === 'ADMIN') return LEVELS;
   if (role === 'MANAGER') return ['DEPARTMENT', 'INDIVIDUAL'];
   return ['INDIVIDUAL'];

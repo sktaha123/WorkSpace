@@ -45,7 +45,8 @@ require.cache[supabasePath] = { id: supabasePath, filename: supabasePath, loaded
 const tasks = require('../controllers/task.controller');
 const attendance = require('../controllers/attendance.controller');
 const departments = require('../controllers/department.controller');
-const { loadTeam, requireLead } = require('../utils/departments');
+const { loadTeam } = require('../utils/departments');
+const { allowLead } = require('../utils/permissions');
 const { canAccessTask } = require('../utils/access');
 
 const id = (n) => `${String(n).repeat(8)}-0000-4000-8000-000000000000`;
@@ -104,7 +105,7 @@ test('a department manager creates tasks only for their people, in their project
 test('an employee who manages nothing is refused', () => {
   let status;
   const res = { status(c) { status = c; return this; }, json() { return this; } };
-  requireLead({ user: {}, membership: { role: 'EMPLOYEE' }, team: { departmentIds: new Set() } }, res, () => {});
+  allowLead('TASKS_GIVE')({ user: {}, membership: { role: 'EMPLOYEE' }, team: { departmentIds: new Set() } }, res, () => {});
   assert.equal(status, 403);
 });
 

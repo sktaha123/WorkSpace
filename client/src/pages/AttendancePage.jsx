@@ -17,6 +17,7 @@ import { usePermissions } from '../hooks/usePermissions';
 import { Spinner } from '../components/Brand';
 import useMyTeam from '../hooks/useMyTeam';
 import { addDays, workToday } from '../utils/days';
+import { isBelow } from '../utils/permissions';
 import { holidayOn } from '../utils/holidays';
 
 const dateKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
@@ -26,10 +27,10 @@ const CLOSED = 'bg-[linear-gradient(var(--ws-line-strong),var(--ws-line-strong))
 export default function AttendancePage() {
   const { activeCompany, user } = useAuth();
   const companyId = activeCompany?.id;
-  const { canViewAllAttendance, leadsDepartment, isOwner } = usePermissions();
+  const { canViewAllAttendance, role, isOwner, may, mayAll } = usePermissions();
   const team = useMyTeam();
   // A department manager sees the sheet too, for their own people only.
-  const seesOthers = canViewAllAttendance || leadsDepartment;
+  const seesOthers = canViewAllAttendance || may('ATTENDANCE_SEE') || may('ATTENDANCE_MARK');
   const [logs, setLogs] = useState([]);
   const [marking, setMarking] = useState(false);
   const [correcting, setCorrecting] = useState(null); // the person whose missed day is being saved
@@ -143,7 +144,7 @@ export default function AttendancePage() {
   const people = new Map();
   if (user && !canViewAllAttendance) people.set(user.id, user);
   members
-    .filter((m) => canViewAllAttendance || team.has(m.user_id))
+    .filter((m) => canViewAllAttendance || (seesOthers && team.has(m.user_id)))
     .forEach((m) => people.set(m.user_id, m.profiles || {}));
   logs.forEach((log) => { if (!people.has(log.user_id)) people.set(log.user_id, log.profiles || {}); });
   const nameOf = (p) => p?.name || p?.username || 'Member';
@@ -168,11 +169,14 @@ export default function AttendancePage() {
     setSelectedDate(next.getFullYear() === d.getFullYear() && next.getMonth() === d.getMonth() ? localToday : dateKey(next));
   };
 
-  // The Owner can mark other people for today and the 7 days before it (the server applies the same rule). For today the Owner uses their own button. A day added by hand has no clock-in time.
+  // Whoever has ATTENDANCE_MARK can mark people below them, for today and the 7 days before it (the server applies the
+  // same rules). An Owner also a day of their own that they missed; for today there is the button. A day added by hand has no clock-in time.
   const firstOpenDay = addDays(localToday, -7);
-  const openDay = isOwner && selectedDate >= firstOpenDay && selectedDate <= localToday;
+  const openDay = may('ATTENDANCE_MARK') && selectedDate >= firstOpenDay && selectedDate <= localToday;
   const active = new Set(members.filter((m) => !m.status || m.status === 'ACTIVE').map((m) => m.user_id));
-  const canCorrect = (id) => openDay && !(id === user?.id && selectedDate === localToday);
+  const marks = (id) => (id === user?.id ? isOwner && selectedDate !== localToday
+    : mayAll('ATTENDANCE_MARK') ? isBelow(role, members.find((m) => m.user_id === id)?.role) : team.has(id));
+  const canCorrect = (id) => openDay && marks(id);
   const addedLog = (id) => dayLogs.find((log) => log.user_id === id && !log.clock_in);
   const canAdd = (id) => canCorrect(id) && active.has(id) && !present.has(`${id}|${selectedDate}`);
   const missed = [...people.entries()].filter(([id]) => canAdd(id)).sort(([, a], [, b]) => nameOf(a).localeCompare(nameOf(b)));

@@ -5,7 +5,7 @@ const { privatePath, signMessageFiles } = require('../utils/storage');
 const { storeFiles, dropFiles, answerRefusal } = require('../utils/company-files');
 const { lastMessages, addedAt, unreadCounts, unreadChats, mutedChats, markRead, messageAudience, hiddenMessages, chatReads } = require('../utils/chats');
 const { withCards, pollOptions } = require('../utils/message-cards');
-const { isManager } = require('../utils/roles');
+const { can } = require('../utils/permissions');
 const { alertChat } = require('../utils/chat-alerts');
 const { readMentions } = require('../utils/mentions');
 
@@ -335,13 +335,13 @@ exports.sendMessage = async (req, res) => {
     if (!chat) return;
     const id = isUuid(req.body.id) ? req.body.id.toLowerCase() : null;
     if (id && await answerRepeat(req, res, id, chatId)) return;
-    if (chat.type === 'ANNOUNCEMENT' && !isManager(req)) {
-      return res.status(403).json({ success: false, message: 'Only the owner, admins and managers can write here.' });
+    if (chat.type === 'ANNOUNCEMENT' && !can(req, 'CHAT_NEWS')) {
+      return res.status(403).json({ success: false, message: 'You can read the announcements here, not write them.' });
     }
 
     const poll = req.body.poll ? { options: pollOptions(req.body.poll) } : null;
     if (poll) {
-      if (!isManager(req) || chat.type === 'DIRECT') return res.status(403).json({ success: false, message: 'Only the owner, admins and managers can make a poll, in a chat of more than two.' });
+      if (!can(req, 'CHAT_PIN') || chat.type === 'DIRECT') return res.status(403).json({ success: false, message: 'You cannot make a poll in this chat.' });
       if (!poll.options) return res.status(400).json({ success: false, message: 'A poll needs 2 to 10 different choices.' });
     }
 

@@ -1,5 +1,5 @@
 const { supabaseAdmin } = require('../config/supabase');
-const { isManager } = require('../utils/roles');
+const { can } = require('../utils/permissions');
 const { isLate } = require('../utils/due');
 const { weeklySummary } = require('../utils/weekly-summary');
 const { daySummary, withPhotos, LOOK_BACK_DAYS } = require('../utils/day-summary');
@@ -39,7 +39,8 @@ exports.getDashboardStats = async (req, res) => {
   try {
     const companyId = req.company.id;
     const userId = req.user.id;
-    const role = req.membership.role;
+    // Whoever does not see reports gets their own numbers, as an employee does.
+    const role = can(req, 'REPORTS_SEE') ? req.membership.role : 'EMPLOYEE';
 
     const { fromDate, toDate, projectId } = req.query;
     const custom = Boolean(fromDate && toDate);
@@ -320,7 +321,7 @@ exports.getDashboardStats = async (req, res) => {
 
 /** Last week, and where things stand now. For the people who run the company; it covers everyone's work. */
 exports.getWeeklySummary = async (req, res) => {
-  if (!isManager(req)) return res.status(403).json({ success: false, message: 'Permission denied.' });
+  if (!can(req, 'REPORTS_SEE')) return res.status(403).json({ success: false, message: 'Permission denied.' });
   try {
     res.status(200).json({ success: true, summary: await weeklySummary(req.company.id) });
   } catch (error) {
@@ -331,7 +332,7 @@ exports.getWeeklySummary = async (req, res) => {
 
 /** One day: today, or `?day=` of the last 30. For the same people. */
 exports.getDaySummary = async (req, res) => {
-  if (!isManager(req)) return res.status(403).json({ success: false, message: 'Permission denied.' });
+  if (!can(req, 'REPORTS_SEE')) return res.status(403).json({ success: false, message: 'Permission denied.' });
   try {
     const { today } = clock();
     const day = req.query.day || today;

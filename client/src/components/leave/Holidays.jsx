@@ -51,7 +51,7 @@ function AddHoliday({ companyId, holidays, today, onClose, onSaved }) {
 }
 
 /** The days the company is closed (docs/holidays.md): what is coming, and earlier ones on request. An Owner changes them. */
-export default function Holidays({ companyId, holidays, today, isOwner, onChanged }) {
+export default function Holidays({ companyId, holidays, today, canChange, onChanged }) {
   const confirm = useConfirm();
   const [adding, setAdding] = useState(false);
   const [all, setAll] = useState(false);
@@ -60,7 +60,7 @@ export default function Holidays({ companyId, holidays, today, isOwner, onChange
   const runs = inRuns(holidays);
   const coming = runs.filter((h) => h.to >= today);
   const earlier = runs.filter((h) => h.to < today).reverse();
-  if (!isOwner && !runs.length) return null;
+  if (!canChange && !runs.length) return null;
   const shown = all ? [...coming, ...earlier] : coming.slice(0, FIRST);
   const hidden = runs.length - shown.length;
 
@@ -82,7 +82,7 @@ export default function Holidays({ companyId, holidays, today, isOwner, onChange
     <section className="ws-section overflow-hidden" aria-labelledby="holidays">
       <div className="flex items-center justify-between gap-3 px-4 pb-1.5 pt-4 sm:px-5">
         <h2 id="holidays" className="ws-h">Closed days</h2>
-        {isOwner && <button type="button" onClick={() => setAdding(true)} aria-label="Add holiday" className="ws-btn-secondary shrink-0"><Plus className="h-4 w-4" aria-hidden="true" /> Add</button>}
+        {canChange && <button type="button" onClick={() => setAdding(true)} aria-label="Add holiday" className="ws-btn-secondary shrink-0"><Plus className="h-4 w-4" aria-hidden="true" /> Add</button>}
       </div>
       {runs.length === 0 && <EmptyState small scene="calendar" title="Mark the days your company is closed. They use up no leave, and nobody counts as missing." />}
       {runs.length > 0 && shown.length === 0 && <p className="px-4 py-4 text-sm text-fg-3 sm:px-5">No holiday is coming up.</p>}
@@ -94,7 +94,7 @@ export default function Holidays({ companyId, holidays, today, isOwner, onChange
                 <span className={`block break-words text-sm ${h.to < today ? 'text-fg-3' : 'text-fg'}`}>{h.name}</span>
                 <span className="block text-xs text-fg-3">{h.from <= today && today <= h.to ? 'Today' : when(h)}</span>
               </span>
-              {isOwner && (
+              {canChange && (
                 <button type="button" onClick={() => remove(h)} disabled={removing !== null} className="-mr-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-fg-3 hover:text-bad disabled:opacity-45" aria-label={`Remove ${h.name}, ${when(h)}`}>
                   {removing === h.from ? <Spinner className="w-4" /> : <X className="h-4 w-4" aria-hidden="true" />}
                 </button>

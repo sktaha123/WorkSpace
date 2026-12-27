@@ -2,7 +2,7 @@
 const crypto = require('crypto');
 const { supabaseAdmin } = require('../config/supabase');
 const { isOpen } = require('../config/closing');
-const { isManager } = require('../utils/roles');
+const { can } = require('../utils/permissions');
 const { clock, addDays } = require('../utils/clock');
 const { isDay, isUuid } = require('../utils/input');
 const { signMany } = require('../utils/storage');
@@ -24,7 +24,7 @@ const failed = (res, what, message, error) => {
 /** The day and the customer that were asked for, after checking who asks. */
 const asked = (req, res, { day, customer }) => {
   const { today } = clock();
-  if (!isManager(req)) refuse(res, 403, 'Permission denied.');
+  if (!can(req, 'CUSTOMERS_SEND')) refuse(res, 403, 'Permission denied.');
   else if (!isDay(day) || day > today || day < addDays(today, -LOOK_BACK_DAYS)) refuse(res, 400, `Choose one of the last ${LOOK_BACK_DAYS} days.`);
   else if (typeof customer !== 'string' || !customer.trim() || customer.length > 80) refuse(res, 400, 'Choose a customer.');
   else return { day, customer: customer.trim() };
@@ -103,7 +103,7 @@ exports.makeDayPage = async (req, res) => {
 // DELETE /dashboard/day/pages/:pageId
 exports.turnOffDayPage = async (req, res) => {
   try {
-    if (!isManager(req)) return refuse(res, 403, 'Permission denied.');
+    if (!can(req, 'CUSTOMERS_SEND')) return refuse(res, 403, 'Permission denied.');
     if (!isUuid(req.params.pageId) || !(await turnOff(req.company.id, req.params.pageId))) return refuse(res, 404, 'This page is already off.');
     res.status(200).json({ success: true, message: 'The page is off.' });
   } catch (error) {

@@ -80,7 +80,7 @@ const repeats = (more) => { db.task_repeats.push({ id: REPEAT, company_id: COMPA
 const dues = () => db.tasks.map((t) => t.deadline);
 const call = async (fn, { user = OWNER, role = 'OWNER', params = {}, body = {}, team = [] } = {}) => {
   const res = { status(c) { this.code = c; return this; }, json(b) { this.body = b; } };
-  await fn({ user: { id: user }, membership: { role }, company: { id: COMPANY }, team: { userIds: new Set(team), departmentIds: new Set() }, params, body }, res);
+  await fn({ user: { id: user }, membership: { role }, seniors: new Set(), company: { id: COMPANY }, team: { userIds: new Set(team), departmentIds: new Set() }, params, body }, res);
   return res;
 };
 

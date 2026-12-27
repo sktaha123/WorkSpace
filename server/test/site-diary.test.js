@@ -47,7 +47,7 @@ const task = (id, more) => db.tasks.push({ id, company_id: 'c', title: `Task ${i
 const photo = (id, task_id, time, kind = 'AFTER', day = today) => db.task_photos.push({ id, company_id: 'c', task_id, kind, taken_at: at(time, day), taken_by: 'ravi', path: `${id}.jpg`, time_known: true });
 const call = async (handler, { role = 'OWNER', body = {}, params = {}, query: q = {}, company = 'c' } = {}) => {
   const res = { status(c) { this.code = c; return this; }, json(b) { this.body = b; } };
-  await handler({ user: { id: 'meera' }, membership: { role }, company: { id: company }, body, params, query: q }, res);
+  await handler({ user: { id: 'meera' }, membership: { role }, seniors: new Set(), company: { id: company }, body, params, query: q }, res);
   return res;
 };
 const make = (work, more = {}, extra = {}) => call(page.makeDayPage, { body: { day: today, customer: 'sharma clinic', work, ...more }, ...extra });

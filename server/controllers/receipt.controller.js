@@ -3,8 +3,7 @@ const crypto = require('crypto');
 const { supabaseAdmin } = require('../config/supabase');
 const { isOpen } = require('../config/closing');
 const { findInCompany } = require('../utils/access');
-const { isManager } = require('../utils/roles');
-const { manages } = require('../utils/departments');
+const { reaches } = require('../utils/permissions');
 const { signMany } = require('../utils/storage');
 const { announce } = require('../utils/live');
 const { tell } = require('../utils/notify');
@@ -23,10 +22,10 @@ const failed = (res, what, message, error) => {
   res.status(500).json({ success: false, message });
 };
 
-/** The task, for someone who may approve this person's work. */
+/** The task, for someone who may send this person's work to a customer. */
 const reviewedTask = async (req, res) => {
   const task = await findInCompany('tasks', req.params.taskId, req.company.id);
-  if (task && (isManager(req) || manages(req, task.assigned_to))) return task;
+  if (task && reaches(req, 'CUSTOMERS_SEND', task.assigned_to)) return task;
   res.status(404).json({ success: false, message: 'Task not found.' });
   return null;
 };
@@ -173,7 +172,7 @@ exports.getAnswers = async (req, res) => {
       .or(`answered_at.gte.${week},and(answer.eq.WRONG,settled_at.is.null)`)
       .order('answered_at', { ascending: false }).limit(100);
     if (error) throw error;
-    const mine = data.filter((r) => isManager(req) || manages(req, r.task.assigned_to));
+    const mine = data.filter((r) => reaches(req, 'CUSTOMERS_SEND', r.task.assigned_to));
     const { data: people, error: peopleError } = await supabaseAdmin.from('profiles')
       .select('id, name, username').in('id', [...new Set(mine.map((r) => r.task.assigned_to).filter(Boolean))]);
     if (peopleError) throw peopleError;

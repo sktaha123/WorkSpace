@@ -36,7 +36,7 @@ export function MyDaysLeft({ types, year }) {
   );
 }
 
-/** The people whose leave the signed-in person decides on. `onEdit`: an Owner can change one person's numbers. */
+/** The people whose leave the signed-in person decides on. `onEdit`: whoever sets the days can change one person's numbers, when they sent `own`. */
 export function TeamDaysLeft({ people, onEdit }) {
   const [all, setAll] = useState(false);
   if (!people.length) return null;
@@ -57,7 +57,7 @@ export function TeamDaysLeft({ people, onEdit }) {
             ))}
           </span>
         </span>
-        {onEdit && <ChevronRight className="h-4 w-4 shrink-0 text-fg-3" aria-hidden="true" />}
+        {onEdit && person.own && <ChevronRight className="h-4 w-4 shrink-0 text-fg-3" aria-hidden="true" />}
       </>
     );
   };
@@ -67,7 +67,7 @@ export function TeamDaysLeft({ people, onEdit }) {
       <ul className="divide-y divide-line">
         {shown.map((person) => (
           <li key={person.id}>
-            {onEdit
+            {onEdit && person.own
               ? <button type="button" onClick={() => onEdit(person)} className="flex w-full items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-surface-2 sm:px-5">{content(person)}</button>
               : <div className="flex items-center gap-3 px-4 py-3 sm:px-5">{content(person)}</div>}
           </li>

@@ -1,5 +1,6 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { actorRole } = require('../utils/roles');
+const { visibleIds } = require('../utils/permissions');
 const { visibleProjectIds } = require('../utils/projects');
 const { dayOf } = require('../utils/clock');
 
@@ -32,10 +33,9 @@ exports.getMonth = async (req, res) => {
     let taskQuery = due(supabaseAdmin.from('tasks').select('id, title, status, deadline, assigned_to, projects(name)'));
     let leaveQuery = supabaseAdmin.from('leaves').select('id, user_id, start_date, end_date')
       .eq('company_id', companyId).eq('status', 'APPROVED').lt('start_date', next).gte('end_date', first);
-    if (employee) {
-      taskQuery = taskQuery.in('assigned_to', mine);
-      leaveQuery = leaveQuery.in('user_id', mine);
-    }
+    if (employee) taskQuery = taskQuery.in('assigned_to', mine);
+    const whose = visibleIds(req, 'ATTENDANCE_SEE', 'LEAVE_DECIDE');
+    if (whose) leaveQuery = leaveQuery.in('user_id', whose);
     const [tasks, projects, leaves, members, visible, holidays] = await Promise.all([
       read(taskQuery.order('title', { ascending: true })),
       read(due(supabaseAdmin.from('projects').select('id, name, status, deadline')).order('name', { ascending: true })),

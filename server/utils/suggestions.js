@@ -1,8 +1,7 @@
 // What employees think needs doing (docs/suggest-a-task.md).
 const { supabaseAdmin } = require('../config/supabase');
 const { isUuid } = require('./input');
-const { isManager } = require('./roles');
-const { manages } = require('./departments');
+const { reaches } = require('./permissions');
 const { tell } = require('./notify');
 
 const read = async (query) => {
@@ -11,9 +10,9 @@ const read = async (query) => {
   return data;
 };
 
-/** Company managers decide about everyone's, a department manager about their people's. Nobody about their own. */
+/** Whoever gives out tasks decides about everyone's, a department manager about their people's. Nobody about their own. */
 const mayDecide = (req, suggestion) => suggestion.created_by !== req.user.id
-  && (isManager(req) || manages(req, suggestion.created_by));
+  && reaches(req, 'TASKS_GIVE', suggestion.created_by);
 
 /**
  * Decides an open suggestion, once: { suggestion }, or { code, message } when that cannot be done. Two people who

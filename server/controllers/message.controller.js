@@ -3,7 +3,7 @@ const { requireChat } = require('../utils/access');
 const { isUuid } = require('../utils/input');
 const { dropFiles } = require('../utils/company-files');
 const { readMentions } = require('../utils/mentions');
-const { isManager } = require('../utils/roles');
+const { can } = require('../utils/permissions');
 const { signMessageFiles } = require('../utils/storage');
 const { votesOn } = require('../utils/message-cards');
 const { hiddenMessages, messageAudience, chatReads, seenBy, canEdit, canDeleteForAll } = require('../utils/chats');
@@ -136,8 +136,8 @@ exports.hideMessage = async (req, res) => {
 const MAX_PINS = 10;
 const PINNED = 'id, chat_id, sender_id, content, file_url, file_name, file_meta, created_at, pinned_at, pinned_by';
 
-/** In a channel the Owner, admins and managers. In a direct chat both people. */
-const mayPin = (req, chat) => chat.type === 'DIRECT' || isManager(req);
+/** In a channel whoever has CHAT_PIN. In a direct chat both people. */
+const mayPin = (req, chat) => chat.type === 'DIRECT' || can(req, 'CHAT_PIN');
 
 const pinnedIn = async (chatId, columns) => {
   const { data, error } = await supabaseAdmin.from('messages').select(columns)
@@ -170,7 +170,7 @@ const findToPin = async (req, res) => {
   const found = await findMessage(req, res);
   if (!found) return null;
   if (!mayPin(req, found.chat)) {
-    res.status(403).json({ success: false, message: 'Only an Owner, Admin or Manager can pin messages here.' });
+    res.status(403).json({ success: false, message: 'You cannot pin messages here.' });
     return null;
   }
   return found;

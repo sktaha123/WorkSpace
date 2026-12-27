@@ -5,6 +5,7 @@ const logger = require('../utils/logger');
 const { clock, mondayOf } = require('../utils/clock');
 const { MANAGER_ROLES } = require('../utils/roles');
 const { hasFeature } = require('../config/levels');
+const { rolesWith } = require('../config/permissions');
 const weekly = require('../utils/weekly-summary');
 const day = require('../utils/day-summary');
 
@@ -17,7 +18,7 @@ const read = async (query) => {
 /**
  * An alert that tells some people of every company how things went, once per `day`. `column` of companies remembers the
  * last day it was sent. Outside its days and hours it does nothing, so it is safe to run as often as you like.
- * Companies that turned `feature` off are left out.
+ * Companies that turned `feature` off are left out, and so are people who do not see reports there.
  * `write(company, now)` returns { title, message }, or a message of null for nothing to tell.
  */
 const companyAlert = ({ name, column, roles, from, until, onDay = () => true, type, link, feature, write }) => {
@@ -33,7 +34,7 @@ const companyAlert = ({ name, column, roles, from, until, onDay = () => true, ty
   const tell = async (io, company, now) => {
     const [{ title, message }, people] = await Promise.all([
       write(company, now),
-      read(supabaseAdmin.from('company_members').select('user_id').eq('company_id', company.id).eq('status', 'ACTIVE').in('role', roles)),
+      read(supabaseAdmin.from('company_members').select('user_id').eq('company_id', company.id).eq('status', 'ACTIVE').in('role', rolesWith(company, 'REPORTS_SEE').filter((role) => roles.includes(role)))),
     ]);
     if (!message || !people.length) return 0;
     const notifications = await read(supabaseAdmin.from('notifications').insert(people.map((m) => ({
@@ -54,7 +55,7 @@ const companyAlert = ({ name, column, roles, from, until, onDay = () => true, ty
     running = true;
     let sent = 0;
     try {
-      const companies = await read(supabaseAdmin.from('companies').select(`id, name, status, level, extra_features, ${column}`)
+      const companies = await read(supabaseAdmin.from('companies').select(`id, name, status, level, extra_features, permissions, ${column}`)
         .or(`${column}.is.null,${column}.lt.${today}`));
       for (const company of companies.filter((c) => isOpen(c) && (!feature || hasFeature(c, feature)))) {
         let claimed = false;

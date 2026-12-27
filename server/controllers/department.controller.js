@@ -1,5 +1,5 @@
 const { supabaseAdmin } = require('../config/supabase');
-const { isOwnerOrAdmin, roleChangeError } = require('../utils/roles');
+const { can, roleChangeError } = require('../utils/roles');
 const { areActiveMembers, departmentInCompany, findInCompany } = require('../utils/access');
 const { isUuid } = require('../utils/input');
 
@@ -31,7 +31,7 @@ const getMember = async (companyId, userId) => {
  * Returns an error message, or null when the move is allowed.
  */
 const moveError = async (req, departmentId, member) => {
-  if (isOwnerOrAdmin(req)) return null;
+  if (can(req, 'DEPARTMENTS')) return null;
   const { data: dept } = await supabaseAdmin
     .from('departments')
     .select('manager_id')

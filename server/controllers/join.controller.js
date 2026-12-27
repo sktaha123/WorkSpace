@@ -2,13 +2,13 @@
 // (docs/join-by-link.md).
 const crypto = require('crypto');
 const { supabaseAdmin } = require('../config/supabase');
+const { rolesWith } = require('../config/permissions');
 const { isOpen } = require('../config/closing');
 const { isUuid } = require('../utils/input');
 const { announce } = require('../utils/live');
 const { tell } = require('../utils/notify');
 
 const LINK_DAYS = 7;
-const DECIDERS = ['OWNER', 'ADMIN'];
 const LINK_FIELDS = 'token, created_at, expires_at';
 const NOT_WORKING = 'This link no longer works. Ask for a new one.';
 
@@ -30,7 +30,7 @@ const activeMembers = async (companyId, filter) => {
 const workingLink = async (token) => {
   if (typeof token !== 'string' || !/^[\w-]{24,64}$/.test(token)) return null;
   const { data, error } = await supabaseAdmin
-    .from('join_links').select('created_at, expires_at, created_by, companies(id, name, status)').eq('token', token).maybeSingle();
+    .from('join_links').select('created_at, expires_at, created_by, companies(id, name, status, permissions)').eq('token', token).maybeSingle();
   if (error) throw error;
   return data && new Date(data.expires_at) > new Date() && isOpen(data.companies) ? data : null;
 };
@@ -133,7 +133,7 @@ exports.previewLink = async (req, res) => {
     if (!link) return res.status(404).json({ success: false, message: NOT_WORKING });
     // Named only while they may still invite.
     const [host] = link.created_by
-      ? await activeMembers(link.companies.id, (q) => q.eq('user_id', link.created_by).in('role', DECIDERS)) : [];
+      ? await activeMembers(link.companies.id, (q) => q.eq('user_id', link.created_by).in('role', rolesWith(link.companies, 'PEOPLE_INVITE'))) : [];
     const { data: person } = host
       ? await supabaseAdmin.from('profiles').select('name, username').eq('id', host.user_id).maybeSingle() : { data: null };
     res.status(200).json({ success: true, company: link.companies.name, invitedBy: person ? nameOf(person) : null });
@@ -170,7 +170,7 @@ exports.askToJoin = async (req, res) => {
     if (error) throw error;
 
     if (saved.length) {
-      const deciders = await activeMembers(company.id, (q) => q.in('role', DECIDERS)).catch(() => []);
+      const deciders = await activeMembers(company.id, (q) => q.in('role', rolesWith(company, 'PEOPLE_INVITE'))).catch(() => []);
       await tell(req.io, deciders.map((m) => m.user_id), {
         company_id: company.id,
         title: `${nameOf(req.user)} wants to join`,
