@@ -22,7 +22,7 @@ export const PERMISSION_GROUPS = [
     { id: 'CUSTOMERS_SEND', name: 'Send finished work to customers', usual: 'LEAD', choices: DOWN_TO_LEAD },
     { id: 'PROJECTS_MANAGE', name: 'Create and change projects', feature: 'PROJECTS', usual: 'MANAGER', choices: DOWN_TO_MANAGER },
     { id: 'PROJECTS_DELETE', name: 'Delete projects', text: 'With all their tasks.', feature: 'PROJECTS', usual: 'ADMIN', choices: DOWN_TO_MANAGER },
-    { id: 'GOALS_COMPANY', name: 'Set company goals and cycles', feature: 'GOALS', usual: 'ADMIN', choices: DOWN_TO_MANAGER },
+    { id: 'GOALS_COMPANY', name: 'Set company goals', feature: 'GOALS', usual: 'ADMIN', choices: DOWN_TO_MANAGER },
     { id: 'REPORTS_SEE', name: 'See reports and summaries', usual: 'MANAGER', choices: DOWN_TO_MANAGER },
   ] },
   { title: 'Chat', items: [

@@ -9,9 +9,9 @@ import { Spinner } from '../components/Brand';
 import HowItGoes from '../components/HowItGoes';
 import ClosedCompanies from '../components/account/ClosedCompanies';
 import ChoiceList from '../components/ui/ChoiceList';
-import { FEATURES, LEVELS, startingSetup, TEAM_SIZES, WORKPLACES } from '../utils/levels';
+import { BUSINESSES, FEATURES, LEVELS, startingSetup, TEAM_SIZES, WORKPLACES } from '../utils/levels';
 
-const EMPTY = { name: '', description: '', website: '', industry: '', size: '', workplace: '' };
+const EMPTY = { name: '', description: '', website: '', industry: '', size: '', business: '', workplace: '' };
 const LABEL = 'mb-1.5 block text-xs font-medium text-fg-2';
 
 /** A name and two questions. The answers choose what the company starts with (docs/company-levels.md).
@@ -24,7 +24,9 @@ export default function CreateCompany({ first = false }) {
   useUnsaved(!loading && Object.values(form).some((value) => value.trim()));
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
 
-  const { size, workplace, ...details } = form;
+  const { size, business, workplace: elsewhere, ...details } = form;
+  // Each business has its usual place of work. Only "Something else" has to say.
+  const workplace = BUSINESSES.find((b) => b.id === business)?.workplace || (business && elsewhere);
   const firstName = String(user?.name || '').split(' ')[0];
   const setup = size && workplace ? startingSetup(size, workplace) : null;
   const level = setup && LEVELS.find((l) => l.id === setup.level);
@@ -34,12 +36,13 @@ export default function CreateCompany({ first = false }) {
     e.preventDefault();
     setLoading(true);
     try {
-      const res = await API.post('/companies', { ...details, ...setup });
+      const res = await API.post('/companies', { ...details, ...setup, business });
       if (res.data.success) {
         toast.success('Company created');
         await refreshProfile();
         switchCompany(res.data.company);
-        navigate('/dashboard');
+        if (business === 'OTHER') navigate('/dashboard');
+        else navigate('/setup/ready', { state: { first: true } });
       }
     } catch (err) {
       console.error('Create company error:', err);
@@ -74,9 +77,17 @@ export default function CreateCompany({ first = false }) {
         </section>
 
         <section>
-          <h2 className="mb-3 ws-h">Where do you mostly work?</h2>
-          <ChoiceList name="workplace" label="Where do you mostly work?" value={workplace} onChange={(value) => setForm({ ...form, workplace: value })} options={WORKPLACES} />
+          <h2 className="mb-1 ws-h">What do you do?</h2>
+          <p className="mb-3 text-sm text-fg-3">Next you see goals and checklists that fit. You choose what to keep.</p>
+          <ChoiceList name="business" label="What do you do?" value={business} onChange={(value) => setForm({ ...form, business: value })} options={BUSINESSES} />
         </section>
+
+        {business === 'OTHER' && (
+          <section>
+            <h2 className="mb-3 ws-h">Where do you mostly work?</h2>
+            <ChoiceList name="workplace" label="Where do you mostly work?" value={elsewhere} onChange={(value) => setForm({ ...form, workplace: value })} options={WORKPLACES} />
+          </section>
+        )}
 
         <details>
           <summary className="cursor-pointer text-sm font-medium text-fg-2 hover:text-fg">Add more about the company</summary>

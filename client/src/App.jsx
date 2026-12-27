@@ -28,6 +28,7 @@ const Projects = screen(mainPages.projects);
 const ProjectDetail = screen(() => import('./pages/ProjectDetail'));
 const Okrs = screen(mainPages.okrs);
 const ObjectiveDetail = screen(() => import('./pages/ObjectiveDetail'));
+const ReadyMade = screen(() => import('./pages/ReadyMade'));
 const Tasks = screen(mainPages.tasks);
 const Departments = screen(mainPages.departments);
 const AttendancePage = screen(mainPages.attendance);
@@ -146,6 +147,7 @@ function Screens() {
                 <Route path="/okrs" element={<Okrs />} />
                 <Route path="/okrs/:objectiveId" element={<ObjectiveDetail />} />
               </Route>
+              <Route path="/setup/ready" element={<ReadyMade />} />
               <Route path="/tasks" element={<Tasks />} />
               <Route path="/verifications" element={<TaskVerifications />} />
               <Route element={<FeatureGate feature="DEPARTMENTS" />}>

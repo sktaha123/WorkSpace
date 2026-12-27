@@ -1,7 +1,8 @@
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useConfirm } from '../../context/confirmStore';
 import useSetup from '../../hooks/useSetup';
-import { FEATURES, LEVELS, WORKPLACES } from '../../utils/levels';
+import { BUSINESSES, FEATURES, LEVELS, WORKPLACES } from '../../utils/levels';
 import ChoiceList from '../ui/ChoiceList';
 import SwitchRow from '../phone/SwitchRow';
 import { SettingsRow, SettingsSection } from './SettingsLayout';
@@ -40,6 +41,13 @@ export default function SetupSection({ canChange }) {
           </ul>
         </SettingsRow>
       )}
+      <SettingsRow label="What you do" description="Decides which ready-made goals and checklists you are offered." htmlFor="business">
+        <select id="business" value={company.business || ''} onChange={(e) => save({ business: e.target.value }, 'Saved')} disabled={!canChange || saving} className="ws-input max-w-md">
+          {!company.business && <option value="" disabled>Choose...</option>}
+          {BUSINESSES.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+        </select>
+        {canChange && <Link to="/setup/ready" className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-fg-2 underline underline-offset-4 hover:text-fg">See ready-made goals and checklists</Link>}
+      </SettingsRow>
       <SettingsRow label="Where you work" description="Decides if a new task asks for a photo. You can change that on each task." htmlFor="workplace">
         <select id="workplace" value={company.workplace || ''} onChange={(e) => save({ workplace: e.target.value }, 'Saved')} disabled={!canChange || saving} className="ws-input max-w-md">
           {!company.workplace && <option value="" disabled>Choose...</option>}

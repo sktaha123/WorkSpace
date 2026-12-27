@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import HealthBadge from './HealthBadge';
 import ProgressBar from './ProgressBar';
-import { LEVELS, LEVEL_LABELS, formatPct, initials } from '../../utils/okr';
+import { LEVELS, LEVEL_LABELS, goalFigure, goalLine, initials, periodName } from '../../utils/okr';
 
 // One ring per level: company goals closest to the centre, then department, then individual.
 // With a single company goal, that goal is the centre and the other rings move in.
@@ -182,11 +182,10 @@ export default function GoalMap({ objectives, companyName }) {
         <p className="text-xs text-fg-3">{LEVEL_LABELS[current.level]} goal · {current.owner?.name || 'No owner'}</p>
         <h2 className="mb-3 mt-1.5 text-2xl font-medium leading-[1.1] tracking-[-0.04em] text-fg">{current.title}</h2>
         <HealthBadge health={current.progress?.health} />
-        <p className="mb-2 mt-4 font-semibold text-3xl tabular-nums text-fg">{formatPct(current.progress?.progress_pct ?? 0)}</p>
+        <p className="ws-big mb-3 mt-4">{goalFigure(current)}</p>
         <ProgressBar value={pct(current)} elapsed={current.progress?.elapsed_pct} health={current.progress?.health} label={`Progress of ${current.title}`} thin />
         <p className="mt-2 text-xs text-fg-3">
-          {current.progress?.key_result_count ?? 0} key results
-          {current.progress?.elapsed_pct != null && ` · ${formatPct(Math.round(current.progress.elapsed_pct))} of the cycle passed`}
+          {[goalLine(current), periodName(current)].filter(Boolean).join(' · ')}
         </p>
 
         {supports.length > 0 && (

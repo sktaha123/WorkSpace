@@ -4,15 +4,14 @@ import { useAuth } from '../context/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import useFeatures from '../hooks/useFeatures';
 import { workToday } from '../utils/days';
-import { checkinAgeLabel } from '../utils/okr';
-import CheckinModal from '../components/okr/CheckinModal';
+import UpdateModal from '../components/okr/UpdateModal';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 import HomeScreen from '../components/home/HomeScreen';
 import StaffHome from '../components/home/StaffHome';
 import CustomerAnswers from '../components/home/CustomerAnswers';
 import StuckList from '../components/home/StuckList';
 import { MySuggestions, SuggestionList } from '../components/home/Suggestions';
-import { dayKey, dayNote, doNext, doneToday, closedDays, loadHome, openHome, stuckTasks, mergeHome, HOME_AREAS } from '../components/home/homeData';
+import { dayKey, dayNote, doNext, doneToday, closedDays, loadHome, openHome, stuckTasks, mergeHome, myNumbers, HOME_AREAS } from '../components/home/homeData';
 
 /** Home for an employee: their tasks, their projects, their day. Nothing to set up or manage. */
 export default function EmployeeHome() {
@@ -50,20 +49,20 @@ export default function EmployeeHome() {
   const inReview = mine && mine.filter((t) => t.status === 'REVIEW').length;
   const myLog = (data.attendance || []).find((l) => l.user_id === user?.id && l.date === workToday());
   const closed = closedDays(data.holidays, today);
-  const keyResults = data.keyResults || [];
+  const numbers = myNumbers(data).slice(0, 5);
 
   const title = `${greeting}${firstName ? `, ${firstName}` : ''}`;
   const finished = doneToday(data.tasks, user?.id, today);
   const note = dayNote(finished, urgent);
   const stuckList = leadsDepartment && <><CustomerAnswers companyId={companyId} answers={data.customers} onChanged={refresh} />{stuck.length > 0 && <StuckList companyId={companyId} tasks={stuck} onChanged={refresh} />}<SuggestionList companyId={companyId} suggestions={data.suggestions} onChanged={refresh} /></>;
   const suggest = <MySuggestions companyId={companyId} suggestions={data.suggestions} onChanged={refresh} />;
-  const checkin = <CheckinModal isOpen={Boolean(checkinFor)} onClose={() => setCheckinFor(null)} companyId={companyId} keyResult={checkinFor} onSaved={refresh} />;
+  const checkin = <UpdateModal onClose={() => setCheckinFor(null)} companyId={companyId} keyResult={checkinFor} onSaved={refresh} />;
 
   const day = { companyId, failed: data.attendance === null, log: myLog, closed, onMarked: refresh };
   if (!leadsDepartment) {
     return (
       <>
-        <StaffHome title={title} note={note} companyId={companyId} items={items} inReview={inReview || 0} tasksFailed={data.tasks === null} day={day} suggest={suggest} onChanged={refresh} onCheckin={setCheckinFor} projects={has('PROJECTS') ? data.projects : undefined} />
+        <StaffHome numbers={numbers} title={title} note={note} companyId={companyId} items={items} inReview={inReview || 0} tasksFailed={data.tasks === null} day={day} suggest={suggest} onChanged={refresh} onCheckin={setCheckinFor} projects={has('PROJECTS') ? data.projects : undefined} />
         {checkin}
       </>
     );
@@ -80,7 +79,7 @@ export default function EmployeeHome() {
         tasksFailed={data.tasks === null}
         onCheckin={setCheckinFor}
         projects={has('PROJECTS') ? data.projects : undefined}
-        keyResults={keyResults.slice(0, 5).map((kr) => ({ keyResult: kr, note: checkinAgeLabel(kr) }))}
+        keyResults={numbers}
       />
       {checkin}
     </>

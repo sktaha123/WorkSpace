@@ -10,7 +10,7 @@
 --   goal_numbers()  everything the server needs to work out where goals stand, in one question
 --   companies.business   what the company does, which chooses its ready-made goals and checklists
 --
--- STATUS: NOT APPLIED
+-- STATUS: APPLIED to the live database on 2026-12-27
 --
 -- Existing rows keep their meaning. The server before this one keeps working with it.
 -- Apply before deploying the server that uses it.
@@ -118,7 +118,8 @@ begin
     if new.company_id is distinct from old.company_id then
       raise exception 'objective company cannot be changed' using errcode = '23514';
     end if;
-    if new.cycle_id is distinct from old.cycle_id then
+    -- A goal may leave its cycle for dates of its own, never move to another one.
+    if new.cycle_id is distinct from old.cycle_id and new.cycle_id is not null then
       raise exception 'objective cycle cannot be changed' using errcode = '23514';
     end if;
     if new.level is distinct from old.level then

@@ -89,10 +89,10 @@ const loadCycle = async (req, id) => id && findInCompany('okr_cycles', id, req.c
 /** Loads key result + objective + cycle (null when the goal has its own dates) for a key-result route, or sends 404. */
 async function loadKeyResultChain(req, res, id) {
   const keyResult = await findInCompany('key_results', id, req.company.id);
-  if (!keyResult) { notFound(res, 'Key result'); return null; }
+  if (!keyResult) { notFound(res, 'That number'); return null; }
   const objective = await loadObjective(req, keyResult.objective_id);
   const cycle = objective ? await loadCycle(req, objective.cycle_id) : null;
-  if (!objective || (objective.cycle_id && !cycle)) { notFound(res, 'Key result'); return null; }
+  if (!objective || (objective.cycle_id && !cycle)) { notFound(res, 'That number'); return null; }
   return { keyResult, objective, cycle };
 }
 
@@ -176,7 +176,7 @@ async function lastCheckins(keyResultIds) {
   return out;
 }
 
-exports.listObjectives = handler('Failed to load objectives.', async (req, res) => {
+exports.listObjectives = handler('Failed to load goals.', async (req, res) => {
   const { cycle, level, department, owner, status } = req.query;
   if (cycle !== undefined && !isUuid(cycle)) return bad(res, 'Invalid cycle.');
   if (department !== undefined && !isUuid(department)) return bad(res, 'Invalid department.');
@@ -202,9 +202,9 @@ exports.listObjectives = handler('Failed to load objectives.', async (req, res) 
   });
 });
 
-exports.getObjective = handler('Failed to load the objective.', async (req, res) => {
+exports.getObjective = handler('Failed to load the goal.', async (req, res) => {
   const objective = await loadObjective(req, req.params.objectiveId);
-  if (!objective) return notFound(res, 'Objective');
+  if (!objective) return notFound(res, 'Goal');
   const ctx = await getContext(req);
   const ownerDept = await memberDepartment(req, objective.owner_id);
 
@@ -263,8 +263,8 @@ async function makeGoal(req, body, ctx) {
   if (!LEVELS.includes(body.level)) return no(`Level must be one of: ${LEVELS.join(', ')}.`);
   const fields = validateObjectiveFields(body, { partial: false });
   if (fields.error) return no(fields.error);
-  if (fields.value.status === 'ARCHIVED') return no('A new objective cannot start archived.');
-  if (fields.value.health_override !== undefined) return no('Health override can be set after the objective exists.');
+  if (fields.value.status === 'ARCHIVED') return no('A new goal cannot start archived.');
+  if (fields.value.health_override !== undefined) return no('Health override can be set after the goal exists.');
 
   // A goal has its own time. Only an app from before that names a cycle.
   let cycle = null;
@@ -283,7 +283,7 @@ async function makeGoal(req, body, ctx) {
     if (!(await departmentInCompany(req.company.id, body.department_id))) return no('A department from this workspace is required.');
     departmentId = body.department_id;
   } else if (body.level === 'COMPANY') {
-    if (body.department_id) return no('A company objective has no department.');
+    if (body.department_id) return no('A company goal has no department.');
   } else if (body.department_id) {
     if (!(await departmentInCompany(req.company.id, body.department_id))) return no('Department not found in this workspace.');
     departmentId = body.department_id;
@@ -294,12 +294,12 @@ async function makeGoal(req, body, ctx) {
 
   let parentId = null;
   if (body.parent_id) {
-    if (!isUuid(body.parent_id) || !(await loadObjective(req, body.parent_id))) return no('Parent objective not found.', 404);
+    if (!isUuid(body.parent_id) || !(await loadObjective(req, body.parent_id))) return no('Parent goal not found.', 404);
     parentId = body.parent_id;
   }
 
   const candidate = { level: body.level, department_id: departmentId, owner_id: ownerId };
-  if (!canManageObjective(ctx, candidate, await memberDepartment(req, ownerId))) return no('You do not have permission to create this objective.', 403);
+  if (!canManageObjective(ctx, candidate, await memberDepartment(req, ownerId))) return no('You do not have permission to create this goal.', 403);
   const block = mutationBlock(ctx, cycle, null);
   if (block) return no(block, 403);
 
@@ -351,7 +351,7 @@ async function saveShares(req, keyResultId, shares) {
   if (error) throw error;
 }
 
-exports.createObjective = handler('Failed to create the objective.', async (req, res) => {
+exports.createObjective = handler('Failed to create the goal.', async (req, res) => {
   const { goal, error, code } = await makeGoal(req, req.body || {}, await getContext(req));
   if (error) return bad(res, error, code);
   res.status(201).json({ success: true, objective: goal });
@@ -369,13 +369,13 @@ exports.lastDays = handler('Could not look that up.', async (req, res) => {
   res.json({ success: true, value: await lastThirtyDays(req.company.id, { source, taskWord: taskWord || null, level, departmentId: goal.department_id, ownerId: goal.owner_id }) });
 });
 
-exports.updateObjective = handler('Failed to update the objective.', async (req, res) => {
+exports.updateObjective = handler('Failed to update the goal.', async (req, res) => {
   const objective = await loadObjective(req, req.params.objectiveId);
-  if (!objective) return notFound(res, 'Objective');
+  if (!objective) return notFound(res, 'Goal');
   const body = req.body || {};
   const ctx = await getContext(req);
   if (!canManageObjective(ctx, objective, await memberDepartment(req, objective.owner_id))) {
-    return bad(res, 'You do not have permission to change this objective.', 403);
+    return bad(res, 'You do not have permission to change this goal.', 403);
   }
   const cycle = await loadCycle(req, objective.cycle_id);
   const keys = Object.keys(body).filter((k) => body[k] !== undefined);
@@ -391,14 +391,14 @@ exports.updateObjective = handler('Failed to update the objective.', async (req,
     update.owner_id = body.owner_id;
   }
   if (body.parent_id !== undefined) {
-    if (body.parent_id !== null && (!isUuid(body.parent_id) || !(await loadObjective(req, body.parent_id)))) return notFound(res, 'Parent objective');
+    if (body.parent_id !== null && (!isUuid(body.parent_id) || !(await loadObjective(req, body.parent_id)))) return notFound(res, 'Parent goal');
     update.parent_id = body.parent_id;
   }
   if (['repeats', 'start_date', 'end_date'].some((k) => body[k] !== undefined)) {
-    if (cycle) return bad(res, 'This goal follows the dates of its cycle.');
-    const time = validateTime({ start_date: objective.start_date, ...body }, clock().today);
+    // Dates of its own take a goal out of the cycle it was made in.
+    const time = validateTime({ start_date: objective.start_date || cycle?.start_date, ...body }, clock().today);
     if (time.error) return bad(res, time.error);
-    Object.assign(update, time.value);
+    Object.assign(update, time.value, cycle ? { cycle_id: null } : {});
   }
   if (Object.keys(update).length === 0) return bad(res, 'Nothing to update.');
 
@@ -408,16 +408,16 @@ exports.updateObjective = handler('Failed to update the objective.', async (req,
   res.json({ success: true, objective: data });
 });
 
-exports.archiveObjective = handler('Failed to archive the objective.', async (req, res) => {
+exports.archiveObjective = handler('Failed to archive the goal.', async (req, res) => {
   const objective = await loadObjective(req, req.params.objectiveId);
-  if (!objective) return notFound(res, 'Objective');
+  if (!objective) return notFound(res, 'Goal');
   const ctx = await getContext(req);
   if (!canManageObjective(ctx, objective, await memberDepartment(req, objective.owner_id))) {
-    return bad(res, 'You do not have permission to archive this objective.', 403);
+    return bad(res, 'You do not have permission to archive this goal.', 403);
   }
   const block = mutationBlock(ctx, await loadCycle(req, objective.cycle_id), objective, { statusOnly: true });
   if (block) return bad(res, block, 403);
-  if (objective.status === 'ARCHIVED') return bad(res, 'This objective is already archived.', 409);
+  if (objective.status === 'ARCHIVED') return bad(res, 'This goal is already archived.', 409);
   const { data, error } = await supabaseAdmin.from('objectives').update({ status: 'ARCHIVED' }).eq('id', objective.id).eq('company_id', req.company.id).select().single();
   if (error) throw error;
   await logActivity(req, 'OKR_OBJECTIVE_ARCHIVED', data.title);
@@ -425,22 +425,22 @@ exports.archiveObjective = handler('Failed to archive the objective.', async (re
 });
 
 // D13: hard delete only for an empty draft; anything with history is archived instead.
-exports.deleteObjective = handler('Failed to delete the objective.', async (req, res) => {
+exports.deleteObjective = handler('Failed to delete the goal.', async (req, res) => {
   const objective = await loadObjective(req, req.params.objectiveId);
-  if (!objective) return notFound(res, 'Objective');
+  if (!objective) return notFound(res, 'Goal');
   const ctx = await getContext(req);
   if (!canManageObjective(ctx, objective, await memberDepartment(req, objective.owner_id))) {
-    return bad(res, 'You do not have permission to delete this objective.', 403);
+    return bad(res, 'You do not have permission to delete this goal.', 403);
   }
   const block = mutationBlock(ctx, await loadCycle(req, objective.cycle_id), null);
   if (block) return bad(res, block, 403);
-  if (objective.status !== 'DRAFT') return bad(res, 'Only a draft objective can be deleted. Archive it instead.', 409);
+  if (objective.status !== 'DRAFT') return bad(res, 'Only a draft goal can be deleted. Archive it instead.', 409);
   const [{ count: krCount, error: e1 }, { count: childCount, error: e2 }] = await Promise.all([
     supabaseAdmin.from('key_results').select('id', { count: 'exact', head: true }).eq('objective_id', objective.id),
     supabaseAdmin.from('objectives').select('id', { count: 'exact', head: true }).eq('parent_id', objective.id),
   ]);
   if (e1 || e2) throw e1 || e2;
-  if (krCount > 0 || childCount > 0) return bad(res, 'This objective has key results or child objectives. Archive it instead.', 409);
+  if (krCount > 0 || childCount > 0) return bad(res, 'This goal has numbers or goals that support it. Archive it instead.', 409);
   const { error } = await supabaseAdmin.from('objectives').delete().eq('id', objective.id).eq('company_id', req.company.id);
   if (error) throw error;
   await logActivity(req, 'OKR_OBJECTIVE_DELETED', objective.title);
@@ -449,13 +449,13 @@ exports.deleteObjective = handler('Failed to delete the objective.', async (req,
 
 // ---------------------------------------------------------------- key results
 
-exports.createKeyResult = handler('Failed to create the key result.', async (req, res) => {
+exports.createKeyResult = handler('Failed to create the number.', async (req, res) => {
   const objective = await loadObjective(req, req.params.objectiveId);
-  if (!objective) return notFound(res, 'Objective');
+  if (!objective) return notFound(res, 'Goal');
   const body = req.body || {};
   const ctx = await getContext(req);
   if (!canManageObjective(ctx, objective, await memberDepartment(req, objective.owner_id))) {
-    return bad(res, 'You do not have permission to add key results to this objective.', 403);
+    return bad(res, 'You do not have permission to add numbers to this goal.', 403);
   }
   const block = mutationBlock(ctx, await loadCycle(req, objective.cycle_id), objective);
   if (block) return bad(res, block, 403);
@@ -478,19 +478,19 @@ exports.createKeyResult = handler('Failed to create the key result.', async (req
   res.status(201).json({ success: true, keyResult: data });
 });
 
-exports.updateKeyResult = handler('Failed to update the key result.', async (req, res) => {
+exports.updateKeyResult = handler('Failed to update the number.', async (req, res) => {
   const chain = await loadKeyResultChain(req, res, req.params.keyResultId);
   if (!chain) return;
   const { keyResult, objective, cycle } = chain;
   const body = req.body || {};
   const ctx = await getContext(req);
   if (!canManageObjective(ctx, objective, await memberDepartment(req, objective.owner_id))) {
-    return bad(res, 'You do not have permission to change this key result.', 403);
+    return bad(res, 'You do not have permission to change this number.', 403);
   }
   const block = mutationBlock(ctx, cycle, objective);
   if (block) return bad(res, block, 403);
   if (body.current_value !== undefined) return bad(res, 'The current value changes only through a check-in.');
-  if (['type', 'aim', 'source'].some((k) => body[k] !== undefined && body[k] !== keyResult[k])) return bad(res, 'The type of a key result cannot be changed.');
+  if (['type', 'aim', 'source'].some((k) => body[k] !== undefined && body[k] !== keyResult[k])) return bad(res, 'The type of a number cannot be changed.');
 
   const v = validateKeyResultFields(body, { partial: true, type: keyResult.type });
   if (v.error) return bad(res, v.error);
@@ -520,13 +520,13 @@ exports.updateKeyResult = handler('Failed to update the key result.', async (req
   res.json({ success: true, keyResult: data });
 });
 
-exports.deleteKeyResult = handler('Failed to delete the key result.', async (req, res) => {
+exports.deleteKeyResult = handler('Failed to delete the number.', async (req, res) => {
   const chain = await loadKeyResultChain(req, res, req.params.keyResultId);
   if (!chain) return;
   const { keyResult, objective, cycle } = chain;
   const ctx = await getContext(req);
   if (!canManageObjective(ctx, objective, await memberDepartment(req, objective.owner_id))) {
-    return bad(res, 'You do not have permission to delete this key result.', 403);
+    return bad(res, 'You do not have permission to delete this number.', 403);
   }
   const block = mutationBlock(ctx, cycle, objective);
   if (block) return bad(res, block, 403);
@@ -534,7 +534,7 @@ exports.deleteKeyResult = handler('Failed to delete the key result.', async (req
   if (cerr) throw cerr;
   const { count: added, error: aerr } = await supabaseAdmin.from('goal_entries').select('id', { count: 'exact', head: true }).eq('key_result_id', keyResult.id);
   if (aerr) throw aerr;
-  if (count > 0 || added > 0) return bad(res, 'This key result has check-in history and cannot be deleted.', 409);
+  if (count > 0 || added > 0) return bad(res, 'This number has check-in history and cannot be deleted.', 409);
   const { error } = await supabaseAdmin.from('key_results').delete().eq('id', keyResult.id).eq('company_id', req.company.id);
   if (error) throw error;
   await logActivity(req, 'OKR_KEY_RESULT_DELETED', keyResult.title);
@@ -656,7 +656,7 @@ exports.createCheckin = handler('Failed to record the check-in.', async (req, re
   const body = req.body || {};
   const ctx = await getContext(req);
   if (!canCheckin(ctx, keyResult, objective, await memberDepartment(req, objective.owner_id))) {
-    return bad(res, 'You do not have permission to check in on this key result.', 403);
+    return bad(res, 'You do not have permission to check in on this number.', 403);
   }
   if (keyResult.source !== 'CHECKIN') return bad(res, 'This number fills itself.');
   const block = mutationBlock(ctx, cycle, objective);
@@ -682,7 +682,7 @@ exports.createCheckin = handler('Failed to record the check-in.', async (req, re
 
 exports.listCheckins = handler('Failed to load check-ins.', async (req, res) => {
   const keyResult = await findInCompany('key_results', req.params.keyResultId, req.company.id, 'id');
-  if (!keyResult) return notFound(res, 'Key result');
+  if (!keyResult) return notFound(res, 'That number');
   const { data, error } = await supabaseAdmin.from('okr_checkins').select('*').eq('key_result_id', keyResult.id).eq('company_id', req.company.id).order('created_at', { ascending: false }).limit(200);
   if (error) throw error;
   const profiles = await profilesById((data || []).map((c) => c.user_id));
@@ -715,7 +715,7 @@ exports.getMine = handler('Failed to load your OKRs.', async (req, res) => {
   const goals = (await withNumbers(req.company.id, objectives)).filter((g) => cycle || !g.over);
 
   const keyResults = goals.flatMap((g) => g.keyResults.filter((k) => ownResults.some((o) => o.id === k.id)).map((k) => ({
-    ...shown(k), share: shareOf(k, req.user.id), period: g.period,
+    ...shown(k), share: shareOf(k, req.user.id), period: g.period, elapsed_pct: g.progress.elapsed_pct,
     objective: { id: g.id, title: g.title, level: g.level, cycle_id: g.cycle_id, status: g.status, repeats: g.repeats },
     canAdd: k.source === 'ENTRIES', canCheckin: k.source === 'CHECKIN',
   })));

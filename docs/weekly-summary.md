@@ -5,7 +5,7 @@ Owners, admins and managers get one notification on Monday, and a phone alert wh
 
 | Part | What it counts |
 | --- | --- |
-| Goals behind | Active goals of the running cycle that are At risk or Off track. The health is the one the database computes (migration 14), as everywhere else |
+| Goals behind | Running goals that are a little off or off track, worked out as everywhere else (`docs/goals.md`) |
 | Up or down points | Progress now against progress at the start of last week, from the check-ins |
 | Late tasks | Not completed and due before today, work in review included, by the person they are assigned to |
 | Finished last week | Completed from Monday to Sunday, dated by the approval, else by the last change. Reports dates them the same way |

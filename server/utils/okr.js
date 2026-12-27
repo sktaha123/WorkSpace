@@ -65,7 +65,7 @@ function canAdd(ctx, keyResult, objective, ownerDepartmentId = null, shares = []
  */
 function mutationBlock({ role }, cycle, objective, { statusOnly = false } = {}) {
   if (cycle?.status === 'CLOSED' && !isOwner(role)) return 'This cycle is closed. Only an Owner can change it.';
-  if (objective?.status === 'ARCHIVED' && !statusOnly) return 'This objective is archived. Restore it before changing it.';
+  if (objective?.status === 'ARCHIVED' && !statusOnly) return 'This goal is archived. Restore it before changing it.';
   return null;
 }
 
@@ -247,11 +247,11 @@ function validateKeyResultFields(body, { partial, type }) {
   if ((partial || out.aim === 'REACH') && start !== undefined && target !== undefined && start === target) return { error: 'Target value must differ from the start value.' };
   if (type === 'PERCENT') {
     for (const k of ['start_value', 'target_value']) {
-      if (out[k] !== undefined && (out[k] < 0 || out[k] > 100)) return { error: 'A percentage key result must stay between 0 and 100.' };
+      if (out[k] !== undefined && (out[k] < 0 || out[k] > 100)) return { error: 'A percentage number must stay between 0 and 100.' };
     }
   }
   if (type === 'BINARY' && partial && (out.start_value !== undefined || out.target_value !== undefined)) {
-    return { error: 'A done/not-done key result has a fixed start of 0 and target of 1.' };
+    return { error: 'A done/not-done number has a fixed start of 0 and target of 1.' };
   }
   return { value: out };
 }

@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { okrApi } from '../../services/okrApi';
-import { LEVEL_LABELS } from '../../utils/okr';
+import { LEVEL_LABELS, running } from '../../utils/okr';
 import useFeatures from '../../hooks/useFeatures';
 
 /**
- * Picks the goal a project or task helps: open goals of the running cycles. Shows nothing when the company has no goals or does not use them.
+ * Picks the goal a project or task helps: goals that are running. Shows nothing when the company has no goals or does not use them.
  *  - value: a goal id or ''. onChange gets the new id or ''.
  *  - current: { id, title } of the saved goal, so an archived one stays visible and chosen.
  *  - inherited: the id of the project's goal, which a task helps when it has none of its own.
@@ -18,11 +18,8 @@ export default function GoalSelect({ id, companyId, value, onChange, current = n
   useEffect(() => {
     if (!companyId || !on) return undefined;
     let cancelled = false;
-    Promise.all([okrApi.listCycles(companyId), okrApi.listObjectives(companyId)])
-      .then(([{ cycles = [] }, { objectives = [] }]) => {
-        const running = new Set(cycles.filter((c) => c.status !== 'CLOSED').map((c) => c.id));
-        if (!cancelled) setGoals(objectives.filter((o) => o.status !== 'ARCHIVED' && running.has(o.cycle_id)));
-      })
+    okrApi.listObjectives(companyId)
+      .then(({ objectives }) => { if (!cancelled) setGoals(running(objectives)); })
       .catch((err) => { console.error('Load goals:', err); if (!cancelled) { setGoals([]); setFailed(true); } });
     return () => { cancelled = true; };
   }, [companyId, on]);

@@ -1,8 +1,8 @@
 // What Home reads and how it orders it. Shared by the manager and employee Home screens.
 import API from '../../services/api';
-import { question, withMemory } from '../../services/memory';
+import { withMemory } from '../../services/memory';
 import { okrApi } from '../../services/okrApi';
-import { formatDate, needsUpdate, checkinAgeLabel, pickDefaultCycle } from '../../utils/okr';
+import { formatDate, myLine, needsUpdate, running } from '../../utils/okr';
 import { projectPace } from '../../utils/project';
 import { addDays } from '../../utils/days';
 import { holidayOn } from '../../utils/holidays';
@@ -19,29 +19,22 @@ export const plural = (count, one, many) => `${count} ${count === 1 ? one : many
 /** Everything Home shows, from the same endpoints the other screens use. A failed part is null, not empty. `reviews` and `customers`: whether this person
  * approves work, and hears what customers say. Without `goals` those are not read. */
 export async function loadHome(companyId, { reviews, customers: answers }, goals = true) {
-  const asked = question();
   const part = (promise) => promise.catch((err) => { console.error('Home:', err); return null; });
-  const [tasks, mine, verifications, leaves, attendance, company, cycles, projects, customers, suggestions, holidays] = await Promise.all([
+  const [tasks, mine, verifications, leaves, attendance, company, objectives, projects, customers, suggestions, holidays] = await Promise.all([
     part(API.get(`/companies/${companyId}/tasks`, { params: { finished: 'recent' } }).then((r) => Object.assign(r.data.tasks || [], { older: r.data.older }))),
     goals ? part(okrApi.getMine(companyId).then((r) => r.keyResults || [])) : [],
     reviews ? part(API.get(`/companies/${companyId}/tasks/verifications/pending`).then((r) => r.data.verifications || [])) : [],
     part(API.get(`/companies/${companyId}/attendance/leaves`).then((r) => r.data.leaves || [])),
     part(API.get(`/companies/${companyId}/attendance`).then((r) => r.data.attendances || [])),
     part(API.get(`/companies/${companyId}`).then((r) => r.data.company?.company_members || [])),
-    goals ? part(okrApi.listCycles(companyId).then((r) => r.cycles || [])) : [],
+    goals ? part(okrApi.listObjectives(companyId).then((r) => running(r.objectives))) : [],
     part(API.get(`/companies/${companyId}/projects`).then((r) => r.data.projects || [])),
     answers ? part(API.get(`/companies/${companyId}/tasks/receipts`).then((r) => r.data)) : { wrong: [], good: [] },
     part(API.get(`/companies/${companyId}/tasks/suggestions`).then((r) => r.data)),
     part(API.get(`/companies/${companyId}/attendance/holidays`).then((r) => r.data.holidays || [])),
   ]);
 
-  const cycleId = pickDefaultCycle(cycles);
-  const objectives = cycles === null ? null
-    : cycleId ? await part(withMemory(asked, () => okrApi.listObjectives(companyId, { cycle: cycleId })).then((r) => r.objectives || []))
-      : [];
-
-  const cycle = (cycles || []).find((c) => c.id === cycleId) || null;
-  return { tasks, keyResults: mine, verifications, leaves, attendance, members: company, objectives, cycle, projects, customers, suggestions, holidays };
+  return { tasks, keyResults: mine, verifications, leaves, attendance, members: company, objectives, projects, customers, suggestions, holidays };
 }
 
 /** Opens Home: what it showed last time at once, then what is true now. `show` gets each. */
@@ -77,11 +70,11 @@ export function doNext(data, userId, leads, today) {
   });
 
   (data.keyResults || [])
-    .filter((kr) => needsUpdate(kr, { objectiveStatus: kr.objective?.status, cycleStatus: 'ACTIVE' }))
+    .filter((kr) => needsUpdate(kr, kr.objective))
     .forEach((kr) => items.push({
       key: `kr-${kr.id}`, rank: 2, urgent: true, icon: GoalsIcon, keyResult: kr, sort: kr.title,
       title: `Update "${kr.title}"`,
-      meta: `${kr.objective?.title} · ${checkinAgeLabel(kr)}`,
+      meta: myLine(kr),
       tag: null,
     }));
 
@@ -120,6 +113,10 @@ export function doNext(data, userId, leads, today) {
 
   return items.sort((a, b) => a.rank - b.rank || a.sort.localeCompare(b.sort));
 }
+
+/** The numbers this person can add to or update, their own part first. */
+export const myNumbers = (data) => (data.keyResults || []).filter((kr) => kr.canAdd || kr.canCheckin)
+  .sort((a, b) => Boolean(b.share) - Boolean(a.share)).map((keyResult) => ({ keyResult, note: myLine(keyResult) }));
 
 /** What this person finished or sent for review today: their part of the day that is done. */
 export const doneToday = (tasks, userId, today) => (tasks || []).filter((t) => {
