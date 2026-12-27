@@ -13,6 +13,8 @@ const ALL = [
   { key: 'goal', title: 'Set one company goal', text: 'A number everyone works towards.', action: 'Add goal', to: '/okrs', state: { create: true }, feature: 'GOALS' },
 ];
 
+const LINK = 'inline-flex min-h-11 items-center text-sm font-medium text-fg-2 underline underline-offset-4 hover:text-fg';
+
 export default function SetupSteps({ done = {}, values = {} }) {
   const has = useFeatures();
   const { start } = useTour();
@@ -44,7 +46,10 @@ export default function SetupSteps({ done = {}, values = {} }) {
       </ol>
       <div>
         <HowItGoes />
-        <button type="button" onClick={start} className="mt-3 inline-flex min-h-11 items-center text-sm font-medium text-fg-2 underline underline-offset-4 hover:text-fg">Show me around</button>
+        <div className="mt-3 flex flex-wrap gap-x-6">
+          <button type="button" onClick={start} className={LINK}>Show me around</button>
+          {done.workspace && <Link to="/guide" className={LINK}>See everything you can do</Link>}
+        </div>
       </div>
     </div>
   );

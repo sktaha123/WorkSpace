@@ -1,7 +1,7 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import React, { useState, useCallback } from 'react';
 import { useAuth } from '../context/AuthContext';
 import useLoad from '../hooks/useLoad';
+import useAsked from '../hooks/useAsked';
 import LoadFailed from '../components/LoadFailed';
 import { usePermissions } from '../hooks/usePermissions';
 import API from '../services/api';
@@ -29,8 +29,6 @@ export default function Projects() {
   const { activeCompany, user } = useAuth();
   const companyId = activeCompany?.id;
   const { canManage, canManageProjects } = usePermissions();
-  const navigate = useNavigate();
-  const location = useLocation();
 
   const [projects, setProjects] = useState([]);
   const isPhone = useIsPhone();
@@ -68,12 +66,7 @@ export default function Projects() {
   };
 
 
-  // "Create a project" from the top bar or the command menu lands here.
-  useEffect(() => {
-    if (!location.state?.create || loading) return;
-    if (canManageProjects) setShowModal(true);
-    navigate(location.pathname, { replace: true, state: null });
-  }, [location.state, loading]); // eslint-disable-line react-hooks/exhaustive-deps
+  useAsked({ create: canManageProjects && (() => setShowModal(true)) }, !loading);
 
   if (loading) return <RouteSkeleton />;
   if (failed) return <LoadFailed onRetry={reload} />;

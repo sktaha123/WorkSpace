@@ -15,6 +15,7 @@ const TITLES = {
   '/calendar': 'Calendar',
   '/customers': 'Customers',
   '/work-setup': 'Work and prices',
+  '/guide': 'What you can do',
   '/pay': 'Pay',
   '/counts': 'Daily count',
   '/projects': 'Projects',

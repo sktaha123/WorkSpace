@@ -2,61 +2,17 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { BadgeCheck, Check, ChevronsUpDown, LogOut, User } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { usePermissions } from '../hooks/usePermissions';
-import useFeatures from '../hooks/useFeatures';
 import { useCounts } from '../context/liveStore';
+import usePlaces, { isAt } from '../hooks/usePlaces';
 import useSwitchCompany from '../hooks/useSwitchCompany';
-import { needsCompany, SECTIONS, mayOpen } from '../utils/sections';
+import { needsCompany } from '../utils/sections';
 import Avatar from './ui/Avatar';
 import AppearancePanel from './ui/AppearancePanel';
-import {
-  HomeIcon, GoalsIcon, ProjectsIcon, TasksIcon, ReviewIcon, BellIcon,
-  AttendanceIcon, CalendarIcon, CustomersIcon, PayIcon, CountIcon, ChatIcon, ReportsIcon, PeopleIcon, SettingsIcon, SearchIcon, PlusIcon,
-  ShieldIcon,
-} from './Icons';
+import { BellIcon, HelpIcon, PlusIcon, SearchIcon, ShieldIcon } from './Icons';
 
-// The menu follows the work: plan it, do it, see the team. Each thing has exactly one place.
-const GROUPS = [
-  { items: [{ label: 'Home', path: '/dashboard', icon: HomeIcon, exact: true }] },
-  {
-    title: 'Plan',
-    items: [
-      { label: 'Goals', path: '/okrs', icon: GoalsIcon, tourClass: 'tour-okrs', feature: 'GOALS' },
-      { label: 'Reports', path: '/dashboard/reports', icon: ReportsIcon, section: 'reports', permission: 'REPORTS_SEE', feature: 'REPORTS' },
-    ],
-  },
-  {
-    title: 'Work',
-    items: [
-      { label: 'Today', path: '/dashboard/day', icon: ReportsIcon, permission: 'REPORTS_SEE', without: 'REPORTS' }, // otherwise a tab of Reports
-      { label: 'My work', path: '/tasks', icon: TasksIcon, tourClass: 'tour-tasks' },
-      { label: 'Calendar', path: '/calendar', icon: CalendarIcon },
-      { label: 'Customers', path: '/customers', icon: CustomersIcon, permission: 'CUSTOMERS_SEE' },
-      { label: 'Projects', employeeLabel: 'My projects', path: '/projects', icon: ProjectsIcon, tourClass: 'tour-projects', feature: 'PROJECTS' },
-      { label: 'Reviews', path: '/verifications', icon: ReviewIcon, badge: 'reviews', permission: 'TASKS_APPROVE' },
-    ],
-  },
-  {
-    title: 'Team',
-    items: [
-      { label: 'People', path: '/members', icon: PeopleIcon, section: 'people', tourClass: 'tour-members' },
-      { label: 'Time', path: '/attendance', icon: AttendanceIcon, section: 'time' },
-      { label: 'Daily count', path: '/counts', icon: CountIcon, counts: true },
-      { label: 'Pay', path: '/pay', icon: PayIcon, pays: true },
-      { label: 'Chat', path: '/chat', icon: ChatIcon, tourClass: 'tour-chat' },
-    ],
-  },
-];
-const FOOTER = [
-  { label: 'Inbox', path: '/notifications', icon: BellIcon, section: 'inbox', badge: 'inbox' },
-  { label: 'Settings', path: '/company-profile', icon: SettingsIcon, section: 'settings', permission: ['COMPANY_PROFILE', 'COMPANY_FILES', 'WORK_SETUP'], tourClass: 'tour-verify' },
-];
-
-const isActive = (item, pathname) => {
-  if (item.exact) return pathname === item.path;
-  const paths = item.section ? SECTIONS[item.section].tabs.map((tab) => tab.path) : [item.path];
-  return paths.some((path) => pathname === path || pathname.startsWith(`${path}/`));
-};
+// The places themselves are in utils/places.js. These two help to get around.
+const GUIDE = { id: 'guide', label: 'What you can do', path: '/guide', icon: HelpIcon };
+const INBOX = { id: 'inbox', label: 'Inbox', path: '/notifications', paths: ['/invites'], icon: BellIcon, badge: 'inbox' };
 
 /** Closes a popover when the pointer goes elsewhere or Escape is pressed. */
 function useDismiss() {
@@ -176,10 +132,11 @@ function NavItem({ item, active, count }) {
   return (
     <Link
       to={item.path}
+      title={item.text}
       aria-current={active ? 'page' : undefined}
-      className={`relative flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition-colors ${
+      className={`relative flex items-center gap-2.5 rounded-xl px-3 py-1.5 text-sm transition-colors ${
         active ? 'bg-surface font-medium text-fg [--ws-ic-thread:var(--ws-accent-text)]' : 'text-fg-2 hover:bg-surface/60 hover:text-fg'
-      } ${item.tourClass || ''}`}
+      } tour-${item.id}`}
     >
       <Icon className="h-[19px] w-[19px] shrink-0" />
       <span className="flex-1 truncate">{item.label}</span>
@@ -190,15 +147,9 @@ function NavItem({ item, active, count }) {
 
 function SidebarBody({ counts, onSearch }) {
   const { pathname } = useLocation();
-  const who = usePermissions();
-  const { role } = who;
-  const has = useFeatures();
+  const { home, groups, settings } = usePlaces();
+  const item = (place) => <NavItem key={place.id} item={place} active={isAt(place, pathname)} count={place.badge ? counts[place.badge] : 0} />;
 
-  const item = (entry) => (
-    <NavItem key={entry.path} item={entry} active={isActive(entry, pathname)} count={entry.badge ? counts[entry.badge] : 0} />
-  );
-
-  const { activeCompany } = useAuth();
   return (
     <div className="flex h-full min-w-0 flex-1 flex-col">
       <div className="flex px-2 pt-3"><CompanySwitcher /></div>
@@ -214,23 +165,16 @@ function SidebarBody({ counts, onSearch }) {
       </button>
 
       <nav aria-label="Main" className="mt-2 flex min-h-0 flex-1 flex-col overflow-y-auto px-3 pb-2" data-lenis-prevent>
-        {GROUPS.map((group) => {
-          // Without a company only Home and Inbox lead anywhere.
-          const items = group.items.filter((entry) => (activeCompany || entry.path === '/dashboard')
-            && has(entry.feature) && !(entry.without && has(entry.without))
-            && mayOpen(entry, who))
-            .map((entry) => (role === 'EMPLOYEE' && entry.employeeLabel ? { ...entry, label: entry.employeeLabel } : entry));
-          if (!items.length) return null;
-          return (
-            <div key={group.title || 'top'} className="mb-2 space-y-px">
-              {group.title && <p className="px-3 pb-1 pt-2 text-2xs text-fg-3">{group.title}</p>}
-              {items.map(item)}
-            </div>
-          );
-        })}
-        <div className="mt-auto space-y-0.5">{FOOTER.filter((entry) => (activeCompany || entry.section === 'inbox') && mayOpen(entry, who))
-          .map((entry) => (entry.section === 'settings' ? { ...entry, path: SECTIONS.settings.tabs.find((tab) => mayOpen(tab, who)).path } : entry)).map(item)}</div>
+        {item(home)}
+        {groups.map((group) => (
+          <div key={group.title} className="mt-1.5 space-y-px">
+            <p className="px-3 pb-1 pt-2 text-2xs text-fg-3">{group.title}</p>
+            {group.places.map(item)}
+          </div>
+        ))}
       </nav>
+      {/* Always in sight, however long the list above is. */}
+      <nav aria-label="Help and settings" className="space-y-px px-3 py-2">{[GUIDE, INBOX, settings].filter(Boolean).map(item)}</nav>
 
       <AccountMenu />
     </div>

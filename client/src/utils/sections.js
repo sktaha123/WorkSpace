@@ -23,13 +23,6 @@ export const SECTIONS = {
       { label: 'Departments', path: '/departments', feature: 'DEPARTMENTS' },
     ],
   },
-  time: {
-    title: 'Time',
-    tabs: [
-      { label: 'Attendance', path: '/attendance' },
-      { label: 'Leave', path: '/leaves' },
-    ],
-  },
   settings: {
     title: 'Settings',
     tabs: [
@@ -52,7 +45,7 @@ export const sectionFor = (pathname) =>
 // Screens that need a company. Without one, the app shows the workspace setup instead.
 const COMPANY_PATHS = [
   '/dashboard', '/calendar', '/tasks', '/customers', '/okrs', '/projects', '/verifications', '/members', '/departments',
-  '/attendance', '/leaves', '/chat', '/company-profile', '/company-verification', '/setup/ready', '/work-setup', '/pay', '/counts',
+  '/attendance', '/leaves', '/chat', '/company-profile', '/company-verification', '/setup/ready', '/work-setup', '/pay', '/counts', '/guide',
 ];
 
 export const needsCompany = (pathname) =>

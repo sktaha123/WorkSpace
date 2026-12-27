@@ -4,28 +4,30 @@ import { useAuth } from '../context/AuthContext';
 import { useCounts } from '../context/liveStore';
 import { useIsPhone } from '../hooks/useIsPhone';
 import { usePermissions } from '../hooks/usePermissions';
-import useFeatures from '../hooks/useFeatures';
+import usePlaces from '../hooks/usePlaces';
 import usePhoneTabs from '../hooks/usePhoneTabs';
 import AlertsRow from '../components/phone/AlertsRow';
 import SoundRow from '../components/phone/SoundRow';
 import Avatar from '../components/ui/Avatar';
 import { EffectsSwitch, ThemeSwitch } from '../components/ui/AppearancePanel';
-import { AttendanceIcon, CalendarIcon, ChatIcon, CustomersIcon, GoalsIcon, LeaveIcon, PayIcon, CountIcon, PeopleIcon, ProjectsIcon, ReportsIcon, ReviewIcon, TasksIcon } from '../components/Icons';
+import { SearchIcon } from '../components/Icons';
 
 const roleLabel = (role) => String(role || 'member').toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
 const Count = ({ n, className = '' }) => (n > 0 ? <span className={`tabular-nums text-xs text-accent-text ${className}`}>{n > 99 ? '99+' : n}</span> : null);
 
-/** A place to go: its icon, with the name small under it. */
-function Place({ to, icon: Icon, label, count = 0 }) {
+/** A place to go: its icon, its name, and what it is for. */
+function Place({ place: { path, icon: Icon, label, text }, count = 0 }) {
   return (
     <li>
-      <Link to={to} aria-label={count > 0 ? `${label}, ${count} waiting` : undefined} className="flex flex-col items-center gap-2 py-3 text-fg active:opacity-60">
-        <span className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-surface-2">
-          <Icon className="h-7 w-7" />
-          {count > 0 && <span className="absolute -right-1.5 -top-1.5 min-w-5 rounded-full bg-accent px-1.5 text-center text-2xs font-medium leading-5 tabular-nums text-accent-fg">{count > 99 ? '99+' : count}</span>}
+      <Link to={path} aria-label={count > 0 ? `${label}, ${count} waiting` : undefined} className="flex min-h-[64px] items-center gap-3.5 px-4 py-2.5 active:bg-surface-2 sm:px-5">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-fg"><Icon className="h-[22px] w-[22px]" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-medium text-fg">{label}</span>
+          <span className="block text-xs text-fg-3">{text}</span>
         </span>
-        <span className="text-2xs font-medium text-fg-2">{label}</span>
+        {count > 0 && <span className="min-w-5 shrink-0 rounded-full bg-accent px-1.5 text-center text-2xs font-medium leading-5 tabular-nums text-accent-fg">{count > 99 ? '99+' : count}</span>}
+        <ChevronRight className="h-4 w-4 shrink-0 text-fg-3" aria-hidden="true" />
       </Link>
     </li>
   );
@@ -42,11 +44,12 @@ const Item = ({ to, label, count = 0, tone = 'text-fg' }) => (
 export default function PhoneMenu() {
   const isPhone = useIsPhone();
   const { user, logout, activeCompany, userRole } = useAuth();
-  const { may, pays, counts, canReviewWork, isSuperAdmin } = usePermissions();
-  const { reviews, inbox, chat } = useCounts();
+  const { isSuperAdmin } = usePermissions();
+  const counts = useCounts();
   const { tabs } = usePhoneTabs();
-  const has = useFeatures();
-  const hasTab = (path) => tabs.some((tab) => tab.path === path);
+  const { groups, settings } = usePlaces();
+  // What has a tab of its own is not repeated here.
+  const shown = groups.map((group) => ({ ...group, places: group.places.filter((place) => !tabs.some((tab) => tab.path === place.path)) })).filter((group) => group.places.length);
   if (!isPhone) return <Navigate to="/dashboard" replace />;
 
   const name = user?.name || user?.username || user?.email || 'Account';
@@ -64,27 +67,23 @@ export default function PhoneMenu() {
       </Link>
 
       {activeCompany && (
-        <ul aria-label="Go to" className="ws-section grid grid-cols-4 px-2 py-2.5">
-          {canReviewWork && <Place to="/verifications" icon={ReviewIcon} label="Reviews" count={reviews} />}
-          {!hasTab('/tasks') && <Place to="/tasks" icon={TasksIcon} label="My work" />}
-          {!hasTab('/chat') && <Place to="/chat" icon={ChatIcon} label="Chat" count={chat} />}
-          <Place to="/calendar" icon={CalendarIcon} label="Calendar" />
-          {may('CUSTOMERS_SEE') && <Place to="/customers" icon={CustomersIcon} label="Customers" />}
-          {has('PROJECTS') && <Place to="/projects" icon={ProjectsIcon} label="Projects" />}
-          {has('GOALS') && !hasTab('/okrs') && <Place to="/okrs" icon={GoalsIcon} label="Goals" />}
-          <Place to="/members" icon={PeopleIcon} label="People" />
-          <Place to="/attendance" icon={AttendanceIcon} label="Attendance" />
-          <Place to="/leaves" icon={LeaveIcon} label="Leave" />
-          {counts && <Place to="/counts" icon={CountIcon} label="Daily count" />}
-          {pays && <Place to="/pay" icon={PayIcon} label="Pay" />}
-          {may('REPORTS_SEE') && (has('REPORTS') ? <Place to="/dashboard/reports" icon={ReportsIcon} label="Reports" /> : <Place to="/dashboard/day" icon={ReportsIcon} label="Today" />)}
-        </ul>
+        <Link to="/guide" className="ws-section flex min-h-14 items-center gap-3 px-4 active:bg-surface-2 sm:px-5">
+          <SearchIcon className="h-5 w-5 shrink-0 text-fg-3" />
+          <span className="flex-1 text-sm font-medium text-fg">What do you want to do?</span>
+          <ChevronRight className="h-4 w-4 text-fg-3" aria-hidden="true" />
+        </Link>
       )}
 
+      {shown.map((group) => (
+        <section key={group.title} aria-label={group.title} className="ws-section overflow-hidden">
+          <h2 className="px-4 pb-1 pt-3.5 text-xs text-fg-3 sm:px-5">{group.title}</h2>
+          <ul>{group.places.map((place) => <Place key={place.id} place={place} count={place.badge ? counts[place.badge] : 0} />)}</ul>
+        </section>
+      ))}
+
       <ul className="ws-section divide-y divide-line">
-        <Item to="/notifications" label="Inbox and invitations" count={inbox} />
-        {activeCompany && (may('COMPANY_PROFILE') || may('COMPANY_FILES')) && <Item to="/company-profile" label="Company settings" />}
-        {activeCompany && may('WORK_SETUP') && <Item to="/work-setup" label="Work and prices" />}
+        {settings && <Item to={settings.path} label="Company settings" />}
+        <Item to="/notifications" label="Inbox and invitations" count={counts.inbox} />
         <Item to="/companies/new" label="Create a company" />
         {isSuperAdmin && <Item to="/superadmin" label="Admin console" tone="text-warn" />}
       </ul>

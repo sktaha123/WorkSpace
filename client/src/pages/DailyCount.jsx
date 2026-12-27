@@ -5,6 +5,7 @@ import toast from 'react-hot-toast';
 import API from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import useLoad from '../hooks/useLoad';
+import useAsked from '../hooks/useAsked';
 import { usePermissions } from '../hooks/usePermissions';
 import { longDay, workToday } from '../utils/days';
 import { formatNumber } from '../utils/okr';
@@ -48,10 +49,12 @@ function Counts({ path, me, month, now, onMonth }) {
     return () => setData(answer);
   }, [path, month]);
   const { loading, failed, reload } = useLoad(load, ['counts']);
+  const canWrite = Boolean(data) && (data.own.length > 0 || (data.writes_for.length > 0 && data.choices.length > 0));
+  useAsked({ create: canWrite && (() => setWriting(true)) }, Boolean(data));
   if (failed && !data) return <LoadFailed onRetry={reload} />;
   if (!data) return <RouteSkeleton />;
 
-  const { items, people, counts, own, writes_for: others } = data;
+  const { items, people, counts, writes_for: others } = data;
   const wrong = data.month !== month || loading;
   const itemName = (id) => items.find((i) => i.id === id)?.name || 'something';
   const personOf = (id) => people.find((p) => p.user_id === id) || { name: 'Someone who left' };
@@ -61,7 +64,6 @@ function Counts({ path, me, month, now, onMonth }) {
   // What counts so far, per person and thing.
   const sums = new Map();
   counts.filter((c) => c.checked).forEach((c) => { if (!sums.has(c.user_id)) sums.set(c.user_id, new Map()); add(sums.get(c.user_id), c.item_id, c.qty); });
-  const canWrite = own.length > 0 || (others.length > 0 && data.choices.length > 0);
   const write = canWrite && <button type="button" onClick={() => setWriting(true)} className="ws-btn-primary"><PlusIcon className="h-4 w-4" /> Write down</button>;
   const checkAll = async () => {
     setChecking(true);

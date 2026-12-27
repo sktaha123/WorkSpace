@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { useCallback, useMemo, useState } from 'react';
+import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ListChecks, Plus } from 'lucide-react';
 import MoreMenu from '../components/ui/MoreMenu';
 import Filters, { FilterField } from '../components/ui/Filters';
 import useBeside from '../hooks/useBeside';
+import useAsked from '../hooks/useAsked';
 import SidePanel from '../components/ui/SidePanel';
 import ObjectiveDetail from './ObjectiveDetail';
 import PageHeader from '../components/PageHeader';
@@ -66,7 +67,6 @@ export default function Okrs() {
   const [showForm, setShowForm] = useState(false);
   const [updating, setUpdating] = useState(null);
   const lookups = useLookups(companyId);
-  const location = useLocation();
   const navigate = useNavigate();
   const beside = useBeside('goal');
   // The list shows alignment and pace together; the map is the second view. The choice is remembered.
@@ -94,12 +94,7 @@ export default function Okrs() {
     : visibleGoals;
   const showMap = view === 'ALL' && layout === 'MAP';
 
-  // "Create a goal" from the top bar, Home or the command menu lands here.
-  useEffect(() => {
-    if (!location.state?.create) return;
-    if (canCreateGoals) openCreate();
-    navigate(location.pathname, { replace: true, state: null });
-  }, [location.state]); // eslint-disable-line react-hooks/exhaustive-deps
+  useAsked({ create: canCreateGoals && openCreate });
 
   if (beside.id && !beside.wide) return <Navigate to={`/okrs/${beside.id}`} replace />;
 

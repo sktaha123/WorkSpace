@@ -6,6 +6,7 @@ import { usePermissions } from '../hooks/usePermissions';
 import AccessRestricted from '../components/AccessRestricted';
 import PageHeader from '../components/PageHeader';
 import SettingsLayout from '../components/settings/SettingsLayout';
+import Elsewhere from '../components/settings/Elsewhere';
 import FieldsSection from '../components/work/FieldsSection';
 import PricesSection from '../components/work/PricesSection';
 import StagesSection from '../components/work/StagesSection';
@@ -40,6 +41,7 @@ function Setup({ prices, isOwner }) {
     <div className="w-full max-w-5xl space-y-4 px-4 py-4 sm:space-y-6 sm:px-6 sm:py-6 lg:px-8">
       <SettingsLayout
         header={<PageHeader title="Work and prices" description="Make the app fit how you work. You can change it at any time." />}
+        after={<Elsewhere />}
         sections={[
           ...(prices ? [{ id: 'prices', label: 'Price list', hint: 'What you do, and for how much' }] : []),
           { id: 'steps', label: 'Work steps', hint: 'From new to finished, in your words' },
