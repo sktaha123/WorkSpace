@@ -71,7 +71,7 @@ const ids = (list) => list.map((t) => t.id);
 test.beforeEach(() => {
   failInsert = false;
   Object.assign(db, {
-    companies: [{ id: 'c', name: 'Acme', status: 'ACTIVE', day_summary_on: null }],
+    objectives: [], companies: [{ id: 'c', name: 'Acme', status: 'ACTIVE', day_summary_on: null }],
     company_members: [['own', 'OWNER'], ['adm', 'ADMIN'], ['man', 'MANAGER'], ['ana', 'EMPLOYEE'], ['left', 'EMPLOYEE', 'REMOVED']]
       .map(([user_id, role, status = 'ACTIVE']) => ({ company_id: 'c', user_id, role, status })),
     profiles: ['own', 'adm', 'man', 'ana'].map((id) => ({ id, name: id })),
@@ -128,6 +128,8 @@ test('the newest After photo comes with the work', async () => {
 test('the line reads well', () => {
   const s = { finished: [{ waiting: true }, {}], left: [{ stuck_reason: 'HELP' }, {}], people: [1, 2, 3], inCount: 2 };
   assert.equal(inShort(s), '2 tasks finished, 1 to approve. 2 not finished, 1 stuck. 2 of 3 people were in.');
+  assert.equal(inShort({ ...s, goals: [{ title: 'Monthly sales', unit: '₹', done: 12400, target: 13846.15, people: [{ person: { name: 'Ravi' }, health: 'OFF_TRACK' }] }] }).split('. 2 tasks')[0], 'Monthly sales: ₹12,400 today, the target was ₹13,847. Ravi is behind');
+  assert.match(inShort({ ...s, finished: [], left: [], inCount: 0, goals: [{ title: 'Deals', unit: 'deals', done: 2, target: 0.4, people: [] }] }), /^Deals: 2 deals today, target reached\. 0 tasks/);
   assert.equal(inShort({ ...s, finished: [{}], left: [], people: [1], inCount: 1 }), '1 task finished. Nothing left over. 1 of 1 person was in.');
 });
 

@@ -63,11 +63,21 @@ const paceOf = (goal, period, today, { rules = null, holidays = [] } = {}) => {
   const total = days(from, period.end);
   const gone = days(from, earlier(addDays(today, -1), period.end));
   const ended = today > period.end;
-  return { total, gone, left: ended ? 0 : days(later(today, from), period.end), ended, elapsed: ended ? 100 : total ? clamp((gone / total) * 100) : 0 };
+  const works = today >= from && !ended && days(today, today) > 0;
+  return { total, gone, works, left: ended ? 0 : days(later(today, from), period.end), ended, elapsed: ended ? 100 : total ? clamp((gone / total) * 100) : 0 };
 };
 
 /** What is still needed per working day to get there, or null when that says nothing. */
 const perDay = (target, value, pace) => (pace.left > 0 && target > value ? round((target - value) / pace.left) : null);
+
+/**
+ * What today asks for: what was missing this morning, shared by the days left. { done, target }, or null on a day off,
+ * and once the goal was reached before today.
+ */
+const todayOf = (target, value, done, pace) => {
+  const missing = target - (value - done);
+  return pace.works && pace.left > 0 && missing > 0 ? { done, target: round(missing / pace.left) } : null;
+};
 
 /**
  * One number of a goal: { value, target, progress_pct, health, expected, need_per_day, forecast }. `value` is null when
@@ -113,4 +123,4 @@ const summarise = (goal, keyResults, pace) => {
   };
 };
 
-module.exports = { REPEATS, repeatPeriod, periodOf, earlierPeriods, targetOn, paceOf, judge, summarise };
+module.exports = { REPEATS, repeatPeriod, periodOf, earlierPeriods, targetOn, paceOf, todayOf, judge, summarise };

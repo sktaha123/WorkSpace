@@ -9,6 +9,7 @@ import PageTitle from '../PageTitle';
 import { Spinner } from '../Brand';
 import { GoalItem, ProjectItem } from '../phone/ProgressRow';
 import { shortDate } from '../../utils/project';
+import TodayTargets from './TodayTargets';
 import Avatar from '../ui/Avatar';
 import Segmented from '../ui/Segmented';
 import useChoice from '../../hooks/useChoice';
@@ -221,15 +222,16 @@ export function KeyResults({ list, onCheckin }) {
  * Home, for everyone who runs something. It answers "what needs me today?" first: your day, what is stuck, what to do.
  * Then the team, and how goals and projects stand. Every block is one heading, one line and its rows, and a row says
  * each thing once. On a computer the same blocks stand in two columns: the work, and beside it the day and the team.
- * evening: a link under the title. goals, projects, team, keyResults and stuck are left out when not passed.
+ * evening: a link under the title. goals, projects, team, targets, keyResults and stuck are left out when not passed.
  */
 /** `fresh`: a company with nobody else and no work yet. Only its first steps are shown, not a row of empty sections. */
-export default function HomeScreen({ fresh, title, note, evening, setup, day, items, tasksFailed, onCheckin, projects, goals, team, keyResults, stuck }) {
+export default function HomeScreen({ fresh, title, note, evening, setup, day, items, tasksFailed, onCheckin, projects, goals, team, targets, keyResults, stuck }) {
   const isPhone = useIsPhone();
   if (fresh) return <HomeFrame title={title} note={note} setup={setup} />;
   const today = <Day {...day} />;
   const next = <DoNext items={items} failed={tasksFailed} onCheckin={onCheckin} first={isPhone ? FIRST : DO_NEXT_LIMIT} />;
   const results = keyResults?.length > 0 && <KeyResults list={keyResults} onCheckin={onCheckin} />;
+  const aim = targets?.length > 0 && <TodayTargets targets={targets} onAdd={onCheckin} />;
   const faces = team && <Team people={team} closed={Boolean(day.closed?.today)} />;
   const standing = <Standing goals={goals} projects={projects} />;
   return (
@@ -238,6 +240,7 @@ export default function HomeScreen({ fresh, title, note, evening, setup, day, it
       side={!isPhone && <>{today}{faces}{results}</>}
     >
       {isPhone && today}
+      {aim}
       {stuck}
       {next}
       {isPhone && results}

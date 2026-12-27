@@ -3,7 +3,7 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { clock, addDays } = require('./clock');
 const { loadRules } = require('./leave');
-const { periodOf, earlierPeriods, targetOn, paceOf, judge, summarise } = require('./goal-math');
+const { periodOf, earlierPeriods, targetOn, paceOf, todayOf, judge, summarise } = require('./goal-math');
 
 const EARLIER_SHOWN = 6;
 const IDS_AT_ONCE = 100;
@@ -70,7 +70,7 @@ const valueNow = (keyResult, goal, facts, period, people) => {
 
 /**
  * Adds to each goal: `period`, `progress` (key_result_count, progress_pct, elapsed_pct, health) and `keyResults`, each
- * with its own `progress` and `shares`.
+ * with its own `progress` and `shares`. Those that come in day by day also have `today`: what it asks for and what came in.
  *   since     a day: also `moved` and `updated`, what changed since then
  *   earlier   true: also `earlier`, how its number did in the periods before
  */
@@ -103,13 +103,17 @@ const withNumbers = async (companyId, goals, { now = new Date(), since = null, e
     if (!period) return { ...goal, cycle, period, keyResults: [], progress: summarise(goal, [], null) };
     const pace = paceOf(goal, period, today, { rules, holidays });
     const people = peopleOf(goal, members);
+    const onlyToday = { start: today, end: today };
+    // What came in today, without the amount the goal started with.
+    const cameIn = (k, person) => valueOf({ ...k, start_value: 0 }, goal, facts, onlyToday, people, person);
     const numbers = keyResults.filter((k) => k.objective_id === goal.id).map((k) => ({
       ...k,
       progress: judge(k, valueNow(k, goal, facts, period, people), pace),
+      today: SPLIT_SOURCES.includes(k.source) && k.aim === 'REACH' ? todayOf(Number(k.target_value), valueNow(k, goal, facts, period, people), cameIn(k), pace) : null,
       shares: shares.filter((s) => s.key_result_id === k.id).map((s) => {
         const value = valueOf(k, goal, facts, period, people, s.user_id);
         const target = s.target === null ? null : Number(s.target);
-        return { user_id: s.user_id, target, ...(target === null ? { value, progress_pct: null, health: null, need_per_day: null } : judge({ ...k, start_value: 0 }, value, pace, target)) };
+        return { user_id: s.user_id, target, today: target === null ? null : todayOf(target, value, cameIn(k, s.user_id), pace), ...(target === null ? { value, progress_pct: null, health: null, need_per_day: null } : judge({ ...k, start_value: 0 }, value, pace, target)) };
       }),
     }));
     const progress = summarise(goal, numbers, pace);

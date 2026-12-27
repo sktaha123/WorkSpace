@@ -23,6 +23,10 @@ A goal repeats every week (from Monday), month or quarter, or runs once between 
     should be there by today = target x working days gone / all working days
     needed per day           = what is missing / working days left, today included
 
+    today's target    = what was missing this morning / working days left, today included
+
+Today's target is for numbers that come in day by day (amounts and finished tasks). It does not get smaller while people add to it, and a day off has none. It is on Home: the whole goal for whoever runs the company, their own part for everyone else. The day page and the evening alert show it too (`docs/day-summary.md`).
+
 Working days leave out the weekly days off (leave rules) and holidays. Today does not count as gone, so nobody is behind in the morning. In its first period a repeating goal is held only to the days since it was made.
 
 - **Reach**: 90% or more of what should be there is on track, 70% a little off, less is off track. After the end only reaching it counts.

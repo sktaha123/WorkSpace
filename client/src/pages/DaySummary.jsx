@@ -7,6 +7,7 @@ import { useAuth } from '../context/AuthContext';
 import useLoad from '../hooks/useLoad';
 import { usePermissions } from '../hooks/usePermissions';
 import { addDays as add, dayText, longDay } from '../utils/days';
+import { todayAmounts } from '../utils/okr';
 import { stuckText } from '../utils/stuck';
 import { useIsPhone } from '../hooks/useIsPhone';
 import useView from '../hooks/useView';
@@ -17,12 +18,13 @@ import LoadFailed from '../components/LoadFailed';
 import PageHeader from '../components/PageHeader';
 import { SkeletonBody } from '../components/SkeletonLoader';
 import { plural } from '../components/home/homeData';
+import TodayTargets from '../components/home/TodayTargets';
 import { Section, Team } from '../components/home/HomeScreen';
 import { takenText } from '../components/photos/ProofPhoto';
 import Avatar from '../components/ui/Avatar';
 import ThreadCheck from '../components/ui/ThreadCheck';
 
-const AREAS = ['tasks', 'attendance', 'company'];
+const AREAS = ['tasks', 'okrs', 'attendance', 'company'];
 const LOOK_BACK_DAYS = 30; // as the server allows
 const SHARED = 10;
 
@@ -41,6 +43,7 @@ const messageOf = (company, summary) => {
   return [
     `*${company}, ${longDay(summary.day)}*`,
     `${plural(summary.finished.length, 'task', 'tasks')} finished. ${summary.holiday ? `Closed for ${summary.holiday}, ${summary.inCount} in.` : `${summary.inCount} of ${summary.people.length} in.`}`,
+    ...(summary.goals || []).map((g) => { const { done, target } = todayAmounts(g, g); return `${g.title}: ${done} of ${target} today`; }),
     ...list('Finished', summary.finished),
     ...list('Not finished', summary.left),
   ].join('\n');
@@ -246,6 +249,7 @@ function Summary() {
             {summary.holiday && <p className="mt-1 text-sm text-fg-2">{isToday ? 'Closed today' : 'Closed'}: {summary.holiday}</p>}
             <a href={`https://wa.me/?text=${encodeURIComponent(messageOf(activeCompany.name, summary))}`} target="_blank" rel="noreferrer" className="ws-btn-secondary mt-3 max-lg:min-h-12 max-lg:w-full"><Share className="h-4 w-4" /> Share on WhatsApp</a>
           </div>
+          {summary.goals?.length > 0 && <TodayTargets title="Goals today" targets={summary.goals.map((g) => ({ key: g.id, title: g.title, to: `/okrs/${g.goal_id}`, keyResult: g, today: g, people: g.people }))} />}
           {isPhone && <PageTabs views={views} view={view} onChange={open} />}
           <div className="grid grid-cols-1 items-start gap-y-3 lg:gap-y-4 lg:grid-cols-2 lg:gap-x-4">
             <div className="min-w-0 space-y-3 lg:space-y-4">

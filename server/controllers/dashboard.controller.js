@@ -1,8 +1,9 @@
 const { supabaseAdmin } = require('../config/supabase');
 const { can } = require('../utils/permissions');
+const { hasFeature } = require('../config/levels');
 const { isLate } = require('../utils/due');
 const { weeklySummary } = require('../utils/weekly-summary');
-const { daySummary, withPhotos, LOOK_BACK_DAYS } = require('../utils/day-summary');
+const { daySummary, goalsToday, withPhotos, LOOK_BACK_DAYS } = require('../utils/day-summary');
 const { customersOn, inLines } = require('../utils/site-diary');
 const { clock, addDays, mondayOf } = require('../utils/clock');
 const { isDay, isUuid } = require('../utils/input');
@@ -339,11 +340,12 @@ exports.getDaySummary = async (req, res) => {
     if (!isDay(day) || day > today || day < addDays(today, -LOOK_BACK_DAYS)) {
       return res.status(400).json({ success: false, message: `Choose one of the last ${LOOK_BACK_DAYS} days.` });
     }
-    const [summary, customers] = await Promise.all([
+    const [summary, customers, goals] = await Promise.all([
       daySummary(req.company.id, new Date(), day).then(withPhotos),
       customersOn(req.company.id, day),
+      day === clock().today && hasFeature(req.company, 'GOALS') ? goalsToday(req.company.id) : [],
     ]);
-    res.status(200).json({ success: true, summary: { ...summary, workFor: inLines(customers) } });
+    res.status(200).json({ success: true, summary: { ...summary, goals, workFor: inLines(customers) } });
   } catch (error) {
     console.error('Day Summary Error:', error.message);
     res.status(500).json({ success: false, message: 'Could not load the day. Try again.' });
