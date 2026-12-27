@@ -5,8 +5,8 @@ any task. The person doing it ticks them off, and whoever checks the work sees w
 
 - **Writing one**: in a new task, write the steps and tick "Save for next time", or open My work > Checklists. A pasted
   list becomes one step per line. Up to 30 steps in a list, 100 lists in a company.
-- **Ready to use**: sixteen lists come with the app (`client/src/utils/readyChecklists.js`), four for each kind of
-  workplace. Opening one in Checklists fills the form, and it belongs to the company once saved. A new task offers
+- **Ready to use**: twenty-four lists come with the app (`client/src/utils/readyChecklists.js`), four for each kind of
+  workplace and four each for salons and real estate. Opening one in Checklists fills the form, and it belongs to the company once saved. A new task offers
   those of the company's own workplace (docs/company-levels.md). Nothing is added to a company by itself.
 - **A task gets its own copy.** Changing or deleting a checklist changes no task. A repeating task takes over the steps
   of the one before it, not ticked (docs/repeating-tasks.md).

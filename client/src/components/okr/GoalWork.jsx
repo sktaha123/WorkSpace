@@ -6,8 +6,8 @@ import { STAGES, dueOf } from '../tasks/taskMeta';
 const FIRST = 6;
 const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
 
-/** The projects and tasks that help a goal. Shown next to its progress, never part of it. */
-export default function GoalWork({ work }) {
+/** The projects and tasks that help a goal. `counts`: finishing them is what fills the goal. */
+export default function GoalWork({ work, counts }) {
   const [all, setAll] = useState(false);
   const { projects, projectCount, taskCount, doneCount, lateCount } = work;
   const rank = (t) => (t.status === 'COMPLETED' ? 2 : dueOf(t)?.late ? 0 : 1);
@@ -30,7 +30,7 @@ export default function GoalWork({ work }) {
             <p className="text-2xl font-semibold tabular-nums text-fg">{taskCount ? `${doneCount} of ${count(taskCount, 'task')} done` : 'No tasks yet'}</p>
             <p className="mt-1 text-xs text-fg-3">
               {lateCount > 0 && <span className="text-bad">{lateCount} late. </span>}
-              Finished tasks do not change the goal's progress. Check-ins do.
+              {counts ? 'The goal fills as this work is finished.' : 'The goal has a number of its own. This is the work that helps it.'}
             </p>
           </div>
           {projects.map((p) => (

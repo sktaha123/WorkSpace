@@ -4,7 +4,7 @@ import toast from 'react-hot-toast';
 import API from '../../services/api';
 import useLoad from '../../hooks/useLoad';
 import { useAuth } from '../../context/AuthContext';
-import { WORKPLACES } from '../../utils/levels';
+import { BUSINESSES, WORKPLACES } from '../../utils/levels';
 import { READY } from '../../utils/readyChecklists';
 import { useConfirm } from '../../context/confirmStore';
 import LoadFailed from '../LoadFailed';
@@ -30,10 +30,12 @@ function Row({ list, onOpen }) {
   );
 }
 
+const KINDS = [...BUSINESSES, ...WORKPLACES].filter((k) => READY.some((r) => r.workplace === k.id));
+
 /** Lists that come with the app. Opening one fills the form, and it becomes theirs when they save it. */
 function ReadyOnes({ lists, onOpen }) {
   const { activeCompany } = useAuth();
-  const [workplace, setWorkplace] = useState(activeCompany?.workplace || WORKPLACES[0].id);
+  const [workplace, setWorkplace] = useState((KINDS.find((k) => k.id === activeCompany?.business) || KINDS.find((k) => k.id === activeCompany?.workplace) || KINDS[0]).id);
   const taken = new Set(lists.map((l) => l.name.toLowerCase()));
   const ready = READY.filter((r) => r.workplace === workplace && !taken.has(r.name.toLowerCase()));
   return (
@@ -41,7 +43,7 @@ function ReadyOnes({ lists, onOpen }) {
       <h3 id="ready-lists" className="ws-h">Ready to use</h3>
       <p className="text-xs text-fg-3">Open one, change what you do differently, and save it.</p>
       <select aria-label="Kind of work" value={workplace} onChange={(e) => setWorkplace(e.target.value)} className="ws-input">
-        {WORKPLACES.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+        {KINDS.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
       </select>
       {ready.length > 0
         ? <ul className="-mx-1 divide-y divide-line border-b border-line">{ready.map((r) => <Row key={r.name} list={{ ...NEW, name: r.name, steps: r.steps }} onOpen={onOpen} />)}</ul>

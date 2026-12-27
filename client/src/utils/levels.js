@@ -27,6 +27,16 @@ export const TEAM_SIZES = [
   { id: 'LARGE', name: 'More than 75 people', level: 'TEAM' },
 ];
 
+/** What the company does. It chooses the ready-made goals and checklists (readyBusinesses.js), and where most of its work is. */
+export const BUSINESSES = [
+  { id: 'SALON', name: 'Salon or spa', text: 'Hair, beauty, massage', workplace: 'SHOP' },
+  { id: 'REAL_ESTATE', name: 'Real estate', text: 'Selling and renting out property', workplace: 'CUSTOMER_SITES' },
+  { id: 'REPAIR', name: 'Repair and service', text: 'AC, electrical, plumbing, cleaning, fitting', workplace: 'CUSTOMER_SITES' },
+  { id: 'SHOP', name: 'Shop or restaurant', text: 'Retail, café, kitchen, pharmacy', workplace: 'SHOP' },
+  { id: 'TEAM', name: 'Office or agency', text: 'Design, accounts, software, consulting', workplace: 'OFFICE' },
+  { id: 'OTHER', name: 'Something else', text: 'You start empty and make your own' },
+];
+
 /** What a new company starts with. An office works in projects even when it is small. */
 export const startingSetup = (size, workplace) => {
   const level = TEAM_SIZES.find((s) => s.id === size)?.level || 'TEAM';

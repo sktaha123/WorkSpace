@@ -17,6 +17,8 @@ router.patch('/cycles/:cycleId', member, forCompany, okr.updateCycle);
 router.post('/cycles/:cycleId/close', member, forCompany, okr.closeCycle);
 
 router.get('/me', member, okr.getMine);
+router.get('/last-days', member, okr.lastDays);
+router.post('/start', member, forCompany, okr.start);
 
 router.get('/objectives', member, okr.listObjectives);
 router.post('/objectives', member, okr.createObjective);
@@ -30,5 +32,9 @@ router.patch('/key-results/:keyResultId', member, okr.updateKeyResult);
 router.delete('/key-results/:keyResultId', member, okr.deleteKeyResult);
 router.get('/key-results/:keyResultId/checkins', member, okr.listCheckins);
 router.post('/key-results/:keyResultId/checkins', member, okr.createCheckin);
+router.put('/key-results/:keyResultId/shares', member, okr.setShares);
+router.get('/key-results/:keyResultId/entries', member, okr.listEntries);
+router.post('/key-results/:keyResultId/entries', member, okr.createEntry);
+router.delete('/entries/:entryId', member, okr.deleteEntry);
 
 module.exports = router;

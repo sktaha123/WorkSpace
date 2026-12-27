@@ -4,7 +4,7 @@ const clamp = (n) => Math.max(0, Math.min(100, Number(n) || 0));
 
 /**
  * The pace bar, Goalstrand's one visual signature: progress (health colour) against the share of the
- * cycle that has passed (the "today" mark). value and elapsed are 0..100.
+ * goal's working days that is gone (the "today" mark). value and elapsed are 0..100.
  */
 export default function ProgressBar({ value = 0, elapsed = null, health = null, label = 'Progress', thin = false, tone = null }) {
   const pct = clamp(value);

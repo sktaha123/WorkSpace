@@ -1,17 +1,17 @@
-// Display helpers for the OKR screens. No rules live here: the server decides what is allowed
-// and the database computes progress and health (migration 14). This only formats and labels.
+// Words and numbers for the goal screens. No rules live here: the server decides what is allowed and works out how a
+// goal is going (server/utils/goal-math.js). This only formats and labels.
+import { dayText } from './days';
 
 export const LEVELS = ['COMPANY', 'DEPARTMENT', 'INDIVIDUAL'];
 export const LEVEL_LABELS = { COMPANY: 'Company', DEPARTMENT: 'Department', INDIVIDUAL: 'Individual' };
 export const STATUS_LABELS = { DRAFT: 'Draft', ACTIVE: 'Active', ARCHIVED: 'Archived' };
-export const KR_TYPE_LABELS = { NUMERIC: 'Number', PERCENT: 'Percentage', BINARY: 'Done / not done' };
 
 export const HEALTH = {
   ON_TRACK: { label: 'On track', badge: 'ws-badge-green', bar: 'bg-ok', text: 'text-ok' },
-  AT_RISK: { label: 'At risk', badge: 'ws-badge-amber', bar: 'bg-warn', text: 'text-warn' },
+  AT_RISK: { label: 'A little off', badge: 'ws-badge-amber', bar: 'bg-warn', text: 'text-warn' },
   OFF_TRACK: { label: 'Off track', badge: 'ws-badge-red', bar: 'bg-bad', text: 'text-bad' },
 };
-export const healthMeta = (health) => HEALTH[health] || { label: 'Not measured', badge: 'ws-badge-gray', bar: 'bg-surface-3', text: 'text-fg-3' };
+export const healthMeta = (health) => HEALTH[health] || { label: 'No data yet', badge: 'ws-badge-gray', bar: 'bg-surface-3', text: 'text-fg-3' };
 
 /** Convenience only: which levels to offer in the create form. The server still decides. */
 export const levelsForRole = (role) => { // goalRole of usePermissions
@@ -28,11 +28,14 @@ const trim = (n) => {
 export const formatNumber = trim;
 export const formatPct = (n) => `${trim(n)}%`;
 
+// 3,00,000 for rupees, wherever the phone is set to.
+const grouped = (kr, value) => Number(value).toLocaleString(kr.unit === '₹' ? 'en-IN' : undefined, { maximumFractionDigits: 2 });
+
 export function formatValue(kr, value) {
   if (kr.type === 'BINARY') return Number(value) >= 1 ? 'Done' : 'Not done';
   if (kr.type === 'PERCENT') return formatPct(value);
-  if (/^[$₹€£]$/.test(kr.unit || '')) return `${kr.unit}${Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
-  return `${trim(value)}${kr.unit ? ` ${kr.unit}` : ''}`;
+  if (/^[$₹€£]$/.test(kr.unit || '')) return `${Number(value) < 0 ? '-' : ''}${kr.unit}${grouped(kr, Math.abs(Number(value)))}`;
+  return `${grouped(kr, value)}${kr.unit ? ` ${kr.unit}` : ''}`;
 }
 
 export function formatDate(value) {
@@ -41,20 +44,72 @@ export function formatDate(value) {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-export const formatRange = (cycle) => (cycle ? `${formatDate(cycle.start_date)} to ${formatDate(cycle.end_date)}` : '');
+const count = (n, one) => `${n} ${one}${n === 1 ? '' : 's'}`;
+const short = (day) => dayText(day, { day: 'numeric', month: 'short' });
 
-const todayKey = () => {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+// ---- When a goal runs ------------------------------------------------------------------------
+export const REPEATS = { WEEK: { now: 'This week', every: 'Every week', one: 'week' }, MONTH: { now: 'This month', every: 'Every month', one: 'month' }, QUARTER: { now: 'These 3 months', every: 'Every 3 months', one: '3 months' } };
+
+/** "This month", "Until 28 Feb" */
+export function periodName(goal) {
+  if (!goal.period) return '';
+  if (goal.waits) return `Starts ${short(goal.period.start)}`;
+  if (goal.repeats) return REPEATS[goal.repeats].now;
+  return `${goal.period.ended ? 'Ended' : 'Until'} ${short(goal.period.end)}`;
+}
+/** Days that count: closed days and holidays do not. */
+export const daysLeft = ({ days_left, ended } = {}) => (ended ? '' : days_left ? `${count(days_left, 'working day')} left` : 'No working days left');
+export const rangeText = ({ start, end }) => `${short(start)} to ${short(end)}`;
+
+/** Goals people work on now, and those that are over or put away. */
+export const isPast = (goal) => Boolean(goal.over) || goal.status === 'ARCHIVED';
+export const running = (goals) => (goals || []).filter((g) => !isPast(g));
+
+// ---- What a number says ----------------------------------------------------------------------
+/** Where a number comes from. `kind` is the first question of the form. */
+export const SOURCES = {
+  ENTRIES: { kind: 'REACH', label: 'People add it as it happens', text: 'Whoever made the sale or did the visit adds it.' },
+  TASKS_DONE: { kind: 'REACH', label: 'Finished tasks', text: 'The app counts every task that is finished.', counted: true, word: true },
+  ON_TIME: { kind: 'KEEP', label: 'Tasks finished on time', text: 'The app counts it from the due dates.', counted: true, word: true, percent: true, usual: 90 },
+  FIRST_TIME: { kind: 'KEEP', label: 'Work right the first time', text: 'Work that was approved without being sent back.', counted: true, word: true, percent: true, usual: 90 },
+  HAPPY: { kind: 'KEEP', label: 'Happy customers', text: 'Of the customers who answered on their receipt.', counted: true, percent: true, usual: 95 },
+  COMPLAINTS: { kind: 'KEEP', label: 'Complaints, as few as possible', text: 'Customers who said that something was wrong.', counted: true, most: true, usual: 2 },
+  WORK: { kind: 'FINISH', label: 'When its work is done', text: 'It fills as the projects and tasks you link to it are finished.' },
+  CHECKIN: { label: 'Somebody types it' },
 };
+/** What the source is called for this number. */
+export const sourceLabel = (kr) => (kr.source !== 'CHECKIN' ? SOURCES[kr.source].label : kr.type === 'BINARY' ? 'Marked by hand' : 'Typed by hand');
 
-/** The active cycle that contains today, else the newest active one, else the newest cycle. */
-export function pickDefaultCycle(cycles) {
-  if (!cycles?.length) return null;
-  const today = todayKey();
-  const active = cycles.filter((c) => c.status === 'ACTIVE');
-  const current = active.find((c) => c.start_date <= today && today <= c.end_date);
-  return (current || active[0] || cycles[0]).id;
+export const targetText = (kr, target = kr.progress?.target ?? kr.target_value) => {
+  if (kr.aim === 'AT_LEAST') return `at least ${formatValue(kr, target)}`;
+  if (kr.aim === 'AT_MOST') return `at most ${formatValue(kr, target)}`;
+  return `of ${formatValue(kr, target)}`;
+};
+export const valueText = (kr, value = kr.progress?.value) => (value === null || value === undefined ? 'Nothing yet' : formatValue(kr, value));
+
+/** One line for a number in a list: "₹1,20,000 of ₹3,00,000", "92% now, at least 90%", "3 of 8 done". */
+export function numberLine(kr) {
+  if (kr.type === 'BINARY') return valueText(kr);
+  if (kr.source === 'WORK') return `${formatPct(Math.round(kr.progress.value))} of its work is done`;
+  if (kr.aim === 'REACH') return `${valueText(kr)} ${targetText(kr)}`;
+  return `${valueText(kr)}${kr.progress.value === null ? '' : ' now'}, ${targetText(kr)}`;
+}
+export function goalLine(goal) {
+  const numbers = goal.keyResults || [];
+  if (numbers.length === 1) return numberLine(numbers[0]);
+  return numbers.length ? count(numbers.length, 'number') : 'No number to follow yet';
+}
+/** "₹13,850 a day": what it takes from now on. Empty when there is nothing to say. */
+export const needText = (kr, need = kr.progress?.need_per_day) => {
+  if (!need) return '';
+  const whole = need >= 10 ? Math.ceil(need) : Math.ceil(need * 10) / 10;
+  return `${formatValue(kr, whole)} a day`;
+};
+/** The large figure of a goal: how far it is, or for a level to keep, where it stands. */
+export function goalFigure(goal) {
+  const numbers = goal.keyResults || [];
+  if (numbers.length === 1 && numbers[0].aim !== 'REACH') return numbers[0].progress.value === null ? '-' : formatValue(numbers[0], numbers[0].progress.value);
+  return `${Math.round(goal.progress?.progress_pct || 0)}%`;
 }
 
 export const initials = (person) => {
@@ -64,7 +119,7 @@ export const initials = (person) => {
   return (words.length === 1 ? words[0].slice(0, 2) : words[0][0] + words[1][0]).toUpperCase();
 };
 
-// ---- Stale check-ins (P3-5a) ----------------------------------------------------------------
+// ---- Numbers nobody updates ----------------------------------------------------------------
 // Display only: the server returns last_checkin_at, the client decides what counts as stale.
 export const STALE_DAYS = 14;
 const DAY_MS = 86400000;
@@ -79,19 +134,26 @@ export function checkinAgeDays(kr, now = Date.now()) {
 export function checkinAgeLabel(kr, now = Date.now()) {
   const days = checkinAgeDays(kr, now);
   const never = !kr.last_checkin_at;
-  if (days === null) return never ? 'No check-ins yet' : '';
-  if (never) return 'No check-ins yet';
-  if (days === 0) return 'Last check-in today';
-  return `Last check-in ${days} day${days === 1 ? '' : 's'} ago`;
+  if (days === null) return never ? 'Not updated yet' : '';
+  if (never) return 'Not updated yet';
+  if (days === 0) return 'Updated today';
+  return `Updated ${days} day${days === 1 ? '' : 's'} ago`;
 }
 
-/**
- * A key result needs an update when it is still open work in a live objective (active cycle, not a draft,
- * not archived, not already at 100%) and its last check-in (or creation, if none) is STALE_DAYS or older.
- */
-export function needsUpdate(kr, { objectiveStatus, cycleStatus }, now = Date.now()) {
-  if (cycleStatus !== 'ACTIVE' || objectiveStatus !== 'ACTIVE') return false;
-  if (Number(kr.progress?.progress_pct ?? 0) >= 100) return false;
+/** A number somebody types, on a goal that is running and not there yet, that nobody touched for STALE_DAYS. */
+export function needsUpdate(kr, goal, now = Date.now()) {
+  if (kr.source !== 'CHECKIN' || goal?.status !== 'ACTIVE' || isPast(goal)) return false;
+  if (kr.aim === 'REACH' && Number(kr.progress?.progress_pct ?? 0) >= 100) return false;
   const days = checkinAgeDays(kr, now);
   return days !== null && days >= STALE_DAYS;
+}
+
+/** What a person can do about one of their numbers. */
+export const actionLabel = (kr) => (kr.source === 'ENTRIES' ? 'Add' : 'Update');
+/** Under one of my own numbers: my part when I have one, else all of it. */
+export function myLine(kr) {
+  const { share } = kr;
+  if (!share) return [numberLine(kr), kr.source === 'CHECKIN' ? checkinAgeLabel(kr) : needText(kr)].filter(Boolean).join(' · ');
+  if (share.target === null) return `You added ${formatValue(kr, share.value)} · ${numberLine(kr)}`;
+  return [`You: ${formatValue(kr, share.value)} of ${formatValue(kr, share.target)}`, needText(kr, share.need_per_day)].filter(Boolean).join(' · ');
 }

@@ -1,11 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { useAuth } from '../context/AuthContext';
 import useCreateItems from '../hooks/useCreateItems';
-import useFeatures from '../hooks/useFeatures';
 import NotificationCenter from './NotificationCenter';
 import { Logo } from './Brand';
-import CycleChip from './CycleChip';
 import { PlusIcon } from './Icons';
 
 /** "Create" button: the three things people make most. Each opens that screen's create panel. */
@@ -51,9 +48,6 @@ function CreateMenu() {
 
 /** Desktop top bar. Phones have their own (components/phone/PhoneTopBar.jsx). */
 export default function Navbar() {
-  const { activeCompany } = useAuth();
-  const has = useFeatures();
-
   return (
       <header className="flex h-14 shrink-0 items-center gap-3 px-8">
         <Link to="/dashboard" className="flex shrink-0 items-center gap-2 text-fg" aria-label="Goalstrand home">
@@ -61,7 +55,6 @@ export default function Navbar() {
         </Link>
 
         <div className="ml-auto flex items-center gap-2">
-          {has('GOALS') && <CycleChip companyId={activeCompany?.id} />}
           <CreateMenu />
           <NotificationCenter />
         </div>

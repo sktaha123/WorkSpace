@@ -30,3 +30,5 @@ Code: `companies.level`, `extra_features`, `workplace` (migration 34), `server/c
 
 A new screen that Simple companies should not see gets a `feature` in the menus and a `FeatureGate` around its route.
 Copies of such a list are in `Sidebar.jsx`, `PhoneMenu.jsx`, `utils/sections.js` and `CommandPalette.jsx`.
+
+A new company is asked what it does. That sets where it works, and offers ready-made goals and checklists (`docs/business-templates.md`).

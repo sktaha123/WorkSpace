@@ -1,11 +1,11 @@
 # Goal links: the work behind a goal
 
-A project or a task can name the goal it helps. The link is optional and display only: finished tasks never change a goal's progress. Only check-ins do (decision D9 in `docs/phase-3-plan.md`).
+A project or a task can name the goal it helps. The link is optional. It moves only a goal that is measured by its work ("When its work is done", see `docs/goals.md`); any other goal has a number of its own, and the linked work is shown beside it.
 
 ## Rules
 
 - A goal set on a **project** covers all its tasks. A goal set on a **task** replaces the project's goal for that task.
-- Only goals that are not archived, in a cycle that is not closed, can be chosen. An existing link stays when its goal is archived or its cycle closes.
+- Only goals that are not archived, and still running, can be chosen. An existing link stays when its goal is archived or over.
 - A task cannot opt out of its project's goal. It can only help a different one.
 - Linking a project follows the rule for editing a project: Owner, Admin, Manager. Linking a task follows the rule for editing its text: whoever may do that may set its goal.
 - Everyone who opens a goal sees the counts for all its work. Employees see only the names of tasks and projects they can open elsewhere, and a department manager also sees their people's tasks.

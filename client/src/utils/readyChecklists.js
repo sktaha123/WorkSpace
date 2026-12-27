@@ -1,5 +1,6 @@
 // Checklists to start from, for each kind of workplace (docs/checklists.md). They are only words in the app: a company
-// has one once it saves it, and can change every step first. `workplace` is an id from levels.js.
+// has one once it saves it, and can change every step first. `workplace` is an id from levels.js, or of a
+// business that has its own ways of working (readyBusinesses.js).
 export const READY = [
   { workplace: 'CUSTOMER_SITES', name: 'AC service', steps: ['Show the customer what does not work', 'Switch off the power', 'Clean the filters and the coil', 'Clear the drain pipe', 'Check the gas pressure', 'Run it for ten minutes and feel the cooling', 'Clean up the place'] },
   { workplace: 'CUSTOMER_SITES', name: 'Repair visit', steps: ['Ask the customer what is wrong', 'Find the cause', 'Tell the customer the price before starting', 'Do the repair', 'Test it with the customer', 'Take the old parts and the dirt away'] },
@@ -17,4 +18,12 @@ export const READY = [
   { workplace: 'FACTORY', name: 'Start of a shift', steps: ['Ask the last shift about problems', 'Put on the safety gear', 'Check that the emergency stop works', 'Check that there is enough material', 'Make one piece and check it'] },
   { workplace: 'FACTORY', name: 'Packing an order', steps: ['Read the order', 'Count the items', 'Look at each one for damage', 'Pack and seal the box', 'Put on the right label', 'Write the order as packed'] },
   { workplace: 'FACTORY', name: 'Loading a truck', steps: ['Check the number plate and the papers', 'Count the boxes', 'Heavy boxes at the bottom', 'Tie the load down', 'Get the signature of the driver'] },
+  { workplace: 'SALON', name: 'Opening the salon', steps: ['Switch on the lights, fans and music', 'Clean the mirrors, chairs and basins', 'Put out fresh towels', 'Clean the combs, scissors and machines', 'Look at the appointments of today', 'Count the cash in the drawer'] },
+  { workplace: 'SALON', name: 'Hair colour', steps: ['Ask about allergies and earlier colour', 'Do a skin test for a new customer', 'Agree on the shade and the price', 'Protect the clothes and the skin', 'Write down the mix and the time', 'Wash, dry and show it from the back', 'Clean the place for the next customer'] },
+  { workplace: 'SALON', name: 'Facial', steps: ['Ask about the skin and allergies', 'Clean your hands and the tools', 'Clean the face', 'Do the steps of the chosen facial', 'Tell the customer how to care for it at home', 'Offer the next appointment'] },
+  { workplace: 'SALON', name: 'Closing the salon', steps: ['Clean all tools and basins', 'Sweep and mop the floor', 'Send the towels for washing', 'Write down which products are running out', 'Count the cash and write it down', 'Switch off the machines and lock up'] },
+  { workplace: 'REAL_ESTATE', name: 'New enquiry', steps: ['Call back the same day', 'Ask for the area, the size and the budget', 'Ask when they want to move and if they need a loan', 'Send three properties that fit', 'Agree on a day for a visit'] },
+  { workplace: 'REAL_ESTATE', name: 'Site visit', steps: ['Confirm the time with the buyer and the owner', 'Get the keys', 'Show the property, the parking and the water', 'Answer questions about price and papers', 'Write down what they liked and did not like', 'Call them the next day'] },
+  { workplace: 'REAL_ESTATE', name: 'New property to sell or rent', steps: ['Meet the owner and see the property', 'Check the ownership papers', 'Agree on the price and the fee in writing', 'Take clear photos in daylight', 'Write the details and put it online', 'Tell the buyers who are looking for this'] },
+  { workplace: 'REAL_ESTATE', name: 'Closing a deal', steps: ['Write down the final price and the dates', 'Take the token amount and give a receipt', 'Have a lawyer check the papers', 'Help with the loan papers', 'Go along to the registration', 'Hand over the keys', 'Collect the fee'] },
 ];

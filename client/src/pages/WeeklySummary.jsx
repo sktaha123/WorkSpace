@@ -27,8 +27,8 @@ const dayText = (day, options = { day: 'numeric', month: 'long' }) => new Date(`
 const weekText = ({ start, end }) => `${dayText(start)} to ${dayText(end)}`;
 
 const movedText = (goal, since) => {
-  if (!goal.progress?.key_result_count) return 'No key results yet';
-  if (!goal.updated) return `No check-in since ${since}`;
+  if (!goal.progress?.key_result_count) return 'No number to follow yet';
+  if (!goal.updated) return `Nothing new since ${since}`;
   if (goal.moved === 0) return `No change since ${since}`;
   return `${goal.moved > 0 ? 'Up' : 'Down'} ${plural(Math.abs(goal.moved), 'point', 'points')} since ${since}`;
 };
@@ -57,7 +57,7 @@ function Goals({ summary }) {
   const since = dayText(summary.week.start);
   return (
     <Section title="Goals now" link="Open Goals" to="/okrs">
-      {summary.goals.length === 0 ? <Quiet>{summary.cycle ? 'No active goal in this cycle yet.' : 'No goal cycle is running.'}</Quiet> : (
+      {summary.goals.length === 0 ? <Quiet>No goal is running.</Quiet> : (
         <ul className="divide-y divide-line">
           {summary.goals.slice(0, GOALS_SHOWN).map((goal) => (
             <li key={goal.id}>
@@ -162,7 +162,7 @@ function Summary() {
       {failed ? <LoadFailed onRetry={reload} /> : loading || !summary ? <SkeletonBody shape="cards" /> : (
         <>
           <StatRow>
-            {goals && <Stat label="Goals behind" value={summary.behindCount} tone={summary.behindCount ? 'warn' : 'default'} sub={summary.goalCount ? `of ${plural(summary.goalCount, 'goal', 'goals')} with results` : 'No goals with results yet'} />}
+            {goals && <Stat label="Goals behind" value={summary.behindCount} tone={summary.behindCount ? 'warn' : 'default'} sub={summary.goalCount ? `of ${plural(summary.goalCount, 'goal', 'goals')} with numbers` : 'No goals with numbers yet'} />}
             <Stat label="Late tasks" value={summary.lateCount} tone={summary.lateCount ? 'bad' : 'default'} sub={lateSub(summary)} />
             <Stat label="Finished last week" value={summary.doneCount} sub={`${summary.doneBefore} the week before`} />
             <Stat label="Due this week" value={summary.dueCount} sub="Still open, until Sunday" />

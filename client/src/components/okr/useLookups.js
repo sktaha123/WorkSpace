@@ -17,7 +17,7 @@ export default function useLookups(companyId) {
       ]);
       const members = (company.data.company?.company_members || [])
         .filter((m) => m.status === 'ACTIVE')
-        .map((m) => ({ id: m.user_id, name: m.profiles?.name || m.profiles?.username || 'Member' }));
+        .map((m) => ({ id: m.user_id, name: m.profiles?.name || m.profiles?.username || 'Member', avatar: m.profiles?.avatar_url, department_id: m.department_id }));
       setLookups({ members, departments: departments.data.departments || [], loaded: true });
     } catch {
       setLookups((prev) => ({ ...prev, loaded: true }));

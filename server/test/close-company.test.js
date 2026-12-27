@@ -72,14 +72,16 @@ test('the download has every row with names, or it fails', async () => {
     company_members: [{ id: 'm', user_id: 'u1', role: 'OWNER', status: 'ACTIVE' }],
     tasks: Array.from({ length: 1500 }, (_, i) => ({ id: i, title: `Task ${i}`, assigned_to: 'u2', status: 'IN_PROGRESS', verification_status: 'NONE' })),
     okr_cycles: [{ id: 'q', name: 'Q4' }],
-    objectives: [{ id: 'o1', cycle_id: 'q', title: 'Grow' }, { id: 'o2', cycle_id: 'q', title: 'Empty' }],
+    objectives: [{ id: 'o1', cycle_id: 'q', title: 'Grow' }, { id: 'o2', repeats: 'MONTH', title: 'Empty' }],
     key_results: [{ id: 'k', objective_id: 'o1', title: 'Shops', target_value: '10.0000' }],
+    goal_entries: [{ id: 'e', key_result_id: 'k', user_id: 'u2', day: '2026-12-01', amount: '500.0000' }],
   };
   const sheets = Object.fromEntries((await companyData('acme')).map((s) => [s.name, s.rows]));
-  assert.deepEqual(Object.keys(sheets), ['Tasks', 'People', 'Attendance', 'Leave', 'Goals']);
+  assert.deepEqual(Object.keys(sheets), ['Tasks', 'People', 'Attendance', 'Leave', 'Goals', 'Goal amounts']);
   assert.equal(sheets.Tasks.length, 1501);
   assert.deepEqual([sheets.Tasks[1][4], sheets.Tasks[1][6]], ['Ravi (left)', 'In progress']);
-  assert.deepEqual(sheets.Goals.slice(1).map((r) => [r[0], r[1], r[5], r[9]]), [['Q4', 'Grow', 'Shops', 10], ['Q4', 'Empty', '', '']]);
+  assert.deepEqual(sheets.Goals.slice(1).map((r) => [r[0], r[1], r[5], r[9]]), [['Q4', 'Grow', 'Shops', 10], ['Every month', 'Empty', '', '']]);
+  assert.deepEqual(sheets['Goal amounts'][1], ['2026-12-01', 'Shops', 'Ravi (left)', 500, '']);
   Object.values(sheets).forEach((rows) => rows.forEach((row) => assert.equal(row.length, rows[0].length)));
   tables.failing = 'attendance';
   await assert.rejects(companyData('acme'));

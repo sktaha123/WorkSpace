@@ -2,13 +2,12 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, ChevronRight } from 'lucide-react';
 import useMarkPresent from '../../hooks/useMarkPresent';
-import { healthMeta } from '../../utils/okr';
-import { cycleTiming } from '../../utils/cycle';
+import { actionLabel } from '../../utils/okr';
 import { DO_NEXT_LIMIT, timeOf } from './homeData';
 import { useIsPhone } from '../../hooks/useIsPhone';
 import PageTitle from '../PageTitle';
 import { Spinner } from '../Brand';
-import { ProgressRow, ProjectItem } from '../phone/ProgressRow';
+import { GoalItem, ProjectItem } from '../phone/ProgressRow';
 import { shortDate } from '../../utils/project';
 import Avatar from '../ui/Avatar';
 import Segmented from '../ui/Segmented';
@@ -104,7 +103,7 @@ function NextRow({ item, onCheckin }) {
   const className = 'px-4 sm:px-5 flex w-full items-center gap-3 py-3 text-left transition-colors lg:hover:bg-surface-2';
   return item.keyResult ? (
     <button type="button" className={className} onClick={() => onCheckin(item.keyResult)}>
-      {body}<span className="ws-btn-secondary shrink-0 !min-h-0 !px-2.5 !py-1 !text-xs">Check in</span>
+      {body}<span className="ws-btn-secondary shrink-0 !min-h-0 !px-2.5 !py-1 !text-xs">{actionLabel(item.keyResult)}</span>
     </button>
   ) : (
     <Link to={item.to} state={item.state} className={className}>{body}<ChevronRight className="h-4 w-4 shrink-0 text-fg-3" aria-hidden="true" /></Link>
@@ -138,27 +137,12 @@ function Projects({ projects }) {
 }
 
 
-function Goals({ goals, cycle }) {
-  const timing = cycleTiming(cycle);
+function Goals({ goals }) {
   return (
     <>
       {goals === null ? <Quiet role="alert">Goals did not load.</Quiet> : goals.length === 0 ? (
-        <Quiet>No company goal in this cycle yet. A company goal says what everyone is working towards.</Quiet>
-      ) : (
-        <ul className="divide-y divide-line">
-          {goals.slice(0, FEW).map((goal) => {
-            const health = healthMeta(goal.progress?.health);
-            const gone = goal.progress?.elapsed_pct ?? timing?.elapsed;
-            return (
-              <ProgressRow
-                key={goal.id} to={`/okrs/${goal.id}`} title={goal.title} bar={health.bar} elapsed={gone}
-                value={Math.round(Math.max(0, Math.min(100, Number(goal.progress?.progress_pct) || 0)))}
-                note={<><span className={health.text}>{health.label}</span>{gone != null && `, ${Math.round(gone)}% of the time gone`}</>}
-              />
-            );
-          })}
-        </ul>
-      )}
+        <Quiet>No company goal is running. A company goal says what everyone is working towards.</Quiet>
+      ) : <ul className="divide-y divide-line">{goals.slice(0, FEW).map((goal) => <GoalItem key={goal.id} goal={{ ...goal, owner: null }} />)}</ul>}
     </>
   );
 }
@@ -166,7 +150,7 @@ function Goals({ goals, cycle }) {
 const STANDING = { goals: { label: 'Goals', to: '/okrs' }, projects: { label: 'Projects', to: '/projects' } };
 
 /** How things stand, after what needs doing: goals or projects, one at a time. Remembers which one was open. */
-export function Standing({ goals, projects, cycle }) {
+export function Standing({ goals, projects }) {
   const kinds = [goals !== undefined && 'goals', projects !== undefined && 'projects'].filter(Boolean);
   const [kind, choose] = useChoice('ws_home_standing', kinds);
   if (!kind) return null;
@@ -179,7 +163,7 @@ export function Standing({ goals, projects, cycle }) {
           : <h2 className="ws-h">{label}</h2>}
         <Link to={to} className="-my-3 shrink-0 py-3 text-xs font-medium text-fg-3 hover:text-fg active:opacity-60">See all</Link>
       </div>
-      {kind === 'goals' ? <Goals goals={goals} cycle={cycle} /> : <Projects projects={projects} />}
+      {kind === 'goals' ? <Goals goals={goals} /> : <Projects projects={projects} />}
     </section>
   );
 }
@@ -215,7 +199,7 @@ export function Team({ people, closed = false, title = 'Team today' }) {
 
 export function KeyResults({ list, onCheckin }) {
   return (
-    <Section id="my-goals" title="My key results">
+    <Section id="my-goals" title="My numbers">
       <ul className="divide-y divide-line">
         {list.map(({ keyResult, note }) => (
           <li key={keyResult.id}>
@@ -224,7 +208,7 @@ export function KeyResults({ list, onCheckin }) {
                 <span className="block truncate text-sm text-fg">{keyResult.title}</span>
                 <span className="block truncate text-xs text-fg-3">{note}</span>
               </span>
-              <span className="ws-btn-secondary shrink-0 !min-h-0 !px-2.5 !py-1 !text-xs">Check in</span>
+              <span className="ws-btn-secondary shrink-0 !min-h-0 !px-2.5 !py-1 !text-xs">{actionLabel(keyResult)}</span>
             </button>
           </li>
         ))}
@@ -240,14 +224,14 @@ export function KeyResults({ list, onCheckin }) {
  * evening: a link under the title. goals, projects, team, keyResults and stuck are left out when not passed.
  */
 /** `fresh`: a company with nobody else and no work yet. Only its first steps are shown, not a row of empty sections. */
-export default function HomeScreen({ fresh, title, note, evening, setup, day, items, tasksFailed, onCheckin, projects, goals, cycle, team, keyResults, stuck }) {
+export default function HomeScreen({ fresh, title, note, evening, setup, day, items, tasksFailed, onCheckin, projects, goals, team, keyResults, stuck }) {
   const isPhone = useIsPhone();
   if (fresh) return <HomeFrame title={title} note={note} setup={setup} />;
   const today = <Day {...day} />;
   const next = <DoNext items={items} failed={tasksFailed} onCheckin={onCheckin} first={isPhone ? FIRST : DO_NEXT_LIMIT} />;
   const results = keyResults?.length > 0 && <KeyResults list={keyResults} onCheckin={onCheckin} />;
   const faces = team && <Team people={team} closed={Boolean(day.closed?.today)} />;
-  const standing = <Standing goals={goals} projects={projects} cycle={cycle} />;
+  const standing = <Standing goals={goals} projects={projects} />;
   return (
     <HomeFrame
       title={title} note={note} evening={evening} setup={setup}

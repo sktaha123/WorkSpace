@@ -2,33 +2,42 @@ import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
 import Modal from '../Modal';
 import { okrApi, errorMessage } from '../../services/okrApi';
-import { LEVELS, LEVEL_LABELS, STATUS_LABELS, HEALTH, levelsForRole } from '../../utils/okr';
+import { LEVELS, LEVEL_LABELS, STATUS_LABELS, HEALTH, isPast, levelsForRole } from '../../utils/okr';
 import { measureFrom } from '../../utils/measure';
-import MeasureFields, { measureBody } from './MeasureFields';
+import { NEW_NUMBER, numberBody, sharesBody, timeBody, timeOf } from './goalForm';
+import NumberFields from './NumberFields';
+import ShareFields from './ShareFields';
+import TimeFields from './TimeFields';
 import { Spinner } from '../Brand';
 
 const WHOSE = { COMPANY: 'The whole company', DEPARTMENT: 'A department', INDIVIDUAL: 'One person' };
-const BLANK = { type: 'NUMERIC', start_value: 0, target_value: '', unit: '' };
+const SPLIT = ['ENTRIES', 'TASKS_DONE'];
 const RANK = { COMPANY: 1, DEPARTMENT: 2, INDIVIDUAL: 3 };
 
 /**
- * Create (objective omitted) or edit. A new goal is measured from the start, because one without a key result stays at 0%.
- * Level, cycle and department are fixed after creation (database rule).
- * `candidateParents` are the cycle's other objectives; only those at a higher level are offered.
+ * Create (objective omitted) or edit. A new goal has its number from the start: what it is measured by, when it runs and,
+ * if they like, whose part is how much. The number itself is changed with NumberFormModal. Level and department are fixed
+ * after creation (database rule). `candidateParents`: other goals; only running ones at a higher level are offered.
  */
 export default function ObjectiveFormModal({
-  isOpen, onClose, companyId, cycleId, objective = null, role, currentUserId, members, departments, candidateParents = [], onSaved,
+  isOpen, onClose, companyId, objective = null, role, currentUserId, members, departments, candidateParents = [], onSaved,
 }) {
   const editing = Boolean(objective);
   const allowedLevels = levelsForRole(role);
   const [form, setForm] = useState({});
-  const [measure, setMeasure] = useState(BLANK);
+  const [measure, setMeasure] = useState(NEW_NUMBER);
+  const [time, setTime] = useState(timeOf(null));
+  const [shares, setShares] = useState({});
+  const [splitting, setSplitting] = useState(false);
   const [touched, setTouched] = useState(false); // somebody chose the measure, so the name no longer suggests one
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
-    setMeasure(BLANK);
+    setMeasure(NEW_NUMBER);
+    setTime(objective ? timeOf(objective) : { ...timeOf(null), repeats: 'MONTH' });
+    setShares({});
+    setSplitting(false);
     setTouched(false);
     setForm(objective
       ? { title: objective.title, description: objective.description || '', status: objective.status, owner_id: objective.owner_id || '', parent_id: objective.parent_id || '', health_override: objective.health_override || '' }
@@ -40,19 +49,9 @@ export default function ObjectiveFormModal({
   const ownerChoices = role === 'EMPLOYEE' ? members.filter((m) => m.id === currentUserId) : members;
   const offered = LEVELS.filter((l) => allowedLevels.includes(l) && (l !== 'DEPARTMENT' || departments.length > 0));
   const level = editing ? objective.level : form.level;
-  const parents = candidateParents.filter((o) => o.id !== objective?.id && RANK[o.level] < RANK[level] && o.status !== 'ARCHIVED');
-
-  /** The goal exists by now, so a measure that fails must not look like a goal that failed. */
-  const saveMeasure = async (goal) => {
-    if (measure.type === 'LATER') return true;
-    try {
-      await okrApi.createKeyResult(companyId, goal.id, { title: form.title, type: measure.type, weight: 1, owner_id: form.owner_id || null, ...measureBody(measure) });
-      return true;
-    } catch (err) {
-      console.error('Could not save the measure:', err);
-      return false;
-    }
-  };
+  const parents = candidateParents.filter((o) => o.id !== objective?.id && RANK[o.level] < RANK[level] && !isPast(o));
+  const canSplit = !editing && SPLIT.includes(measure.source) && level !== 'INDIVIDUAL';
+  const team = level === 'DEPARTMENT' ? members.filter((m) => m.department_id === form.department_id) : members;
 
   const submit = async (e) => {
     e.preventDefault();
@@ -60,20 +59,21 @@ export default function ObjectiveFormModal({
     try {
       const body = { title: form.title, description: form.description, status: form.status, owner_id: form.owner_id || undefined, parent_id: form.parent_id || null };
       let res;
-      let measured = true;
       if (editing) {
         body.health_override = form.health_override || null;
+        const changed = timeBody(time);
+        if (JSON.stringify(changed) !== JSON.stringify(timeBody(timeOf(objective)))) Object.assign(body, changed);
         res = await okrApi.updateObjective(companyId, objective.id, body);
       } else {
-        body.cycle_id = cycleId;
+        Object.assign(body, timeBody(time), { measure: numberBody(measure) });
+        if (measure.source === 'ENTRIES' && Number(measure.so_far)) body.so_far = Number(measure.so_far);
+        if (canSplit && splitting) body.shares = sharesBody(shares);
         body.level = form.level;
         if (form.level === 'DEPARTMENT') body.department_id = form.department_id;
         if (!body.parent_id) delete body.parent_id;
         res = await okrApi.createObjective(companyId, body);
-        measured = await saveMeasure(res.objective);
       }
-      if (measured) toast.success(editing ? 'Goal updated' : 'Goal created');
-      else toast.error('The goal is saved, but not how it is measured. Open the goal to add that');
+      toast.success(editing ? 'Goal updated' : measure.source === 'WORK' ? 'Goal created. Now choose it on the projects and tasks that belong to it' : 'Goal created');
       onClose();
       await onSaved(res.objective);
     } catch (err) {
@@ -89,24 +89,27 @@ export default function ObjectiveFormModal({
     setForm({ ...form, title });
     if (touched || editing) return;
     const found = measureFrom(title);
-    setMeasure(found ? { type: found.type, start_value: 0, target_value: found.target, unit: found.unit } : BLANK);
+    setMeasure(found ? { ...NEW_NUMBER, source: found.type === 'PERCENT' ? 'CHECKIN' : 'ENTRIES', target_value: found.target, unit: found.type === 'PERCENT' ? '%' : found.unit } : NEW_NUMBER);
   };
   // A different level offers different parents, so a parent chosen earlier may no longer be valid.
-  const setLevel = (e) => setForm({ ...form, level: e.target.value, parent_id: '', department_id: '' });
+  const setLevel = (e) => { setForm({ ...form, level: e.target.value, parent_id: '', department_id: '' }); setShares({}); };
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={editing ? 'Edit goal' : 'New goal'} maxWidth="max-w-xl">
       <form onSubmit={submit} className="space-y-4">
         <div>
           <label htmlFor="obj-title" className="block text-sm font-medium text-fg-2 mb-1.5">Goal</label>
-          <input id="obj-title" className="ws-input w-full" required maxLength={200} placeholder="Earn ₹1,00,000 this month" value={form.title || ''} onChange={setTitle} />
+          <input id="obj-title" className="ws-input w-full" required maxLength={200} placeholder="Monthly sales" value={form.title || ''} onChange={setTitle} />
         </div>
         {!editing && (
-          <div>
-            <p className="mb-1.5 text-sm font-medium text-fg-2">How will you measure it?</p>
-            <MeasureFields value={measure} onChange={(next) => { setMeasure(next); setTouched(true); }} later />
-          </div>
+          <NumberFields value={measure} onChange={(next) => {
+            // Something to finish is done once. The others usually start again every month.
+            if ((next.kind === 'FINISH') !== (measure.kind === 'FINISH')) setTime({ ...time, repeats: next.kind === 'FINISH' ? '' : 'MONTH' });
+            setMeasure(next);
+            setTouched(true);
+          }} companyId={companyId} about={{ level: form.level, department_id: form.department_id, owner_id: form.owner_id }} fresh />
         )}
+        <TimeFields value={time} onChange={setTime} />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {!editing && (
             <div>
@@ -133,6 +136,16 @@ export default function ObjectiveFormModal({
             </select>
           </div>
         )}
+        {canSplit && (
+          <div>
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-sm font-medium text-fg-2">
+              <input type="checkbox" checked={splitting} onChange={() => setSplitting(!splitting)} className="h-5 w-5 accent-accent" /> Split it between people
+            </label>
+            {splitting && (team.length > 0
+              ? <ShareFields value={shares} onChange={setShares} members={team} total={measure.target_value} number={{ type: 'NUMERIC', unit: measure.source === 'ENTRIES' ? measure.unit : '' }} />
+              : <p className="text-xs text-fg-3">{level === 'DEPARTMENT' && !form.department_id ? 'Choose the department first.' : 'Nobody is here yet.'}</p>)}
+          </div>
+        )}
         <details open={editing}>
           <summary className="cursor-pointer py-2 text-sm font-medium text-fg-2">More options</summary>
           <div className="mt-2 space-y-4">
@@ -157,10 +170,10 @@ export default function ObjectiveFormModal({
             )}
             {editing && (
               <div>
-                <label htmlFor="obj-health" className="block text-sm font-medium text-fg-2 mb-1.5">Health</label>
+                <label htmlFor="obj-health" className="block text-sm font-medium text-fg-2 mb-1.5">How it is going</label>
                 <select id="obj-health" className="ws-input w-full" value={form.health_override || ''} onChange={set('health_override')}>
-                  <option value="">Automatic (from progress and time)</option>
-                  {Object.entries(HEALTH).map(([k, v]) => <option key={k} value={k}>{v.label} (manual)</option>)}
+                  <option value="">Worked out by the app</option>
+                  {Object.entries(HEALTH).map(([k, v]) => <option key={k} value={k}>{v.label} (set by you)</option>)}
                 </select>
               </div>
             )}

@@ -29,6 +29,9 @@ const readList = (body) => {
   return { value: { name, steps: steps.value } };
 };
 
+exports.readList = readList;
+exports.MAX_LISTS = MAX_LISTS;
+
 /** A department manager uses every list, but changes only the ones they made. */
 const own = (req, query) => (can(req, 'TASKS_GIVE') ? query : query.eq('created_by', req.user.id));
 

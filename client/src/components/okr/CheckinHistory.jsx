@@ -16,14 +16,14 @@ export default function CheckinHistory({ companyId, keyResult, refreshKey }) {
     return () => { cancelled = true; };
   }, [companyId, keyResult.id, refreshKey]);
 
-  if (state.loading) return <p role="status" className="flex items-center gap-2 py-2 text-xs text-fg-3"><Spinner className="w-4" /> Loading history…</p>;
+  if (state.loading) return <p role="status" className="flex items-center gap-2 px-4 py-4 text-xs text-fg-3"><Spinner className="w-4" /> Loading history…</p>;
   if (state.error) return <p className="text-xs text-bad py-2" role="alert">{state.error}</p>;
-  if (state.items.length === 0) return <p className="text-xs text-fg-3 py-2">No check-ins yet.</p>;
+  if (state.items.length === 0) return <p className="text-sm text-fg-3 px-4 py-6 sm:px-5">Not updated yet.</p>;
 
   return (
     <ul className="divide-y divide-line">
       {state.items.map((c) => (
-        <li key={c.id} className="py-2.5 flex items-start justify-between gap-3">
+        <li key={c.id} className="px-4 py-3 sm:px-5 flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm font-medium text-fg">
               {formatValue(keyResult, c.value)}

@@ -7,7 +7,7 @@ import { usePermissions } from '../hooks/usePermissions';
 import useFeatures from '../hooks/useFeatures';
 import SetupSteps from '../components/SetupSteps';
 import JoinRequests from '../components/people/JoinRequests';
-import CheckinModal from '../components/okr/CheckinModal';
+import UpdateModal from '../components/okr/UpdateModal';
 import { RouteSkeleton } from '../components/SkeletonLoader';
 import { ReportsIcon } from '../components/Icons';
 import HomeScreen from '../components/home/HomeScreen';
@@ -101,7 +101,7 @@ function ManagerHome() {
   );
   const stuckList = <><CustomerAnswers companyId={companyId} answers={data.customers} onChanged={refresh} />{stuck.length > 0 && <StuckList companyId={companyId} tasks={stuck} onChanged={refresh} />}<SuggestionList companyId={companyId} suggestions={data.suggestions} onChanged={refresh} /></>;
   const evening = may('REPORTS_SEE') && now.getHours() >= EVENING && <Link to="/dashboard/day" className="ws-btn-secondary mt-3 max-lg:min-h-12 max-lg:w-full"><ReportsIcon className="h-5 w-5" /> See how today went</Link>;
-  const checkin = <CheckinModal isOpen={Boolean(checkinFor)} onClose={() => setCheckinFor(null)} companyId={companyId} keyResult={checkinFor} onSaved={refresh} />;
+  const checkin = <UpdateModal onClose={() => setCheckinFor(null)} companyId={companyId} keyResult={checkinFor} onSaved={refresh} />;
 
   return (
     <>
@@ -118,7 +118,6 @@ function ManagerHome() {
         onCheckin={setCheckinFor}
         projects={has('PROJECTS') ? myProjects(data.projects, user?.id) : undefined}
         goals={goals ? data.objectives && companyGoals : undefined}
-        cycle={data.cycle}
         team={data.members !== null && data.attendance !== null && members.map((m) => {
           const log = todayLogs.find((l) => l.user_id === m.user_id);
           return { id: m.user_id, name: m.profiles?.name || m.profiles?.username || 'Member', avatar: m.profiles?.avatar_url, at: log?.clock_in, state: log ? 'IN' : onLeave.has(m.user_id) ? 'LEAVE' : 'OUT' };

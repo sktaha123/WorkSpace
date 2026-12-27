@@ -32,7 +32,7 @@ const ROLES = [
   { id: 'OWNER', can: 'Everything, and decides who may do what.' },
   { id: 'ADMIN', can: 'Usually runs people, departments, projects and the company profile.' },
   { id: 'MANAGER', can: 'Usually creates projects and tasks, approves finished work and leave.' },
-  { id: 'EMPLOYEE', can: 'Works on their tasks, checks in on key results, marks attendance, asks for leave.' },
+  { id: 'EMPLOYEE', can: 'Works on their tasks, adds to their part of a goal, marks attendance, asks for leave.' },
 ];
 
 const getDisplayName = (person, fallback = 'User') => {
