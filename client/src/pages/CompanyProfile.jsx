@@ -36,7 +36,7 @@ function Settings() {
   const { activeCompany, updateActiveCompany, refreshProfile } = useAuth();
   const companyId = activeCompany?.id;
   // Owners and Admins edit the profile; the server enforces the same rule.
-  const { canEditCompanyProfile: canManage, isOwner, isSuperAdmin } = usePermissions();
+  const { canEditCompanyProfile: canManage, isOwner } = usePermissions();
 
   const [companyDetails, setCompanyDetails] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -223,7 +223,7 @@ function Settings() {
           ...(isOwner ? [{ id: 'hand-over', label: 'Hand over', hint: 'Make someone else the owner' }, { id: 'data', label: 'Company data', hint: 'Download everything in Excel' }, { id: 'close', label: 'Close the company', hint: 'For everyone in it' }] : []),
         ]}
       >
-        <SetupSection canChange={isOwner || isSuperAdmin} />
+        <SetupSection canChange={isOwner} />
 
         <form onSubmit={handleSubmit} onInvalidCapture={showWrong} id="company-profile-form">
           <SettingsSection id="general" title="General">

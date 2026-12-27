@@ -10,8 +10,8 @@ const reqAs = (role, id = 'actor', system_role = 'USER') => ({
 });
 const member = (role, user_id = 'target') => ({ role, user_id });
 
-test('super admin acts as owner in every company', () => {
-  assert.equal(actorRole(reqAs('EMPLOYEE', 'x', 'SUPER_ADMIN')), 'OWNER');
+test('a super admin has no extra power inside a company', () => {
+  assert.equal(actorRole(reqAs('EMPLOYEE', 'x', 'SUPER_ADMIN')), 'EMPLOYEE');
 });
 
 test('only owners and admins can invite or assign; managers and employees cannot', () => {

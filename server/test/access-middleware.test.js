@@ -26,7 +26,7 @@ const supabasePath = require.resolve('../config/supabase');
 require.cache[supabasePath] = { id: supabasePath, filename: supabasePath, loaded: true, exports: { supabaseAdmin: fake } };
 
 const { authenticateToken, unverifiedSubject } = require('../middleware/auth.middleware');
-const { checkCompanyAccess } = require('../middleware/tenant.middleware');
+const { checkCompanyAccess, authorizeRoles } = require('../middleware/tenant.middleware');
 
 const ID = '11111111-2222-3333-4444-555555555555';
 const COMPANY = '77777777-2222-4333-8444-555555555555';
@@ -133,14 +133,21 @@ test('tenant refuses a non-member and an inactive member', async () => {
   assert.equal(nextCalled, false);
 });
 
-test('tenant lets a super admin in without reading membership, even into a suspended company', async () => {
-  events.length = 0;
-  fake.rows = (table) => (table === 'companies' ? { data: { id: COMPANY, status: 'SUSPENDED' } } : { data: null, error: new Error('should not be read') });
+test('a super admin has in a company only what that company gave them', async () => {
+  const member = (row) => (table) => (table === 'companies' ? { data: { id: COMPANY, status: 'ACTIVE' }, error: null } : { data: row, error: null });
+  fake.rows = member({ role: 'EMPLOYEE', status: 'ACTIVE' });
   const req = tenantReq('SUPER_ADMIN');
-  const { nextCalled } = await run(checkCompanyAccess, req);
-  assert.equal(nextCalled, true);
-  assert.deepEqual(req.membership, { role: 'OWNER', status: 'ACTIVE' });
-  assert.equal(events.includes('start:company_members'), false);
+  assert.equal((await run(checkCompanyAccess, req)).nextCalled, true);
+  assert.equal(req.membership.role, 'EMPLOYEE');
+  const { res, nextCalled } = await run(authorizeRoles('OWNER'), req);
+  assert.deepEqual([res.code, nextCalled], [403, false]);
+
+  fake.rows = member(null);
+  const stranger = await run(checkCompanyAccess, tenantReq('SUPER_ADMIN'));
+  assert.deepEqual([stranger.res.code, stranger.nextCalled], [403, false]);
+
+  fake.rows = (table) => (table === 'companies' ? { data: { id: COMPANY, status: 'SUSPENDED' }, error: null } : { data: { role: 'OWNER', status: 'ACTIVE' }, error: null });
+  assert.equal((await run(checkCompanyAccess, tenantReq('SUPER_ADMIN'))).res.code, 403);
 });
 
 test('tenant requires a company id', async () => {

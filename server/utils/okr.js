@@ -15,8 +15,7 @@ const isOwner = (role) => role === 'OWNER';
 const isOwnerOrAdmin = (role) => role === 'OWNER' || role === 'ADMIN';
 
 /**
- * ctx = { role, userId, managedDepartmentIds: Set }  role is the effective company role
- * (a Super Admin counts as OWNER, as everywhere else). A "department manager" is a member
+ * ctx = { role, userId, managedDepartmentIds: Set }  role is the company role. A "department manager" is a member
  * named in departments.manager_id, or a MANAGER whose own membership is in that department.
  *
  * D11: company objectives: Owner, Admin. Department objectives: Owner, Admin, that department's

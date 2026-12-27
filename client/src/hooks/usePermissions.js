@@ -72,41 +72,41 @@ export function usePermissions() {
     const isManager  = role === 'MANAGER';
     const isEmployee = role === 'EMPLOYEE';
     // An Employee named as a department's manager: some powers, over that department only.
-    const leadsDepartment = isEmployee && !isSuperAdmin && Boolean(membership?.manages_department);
+    const leadsDepartment = isEmployee && Boolean(membership?.manages_department);
 
     // ── Module Permissions ────────────────────────────────────────────────
     // Manage UI visibility for general editing actions
-    const canManage              = isOwner || isAdmin || isManager || isSuperAdmin;
+    const canManage              = isOwner || isAdmin || isManager;
 
     // Task & Project Management
-    const canCreateTask          = isOwner || isAdmin || isManager || isSuperAdmin || leadsDepartment;
-    const canManageProjects      = isOwner || isAdmin || isManager || isSuperAdmin;
-    const canDeleteProjects      = isOwner || isAdmin || isSuperAdmin;
-    const canCreateGoals         = isOwner || isAdmin || isManager || isSuperAdmin;
+    const canCreateTask          = isOwner || isAdmin || isManager || leadsDepartment;
+    const canManageProjects      = isOwner || isAdmin || isManager;
+    const canDeleteProjects      = isOwner || isAdmin;
+    const canCreateGoals         = isOwner || isAdmin || isManager;
 
     // People & Team Management
-    const canManageMembers       = isOwner || isAdmin || isSuperAdmin;
-    const canManageDepartments   = isOwner || isAdmin || isSuperAdmin;
-    const canInviteMembers       = isOwner || isAdmin || isSuperAdmin;
-    const canChangeRoles         = isOwner || isSuperAdmin;
+    const canManageMembers       = isOwner || isAdmin;
+    const canManageDepartments   = isOwner || isAdmin;
+    const canInviteMembers       = isOwner || isAdmin;
+    const canChangeRoles         = isOwner;
 
     // Leave & HR
-    const canApproveLeave        = isOwner || isAdmin || isManager || isSuperAdmin || leadsDepartment;
+    const canApproveLeave        = isOwner || isAdmin || isManager || leadsDepartment;
     const canReviewWork          = canManage || leadsDepartment;
 
     // Attendance & Timesheets
-    const canViewAllAttendance   = isOwner || isAdmin || isManager || isSuperAdmin;
-    const canExportTimesheets    = isOwner || isAdmin || isManager || isSuperAdmin;
+    const canViewAllAttendance   = isOwner || isAdmin || isManager;
+    const canExportTimesheets    = isOwner || isAdmin || isManager;
 
     // Communication
-    const canManageChannels      = isOwner || isAdmin || isSuperAdmin;
+    const canManageChannels      = isOwner || isAdmin;
 
     // Danger Zone
-    const canDeleteCompany       = isOwner || isSuperAdmin;
+    const canDeleteCompany       = isOwner;
 
     // Company Profile & Verification
-    const canEditCompanyProfile  = isOwner || isAdmin || isSuperAdmin;
-    const canSubmitVerification  = isOwner || isSuperAdmin;
+    const canEditCompanyProfile  = isOwner || isAdmin;
+    const canSubmitVerification  = isOwner;
     const canViewVerifications   = isSuperAdmin;
 
     return {

@@ -26,7 +26,7 @@ const CLOSED = 'bg-[linear-gradient(var(--ws-line-strong),var(--ws-line-strong))
 export default function AttendancePage() {
   const { activeCompany, user } = useAuth();
   const companyId = activeCompany?.id;
-  const { canViewAllAttendance, leadsDepartment, isOwner, isSuperAdmin } = usePermissions();
+  const { canViewAllAttendance, leadsDepartment, isOwner } = usePermissions();
   const team = useMyTeam();
   // A department manager sees the sheet too, for their own people only.
   const seesOthers = canViewAllAttendance || leadsDepartment;
@@ -170,7 +170,7 @@ export default function AttendancePage() {
 
   // The Owner can mark other people for today and the 7 days before it (the server applies the same rule). For today the Owner uses their own button. A day added by hand has no clock-in time.
   const firstOpenDay = addDays(localToday, -7);
-  const openDay = (isOwner || isSuperAdmin) && selectedDate >= firstOpenDay && selectedDate <= localToday;
+  const openDay = isOwner && selectedDate >= firstOpenDay && selectedDate <= localToday;
   const active = new Set(members.filter((m) => !m.status || m.status === 'ACTIVE').map((m) => m.user_id));
   const canCorrect = (id) => openDay && !(id === user?.id && selectedDate === localToday);
   const addedLog = (id) => dayLogs.find((log) => log.user_id === id && !log.clock_in);

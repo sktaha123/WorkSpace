@@ -1,7 +1,7 @@
 // Roles the signed-in user may grant. Mirrors server/utils/roles.js (ASSIGNABLE);
 // the server enforces the rule, this only decides which options to show.
-export const assignableRoles = (userRole, isSuperAdmin) => {
-  if (isSuperAdmin || userRole === 'OWNER') return ['EMPLOYEE', 'MANAGER', 'ADMIN', 'OWNER'];
+export const assignableRoles = (userRole) => {
+  if (userRole === 'OWNER') return ['EMPLOYEE', 'MANAGER', 'ADMIN', 'OWNER'];
   if (userRole === 'ADMIN') return ['EMPLOYEE', 'MANAGER'];
   return [];
 };

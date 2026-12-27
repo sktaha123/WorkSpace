@@ -68,7 +68,7 @@ Storage bucket limits: `worksphere-avatars` 2 MB, `worksphere-files` 10 MB, with
 | Admin | Manager, Employee | Managers, Employees |
 | Manager | Nothing | Employees' department, only in departments they manage |
 | Employee | Nothing | Nobody |
-| Super Admin | As Owner, in every company | As Owner |
+| Super Admin | Changed 27 December 2026: only what the company gave them, like anyone else. The admin console is separate | As their role |
 
 Nobody changes their own role. Nobody can demote an Owner.
 

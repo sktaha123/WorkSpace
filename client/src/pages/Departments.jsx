@@ -23,11 +23,11 @@ const EMPTY_DEP = { name: '', description: '', managerId: '' };
 export default function Departments() {
   const confirm = useConfirm();
   const isPhone = useIsPhone();
-  const { activeCompany, userRole, isSuperAdmin } = useAuth();
+  const { activeCompany, userRole } = useAuth();
   const companyId = activeCompany?.id;
   const { canManageDepartments } = usePermissions();
   // Owners are assigned from the Members page, not here.
-  const roles = assignableRoles(userRole, isSuperAdmin).filter((r) => r !== 'OWNER');
+  const roles = assignableRoles(userRole).filter((r) => r !== 'OWNER');
 
   const [departments, setDepartments] = useState([]);
   const [companyMembers, setCompanyMembers] = useState([]);

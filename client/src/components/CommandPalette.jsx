@@ -56,7 +56,7 @@ const matchWork = (work, q) => ['task', 'project', 'goal'].flatMap((kind) => wor
 
 function Palette({ onClose }) {
   const navigate = useNavigate();
-  const { role, isSuperAdmin, canCreateTask, canManageProjects, canCreateGoals, canReviewWork } = usePermissions();
+  const { role, canCreateTask, canManageProjects, canCreateGoals, canReviewWork } = usePermissions();
   const { activeCompany } = useAuth();
   const has = useFeatures();
   const [query, setQuery] = useState('');
@@ -102,7 +102,7 @@ function Palette({ onClose }) {
       canCreateGoals && has('GOALS') && { label: 'Create a goal', path: '/okrs', state: { create: true }, icon: PlusIcon },
     ].filter(Boolean);
     const pages = PAGES.filter((p) => (activeCompany || p.path === '/dashboard' || p.path === '/notifications')
-      && has(p.feature) && (!p.roles || isSuperAdmin || p.roles.includes(role))
+      && has(p.feature) && (!p.roles || p.roles.includes(role))
       && (!p.reviewers || canReviewWork));
     const commands = [...pages, ...create].filter((c) => c.label.toLowerCase().includes(q));
     if (!q) return commands;
@@ -112,7 +112,7 @@ function Palette({ onClose }) {
       ...found.users.map((u) => ({ label: u.name || u.username, hint: `@${u.username}`, path: `/users/${u.username}`, icon: User })),
       ...found.companies.map((c) => ({ label: c.name, hint: c.industry || 'Company', path: `/companies/${c.id}`, icon: Building2 })),
     ];
-  }, [query, found, work, canCreateTask, canManageProjects, canCreateGoals, canReviewWork, activeCompany, role, isSuperAdmin, has]);
+  }, [query, found, work, canCreateTask, canManageProjects, canCreateGoals, canReviewWork, activeCompany, role, has]);
 
   const index = Math.min(selected, Math.max(items.length - 1, 0));
   const run = (item) => {

@@ -4,7 +4,8 @@ const { isUuid } = require('../utils/input');
 
 /**
  * Multi-tenant scoping middleware.
- * Verifies the user is an active member of the target company.
+ * Verifies the user is an active member of the target company. That goes for everyone: a Super Admin runs the
+ * platform (requireSuperAdmin), and inside a company is whatever that company made them, or nobody.
  */
 const checkCompanyAccess = async (req, res, next) => {
   try {
@@ -21,8 +22,6 @@ const checkCompanyAccess = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Company not found.' });
     }
 
-    const isSuperAdmin = req.user.system_role === 'SUPER_ADMIN';
-
     // The company and the membership do not depend on each other, so read them together.
     // The checks below still run in the same order as before: company first, then membership.
     const [
@@ -30,9 +29,7 @@ const checkCompanyAccess = async (req, res, next) => {
       { data: membership, error: memberError },
     ] = await Promise.all([
       supabaseAdmin.from('companies').select('*').eq('id', companyId).maybeSingle(),
-      isSuperAdmin
-        ? Promise.resolve({})
-        : supabaseAdmin.from('company_members').select('*').eq('company_id', companyId).eq('user_id', req.user.id).maybeSingle(),
+      supabaseAdmin.from('company_members').select('*').eq('company_id', companyId).eq('user_id', req.user.id).maybeSingle(),
     ]);
 
     // A database that does not answer is not a missing company, and not a person without access.
@@ -42,20 +39,12 @@ const checkCompanyAccess = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Company not found.' });
     }
 
-    if (company.status === 'SUSPENDED' && !isSuperAdmin) {
+    if (company.status === 'SUSPENDED') {
       return res.status(403).json({ success: false, message: 'This company has been suspended.' });
     }
 
-    if (company.status === 'CLOSED' && !isSuperAdmin) {
+    if (company.status === 'CLOSED') {
       return res.status(403).json({ success: false, code: 'COMPANY_CLOSED', message: 'This company is closed.' });
-    }
-
-    // Super Admin bypass
-    if (isSuperAdmin) {
-      req.company = company;
-      req.membership = { role: 'OWNER', status: 'ACTIVE' };
-      announceWhenDone(req, res);
-      return next();
     }
 
     // Check active membership
@@ -85,7 +74,7 @@ const authorizeRoles = (...allowedRoles) => {
     if (!req.membership) {
       return res.status(403).json({ success: false, message: 'Company membership context missing.' });
     }
-    if (allowedRoles.includes(req.membership.role) || req.user.system_role === 'SUPER_ADMIN') {
+    if (allowedRoles.includes(req.membership.role)) {
       return next();
     }
     return res.status(403).json({

@@ -20,7 +20,6 @@ const canEnterCompany = async (user, companyId) => {
     supabaseAdmin.from('company_members').select('status').eq('company_id', companyId).eq('user_id', user.userId).maybeSingle(),
   ]);
   if (!company) return false;
-  if (user.isSuperAdmin) return true;
   return isOpen(company) && member?.status === 'ACTIVE';
 };
 
@@ -71,12 +70,11 @@ const initSocket = (io) => {
       const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
       if (error || !user) return next(new Error('unauthorized'));
       const { data: profile } = await supabaseAdmin
-        .from('profiles').select('name, username, system_role, closing_at').eq('id', user.id).maybeSingle();
+        .from('profiles').select('name, username, closing_at').eq('id', user.id).maybeSingle();
       if (profile?.closing_at) return next(new Error('unauthorized'));
       socket.data = {
         userId: user.id,
         username: profile?.name || profile?.username || 'User',
-        isSuperAdmin: profile?.system_role === 'SUPER_ADMIN',
         exp: tokenExpiry(token),
       };
       return next();
