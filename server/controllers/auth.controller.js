@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const { supabaseAdmin, createAuthClient } = require('../config/supabase');
 const { escapeLike, hasStar, safeFileName, words } = require('../utils/input');
 const { redactMemberships } = require('../utils/access');
+const { markPay } = require('../utils/pay');
 const { closesOn } = require('../config/account');
 const { erasedOn } = require('../config/closing');
 const { forgetUser } = require('../utils/signed-in');
@@ -95,7 +96,7 @@ exports.getProfile = async (req, res) => {
     res.status(200).json({
       success: true,
       user: { ...person, email: req.user.email, closes_on: closingAt ? closesOn(closingAt) : null },
-      memberships: redactMemberships(memberships)
+      memberships: (await markPay(req.user.id, redactMemberships(memberships)))
         .filter((m) => m.companies?.status !== 'CLOSED')
         .map((m) => ({ ...m, manages_department: managing.has(m.company_id) })),
       // For their owners, who can open them again (docs/close-company.md)

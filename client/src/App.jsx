@@ -26,6 +26,7 @@ const WeeklySummary = screen(() => import('./pages/WeeklySummary'));
 const CalendarPage = screen(mainPages.calendar);
 const Projects = screen(mainPages.projects);
 const ProjectDetail = screen(() => import('./pages/ProjectDetail'));
+const Pay = screen(() => import('./pages/Pay'));
 const Customers = screen(() => import('./pages/Customers'));
 const WorkSetup = screen(() => import('./pages/WorkSetup'));
 const CustomerDetail = screen(() => import('./pages/CustomerDetail'));
@@ -152,6 +153,7 @@ function Screens() {
               </Route>
               <Route path="/setup/ready" element={<ReadyMade />} />
               <Route path="/work-setup" element={<WorkSetup />} />
+              <Route path="/pay" element={<Pay />} />
               <Route path="/customers" element={<Customers />} />
               <Route path="/customers/:customerId" element={<CustomerDetail />} />
               <Route path="/tasks" element={<Tasks />} />

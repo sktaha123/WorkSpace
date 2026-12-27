@@ -10,7 +10,7 @@ import { useAuth } from '../context/AuthContext';
 import {
   AttendanceIcon, ChatIcon, DepartmentsIcon, GoalsIcon, HomeIcon, LeaveIcon, PeopleIcon,
   PlusIcon, ProjectsIcon, ReviewIcon, SearchIcon, SettingsIcon, TasksIcon,
-  CalendarIcon, CustomersIcon, ReportsIcon,
+  CalendarIcon, CustomersIcon, PayIcon, ReportsIcon,
 } from './Icons';
 
 const PAGES = [
@@ -30,6 +30,7 @@ const PAGES = [
   { label: 'Go to Attendance', path: '/attendance', icon: AttendanceIcon },
   { label: 'Go to Leave', path: '/leaves', icon: LeaveIcon },
   { label: 'Go to Chat', path: '/chat', icon: ChatIcon },
+  { label: 'Go to Pay', path: '/pay', icon: PayIcon, pays: true },
   { label: 'Go to Work and prices', path: '/work-setup', icon: SettingsIcon, permission: 'WORK_SETUP' },
   { label: 'Go to Company settings', path: '/company-profile', icon: SettingsIcon, permission: ['COMPANY_PROFILE', 'COMPANY_FILES'] },
 ];

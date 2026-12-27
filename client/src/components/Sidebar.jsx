@@ -11,7 +11,7 @@ import Avatar from './ui/Avatar';
 import AppearancePanel from './ui/AppearancePanel';
 import {
   HomeIcon, GoalsIcon, ProjectsIcon, TasksIcon, ReviewIcon, BellIcon,
-  AttendanceIcon, CalendarIcon, CustomersIcon, ChatIcon, ReportsIcon, PeopleIcon, SettingsIcon, SearchIcon, PlusIcon,
+  AttendanceIcon, CalendarIcon, CustomersIcon, PayIcon, ChatIcon, ReportsIcon, PeopleIcon, SettingsIcon, SearchIcon, PlusIcon,
   ShieldIcon,
 } from './Icons';
 
@@ -41,13 +41,14 @@ const GROUPS = [
     items: [
       { label: 'People', path: '/members', icon: PeopleIcon, section: 'people', tourClass: 'tour-members' },
       { label: 'Time', path: '/attendance', icon: AttendanceIcon, section: 'time' },
+      { label: 'Pay', path: '/pay', icon: PayIcon, pays: true },
       { label: 'Chat', path: '/chat', icon: ChatIcon, tourClass: 'tour-chat' },
     ],
   },
 ];
 const FOOTER = [
   { label: 'Inbox', path: '/notifications', icon: BellIcon, section: 'inbox', badge: 'inbox' },
-  { label: 'Settings', path: '/company-profile', icon: SettingsIcon, section: 'settings', permission: ['COMPANY_PROFILE', 'COMPANY_FILES'], tourClass: 'tour-verify' },
+  { label: 'Settings', path: '/company-profile', icon: SettingsIcon, section: 'settings', permission: ['COMPANY_PROFILE', 'COMPANY_FILES', 'WORK_SETUP'], tourClass: 'tour-verify' },
 ];
 
 const isActive = (item, pathname) => {
@@ -226,7 +227,8 @@ function SidebarBody({ counts, onSearch }) {
             </div>
           );
         })}
-        <div className="mt-auto space-y-0.5">{FOOTER.filter((entry) => (activeCompany || entry.section === 'inbox') && mayOpen(entry, who)).map(item)}</div>
+        <div className="mt-auto space-y-0.5">{FOOTER.filter((entry) => (activeCompany || entry.section === 'inbox') && mayOpen(entry, who))
+          .map((entry) => (entry.section === 'settings' ? { ...entry, path: SECTIONS.settings.tabs.find((tab) => mayOpen(tab, who)).path } : entry)).map(item)}</div>
       </nav>
 
       <AccountMenu />

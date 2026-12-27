@@ -6,8 +6,8 @@ const announce = (io, companyId, area) => {
   io?.to(`company_${companyId}`).emit('company_changed', { companyId, area });
 };
 
-// Chat sends its own events.
-const SILENT = ['communication'];
+// Chat sends its own events. Pay is nobody else's business, not even that it changed.
+const SILENT = ['communication', 'pay'];
 
 /** 'tasks' for /api/companies/:id/tasks/123. Anything on the company itself (members, invites, profile) is 'company'. */
 const areaOf = (url) => {

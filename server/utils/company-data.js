@@ -22,7 +22,7 @@ const companyData = async (companyId) => {
     if (all.length >= MOST) throw new Error(`${table} is too large to download`);
     return all;
   };
-  const [members, departments, projects, tasks, attendance, leaves, cycles, objectives, results, entries, customers, services, sales] = await Promise.all([
+  const [members, departments, projects, tasks, attendance, leaves, cycles, objectives, results, entries, customers, services, sales, paid] = await Promise.all([
     rows('company_members', 'id, user_id, role, status, department_id, joined_at', 'joined_at'),
     rows('departments', 'id, name'),
     rows('projects', 'id, name'),
@@ -36,12 +36,13 @@ const companyData = async (companyId) => {
     rows('customers', 'id, name, phone, address, note'),
     rows('services', 'id, name, price, active'),
     allRows(() => supabaseAdmin.from('task_sales').select('task_id, items, total').eq('company_id', companyId).order('task_id'), MOST),
+    rows('pay_months', 'id, user_id, month, lines, total, currency, paid_at', 'month'),
   ]);
 
   // Names of everyone who appears anywhere, also of people who left.
   const ids = [...new Set([
     ...members.map((m) => m.user_id), ...tasks.flatMap((t) => [t.assigned_to, t.created_by]), ...attendance.map((a) => a.user_id),
-    ...leaves.flatMap((l) => [l.user_id, l.reviewed_by]), ...objectives.map((o) => o.owner_id), ...results.map((r) => r.owner_id), ...entries.map((e) => e.user_id),
+    ...leaves.flatMap((l) => [l.user_id, l.reviewed_by]), ...objectives.map((o) => o.owner_id), ...results.map((r) => r.owner_id), ...entries.map((e) => e.user_id), ...paid.map((p) => p.user_id),
   ].filter(Boolean))];
   const names = new Map();
   for (let from = 0; from < ids.length; from += 100) {
@@ -88,6 +89,10 @@ const companyData = async (companyId) => {
     { name: 'Leave', rows: [
       ['Name', 'Kind', 'From', 'To', 'Reason', 'Status', 'Decided by', 'Comment'],
       ...leaves.map((l) => [person(l.user_id), words(l.leave_type), day(l.start_date), day(l.end_date), l.reason, words(l.status), person(l.reviewed_by), l.reviewer_comment]),
+    ] },
+    { name: 'Paid', rows: [ // only an owner can take this along
+      ['Month', 'Name', 'Paid', 'Currency', 'Marked on'],
+      ...paid.map((p) => [String(p.month).slice(0, 7), person(p.user_id), number(p.total), p.currency, p.paid_at]),
     ] },
     { name: 'Goals', rows: [
       ['Period', 'Goal', 'Level', 'Goal owner', 'Status', 'Key result', 'Key result owner', 'Start', 'Now', 'Target', 'Unit', 'Due'],
