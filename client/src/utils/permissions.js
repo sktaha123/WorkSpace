@@ -16,6 +16,7 @@ export const PERMISSION_GROUPS = [
     { id: 'HOLIDAYS', name: 'Add and remove holidays', usual: 'OWNER', choices: DOWN_TO_MANAGER },
   ] },
   { title: 'Work', items: [
+    { id: 'COUNTS_CHECK', name: 'Write down and check the daily count', text: 'How much people made, for those paid by number.', usual: 'LEAD', choices: DOWN_TO_LEAD },
     { id: 'TASKS_GIVE', name: 'Give out tasks', text: 'Everyone else can only suggest one.', usual: 'LEAD', choices: DOWN_TO_LEAD },
     { id: 'TASKS_APPROVE', name: 'Approve finished work', usual: 'LEAD', choices: DOWN_TO_LEAD },
     { id: 'TASKS_DELETE', name: 'Delete tasks', text: 'Department managers delete only tasks they made.', usual: 'LEAD', choices: DOWN_TO_LEAD },

@@ -10,6 +10,7 @@ department manager is an Employee with a position, so theirs always covers only 
 | Mark someone else present (last 7 days) | Owner | down to department managers |
 | See everyone's attendance and leave | department managers | up to Owner only |
 | Approve or decline leave | department managers | up to Owner only |
+| Write down and check the daily count (docs/daily-count.md) | department managers | up to Owner only |
 | Set how many leave days people get | Owner | also Admins |
 | Add and remove holidays | Owner | down to Managers |
 | Give out tasks, approve finished work, delete tasks, send work to customers | department managers | up to Owner only |

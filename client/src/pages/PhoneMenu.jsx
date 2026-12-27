@@ -10,7 +10,7 @@ import AlertsRow from '../components/phone/AlertsRow';
 import SoundRow from '../components/phone/SoundRow';
 import Avatar from '../components/ui/Avatar';
 import { EffectsSwitch, ThemeSwitch } from '../components/ui/AppearancePanel';
-import { AttendanceIcon, CalendarIcon, ChatIcon, CustomersIcon, GoalsIcon, LeaveIcon, PayIcon, PeopleIcon, ProjectsIcon, ReportsIcon, ReviewIcon, TasksIcon } from '../components/Icons';
+import { AttendanceIcon, CalendarIcon, ChatIcon, CustomersIcon, GoalsIcon, LeaveIcon, PayIcon, CountIcon, PeopleIcon, ProjectsIcon, ReportsIcon, ReviewIcon, TasksIcon } from '../components/Icons';
 
 const roleLabel = (role) => String(role || 'member').toLowerCase().replace(/^./, (c) => c.toUpperCase());
 
@@ -42,7 +42,7 @@ const Item = ({ to, label, count = 0, tone = 'text-fg' }) => (
 export default function PhoneMenu() {
   const isPhone = useIsPhone();
   const { user, logout, activeCompany, userRole } = useAuth();
-  const { may, pays, canReviewWork, isSuperAdmin } = usePermissions();
+  const { may, pays, counts, canReviewWork, isSuperAdmin } = usePermissions();
   const { reviews, inbox, chat } = useCounts();
   const { tabs } = usePhoneTabs();
   const has = useFeatures();
@@ -75,6 +75,7 @@ export default function PhoneMenu() {
           <Place to="/members" icon={PeopleIcon} label="People" />
           <Place to="/attendance" icon={AttendanceIcon} label="Attendance" />
           <Place to="/leaves" icon={LeaveIcon} label="Leave" />
+          {counts && <Place to="/counts" icon={CountIcon} label="Daily count" />}
           {pays && <Place to="/pay" icon={PayIcon} label="Pay" />}
           {may('REPORTS_SEE') && (has('REPORTS') ? <Place to="/dashboard/reports" icon={ReportsIcon} label="Reports" /> : <Place to="/dashboard/day" icon={ReportsIcon} label="Today" />)}
         </ul>

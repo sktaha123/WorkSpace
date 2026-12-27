@@ -12,6 +12,7 @@ const DOWN_TO_ADMIN = ['OWNER', 'ADMIN'];
 const PERMISSIONS = {
   ATTENDANCE_MARK: { usual: 'OWNER', choices: DOWN_TO_LEAD },
   ATTENDANCE_SEE: { usual: 'LEAD', choices: DOWN_TO_LEAD },
+  COUNTS_CHECK: { usual: 'LEAD', choices: DOWN_TO_LEAD },
   LEAVE_DECIDE: { usual: 'LEAD', choices: DOWN_TO_LEAD },
   LEAVE_RULES: { usual: 'OWNER', choices: DOWN_TO_ADMIN },
   HOLIDAYS: { usual: 'OWNER', choices: DOWN_TO_MANAGER },
