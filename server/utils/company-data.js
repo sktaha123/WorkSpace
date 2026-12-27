@@ -18,7 +18,7 @@ const companyData = async (companyId) => {
     if (all.length >= MOST) throw new Error(`${table} is too large to download`);
     return all;
   };
-  const [members, departments, projects, tasks, attendance, leaves, cycles, objectives, results] = await Promise.all([
+  const [members, departments, projects, tasks, attendance, leaves, cycles, objectives, results, entries] = await Promise.all([
     rows('company_members', 'id, user_id, role, status, department_id, joined_at', 'joined_at'),
     rows('departments', 'id, name'),
     rows('projects', 'id, name'),
@@ -26,14 +26,15 @@ const companyData = async (companyId) => {
     rows('attendance', 'id, user_id, date, clock_in, clock_out, duration_minutes, status', 'date'),
     rows('leaves', 'id, user_id, leave_type, start_date, end_date, reason, status, reviewed_by, reviewer_comment'),
     rows('okr_cycles', 'id, name'),
-    rows('objectives', 'id, cycle_id, title, level, owner_id, status'),
+    rows('objectives', 'id, cycle_id, title, level, owner_id, status, repeats, start_date, end_date'),
     rows('key_results', 'id, objective_id, owner_id, title, unit, start_value, target_value, current_value, due_date'),
+    rows('goal_entries', 'id, key_result_id, user_id, day, amount, note', 'day'),
   ]);
 
   // Names of everyone who appears anywhere, also of people who left.
   const ids = [...new Set([
     ...members.map((m) => m.user_id), ...tasks.flatMap((t) => [t.assigned_to, t.created_by]), ...attendance.map((a) => a.user_id),
-    ...leaves.flatMap((l) => [l.user_id, l.reviewed_by]), ...objectives.map((o) => o.owner_id), ...results.map((r) => r.owner_id),
+    ...leaves.flatMap((l) => [l.user_id, l.reviewed_by]), ...objectives.map((o) => o.owner_id), ...results.map((r) => r.owner_id), ...entries.map((e) => e.user_id),
   ].filter(Boolean))];
   const names = new Map();
   for (let from = 0; from < ids.length; from += 100) {
@@ -46,6 +47,9 @@ const companyData = async (companyId) => {
   const department = lookup(departments);
   const project = lookup(projects);
   const cycle = lookup(cycles);
+  const REPEATS = { WEEK: 'Every week', MONTH: 'Every month', QUARTER: 'Every quarter' };
+  const period = (o) => cycle(o.cycle_id) || REPEATS[o.repeats] || (o.end_date ? `${o.start_date} to ${o.end_date}` : '');
+  const result = lookup(results, 'title');
   const objective = new Map(objectives.map((o) => [o.id, o]));
   const withResults = new Set(results.map((r) => r.objective_id));
 
@@ -71,10 +75,14 @@ const companyData = async (companyId) => {
       ['Period', 'Goal', 'Level', 'Goal owner', 'Status', 'Key result', 'Key result owner', 'Start', 'Now', 'Target', 'Unit', 'Due'],
       ...results.map((r) => {
         const o = objective.get(r.objective_id) || {};
-        return [cycle(o.cycle_id), o.title, words(o.level), person(o.owner_id), words(o.status), r.title, person(r.owner_id),
+        return [period(o), o.title, words(o.level), person(o.owner_id), words(o.status), r.title, person(r.owner_id),
           number(r.start_value), number(r.current_value), number(r.target_value), r.unit, day(r.due_date)];
       }),
-      ...objectives.filter((o) => !withResults.has(o.id)).map((o) => [cycle(o.cycle_id), o.title, words(o.level), person(o.owner_id), words(o.status), '', '', '', '', '', '', '']),
+      ...objectives.filter((o) => !withResults.has(o.id)).map((o) => [period(o), o.title, words(o.level), person(o.owner_id), words(o.status), '', '', '', '', '', '', '']),
+    ] },
+    { name: 'Goal amounts', rows: [
+      ['Day', 'What', 'Name', 'Amount', 'Note'],
+      ...entries.map((e) => [day(e.day), result(e.key_result_id), person(e.user_id), number(e.amount), e.note]),
     ] },
   ].map((sheet) => ({ ...sheet, rows: sheet.rows.map((row) => row.map((cell) => cell ?? '')) }));
 };

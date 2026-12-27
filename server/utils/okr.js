@@ -7,6 +7,20 @@ const LEVELS = ['COMPANY', 'DEPARTMENT', 'INDIVIDUAL'];
 const OBJECTIVE_STATUSES = ['DRAFT', 'ACTIVE', 'ARCHIVED'];
 const HEALTH_VALUES = ['ON_TRACK', 'AT_RISK', 'OFF_TRACK'];
 const KR_TYPES = ['NUMERIC', 'PERCENT', 'BINARY'];
+const AIMS = ['REACH', 'AT_LEAST', 'AT_MOST'];
+/** Where a number comes from (docs/goals.md), with the aims and the types that make sense for it. */
+const SOURCES = {
+  CHECKIN: { aims: AIMS, types: KR_TYPES },
+  ENTRIES: { aims: ['REACH'], types: ['NUMERIC'] },
+  TASKS_DONE: { aims: ['REACH'], types: ['NUMERIC'], word: true },
+  ON_TIME: { aims: ['AT_LEAST'], types: ['PERCENT'], word: true },
+  FIRST_TIME: { aims: ['AT_LEAST'], types: ['PERCENT'], word: true },
+  HAPPY: { aims: ['AT_LEAST'], types: ['PERCENT'] },
+  COMPLAINTS: { aims: ['AT_MOST'], types: ['NUMERIC'] },
+  WORK: { aims: ['REACH'], types: ['PERCENT'] },
+};
+const REPEATS = ['WEEK', 'MONTH', 'QUARTER'];
+const MAX_SHARES = 200;
 
 const MAX_VALUE = 1000000000;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -37,6 +51,11 @@ function canCheckin(ctx, keyResult, objective, ownerDepartmentId = null) {
   return keyResult.owner_id === ctx.userId
     || objective.owner_id === ctx.userId
     || canManageObjective(ctx, objective, ownerDepartmentId);
+}
+
+/** Adding an amount: also everyone the number is split between. */
+function canAdd(ctx, keyResult, objective, ownerDepartmentId = null, shares = []) {
+  return shares.some((s) => s.user_id === ctx.userId) || canCheckin(ctx, keyResult, objective, ownerDepartmentId);
 }
 
 /**
@@ -102,6 +121,46 @@ function validateCycle(body, current = null) {
   return { value: out };
 }
 
+/** When a goal runs: { repeats, start_date, end_date }. Either it repeats, or it has a last day. `today` starts it when no day is given. */
+function validateTime(body, today) {
+  const start = body.start_date || today;
+  if (!isRealDate(start)) return { error: 'The first day must be a real date.' };
+  if (body.repeats) {
+    if (!REPEATS.includes(body.repeats)) return { error: 'A goal can repeat every week, month or quarter.' };
+    return { value: { repeats: body.repeats, start_date: start, end_date: null } };
+  }
+  if (!isRealDate(body.end_date)) return { error: 'Choose until when, or let the goal repeat.' };
+  if (body.end_date < start) return { error: 'The last day must not be before the first day.' };
+  return { value: { repeats: null, start_date: start, end_date: body.end_date } };
+}
+
+/** Who adds to a number and how much of it is theirs: [{ user_id, target }]. No target means no number of their own. */
+function validateShares(sent) {
+  if (!Array.isArray(sent) || sent.length > MAX_SHARES) return { error: 'The split could not be read.' };
+  const value = [];
+  for (const row of sent) {
+    if (typeof row?.user_id !== 'string' || value.some((v) => v.user_id === row.user_id)) return { error: 'Each person can be in the split once.' };
+    const empty = row.target === null || row.target === undefined || row.target === '';
+    const r = empty ? { value: null } : number(row.target, 'Each part');
+    if (r.error) return r;
+    if (!empty && !(r.value > 0)) return { error: 'Each part must be above 0.' };
+    value.push({ user_id: row.user_id, target: r.value });
+  }
+  return { value };
+}
+
+/** An amount somebody adds. `earliest` and `today` are the days it may be for. */
+function validateEntry(body, { earliest, today }) {
+  const amount = number(body.amount, 'The amount');
+  if (amount.error) return amount;
+  if (!amount.value) return { error: 'The amount cannot be 0.' };
+  const day = body.day || today;
+  if (!isRealDate(day) || day > today || day < earliest) return { error: 'Choose a day in the time the goal is in now.' };
+  const note = optionalText(body.note, { max: 200, label: 'Note' });
+  if (note.error) return note;
+  return { value: { amount: amount.value, day, note: note.value } };
+}
+
 /** Fields shared by create and update. `partial` = update (only validate what was sent). */
 function validateObjectiveFields(body, { partial }) {
   const out = {};
@@ -150,6 +209,19 @@ function validateKeyResultFields(body, { partial, type }) {
     if (body.due_date !== null && !isRealDate(body.due_date)) return { error: 'Due date must be a real date (YYYY-MM-DD) or null.' };
     out.due_date = body.due_date;
   }
+  const source = body.source || 'CHECKIN';
+  if (!partial) {
+    const rule = Object.hasOwn(SOURCES, source) ? SOURCES[source] : null;
+    if (!rule) return { error: 'Choose where the number comes from.' };
+    out.source = source;
+    out.aim = body.aim || (rule.aims.includes('REACH') ? 'REACH' : rule.aims[0]);
+    if (!rule.aims.includes(out.aim) || !rule.types.includes(type) || (type === 'BINARY' && out.aim !== 'REACH')) return { error: 'This kind of goal does not fit where the number comes from.' };
+  }
+  if (body.task_word !== undefined) {
+    const r = optionalText(body.task_word, { max: 40, label: 'The word' });
+    if (r.error) return r;
+    out.task_word = partial || SOURCES[source].word ? r.value : null;
+  }
   for (const key of ['start_value', 'target_value']) {
     if (body[key] !== undefined) {
       const r = number(body[key], key === 'start_value' ? 'Start value' : 'Target value');
@@ -166,9 +238,13 @@ function validateKeyResultFields(body, { partial, type }) {
       if (out.target_value === undefined) return { error: 'Target value is required.' };
     }
   }
+  if (!partial && (out.aim !== 'REACH' || source === 'WORK')) out.start_value = 0;
+  if (!partial && source === 'WORK') out.target_value = 100;
+  if (!partial && ['ENTRIES', 'TASKS_DONE'].includes(source) && !(out.target_value > out.start_value && out.start_value === 0)) return { error: 'The number to reach must be above 0.' };
+  if (!partial && out.aim !== 'REACH' && out.target_value < 0) return { error: 'The number cannot be below 0.' };
   const start = out.start_value;
   const target = out.target_value;
-  if (start !== undefined && target !== undefined && start === target) return { error: 'Target value must differ from the start value.' };
+  if ((partial || out.aim === 'REACH') && start !== undefined && target !== undefined && start === target) return { error: 'Target value must differ from the start value.' };
   if (type === 'PERCENT') {
     for (const k of ['start_value', 'target_value']) {
       if (out[k] !== undefined && (out[k] < 0 || out[k] > 100)) return { error: 'A percentage key result must stay between 0 and 100.' };
@@ -190,7 +266,7 @@ function validateCheckinValue(value, type) {
 }
 
 module.exports = {
-  LEVELS, OBJECTIVE_STATUSES, HEALTH_VALUES, KR_TYPES,
-  canManageObjective, canCheckin, mutationBlock,
-  isRealDate, validateCycle, validateObjectiveFields, validateKeyResultFields, validateCheckinValue,
+  LEVELS, OBJECTIVE_STATUSES, HEALTH_VALUES, KR_TYPES, SOURCES,
+  canManageObjective, canCheckin, canAdd, mutationBlock,
+  isRealDate, validateCycle, validateTime, validateShares, validateEntry, validateObjectiveFields, validateKeyResultFields, validateCheckinValue,
 };

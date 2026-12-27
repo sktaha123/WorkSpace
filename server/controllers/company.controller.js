@@ -130,7 +130,7 @@ exports.createCompany = async (req, res) => {
   }
 };
 
-// PATCH /api/companies/:companyId/setup  { level, workplace, extraFeatures }: how much of the app the company sees.
+// PATCH /api/companies/:companyId/setup  { level, workplace, business, extraFeatures }: how much of the app the company sees.
 exports.updateSetup = async (req, res) => {
   try {
     const { error: invalid, columns } = setupColumns(req.body);
@@ -140,7 +140,7 @@ exports.updateSetup = async (req, res) => {
       .from('companies')
       .update({ ...columns, updated_at: new Date().toISOString() })
       .eq('id', req.company.id)
-      .select('id, level, workplace, extra_features')
+      .select('id, level, workplace, business, extra_features')
       .single();
     if (error) throw error;
     res.status(200).json({ success: true, company });

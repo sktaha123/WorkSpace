@@ -1,5 +1,5 @@
 // Projects and tasks can name the goal they help. A task without its own goal helps its project's goal.
-// Display only: this never changes a goal's progress (docs/goal-links.md).
+// It moves only a goal that is measured by its work (docs/goal-links.md).
 const { supabaseAdmin } = require('../config/supabase');
 const { isManager } = require('./roles');
 const { manages } = require('./departments');
@@ -24,7 +24,7 @@ const readGoalLink = async (companyId, sent, current = null) => {
   const goal = await findInCompany('objectives', sent, companyId, 'id, status, cycle_id');
   if (!goal) return { error: 'That goal is not in this company.' };
   if (goal.status === 'ARCHIVED') return { error: 'That goal is archived.' };
-  const cycle = await findInCompany('okr_cycles', goal.cycle_id, companyId, 'status');
+  const cycle = goal.cycle_id && await findInCompany('okr_cycles', goal.cycle_id, companyId, 'status');
   if (cycle?.status === 'CLOSED') return { error: 'That goal belongs to a closed cycle.' };
   return { value: goal.id };
 };

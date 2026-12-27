@@ -1,18 +1,24 @@
-// OKR API (Phase 3, stage P3-3). Structure and integrity live in the database (migrations 13 and 14);
-// who-may-do-what lives in utils/okr.js; this file wires requests to both.
+// Goals (docs/goals.md). Structure and integrity live in the database (migrations 13, 14 and 52), who may do what in
+// utils/okr.js, and where a goal stands in utils/goal-numbers.js. This file wires requests to them.
 const { supabaseAdmin } = require('../config/supabase');
 const { actorRole, can } = require('../utils/roles');
 const { isUuid } = require('../utils/input');
 const { tell } = require('../utils/notify');
 const { findInCompany, areActiveMembers, departmentInCompany } = require('../utils/access');
 const { workBehind } = require('../utils/goals');
+const { withNumbers, lastThirtyDays, SPLIT_SOURCES } = require('../utils/goal-numbers');
+const { periodOf } = require('../utils/goal-math');
+const { readList, MAX_LISTS } = require('./checklist.controller');
+const { clock, addDays } = require('../utils/clock');
 const {
-  LEVELS, OBJECTIVE_STATUSES, KR_TYPES,
-  canManageObjective, canCheckin, mutationBlock,
-  validateCycle, validateObjectiveFields, validateKeyResultFields, validateCheckinValue,
+  LEVELS, OBJECTIVE_STATUSES, KR_TYPES, SOURCES,
+  canManageObjective, canCheckin, canAdd, mutationBlock,
+  validateCycle, validateTime, validateShares, validateEntry, validateObjectiveFields, validateKeyResultFields, validateCheckinValue,
 } = require('../utils/okr');
 
 const LIST_LIMIT = 500;
+const ENTRIES_SHOWN = 200;
+const LATE_ENTRY_DAYS = 7; // an amount from a period that just ended can still be added this long
 const bad = (res, message, status = 400) => res.status(status).json({ success: false, message });
 const notFound = (res, what) => bad(res, `${what} not found.`, 404);
 
@@ -78,15 +84,15 @@ async function profilesById(ids) {
 }
 
 const loadObjective = (req, id) => findInCompany('objectives', id, req.company.id);
-const loadCycle = (req, id) => findInCompany('okr_cycles', id, req.company.id);
+const loadCycle = async (req, id) => id && findInCompany('okr_cycles', id, req.company.id);
 
-/** Loads key result + objective + cycle for a key-result route, or sends 404. */
+/** Loads key result + objective + cycle (null when the goal has its own dates) for a key-result route, or sends 404. */
 async function loadKeyResultChain(req, res, id) {
   const keyResult = await findInCompany('key_results', id, req.company.id);
   if (!keyResult) { notFound(res, 'Key result'); return null; }
   const objective = await loadObjective(req, keyResult.objective_id);
   const cycle = objective ? await loadCycle(req, objective.cycle_id) : null;
-  if (!objective || !cycle) { notFound(res, 'Key result'); return null; }
+  if (!objective || (objective.cycle_id && !cycle)) { notFound(res, 'Key result'); return null; }
   return { keyResult, objective, cycle };
 }
 
@@ -130,14 +136,27 @@ exports.closeCycle = handler('Failed to close the cycle.', async (req, res) => {
   res.json({ success: true, cycle: data });
 });
 
-// ---------------------------------------------------------------- objectives
+// ---------------------------------------------------------------- goals
 
-async function progressFor(companyId, cycleId) {
-  let q = supabaseAdmin.from('objective_progress').select('*').eq('company_id', companyId);
-  if (cycleId) q = q.eq('cycle_id', cycleId);
-  const { data, error } = await q;
-  if (error) throw error;
-  return Object.fromEntries((data || []).map((p) => [p.objective_id, p]));
+/** One goal with where it stands, or null. */
+const standing = async (companyId, objective, options) => (await withNumbers(companyId, [objective], options))[0];
+/** What a check-in screen shows as "now". */
+const shown = ({ shares, ...keyResult }) => ({ ...keyResult, current_value: keyResult.progress.value ?? keyResult.current_value });
+/** The part that is this person's own, with how it is going. */
+const shareOf = (keyResult, userId) => keyResult.shares.find((x) => x.user_id === userId) || null;
+
+/** Tells the owner when a goal gets there, or slips behind (D15). */
+async function tellOwner(req, before, after) {
+  const link = `/okrs/${after.id}`;
+  const { progress } = after;
+  if (after.keyResults.some((k) => k.aim === 'REACH') && before.progress.progress_pct < 100 && progress.progress_pct >= 100) {
+    return notify(req, after.owner_id, 'Goal reached', `"${after.title}" is done.`, link);
+  }
+  if (['AT_RISK', 'OFF_TRACK'].includes(progress.health) && before.progress.health !== progress.health) {
+    return notify(req, after.owner_id, 'Goal needs attention',
+      `"${after.title}" is now ${progress.health === 'AT_RISK' ? 'a little off' : 'off track'}${progress.elapsed_pct === null ? '' : ` (${Math.round(progress.progress_pct)}% done, ${Math.round(progress.elapsed_pct)}% of the time gone)`}.`, link);
+  }
+  return null;
 }
 
 /**
@@ -155,12 +174,6 @@ async function lastCheckins(keyResultIds) {
     }));
   }
   return out;
-}
-
-async function objectiveProgressOne(companyId, objectiveId) {
-  const { data, error } = await supabaseAdmin.from('objective_progress').select('*').eq('company_id', companyId).eq('objective_id', objectiveId).maybeSingle();
-  if (error) throw error;
-  return data;
 }
 
 exports.listObjectives = handler('Failed to load objectives.', async (req, res) => {
@@ -181,10 +194,10 @@ exports.listObjectives = handler('Failed to load objectives.', async (req, res) 
   const { data: objectives, error } = await q;
   if (error) throw error;
 
-  const [progress, profiles] = await Promise.all([progressFor(req.company.id, cycle), profilesById((objectives || []).map((o) => o.owner_id))]);
+  const [goals, profiles] = await Promise.all([withNumbers(req.company.id, objectives || []), profilesById((objectives || []).map((o) => o.owner_id))]);
   res.json({
     success: true,
-    objectives: (objectives || []).map((o) => ({ ...o, progress: progress[o.id] || null, owner: profiles[o.owner_id] || null })),
+    objectives: goals.map((o) => ({ ...o, keyResults: o.keyResults.map(shown), owner: profiles[o.owner_id] || null })),
     truncated: (objectives || []).length === LIST_LIMIT,
   });
 });
@@ -195,85 +208,165 @@ exports.getObjective = handler('Failed to load the objective.', async (req, res)
   const ctx = await getContext(req);
   const ownerDept = await memberDepartment(req, objective.owner_id);
 
-  const [{ data: krs, error: kerr }, { data: kprog, error: perr }, { data: children, error: cerr }, progress] = await Promise.all([
-    supabaseAdmin.from('key_results').select('*').eq('objective_id', objective.id).eq('company_id', req.company.id).order('created_at', { ascending: true }),
-    supabaseAdmin.from('key_result_progress').select('key_result_id, achieved_pct, progress_pct').eq('objective_id', objective.id).eq('company_id', req.company.id),
-    supabaseAdmin.from('objectives').select('id, title, level, status, owner_id').eq('parent_id', objective.id).eq('company_id', req.company.id),
-    progressFor(req.company.id, objective.cycle_id),
+  const [goal, { data: children, error }] = await Promise.all([
+    standing(req.company.id, objective, { earlier: true }),
+    supabaseAdmin.from('objectives').select('*').eq('parent_id', objective.id).eq('company_id', req.company.id),
   ]);
-  if (kerr || perr || cerr) throw kerr || perr || cerr;
+  if (error) throw error;
   let parent = null;
   if (objective.parent_id) parent = await findInCompany('objectives', objective.parent_id, req.company.id, 'id, title, level, status');
 
-  const byKr = Object.fromEntries((kprog || []).map((p) => [p.key_result_id, p]));
-  const [work, profiles, lastByKr] = await Promise.all([
+  const canManage = canManageObjective(ctx, objective, ownerDept);
+  // What each person added is for whoever runs the goal. Everyone else sees their own part.
+  const sharesFor = (k) => (canManage || objective.owner_id === req.user.id ? k.shares : k.shares.filter((x) => x.user_id === req.user.id));
+  const [work, supporters, profiles, lastByKr] = await Promise.all([
     workBehind(req, objective.id),
-    profilesById([objective.owner_id, ...(krs || []).map((k) => k.owner_id), ...(children || []).map((c) => c.owner_id)]),
-    lastCheckins((krs || []).map((k) => k.id)),
+    withNumbers(req.company.id, children),
+    profilesById([objective.owner_id, ...goal.keyResults.flatMap((k) => [k.owner_id, ...sharesFor(k).map((x) => x.user_id)]), ...children.map((c) => c.owner_id)]),
+    lastCheckins(goal.keyResults.filter((k) => k.source === 'CHECKIN').map((k) => k.id)),
   ]);
   res.json({
     success: true,
     objective: {
-      ...objective,
-      progress: progress[objective.id] || null,
+      ...goal,
       owner: profiles[objective.owner_id] || null,
       parent,
-      children: (children || []).map((c) => ({ ...c, progress: progress[c.id] || null, owner: profiles[c.owner_id] || null })),
-      keyResults: (krs || []).map((k) => ({ ...k, progress: byKr[k.id] || null, owner: profiles[k.owner_id] || null, last_checkin_at: lastByKr[k.id] ?? null, canCheckin: canCheckin(ctx, k, objective, ownerDept) })),
+      children: supporters.map((c) => ({ id: c.id, title: c.title, level: c.level, status: c.status, owner_id: c.owner_id, progress: c.progress, owner: profiles[c.owner_id] || null })),
+      keyResults: goal.keyResults.map((k) => ({
+        ...shown(k), owner: profiles[k.owner_id] || null, last_checkin_at: lastByKr[k.id] ?? null,
+        shares: sharesFor(k).map((x) => ({ ...x, person: profiles[x.user_id] || null })), split: k.shares.length,
+        canCheckin: k.source === 'CHECKIN' && canCheckin(ctx, k, objective, ownerDept),
+        canAdd: k.source === 'ENTRIES' && canAdd(ctx, k, objective, ownerDept, k.shares),
+      })),
       work,
-      permissions: { canManage: canManageObjective(ctx, objective, ownerDept) },
+      permissions: { canManage },
     },
   });
 });
 
-exports.createObjective = handler('Failed to create the objective.', async (req, res) => {
-  const body = req.body || {};
-  if (!LEVELS.includes(body.level)) return bad(res, `Level must be one of: ${LEVELS.join(', ')}.`);
-  if (!isUuid(body.cycle_id)) return bad(res, 'A cycle is required.');
-  const fields = validateObjectiveFields(body, { partial: false });
-  if (fields.error) return bad(res, fields.error);
-  if (fields.value.status === 'ARCHIVED') return bad(res, 'A new objective cannot start archived.');
-  if (fields.value.health_override !== undefined) return bad(res, 'Health override can be set after the objective exists.');
+/** Checks the split of a number: the people must work here. Returns { value } or { error }. */
+async function readShares(req, sent, source) {
+  if (sent === undefined || sent === null) return { value: [] };
+  const v = validateShares(sent);
+  if (v.error) return v;
+  if (v.value.length && !SPLIT_SOURCES.includes(source)) return { error: 'Only amounts and finished tasks can be split between people.' };
+  if (v.value.length && (!v.value.every((x) => isUuid(x.user_id)) || !(await areActiveMembers(req.company.id, v.value.map((x) => x.user_id))))) return { error: 'Everyone in the split must be an active member of this workspace.' };
+  return v;
+}
 
-  const cycle = await loadCycle(req, body.cycle_id);
-  if (!cycle) return notFound(res, 'Cycle');
+/**
+ * Makes a goal from what a form sent, with the number that measures it (`measure`) and its split (`shares`) when they
+ * are there. All of it or nothing. Returns { goal } or { error, code }.
+ */
+async function makeGoal(req, body, ctx) {
+  const no = (error, code = 400) => ({ error, code });
+  if (!LEVELS.includes(body.level)) return no(`Level must be one of: ${LEVELS.join(', ')}.`);
+  const fields = validateObjectiveFields(body, { partial: false });
+  if (fields.error) return no(fields.error);
+  if (fields.value.status === 'ARCHIVED') return no('A new objective cannot start archived.');
+  if (fields.value.health_override !== undefined) return no('Health override can be set after the objective exists.');
+
+  // A goal has its own time. Only an app from before that names a cycle.
+  let cycle = null;
+  let time = {};
+  if (body.cycle_id) {
+    cycle = isUuid(body.cycle_id) ? await loadCycle(req, body.cycle_id) : null;
+    if (!cycle) return no('Cycle not found.', 404);
+  } else {
+    const t = validateTime(body, clock().today);
+    if (t.error) return no(t.error);
+    time = t.value;
+  }
 
   let departmentId = null;
   if (body.level === 'DEPARTMENT') {
-    if (!(await departmentInCompany(req.company.id, body.department_id))) return bad(res, 'A department from this workspace is required.');
+    if (!(await departmentInCompany(req.company.id, body.department_id))) return no('A department from this workspace is required.');
     departmentId = body.department_id;
   } else if (body.level === 'COMPANY') {
-    if (body.department_id) return bad(res, 'A company objective has no department.');
+    if (body.department_id) return no('A company objective has no department.');
   } else if (body.department_id) {
-    if (!(await departmentInCompany(req.company.id, body.department_id))) return bad(res, 'Department not found in this workspace.');
+    if (!(await departmentInCompany(req.company.id, body.department_id))) return no('Department not found in this workspace.');
     departmentId = body.department_id;
   }
 
   const ownerId = body.owner_id === undefined ? req.user.id : body.owner_id;
-  if (!isUuid(ownerId) || !(await areActiveMembers(req.company.id, [ownerId]))) return bad(res, 'The owner must be an active member of this workspace.');
+  if (!isUuid(ownerId) || !(await areActiveMembers(req.company.id, [ownerId]))) return no('The owner must be an active member of this workspace.');
 
   let parentId = null;
   if (body.parent_id) {
-    if (!isUuid(body.parent_id) || !(await loadObjective(req, body.parent_id))) return notFound(res, 'Parent objective');
+    if (!isUuid(body.parent_id) || !(await loadObjective(req, body.parent_id))) return no('Parent objective not found.', 404);
     parentId = body.parent_id;
   }
 
   const candidate = { level: body.level, department_id: departmentId, owner_id: ownerId };
-  const ctx = await getContext(req);
-  if (!canManageObjective(ctx, candidate, await memberDepartment(req, ownerId))) {
-    return bad(res, 'You do not have permission to create this objective.', 403);
-  }
+  if (!canManageObjective(ctx, candidate, await memberDepartment(req, ownerId))) return no('You do not have permission to create this objective.', 403);
   const block = mutationBlock(ctx, cycle, null);
-  if (block) return bad(res, block, 403);
+  if (block) return no(block, 403);
 
-  const { data, error } = await supabaseAdmin.from('objectives').insert({
-    company_id: req.company.id, cycle_id: cycle.id, level: body.level, department_id: departmentId,
+  let measure = null;
+  let shares = { value: [] };
+  if (body.measure) {
+    if (!KR_TYPES.includes(body.measure.type)) return no(`Type must be one of: ${KR_TYPES.join(', ')}.`);
+    const v = validateKeyResultFields({ ...body.measure, title: body.measure.title || fields.value.title }, { partial: false, type: body.measure.type });
+    if (v.error) return no(v.error);
+    measure = { ...v.value, type: body.measure.type };
+    shares = await readShares(req, body.shares, measure.source);
+    if (shares.error) return no(shares.error);
+  }
+  // "So far this month": what was there before the goal was.
+  const sofar = measure?.source === 'ENTRIES' && body.so_far ? validateEntry({ amount: body.so_far, note: 'Before this goal' }, { earliest: clock().today, today: clock().today }) : null;
+  if (sofar?.error) return no(sofar.error);
+
+  const { data: goal, error } = await supabaseAdmin.from('objectives').insert({
+    company_id: req.company.id, cycle_id: cycle?.id || null, ...time, level: body.level, department_id: departmentId,
     owner_id: ownerId, parent_id: parentId, created_by: req.user.id,
     title: fields.value.title, description: fields.value.description, status: fields.value.status || 'DRAFT',
   }).select().single();
   if (error) throw error;
-  await logActivity(req, 'OKR_OBJECTIVE_CREATED', data.title);
-  res.status(201).json({ success: true, objective: data });
+  if (measure) {
+    try {
+      const { data: keyResult, error: e1 } = await supabaseAdmin.from('key_results').insert({
+        ...measure, company_id: req.company.id, objective_id: goal.id, owner_id: ownerId, created_by: req.user.id, current_value: measure.start_value,
+      }).select().single();
+      if (e1) throw e1;
+      await saveShares(req, keyResult.id, shares.value);
+      if (sofar) {
+        const { error: e2 } = await supabaseAdmin.from('goal_entries').insert({ ...sofar.value, company_id: req.company.id, key_result_id: keyResult.id, user_id: null, created_by: req.user.id });
+        if (e2) throw e2;
+      }
+    } catch (unfinished) {
+      await supabaseAdmin.from('key_results').delete().eq('objective_id', goal.id).eq('company_id', req.company.id);
+      await supabaseAdmin.from('objectives').delete().eq('id', goal.id).eq('company_id', req.company.id);
+      throw unfinished;
+    }
+  }
+  await logActivity(req, 'OKR_OBJECTIVE_CREATED', goal.title);
+  await notify(req, ownerId, 'You have a new goal', `"${goal.title}"`, `/okrs/${goal.id}`);
+  return { goal };
+}
+
+async function saveShares(req, keyResultId, shares) {
+  if (!shares.length) return;
+  const { error } = await supabaseAdmin.from('goal_shares').insert(shares.map((x) => ({ ...x, company_id: req.company.id, key_result_id: keyResultId })));
+  if (error) throw error;
+}
+
+exports.createObjective = handler('Failed to create the objective.', async (req, res) => {
+  const { goal, error, code } = await makeGoal(req, req.body || {}, await getContext(req));
+  if (error) return bad(res, error, code);
+  res.status(201).json({ success: true, objective: goal });
+});
+
+// GET /okrs/last-days?source=&level=&...: what the last 30 days would have given, next to the target in the form.
+exports.lastDays = handler('Could not look that up.', async (req, res) => {
+  const { source, level, department_id: departmentId, owner_id: ownerId, task_word: word } = req.query;
+  if (!Object.hasOwn(SOURCES, source) || ['CHECKIN', 'ENTRIES', 'WORK'].includes(source) || !LEVELS.includes(level)) return bad(res, 'Nothing to look up.');
+  if ((departmentId && !isUuid(departmentId)) || (ownerId && !isUuid(ownerId))) return bad(res, 'Nothing to look up.');
+  const ctx = await getContext(req);
+  const goal = { level, department_id: departmentId || null, owner_id: ownerId || req.user.id };
+  if (!canManageObjective(ctx, goal, await memberDepartment(req, goal.owner_id))) return bad(res, 'You do not have permission to do this.', 403);
+  const taskWord = typeof word === 'string' ? word.trim().slice(0, 40) : '';
+  res.json({ success: true, value: await lastThirtyDays(req.company.id, { source, taskWord: taskWord || null, level, departmentId: goal.department_id, ownerId: goal.owner_id }) });
 });
 
 exports.updateObjective = handler('Failed to update the objective.', async (req, res) => {
@@ -300,6 +393,12 @@ exports.updateObjective = handler('Failed to update the objective.', async (req,
   if (body.parent_id !== undefined) {
     if (body.parent_id !== null && (!isUuid(body.parent_id) || !(await loadObjective(req, body.parent_id)))) return notFound(res, 'Parent objective');
     update.parent_id = body.parent_id;
+  }
+  if (['repeats', 'start_date', 'end_date'].some((k) => body[k] !== undefined)) {
+    if (cycle) return bad(res, 'This goal follows the dates of its cycle.');
+    const time = validateTime({ start_date: objective.start_date, ...body }, clock().today);
+    if (time.error) return bad(res, time.error);
+    Object.assign(update, time.value);
   }
   if (Object.keys(update).length === 0) return bad(res, 'Nothing to update.');
 
@@ -367,11 +466,14 @@ exports.createKeyResult = handler('Failed to create the key result.', async (req
   const ownerId = body.owner_id === undefined ? null : body.owner_id;
   if (ownerId !== null && (!isUuid(ownerId) || !(await areActiveMembers(req.company.id, [ownerId])))) return bad(res, 'The owner must be an active member of this workspace.');
 
+  const shares = await readShares(req, body.shares, v.value.source);
+  if (shares.error) return bad(res, shares.error);
   const { data, error } = await supabaseAdmin.from('key_results').insert({
     ...v.value, company_id: req.company.id, objective_id: objective.id, type: body.type, owner_id: ownerId, created_by: req.user.id,
     current_value: v.value.start_value,
   }).select().single();
   if (error) throw error;
+  await saveShares(req, data.id, shares.value);
   await logActivity(req, 'OKR_KEY_RESULT_CREATED', data.title);
   res.status(201).json({ success: true, keyResult: data });
 });
@@ -388,7 +490,7 @@ exports.updateKeyResult = handler('Failed to update the key result.', async (req
   const block = mutationBlock(ctx, cycle, objective);
   if (block) return bad(res, block, 403);
   if (body.current_value !== undefined) return bad(res, 'The current value changes only through a check-in.');
-  if (body.type !== undefined && body.type !== keyResult.type) return bad(res, 'The type of a key result cannot be changed.');
+  if (['type', 'aim', 'source'].some((k) => body[k] !== undefined && body[k] !== keyResult[k])) return bad(res, 'The type of a key result cannot be changed.');
 
   const v = validateKeyResultFields(body, { partial: true, type: keyResult.type });
   if (v.error) return bad(res, v.error);
@@ -396,7 +498,16 @@ exports.updateKeyResult = handler('Failed to update the key result.', async (req
   // The target must still differ from the start once either is edited on its own.
   const start = update.start_value ?? Number(keyResult.start_value);
   const target = update.target_value ?? Number(keyResult.target_value);
-  if (start === target) return bad(res, 'Target value must differ from the start value.');
+  if (keyResult.aim === 'REACH' && start === target) return bad(res, 'Target value must differ from the start value.');
+  if (SPLIT_SOURCES.includes(keyResult.source) && !(target > 0 && start === 0)) return bad(res, 'The number to reach must be above 0.');
+  if (keyResult.source === 'WORK' && target !== 100) return bad(res, 'All of the work has to be done.');
+  if (keyResult.aim !== 'REACH' && target < 0) return bad(res, 'The number cannot be below 0.');
+  // Earlier weeks or months keep what was asked of them then.
+  const period = objective.repeats && target !== Number(keyResult.target_value) ? periodOf(objective, null, clock().today) : null;
+  const until = period && addDays(period.start, -1);
+  if (until && until >= objective.start_date && !(keyResult.past_targets || []).some((t) => t.until === until)) {
+    update.past_targets = [...(keyResult.past_targets || []), { until, target: Number(keyResult.target_value) }];
+  }
   if (body.owner_id !== undefined) {
     if (body.owner_id !== null && (!isUuid(body.owner_id) || !(await areActiveMembers(req.company.id, [body.owner_id])))) return bad(res, 'The owner must be an active member of this workspace.');
     update.owner_id = body.owner_id;
@@ -421,10 +532,118 @@ exports.deleteKeyResult = handler('Failed to delete the key result.', async (req
   if (block) return bad(res, block, 403);
   const { count, error: cerr } = await supabaseAdmin.from('okr_checkins').select('id', { count: 'exact', head: true }).eq('key_result_id', keyResult.id);
   if (cerr) throw cerr;
-  if (count > 0) return bad(res, 'This key result has check-in history and cannot be deleted.', 409);
+  const { count: added, error: aerr } = await supabaseAdmin.from('goal_entries').select('id', { count: 'exact', head: true }).eq('key_result_id', keyResult.id);
+  if (aerr) throw aerr;
+  if (count > 0 || added > 0) return bad(res, 'This key result has check-in history and cannot be deleted.', 409);
   const { error } = await supabaseAdmin.from('key_results').delete().eq('id', keyResult.id).eq('company_id', req.company.id);
   if (error) throw error;
   await logActivity(req, 'OKR_KEY_RESULT_DELETED', keyResult.title);
+  res.json({ success: true });
+});
+
+// PUT /okrs/key-results/:id/shares  { shares: [{ user_id, target }] }: who adds to a number, and their part of it.
+exports.setShares = handler('Could not save the split.', async (req, res) => {
+  const chain = await loadKeyResultChain(req, res, req.params.keyResultId);
+  if (!chain) return;
+  const { keyResult, objective, cycle } = chain;
+  const ctx = await getContext(req);
+  if (!canManageObjective(ctx, objective, await memberDepartment(req, objective.owner_id))) return bad(res, 'You do not have permission to change this goal.', 403);
+  const block = mutationBlock(ctx, cycle, objective);
+  if (block) return bad(res, block, 403);
+  const { value, error } = await readShares(req, req.body?.shares, keyResult.source);
+  if (error) return bad(res, error);
+  const { data: old, error: rerr } = await supabaseAdmin.from('goal_shares').select('id, user_id, target').eq('key_result_id', keyResult.id);
+  if (rerr) throw rerr;
+  // The new ones first, so that a failure in between never leaves the number without its people.
+  if (value.length) {
+    const { error: uerr } = await supabaseAdmin.from('goal_shares').upsert(value.map((x) => ({ ...x, company_id: req.company.id, key_result_id: keyResult.id })), { onConflict: 'key_result_id,user_id' });
+    if (uerr) throw uerr;
+  }
+  const gone = old.filter((o) => !value.some((x) => x.user_id === o.user_id)).map((o) => o.id);
+  if (gone.length) {
+    const { error: derr } = await supabaseAdmin.from('goal_shares').delete().in('id', gone);
+    if (derr) throw derr;
+  }
+  const fresh = value.filter((x) => x.user_id !== req.user.id && !old.some((o) => o.user_id === x.user_id)).map((x) => x.user_id);
+  if (fresh.length) await tell(req.io, fresh, { company_id: req.company.id, title: 'You have a part in a goal', message: `"${objective.title}"`, type: 'OKR', link: `/okrs/${objective.id}` });
+  await logActivity(req, 'OKR_SPLIT_CHANGED', keyResult.title);
+  res.json({ success: true });
+});
+
+// ---------------------------------------------------------------- amounts
+
+/** The first day an amount may be for: this week or month, or a few days back into the one that just ended. */
+const earliestDay = (objective, cycle) => {
+  const { today } = clock();
+  const { start } = periodOf(objective, cycle, today);
+  const back = addDays(today, -LATE_ENTRY_DAYS);
+  return start < back ? start : back;
+};
+const loadShares = async (keyResultId) => {
+  const { data, error } = await supabaseAdmin.from('goal_shares').select('user_id').eq('key_result_id', keyResultId);
+  if (error) throw error;
+  return data;
+};
+
+// POST /okrs/key-results/:id/entries  { amount, day, note, user_id }
+exports.createEntry = handler('Could not add this.', async (req, res) => {
+  const chain = await loadKeyResultChain(req, res, req.params.keyResultId);
+  if (!chain) return;
+  const { keyResult, objective, cycle } = chain;
+  const body = req.body || {};
+  if (keyResult.source !== 'ENTRIES') return bad(res, 'Nothing can be added to this number.');
+  const [ctx, ownerDept, shares] = await Promise.all([getContext(req), memberDepartment(req, objective.owner_id), loadShares(keyResult.id)]);
+  if (!canAdd(ctx, keyResult, objective, ownerDept, shares)) return bad(res, 'You do not have permission to add to this goal.', 403);
+  const block = mutationBlock(ctx, cycle, objective);
+  if (block) return bad(res, block, 403);
+  const v = validateEntry(body, { earliest: earliestDay(objective, cycle), today: clock().today });
+  if (v.error) return bad(res, v.error);
+  const person = body.user_id || req.user.id;
+  if (person !== req.user.id) {
+    if (!canManageObjective(ctx, objective, ownerDept) && objective.owner_id !== req.user.id) return bad(res, 'You can only add your own.', 403);
+    if (!isUuid(person) || !(await areActiveMembers(req.company.id, [person]))) return bad(res, 'That person does not work here.');
+  }
+  const before = await standing(req.company.id, objective);
+  const { data, error } = await supabaseAdmin.from('goal_entries').insert({ ...v.value, company_id: req.company.id, key_result_id: keyResult.id, user_id: person, created_by: req.user.id }).select().single();
+  if (error) throw error;
+  const after = await standing(req.company.id, objective);
+  await tellOwner(req, before, after);
+  await logActivity(req, 'OKR_AMOUNT_ADDED', `${keyResult.title}: ${v.value.amount}`);
+  res.status(201).json({ success: true, entry: data, progress: after.keyResults.find((k) => k.id === keyResult.id)?.progress });
+});
+
+// GET /okrs/key-results/:id/entries: newest first. Whoever does not run the goal sees their own.
+exports.listEntries = handler('Could not load what was added.', async (req, res) => {
+  const chain = await loadKeyResultChain(req, res, req.params.keyResultId);
+  if (!chain) return;
+  const { keyResult, objective, cycle } = chain;
+  const ctx = await getContext(req);
+  const all = objective.owner_id === req.user.id || canManageObjective(ctx, objective, await memberDepartment(req, objective.owner_id));
+  let q = supabaseAdmin.from('goal_entries').select('*').eq('key_result_id', keyResult.id).eq('company_id', req.company.id);
+  if (!all) q = q.eq('user_id', req.user.id);
+  const { data, error } = await q.order('day', { ascending: false }).order('created_at', { ascending: false }).limit(ENTRIES_SHOWN);
+  if (error) throw error;
+  const profiles = await profilesById(data.map((e) => e.user_id));
+  const earliest = earliestDay(objective, cycle);
+  res.json({ success: true, entries: data.map((e) => ({ ...e, person: profiles[e.user_id] || null, can_delete: e.day >= earliest && (all || e.created_by === req.user.id) })) });
+});
+
+// DELETE /okrs/entries/:entryId: a mistake, while its time is not over.
+exports.deleteEntry = handler('Could not take this back.', async (req, res) => {
+  const entry = await findInCompany('goal_entries', req.params.entryId, req.company.id);
+  if (!entry) return notFound(res, 'That amount');
+  const chain = await loadKeyResultChain(req, res, entry.key_result_id);
+  if (!chain) return;
+  const { keyResult, objective, cycle } = chain;
+  const ctx = await getContext(req);
+  const runs = objective.owner_id === req.user.id || canManageObjective(ctx, objective, await memberDepartment(req, objective.owner_id));
+  if (!runs && entry.created_by !== req.user.id) return bad(res, 'You can only take back your own.', 403);
+  const block = mutationBlock(ctx, cycle, objective);
+  if (block) return bad(res, block, 403);
+  if (entry.day < earliestDay(objective, cycle)) return bad(res, 'That time is over. Its numbers no longer change.', 409);
+  const { error } = await supabaseAdmin.from('goal_entries').delete().eq('id', entry.id).eq('company_id', req.company.id);
+  if (error) throw error;
+  await logActivity(req, 'OKR_AMOUNT_REMOVED', `${keyResult.title}: ${Number(entry.amount)}`);
   res.json({ success: true });
 });
 
@@ -439,6 +658,7 @@ exports.createCheckin = handler('Failed to record the check-in.', async (req, re
   if (!canCheckin(ctx, keyResult, objective, await memberDepartment(req, objective.owner_id))) {
     return bad(res, 'You do not have permission to check in on this key result.', 403);
   }
+  if (keyResult.source !== 'CHECKIN') return bad(res, 'This number fills itself.');
   const block = mutationBlock(ctx, cycle, objective);
   if (block) return bad(res, block, 403);
 
@@ -447,25 +667,17 @@ exports.createCheckin = handler('Failed to record the check-in.', async (req, re
   if (body.note !== undefined && body.note !== null && (typeof body.note !== 'string' || body.note.trim().length > 2000)) return bad(res, 'Note must be text of at most 2000 characters.');
   if (body.confidence !== undefined && body.confidence !== null && !['ON_TRACK', 'AT_RISK', 'OFF_TRACK'].includes(body.confidence)) return bad(res, 'Confidence must be ON_TRACK, AT_RISK or OFF_TRACK.');
 
-  const before = await objectiveProgressOne(req.company.id, objective.id);
+  const before = await standing(req.company.id, objective);
   const { data, error } = await supabaseAdmin.from('okr_checkins').insert({
     company_id: req.company.id, key_result_id: keyResult.id, user_id: req.user.id, value: v.value,
     note: typeof body.note === 'string' ? (body.note.trim() || null) : null, confidence: body.confidence ?? null,
   }).select().single();
   if (error) throw error;
 
-  const { data: kr } = await supabaseAdmin.from('key_results').select('*').eq('id', keyResult.id).single();
-  const { data: krProgress } = await supabaseAdmin.from('key_result_progress').select('achieved_pct, progress_pct').eq('key_result_id', keyResult.id).single();
-  const after = await objectiveProgressOne(req.company.id, objective.id);
-
-  // D15: tell the objective's owner when it slips into AT_RISK or OFF_TRACK.
-  if (after && ['AT_RISK', 'OFF_TRACK'].includes(after.health) && before?.health !== after.health) {
-    await notify(req, objective.owner_id, 'Goal needs attention',
-      `"${objective.title}" is now ${after.health === 'AT_RISK' ? 'at risk' : 'off track'} (${Math.round(after.progress_pct)}% done, ${Math.round(after.elapsed_pct)}% of the time gone).`,
-      `/okrs/${objective.id}`);
-  }
+  const after = await standing(req.company.id, objective);
+  await tellOwner(req, before, after);
   await logActivity(req, 'OKR_CHECKIN', `${keyResult.title}: ${v.value}`);
-  res.status(201).json({ success: true, checkin: data, keyResult: { ...kr, progress: krProgress || null }, objectiveProgress: after || null });
+  res.status(201).json({ success: true, checkin: data, keyResult: shown(after.keyResults.find((k) => k.id === keyResult.id)), objectiveProgress: after.progress });
 });
 
 exports.listCheckins = handler('Failed to load check-ins.', async (req, res) => {
@@ -483,30 +695,75 @@ exports.getMine = handler('Failed to load your OKRs.', async (req, res) => {
   const { cycle } = req.query;
   if (cycle !== undefined && !isUuid(cycle)) return bad(res, 'Invalid cycle.');
 
-  let cycleIds;
-  if (cycle) cycleIds = [cycle];
-  else {
-    const { data: active, error } = await supabaseAdmin.from('okr_cycles').select('id').eq('company_id', req.company.id).eq('status', 'ACTIVE');
+  const mine = (table, column, columns = '*') => supabaseAdmin.from(table).select(columns).eq('company_id', req.company.id).eq(column, req.user.id).limit(LIST_LIMIT);
+  const results = await Promise.all([mine('objectives', 'owner_id', 'id'), mine('key_results', 'owner_id', 'id, objective_id'), mine('goal_shares', 'user_id', 'key_result_id')]);
+  const failed = results.find((r) => r.error);
+  if (failed) throw failed.error;
+  const [owned, ownResults, parts] = results.map((r) => r.data);
+  const missing = parts.map((x) => x.key_result_id).filter((id) => !ownResults.some((k) => k.id === id));
+  if (missing.length) {
+    const { data, error } = await supabaseAdmin.from('key_results').select('id, objective_id').in('id', missing);
     if (error) throw error;
-    cycleIds = (active || []).map((c) => c.id);
+    ownResults.push(...data);
   }
-  if (cycleIds.length === 0) return res.json({ success: true, objectives: [], keyResults: [] });
+  const ids = [...new Set([...owned.map((o) => o.id), ...ownResults.map((k) => k.objective_id)])];
+  if (!ids.length) return res.json({ success: true, objectives: [], keyResults: [] });
+  let q = supabaseAdmin.from('objectives').select('*').eq('company_id', req.company.id).in('id', ids).neq('status', 'ARCHIVED').order('created_at', { ascending: true });
+  if (cycle) q = q.eq('cycle_id', cycle);
+  const { data: objectives, error } = await q;
+  if (error) throw error;
+  const goals = (await withNumbers(req.company.id, objectives)).filter((g) => cycle || !g.over);
 
-  const { data: objectives, error: oerr } = await supabaseAdmin.from('objectives').select('*').eq('company_id', req.company.id).eq('owner_id', req.user.id).in('cycle_id', cycleIds).neq('status', 'ARCHIVED').order('created_at', { ascending: true }).limit(LIST_LIMIT);
-  if (oerr) throw oerr;
-  const { data: owned, error: kerr } = await supabaseAdmin.from('key_results').select('*, objectives!inner(id, title, level, cycle_id, status)').eq('company_id', req.company.id).eq('owner_id', req.user.id).in('objectives.cycle_id', cycleIds).neq('objectives.status', 'ARCHIVED').limit(LIST_LIMIT);
-  if (kerr) throw kerr;
-  const { data: kprog, error: perr } = await supabaseAdmin.from('key_result_progress').select('key_result_id, achieved_pct, progress_pct').eq('company_id', req.company.id);
-  if (perr) throw perr;
-  const byKr = Object.fromEntries((kprog || []).map((p) => [p.key_result_id, p]));
-  const [progress, lastByKr] = await Promise.all([
-    progressFor(req.company.id, cycle || null),
-    lastCheckins((owned || []).map((k) => k.id)),
-  ]);
-
+  const keyResults = goals.flatMap((g) => g.keyResults.filter((k) => ownResults.some((o) => o.id === k.id)).map((k) => ({
+    ...shown(k), share: shareOf(k, req.user.id), period: g.period,
+    objective: { id: g.id, title: g.title, level: g.level, cycle_id: g.cycle_id, status: g.status, repeats: g.repeats },
+    canAdd: k.source === 'ENTRIES', canCheckin: k.source === 'CHECKIN',
+  })));
+  const lastByKr = await lastCheckins(keyResults.filter((k) => k.source === 'CHECKIN').map((k) => k.id));
   res.json({
     success: true,
-    objectives: (objectives || []).map((o) => ({ ...o, progress: progress[o.id] || null })),
-    keyResults: (owned || []).map(({ objectives: obj, ...k }) => ({ ...k, objective: obj, progress: byKr[k.id] || null, last_checkin_at: lastByKr[k.id] ?? null })),
+    objectives: goals.filter((g) => g.owner_id === req.user.id).map((g) => ({ ...g, keyResults: g.keyResults.map(shown) })),
+    keyResults: keyResults.map((k) => ({ ...k, last_checkin_at: lastByKr[k.id] ?? null })),
   });
+});
+
+// ---------------------------------------------------------------- ready-made start
+
+/** Goals and checklists somebody chose from the ready-made ones, after changing what they wanted (docs/business-templates.md). */
+const MAX_START = 20;
+exports.start = handler('Could not set this up. Try again.', async (req, res) => {
+  const { goals = [], checklists = [] } = req.body || {};
+  if (!Array.isArray(goals) || !Array.isArray(checklists) || !(goals.length + checklists.length) || goals.length > MAX_START || checklists.length > MAX_START) return bad(res, 'Choose at least one thing to start with.');
+  if (checklists.length && !can(req, 'TASKS_GIVE')) return bad(res, 'You do not have permission to add checklists.', 403);
+  const lists = checklists.map(readList);
+  const wrong = lists.find((l) => l.error);
+  if (wrong) return bad(res, wrong.error);
+
+  const { data: existing, error } = await supabaseAdmin.from('checklists').select('name').eq('company_id', req.company.id);
+  if (error) throw error;
+  const fresh = lists.map((l) => l.value).filter((l) => !existing.some((e) => e.name.toLowerCase() === l.name.toLowerCase()));
+  if (existing.length + fresh.length > MAX_LISTS) return bad(res, `A company can have up to ${MAX_LISTS} checklists.`);
+
+  const ctx = await getContext(req);
+  const made = [];
+  let problem = null;
+  for (const goal of goals) {
+    const { goal: saved, error: refused } = await makeGoal(req, { ...goal, status: 'ACTIVE' }, ctx);
+    if (refused) { problem = `${goal?.title || 'A goal'}: ${refused}`; break; }
+    made.push(saved);
+  }
+  if (!problem && fresh.length) {
+    const { error: lerr } = await supabaseAdmin.from('checklists').insert(fresh.map((l) => ({ ...l, company_id: req.company.id, created_by: req.user.id })));
+    if (lerr) throw lerr;
+  }
+  if (problem) {
+    // All or nothing: a second try must not make the first ones twice.
+    const ids = made.map((g) => g.id);
+    if (ids.length) {
+      const gone = [await supabaseAdmin.from('key_results').delete().in('objective_id', ids), await supabaseAdmin.from('objectives').delete().in('id', ids)].find((r) => r.error);
+      if (gone) throw gone.error;
+    }
+    return bad(res, problem);
+  }
+  res.status(201).json({ success: true, goals: made.length, checklists: fresh.length });
 });

@@ -91,13 +91,13 @@ test('objective field validation', () => {
 
 test('key result validation by type', () => {
   const k = (body, type) => validateKeyResultFields(body, { partial: false, type });
-  assert.deepEqual(k({ title: 'T', target_value: 100 }, 'NUMERIC').value, { title: 'T', start_value: 0, target_value: 100 });
+  assert.deepEqual(k({ title: 'T', target_value: 100 }, 'NUMERIC').value, { title: 'T', source: 'CHECKIN', aim: 'REACH', start_value: 0, target_value: 100 });
   assert.match(k({ title: 'T' }, 'NUMERIC').error, /Target/);
   assert.match(k({ title: 'T', start_value: 5, target_value: 5 }, 'NUMERIC').error, /differ/);
   assert.equal(k({ title: 'T', start_value: 8, target_value: 4 }, 'NUMERIC').value.target_value, 4, 'decreasing targets are allowed');
-  assert.deepEqual(k({ title: 'T' }, 'PERCENT').value, { title: 'T', start_value: 0, target_value: 100 });
+  assert.deepEqual(k({ title: 'T' }, 'PERCENT').value, { title: 'T', source: 'CHECKIN', aim: 'REACH', start_value: 0, target_value: 100 });
   assert.match(k({ title: 'T', target_value: 150 }, 'PERCENT').error, /0 and 100/);
-  assert.deepEqual(k({ title: 'T', start_value: 9, target_value: 9 }, 'BINARY').value, { title: 'T', start_value: 0, target_value: 1 }, 'binary shape is fixed');
+  assert.deepEqual(k({ title: 'T', start_value: 9, target_value: 9 }, 'BINARY').value, { title: 'T', source: 'CHECKIN', aim: 'REACH', start_value: 0, target_value: 1 }, 'binary shape is fixed');
   assert.match(k({ title: 'T', target_value: 1e12 }, 'NUMERIC').error, /large/);
   assert.match(k({ title: 'T', target_value: 'abc' }, 'NUMERIC').error, /number/);
   assert.match(k({ title: 'T', target_value: true }, 'NUMERIC').error, /number/);

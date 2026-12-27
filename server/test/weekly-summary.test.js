@@ -44,6 +44,7 @@ const query = (table) => {
     in: (k, v) => filter((r) => v.includes(r[k])),
     gte: (k, v) => filter((r) => r[k] && time(r[k]) >= time(v)),
     lt: (k, v) => filter((r) => r[k] && time(r[k]) < time(v)),
+    maybeSingle: () => ({ then: (ok, fail) => Promise.resolve().then(() => ({ data: run().data[0] || null, error: null })).then(ok, fail) }),
     or: (text) => filter(orFilter(text)),
     insert: (p) => { action = 'insert'; payload = p; return b; },
     update: (p) => { action = 'update'; payload = p; return b; },
@@ -52,7 +53,11 @@ const query = (table) => {
   return b;
 };
 const supabasePath = require.resolve('../config/supabase');
-require.cache[supabasePath] = { id: supabasePath, filename: supabasePath, loaded: true, exports: { supabaseAdmin: { from: query } } };
+require.cache[supabasePath] = { id: supabasePath, filename: supabasePath, loaded: true, exports: { supabaseAdmin: { from: query, rpc: async (name, { p_from: from }) => {
+  assert.equal(name, 'goal_numbers');
+  const day = (at) => new Date(Date.parse(at) + 5.5 * 3600000).toISOString().slice(0, 10);
+  return { data: { tasks: [], answers: [], entries: [], work: [], checkins: db.okr_checkins.map((c) => ({ kr: c.key_result_id, day: day(c.created_at), value: c.value })).filter((c) => c.day >= from) }, error: null };
+} } } };
 
 const { weeklySummary, inShort } = require('../utils/weekly-summary');
 const { sendWeeklySummaries } = require('../jobs/company-alerts');
@@ -71,7 +76,7 @@ test.beforeEach(() => {
     company_members: [['own', 'OWNER'], ['adm', 'ADMIN'], ['man', 'MANAGER'], ['ana', 'EMPLOYEE'], ['left', 'MANAGER', 'REMOVED']]
       .map(([user_id, role, status = 'ACTIVE']) => ({ company_id: 'c', user_id, role, status })),
     profiles: [{ id: 'ana', name: 'Ana' }, { id: 'ben', name: 'Ben' }],
-    tasks: [], notifications: [], okr_cycles: [], objectives: [], objective_progress: [], key_results: [], okr_checkins: [],
+    tasks: [], notifications: [], okr_cycles: [], objectives: [], holidays: [], leave_rules: [], key_results: [], okr_checkins: [],
   });
 });
 
@@ -98,23 +103,22 @@ test('finished work counts from Monday to Sunday in India time', async () => {
   assert.deepEqual([s.doneCount, s.doneBefore, s.week], [3, 1, { start: '2026-12-21', end: '2026-12-27' }]);
 });
 
-const goal = (id, health, more) => {
-  db.objectives.push({ id, title: id, company_id: 'c', cycle_id: 'q4', status: 'ACTIVE', owner_id: 'ana', created_at: '2026-10-01T00:00:00Z', ...more });
-  db.objective_progress.push({ objective_id: id, company_id: 'c', cycle_id: 'q4', health, progress_pct: 50 });
-};
+const goal = (id, more) => db.objectives.push({ id, title: id, company_id: 'c', cycle_id: 'q4', level: 'COMPANY', status: 'ACTIVE', owner_id: 'ana', created_at: '2026-10-01T00:00:00Z', ...more });
 
 test('goals come worst first, with how far they moved', async () => {
   db.okr_cycles = [{ id: 'q1', company_id: 'c', status: 'ACTIVE', start_date: '2027-01-01', end_date: '2027-03-31' }, { id: 'q4', company_id: 'c', status: 'ACTIVE', start_date: '2026-10-01', end_date: '2026-12-31' }];
-  goal('fine', 'ON_TRACK'); goal('bad', 'OFF_TRACK'); goal('empty', null); goal('risk', 'AT_RISK'); goal('draft', 'OFF_TRACK', { status: 'DRAFT' });
-  const kr = (id, objective_id, weight, current_value, start_value = 0, target_value = 100) => db.key_results.push({ id, objective_id, company_id: 'c', weight, start_value, target_value, current_value });
-  kr('k1', 'fine', 3, 60); kr('k2', 'fine', 1, 10); kr('k3', 'risk', 1, 40, 50, 0); kr('k4', 'bad', 1, 5);
+  // 96% of the cycle is gone on 28 December: 60 of 62.5 needed is fine, 75% of the way is a little off, 5% is not.
+  goal('fine'); goal('bad'); goal('empty'); goal('risk'); goal('draft', { status: 'DRAFT' }); goal('next', { cycle_id: 'q1' });
+  goal('over', { cycle_id: null, start_date: '2026-11-01', end_date: '2026-11-30' });
+  const kr = (id, objective_id, weight, current_value, start_value = 0, target_value = 100) => db.key_results.push({ id, objective_id, company_id: 'c', weight, start_value, target_value, current_value, type: 'NUMERIC', aim: 'REACH', source: 'CHECKIN', past_targets: [] });
+  kr('k1', 'fine', 3, 60, 0, 62.5); kr('k2', 'fine', 1, 95); kr('k3', 'risk', 1, 12.5, 50, 0); kr('k4', 'bad', 1, 5);
   const checkin = (key_result_id, value, created_at) => db.okr_checkins.push({ key_result_id, company_id: 'c', value, created_at });
   checkin('k1', 30, '2026-12-01T10:00:00Z'); checkin('k1', 40, '2026-12-18T10:00:00Z'); checkin('k1', 60, '2026-12-22T10:00:00Z');
-  checkin('k3', 40, '2026-12-23T10:00:00Z'); // the first one, counted from its start of 50 down to 0
+  checkin('k3', 12.5, '2026-12-23T10:00:00Z'); // the first one, counted from its start of 50 down to 0
   checkin('k4', 5, '2026-12-10T10:00:00Z');
   const s = await weeklySummary('c', MONDAY);
-  assert.deepEqual(s.goals.map((g) => [g.id, g.moved, g.updated]), [['bad', 0, false], ['risk', 20, true], ['fine', 15, true], ['empty', 0, false]]);
-  assert.deepEqual([s.cycle.id, s.goalCount, s.behindCount, s.goals[0].owner.name], ['q4', 3, 2, 'Ana']);
+  assert.deepEqual(s.goals.map((g) => [g.id, g.moved, g.updated]), [['bad', 0, false], ['risk', 75, true], ['fine', 48, true], ['empty', 0, false]]);
+  assert.deepEqual([s.goalCount, s.behindCount, s.goals[0].owner.name], [3, 2, 'Ana']);
   assert.equal(inShort(s), '2 of 3 goals behind. Nothing late. 0 tasks finished.');
 });
 
