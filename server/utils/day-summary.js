@@ -4,6 +4,7 @@ const { supabaseAdmin } = require('../config/supabase');
 const { clock, dayOf, addDays, startOf } = require('./clock');
 const { photosOf } = require('./photos');
 const { doneAt } = require('./weekly-summary');
+const { withNumbers } = require('./goal-numbers');
 
 const LOOK_BACK_DAYS = 30;
 const PHOTOS_SHOWN = 12;
@@ -31,6 +32,20 @@ const finishedOn = async (companyId, day) => {
     ...approved.map((task) => ({ task, at: doneAt(task) })).filter(({ at }) => at < to),
     ...waiting.map((task) => ({ task, at: new Date(task.submitted_at) })),
   ].sort((a, b) => b.at - a.at);
+};
+
+/** What today asked for and what came in, for the goals of the whole company: [{ id, title, unit, done, target, people }]. */
+const goalsToday = async (companyId, now = new Date()) => {
+  const goals = await read(supabaseAdmin.from('objectives').select('*').eq('company_id', companyId).eq('level', 'COMPANY').eq('status', 'ACTIVE')
+    .order('created_at', { ascending: true }));
+  const numbers = (await withNumbers(companyId, goals, { now })).filter((g) => !g.over && !g.waits)
+    .flatMap((goal) => goal.keyResults.filter((k) => k.today).map((k) => ({ goal, k })));
+  const ids = [...new Set(numbers.flatMap(({ k }) => k.shares.map((s) => s.user_id)))];
+  const profiles = ids.length ? await read(supabaseAdmin.from('profiles').select('id, name, avatar_url').in('id', ids)) : [];
+  return numbers.map(({ goal, k }) => ({
+    id: k.id, goal_id: goal.id, title: goal.keyResults.length > 1 ? k.title : goal.title, unit: k.unit, type: k.type, ...k.today,
+    people: k.shares.filter((s) => s.today).map((s) => ({ person: profiles.find((p) => p.id === s.user_id) || null, health: s.health, ...s.today })),
+  }));
 };
 
 const daySummary = async (companyId, now = new Date(), day = clock(now).today) => {
@@ -106,16 +121,33 @@ const withPhotos = async (summary) => {
   };
 };
 
-/** The day in one line, or null when nobody was in and nothing was finished. */
-const inShort = ({ finished, left, people, inCount, holiday }) => {
-  if (!finished.length && !inCount) return null;
+const amount = (unit, value) => {
+  const money = /^[$₹€£]$/.test(unit || '');
+  const text = Math.abs(Math.round(value)).toLocaleString(unit === '$' || unit === '€' || unit === '£' ? 'en-US' : 'en-IN');
+  return `${value < 0 ? '-' : ''}${money ? unit : ''}${text}${unit && !money ? ` ${unit}` : ''}`;
+};
+/** The first goal that asked something of today, as it stands at the end of the day, and who is behind with it. */
+const goalLine = (goals) => {
+  if (!goals.length) return null;
+  const goal = goals.find((g) => g.done) || goals[0];
+  const behind = goal.people.filter((p) => p.health === 'OFF_TRACK');
+  return [
+    `${goal.title}: ${amount(goal.unit, goal.done)} today, ${goal.done >= goal.target ? 'target reached' : `the target was ${amount(goal.unit, Math.ceil(goal.target))}`}`,
+    behind.length === 1 && behind[0].person ? `${behind[0].person.name} is behind` : behind.length > 1 && `${behind.length} people are behind`,
+  ].filter(Boolean).join('. ');
+};
+
+/** The day in one line, or null when nobody was in, nothing was finished and nothing came in for a goal. */
+const inShort = ({ finished, left, people, inCount, holiday, goals = [] }) => {
+  if (!finished.length && !inCount && !goals.some((g) => g.done)) return null;
   const stuck = left.filter((t) => t.stuck_reason).length;
   const waiting = finished.filter((t) => t.waiting).length;
   return [
+    goalLine(goals),
     `${finished.length} ${finished.length === 1 ? 'task' : 'tasks'} finished${waiting ? `, ${waiting} to approve` : ''}`,
     left.length ? `${left.length} not finished${stuck ? `, ${stuck} stuck` : ''}` : 'Nothing left over',
     holiday ? `Closed for ${holiday}, ${inCount} in` : `${inCount} of ${people.length} ${people.length === 1 ? 'person was' : 'people were'} in`,
-  ].join('. ').concat('.');
+  ].filter(Boolean).join('. ').concat('.');
 };
 
-module.exports = { daySummary, withPhotos, inShort, LOOK_BACK_DAYS };
+module.exports = { daySummary, goalsToday, withPhotos, inShort, LOOK_BACK_DAYS };

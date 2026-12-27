@@ -96,6 +96,11 @@ const sendWeeklySummaries = companyAlert({
   },
 });
 
+const dayInShort = async (company, now) => {
+  const [summary, goals] = await Promise.all([day.daySummary(company.id, now), hasFeature(company, 'GOALS') ? day.goalsToday(company.id, now) : []]);
+  return day.inShort({ ...summary, goals });
+};
+
 /** Every evening from 19:00: how the day went (docs/day-summary.md). */
 const sendDaySummaries = companyAlert({
   name: 'day_summary',
@@ -105,7 +110,7 @@ const sendDaySummaries = companyAlert({
   until: 22,
   type: 'DAY_SUMMARY',
   link: '/dashboard/day',
-  write: async (company, now) => ({ title: `Today at ${company.name}`, message: day.inShort(await day.daySummary(company.id, now)) }),
+  write: async (company, now) => ({ title: `Today at ${company.name}`, message: await dayInShort(company, now) }),
 });
 
 module.exports = { sendWeeklySummaries, sendDaySummaries };

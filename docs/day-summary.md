@@ -4,6 +4,7 @@
 
 | Part | What it counts |
 | --- | --- |
+| Goals today | What today asks for and what came in, for goals of the whole company, with each person's part (docs/goals.md). Only for today |
 | Finished | Tasks approved that day, and tasks sent that day that still wait for approval. With the newest After photo |
 | Not finished | Not completed and not sent, and due by today, or stuck. "Move to tomorrow" changes the due date, and the person is told |
 | Who was in | Active members: marked present, on approved leave, or not marked |
@@ -19,7 +20,8 @@ open on that day is not recorded, so it is not shown.
 ## The evening alert
 
 Owners and admins get one notification between 19:00 and 22:00 India time, and a phone alert when they turned alerts
-on. A company where nobody was in and nothing was finished gets none, so days off stay quiet. On a holiday
+on. It starts with the first goal of the company that asked
+something of today, and says who is behind with it. A company where nobody was in and nothing was finished or added gets none, so days off stay quiet. On a holiday
 (docs/holidays.md) the page, the alert and the WhatsApp message say so.
 `companies.day_summary_on` (migration 32) makes sure a day is told once. `server/jobs/company-alerts.js` sends this and
 the Monday summary (docs/weekly-summary.md), and `server/utils/day-summary.js` counts.

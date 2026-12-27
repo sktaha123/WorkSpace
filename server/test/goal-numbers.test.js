@@ -15,7 +15,7 @@ const query = (table) => {
 const supabasePath = require.resolve('../config/supabase');
 require.cache[supabasePath] = { id: supabasePath, filename: supabasePath, loaded: true, exports: { supabaseAdmin: { from: query, rpc: async () => ({ data: { tasks: [], answers: [], entries: [], checkins: [], work: [], ...db.facts }, error: null }) } } };
 
-const { repeatPeriod, periodOf, earlierPeriods, targetOn, paceOf, judge, summarise } = require('../utils/goal-math');
+const { repeatPeriod, periodOf, earlierPeriods, targetOn, paceOf, todayOf, judge, summarise } = require('../utils/goal-math');
 const { withNumbers } = require('../utils/goal-numbers');
 const { validateKeyResultFields, validateTime, validateShares, validateEntry, canAdd } = require('../utils/okr');
 
@@ -41,11 +41,29 @@ test('a goal has its own dates, or those of its cycle', () => {
 test('the example: 1,20,000 of 3,00,000 after half the days', () => {
   const rules = { saturday_off: false };
   const pace = paceOf(goal({ start_date: '2027-03-01' }), { start: '2027-03-01', end: '2027-03-30' }, '2027-03-16', { rules });
-  assert.deepEqual(pace, { total: 26, gone: 13, left: 13, ended: false, elapsed: 50 }); // Sundays do not count
+  assert.deepEqual(pace, { total: 26, gone: 13, left: 13, works: true, ended: false, elapsed: 50 }); // Sundays do not count
   const p = judge(kr(), 120000, pace);
   assert.deepEqual([p.progress_pct, p.expected, p.need_per_day, p.forecast, p.health], [40, 150000, 13846.15, 240000, 'AT_RISK']);
   assert.equal(judge(kr(), 135000, pace).health, 'ON_TRACK');
   assert.equal(judge(kr(), 104000, pace).health, 'OFF_TRACK');
+});
+
+test('today asks for what was missing this morning', () => {
+  const pace = paceOf(goal({ start_date: '2027-03-01' }), { start: '2027-03-01', end: '2027-03-30' }, '2027-03-16', { rules: { saturday_off: false } });
+  assert.deepEqual(todayOf(300000, 130000, 10000, pace), { done: 10000, target: 13846.15 }, 'adding does not lower what today asks');
+  assert.equal(todayOf(300000, 305000, 0, pace), null, 'reached before today');
+  assert.ok(todayOf(300000, 305000, 9000, pace), 'reached today');
+  const sunday = paceOf(goal(), { start: '2027-03-01', end: '2027-03-31' }, '2027-03-14', { rules: { saturday_off: false } });
+  assert.equal(todayOf(300000, 0, 0, sunday), null, 'a day off asks for nothing');
+});
+
+test('a goal says what today asks of everyone and of each person', async () => {
+  db.goal_shares = [{ key_result_id: 'k', user_id: 'r', target: '100000' }, { key_result_id: 'k', user_id: 's', target: null }];
+  db.facts = { entries: [{ kr: 'k', day: '2027-03-02', person: 'r', amount: 20000 }, { kr: 'k', day: '2027-03-16', person: 'r', amount: 5000 }] };
+  const [{ keyResults: [k] }] = await withNumbers('c', [goal()], { now: NOW });
+  assert.equal(k.today.done, 5000);
+  assert.ok(k.today.target > k.shares[0].today.target && k.shares[0].today.done === 5000);
+  assert.equal(k.shares[1].today, null);
 });
 
 test('holidays do not count, and a goal made late is held only to the days it had', () => {

@@ -11,7 +11,7 @@ import StaffHome from '../components/home/StaffHome';
 import CustomerAnswers from '../components/home/CustomerAnswers';
 import StuckList from '../components/home/StuckList';
 import { MySuggestions, SuggestionList } from '../components/home/Suggestions';
-import { dayKey, dayNote, doNext, doneToday, closedDays, loadHome, openHome, stuckTasks, mergeHome, myNumbers, HOME_AREAS } from '../components/home/homeData';
+import { dayKey, dayNote, doNext, doneToday, closedDays, loadHome, openHome, stuckTasks, mergeHome, myNumbers, todayTargets, HOME_AREAS } from '../components/home/homeData';
 
 /** Home for an employee: their tasks, their projects, their day. Nothing to set up or manage. */
 export default function EmployeeHome() {
@@ -49,7 +49,8 @@ export default function EmployeeHome() {
   const inReview = mine && mine.filter((t) => t.status === 'REVIEW').length;
   const myLog = (data.attendance || []).find((l) => l.user_id === user?.id && l.date === workToday());
   const closed = closedDays(data.holidays, today);
-  const numbers = myNumbers(data).slice(0, 5);
+  const targets = todayTargets(data, false);
+  const numbers = myNumbers(data, targets).slice(0, 5);
 
   const title = `${greeting}${firstName ? `, ${firstName}` : ''}`;
   const finished = doneToday(data.tasks, user?.id, today);
@@ -62,7 +63,7 @@ export default function EmployeeHome() {
   if (!leadsDepartment) {
     return (
       <>
-        <StaffHome numbers={numbers} title={title} note={note} companyId={companyId} items={items} inReview={inReview || 0} tasksFailed={data.tasks === null} day={day} suggest={suggest} onChanged={refresh} onCheckin={setCheckinFor} projects={has('PROJECTS') ? data.projects : undefined} />
+        <StaffHome targets={targets} numbers={numbers} title={title} note={note} companyId={companyId} items={items} inReview={inReview || 0} tasksFailed={data.tasks === null} day={day} suggest={suggest} onChanged={refresh} onCheckin={setCheckinFor} projects={has('PROJECTS') ? data.projects : undefined} />
         {checkin}
       </>
     );
@@ -72,13 +73,13 @@ export default function EmployeeHome() {
       <HomeScreen
         title={title}
         note={note}
-
         day={day}
         stuck={stuckList}
         items={items}
         tasksFailed={data.tasks === null}
         onCheckin={setCheckinFor}
         projects={has('PROJECTS') ? data.projects : undefined}
+        targets={targets}
         keyResults={numbers}
       />
       {checkin}

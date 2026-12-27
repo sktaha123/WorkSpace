@@ -14,7 +14,7 @@ import HomeScreen from '../components/home/HomeScreen';
 import CustomerAnswers from '../components/home/CustomerAnswers';
 import StuckList from '../components/home/StuckList';
 import { SuggestionList } from '../components/home/Suggestions';
-import { dayKey, dayNote, doNext, doneToday, closedDays, loadHome, openHome, myProjects, plural, stuckTasks, mergeHome, HOME_AREAS } from '../components/home/homeData';
+import { dayKey, dayNote, doNext, doneToday, closedDays, loadHome, openHome, myProjects, plural, stuckTasks, mergeHome, todayTargets, HOME_AREAS } from '../components/home/homeData';
 import EmployeeHome from './EmployeeHome';
 
 const EVENING = 17; // from this hour Home offers the day at a glance
@@ -117,6 +117,7 @@ function ManagerHome() {
         tasksFailed={data.tasks === null}
         onCheckin={setCheckinFor}
         projects={has('PROJECTS') ? myProjects(data.projects, user?.id) : undefined}
+        targets={todayTargets(data, true)}
         goals={goals ? data.objectives && companyGoals : undefined}
         team={data.members !== null && data.attendance !== null && members.map((m) => {
           const log = todayLogs.find((l) => l.user_id === m.user_id);

@@ -105,6 +105,11 @@ export const needText = (kr, need = kr.progress?.need_per_day) => {
   const whole = need >= 10 ? Math.ceil(need) : Math.ceil(need * 10) / 10;
   return `${formatValue(kr, whole)} a day`;
 };
+/** What came in today and what today asks for, in words, and how much of it is there. The target is rounded up. */
+export const todayAmounts = (kr, today) => {
+  const target = Math.ceil(today.target);
+  return { done: formatValue(kr, today.done), target: formatValue(kr, target), reached: today.done >= today.target, share: Math.max(0, Math.min(100, (today.done / target) * 100)) };
+};
 /** The large figure of a goal: how far it is, or for a level to keep, where it stands. */
 export function goalFigure(goal) {
   const numbers = goal.keyResults || [];

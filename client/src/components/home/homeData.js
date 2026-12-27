@@ -12,6 +12,8 @@ import { GoalsIcon, LeaveIcon, ReviewIcon, TasksIcon } from '../Icons';
 const PRIORITY_RANK = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
 export const DO_NEXT_LIMIT = 8;
 
+const FEW_TARGETS = 3;
+
 export const dayKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 export const timeOf = (value) => (value ? new Date(value).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '');
 export const plural = (count, one, many) => `${count} ${count === 1 ? one : many}`;
@@ -114,8 +116,22 @@ export function doNext(data, userId, leads, today) {
   return items.sort((a, b) => a.rank - b.rank || a.sort.localeCompare(b.sort));
 }
 
-/** The numbers this person can add to or update, their own part first. */
-export const myNumbers = (data) => (data.keyResults || []).filter((kr) => kr.canAdd || kr.canCheckin)
+/**
+ * What today asks for, at most three. Whoever runs the company sees its goals as a whole, everyone else their own part.
+ */
+export function todayTargets(data, runsCompany) {
+  const mine = data.keyResults || [];
+  const row = (keyResult, goal, today) => ({ key: keyResult.id, title: goal.title, to: `/okrs/${goal.id}`, keyResult, today });
+  const whole = runsCompany ? (data.objectives || []).filter((g) => g.level === 'COMPANY' && g.status === 'ACTIVE')
+    .flatMap((g) => (g.keyResults || []).filter((k) => k.today).map((k) => row({ ...k, canAdd: mine.some((m) => m.id === k.id && m.canAdd) }, g, k.today))) : [];
+  // Someone with a part in a goal is asked for that part only.
+  const own = mine.filter((k) => k.objective.status === 'ACTIVE' && !whole.some((w) => w.key === k.id))
+    .map((k) => row(k, k.objective, k.share ? k.share.today : k.today)).filter((r) => r.today);
+  return [...whole, ...own].slice(0, FEW_TARGETS);
+}
+
+/** The numbers this person can add to or update, their own part first, without those of today's target. */
+export const myNumbers = (data, targets = []) => (data.keyResults || []).filter((kr) => (kr.canAdd || kr.canCheckin) && !targets.some((t) => t.key === kr.id))
   .sort((a, b) => Boolean(b.share) - Boolean(a.share)).map((keyResult) => ({ keyResult, note: myLine(keyResult) }));
 
 /** What this person finished or sent for review today: their part of the day that is done. */

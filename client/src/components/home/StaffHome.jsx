@@ -13,6 +13,7 @@ import StuckSheet from '../tasks/StuckSheet';
 import SendWork from '../photos/SendWork';
 import { CameraIcon } from '../Icons';
 import { Day, HomeFrame, KeyResults, Section, Standing } from './HomeScreen';
+import TodayTargets from './TodayTargets';
 import { useIsPhone } from '../../hooks/useIsPhone';
 
 const BIG = 'min-h-[54px] w-full !text-base lg:min-h-11 lg:w-auto lg:!px-6 lg:!text-sm'; // made for a thumb
@@ -110,7 +111,7 @@ function TaskRows({ tasks, onPick }) {
  * Home for people who only do the work (docs/staff-screen.md): one task with its buttons, then the rest of
  * today. `items` is the ordered list of homeData.js. Work without a hurry, projects and goals are a tap away; on a computer they stand beside it.
  */
-export default function StaffHome({ title, note, companyId, items, numbers, inReview, tasksFailed, day, suggest, onChanged, onCheckin, projects }) {
+export default function StaffHome({ title, note, companyId, items, targets, numbers, inReview, tasksFailed, day, suggest, onChanged, onCheckin, projects }) {
   const isPhone = useIsPhone();
   const [picked, setPicked] = useState(null);
   const [sending, setSending] = useState(null); // { task, before }
@@ -162,6 +163,7 @@ export default function StaffHome({ title, note, companyId, items, numbers, inRe
       side={!isPhone && <>{today}{suggest}{results}<Standing projects={projects} /></>}
     >
       {isPhone && today}
+      <TodayTargets targets={targets} onAdd={onCheckin} />
       {tasksFailed ? <p role="alert" className="text-sm text-fg-3">Your tasks did not load.</p> : (
         <>
           {now ? (
