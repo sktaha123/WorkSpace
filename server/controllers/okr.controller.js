@@ -9,6 +9,8 @@ const { workBehind } = require('../utils/goals');
 const { withNumbers, lastThirtyDays, SPLIT_SOURCES } = require('../utils/goal-numbers');
 const { periodOf } = require('../utils/goal-math');
 const { readList, MAX_LISTS } = require('./checklist.controller');
+const { readService, bringBack, MOST: MAX_SERVICES } = require('./service.controller');
+const { CURRENCIES, readStages, readFields } = require('../config/work');
 const { clock, addDays } = require('../utils/clock');
 const {
   LEVELS, OBJECTIVE_STATUSES, KR_TYPES, SOURCES,
@@ -729,11 +731,50 @@ exports.getMine = handler('Failed to load your OKRs.', async (req, res) => {
 
 // ---------------------------------------------------------------- ready-made start
 
-/** Goals and checklists somebody chose from the ready-made ones, after changing what they wanted (docs/business-templates.md). */
 const MAX_START = 20;
+const MAX_FIELDS = 10;
+
+/**
+ * Prices, steps and details of a ready-made start: { services, columns } to save, or { error }. Nothing that is there
+ * is replaced: steps only when the company has none of its own, details only with a new name.
+ */
+const readWork = ({ services = [], stages = null, taskFields = [], currency }, company) => {
+  if (!Array.isArray(services) || services.length > MAX_SERVICES || !Array.isArray(taskFields)) return { error: 'Those choices are not valid.' };
+  const priced = services.map((s) => readService(s || {}, { creating: true }));
+  const wrong = priced.find((s) => s.error);
+  if (wrong) return wrong;
+  const columns = {};
+  if (stages !== null && !company.stages) {
+    const read = readStages(stages);
+    if (read.error) return read;
+    if (read.value) columns.stages = read.value;
+  }
+  const have = company.task_fields || [];
+  const fresh = taskFields.filter((f) => !have.some((h) => h.name.toLowerCase() === String(f?.name).trim().toLowerCase()))
+    .map((f) => (have.some((h) => h.id === f?.id) ? { ...f, id: undefined } : f));
+  if (fresh.length) {
+    if (have.length + fresh.length > MAX_FIELDS) return { error: `A task can have up to ${MAX_FIELDS} details of its own.` };
+    const read = readFields([...have, ...fresh]);
+    if (read.error) return read;
+    columns.task_fields = read.value;
+  }
+  if (currency !== undefined && currency !== company.currency) {
+    if (!CURRENCIES.includes(currency)) return { error: 'Those choices are not valid.' };
+    columns.currency = currency;
+  }
+  return { services: priced.map((s) => s.value), columns, fields: fresh.length };
+};
+exports.readWork = readWork;
+
+/** Goals, checklists, prices, steps and details somebody chose from a ready-made start, after changing what they wanted (docs/business-templates.md). */
 exports.start = handler('Could not set this up. Try again.', async (req, res) => {
   const { goals = [], checklists = [] } = req.body || {};
-  if (!Array.isArray(goals) || !Array.isArray(checklists) || !(goals.length + checklists.length) || goals.length > MAX_START || checklists.length > MAX_START) return bad(res, 'Choose at least one thing to start with.');
+  if (!Array.isArray(goals) || !Array.isArray(checklists) || goals.length > MAX_START || checklists.length > MAX_LISTS) return bad(res, 'Choose at least one thing to start with.');
+  const work = readWork(req.body || {}, req.company);
+  if (work.error) return bad(res, work.error);
+  const changesWork = work.services.length + Object.keys(work.columns).length > 0;
+  if (!goals.length && !checklists.length && !changesWork) return bad(res, 'Choose at least one thing to start with.');
+  if (changesWork && !(can(req, 'WORK_SETUP') && can(req, 'PRICES_SEE'))) return bad(res, 'You do not have permission to set up prices and steps.', 403);
   if (checklists.length && !can(req, 'TASKS_GIVE')) return bad(res, 'You do not have permission to add checklists.', 403);
   const lists = checklists.map(readList);
   const wrong = lists.find((l) => l.error);
@@ -741,6 +782,12 @@ exports.start = handler('Could not set this up. Try again.', async (req, res) =>
 
   const { data: existing, error } = await supabaseAdmin.from('checklists').select('name').eq('company_id', req.company.id);
   if (error) throw error;
+  const { data: offered, error: serr } = await supabaseAdmin.from('services').select('id, name, active').eq('company_id', req.company.id);
+  if (serr) throw serr;
+  const known = new Map(offered.map((s) => [s.name.toLowerCase(), s]));
+  const newServices = work.services.filter((s, i, all) => !known.has(s.name.toLowerCase()) && all.findIndex((o) => o.name.toLowerCase() === s.name.toLowerCase()) === i);
+  const again = work.services.filter((s) => known.get(s.name.toLowerCase())?.active === false);
+  if (offered.length + newServices.length > MAX_SERVICES) return bad(res, `The price list can have up to ${MAX_SERVICES} lines.`);
   const fresh = lists.map((l) => l.value).filter((l) => !existing.some((e) => e.name.toLowerCase() === l.name.toLowerCase()));
   if (existing.length + fresh.length > MAX_LISTS) return bad(res, `A company can have up to ${MAX_LISTS} checklists.`);
 
@@ -765,5 +812,18 @@ exports.start = handler('Could not set this up. Try again.', async (req, res) =>
     }
     return bad(res, problem);
   }
-  res.status(201).json({ success: true, goals: made.length, checklists: fresh.length });
+  // Whatever fails from here is offered again on the same page, which leaves out what is there.
+  if (newServices.length) {
+    const { error: failedInsert } = await supabaseAdmin.from('services').insert(newServices.map((s) => ({ ...s, company_id: req.company.id, created_by: req.user.id })));
+    if (failedInsert) throw failedInsert;
+  }
+  for (const service of again) await bringBack(req.company.id, service);
+  if (Object.keys(work.columns).length) {
+    const { error: failedUpdate } = await supabaseAdmin.from('companies').update(work.columns).eq('id', req.company.id);
+    if (failedUpdate) throw failedUpdate;
+  }
+  res.status(201).json({
+    success: true, goals: made.length, checklists: fresh.length, services: newServices.length + again.length, fields: work.fields, stages: Boolean(work.columns.stages),
+    company: { id: req.company.id, currency: req.company.currency, stages: req.company.stages, task_fields: req.company.task_fields, ...work.columns },
+  });
 });

@@ -32,8 +32,12 @@ export const BUSINESSES = [
   { id: 'SALON', name: 'Salon or spa', text: 'Hair, beauty, massage', workplace: 'SHOP' },
   { id: 'REAL_ESTATE', name: 'Real estate', text: 'Selling and renting out property', workplace: 'CUSTOMER_SITES' },
   { id: 'REPAIR', name: 'Repair and service', text: 'AC, electrical, plumbing, cleaning, fitting', workplace: 'CUSTOMER_SITES' },
-  { id: 'SHOP', name: 'Shop or restaurant', text: 'Retail, café, kitchen, pharmacy', workplace: 'SHOP' },
-  { id: 'TEAM', name: 'Office or agency', text: 'Design, accounts, software, consulting', workplace: 'OFFICE' },
+  { id: 'INTERIORS', name: 'Interiors and building', text: 'Design, carpentry, painting, construction', workplace: 'CUSTOMER_SITES' },
+  { id: 'SHOP', name: 'Shop', text: 'Retail, pharmacy, showroom', workplace: 'SHOP' },
+  { id: 'RESTAURANT', name: 'Restaurant or café', text: 'Kitchen, tables, delivery, catering', workplace: 'SHOP' },
+  { id: 'FACTORY', name: 'Factory or workshop', text: 'Making, printing, packing', workplace: 'FACTORY' },
+  { id: 'AGENCY', name: 'Agency', text: 'Marketing, design, video, events', workplace: 'OFFICE' },
+  { id: 'TEAM', name: 'Office or team', text: 'Accounts, software, consulting', workplace: 'OFFICE' },
   { id: 'OTHER', name: 'Something else', text: 'You start empty and make your own' },
 ];
 

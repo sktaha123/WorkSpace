@@ -41,7 +41,9 @@ export default function CreateCompany({ first = false }) {
         toast.success('Company created');
         await refreshProfile();
         switchCompany(res.data.company);
-        if (business === 'OTHER') navigate('/dashboard');
+        // Without a ready-made start of ours, perhaps with one of their own.
+        const own = business === 'OTHER' ? await API.get(`/companies/${res.data.company.id}/templates`).then((r) => r.data.templates.length > 0, () => false) : true;
+        if (!own) navigate('/dashboard');
         else navigate('/setup/ready', { state: { first: true } });
       }
     } catch (err) {
