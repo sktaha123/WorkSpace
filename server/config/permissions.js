@@ -19,6 +19,8 @@ const PERMISSIONS = {
   TASKS_APPROVE: { usual: 'LEAD', choices: DOWN_TO_LEAD },
   TASKS_DELETE: { usual: 'LEAD', choices: DOWN_TO_LEAD },
   CUSTOMERS_SEND: { usual: 'LEAD', choices: DOWN_TO_LEAD },
+  CUSTOMERS_SEE: { usual: 'MANAGER', choices: DOWN_TO_MANAGER },
+  CUSTOMERS_CONTACT: { usual: 'EMPLOYEE', choices: [...DOWN_TO_MANAGER, 'EMPLOYEE'] },
   PROJECTS_MANAGE: { usual: 'MANAGER', choices: DOWN_TO_MANAGER },
   PROJECTS_DELETE: { usual: 'ADMIN', choices: DOWN_TO_MANAGER },
   GOALS_COMPANY: { usual: 'ADMIN', choices: DOWN_TO_MANAGER },

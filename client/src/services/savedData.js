@@ -16,7 +16,7 @@ const OPEN_MS = 3 * 86400000; // a screen that opens may show a copy this old un
 const WAIT_AWAKE_MS = 10000;
 const WAIT_MS = 1500;
 const RETRY_MS = 15000;
-const SAVED = /^\/(auth\/profile|notifications|companies\/[^/]+(\/(tasks|projects|okrs|departments|attendance|dashboard|communication)(\/.*)?)?)$/;
+const SAVED = /^\/(auth\/profile|notifications|companies\/[^/]+(\/(tasks|projects|customers|okrs|departments|attendance|dashboard|communication)(\/.*)?)?)$/;
 
 const phone = typeof window === 'undefined' ? null : window.matchMedia('(max-width: 1023.98px)');
 let lastAnswer = 0;

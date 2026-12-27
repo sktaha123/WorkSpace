@@ -9,7 +9,7 @@ const crypto = require('crypto');
 // creates a table that is missing here, so a new table cannot silently go unbacked.
 const TABLES = [
   'profiles', 'companies', 'company_verifications', 'departments', 'company_members', 'invitations', 'join_links', 'join_requests',
-  'okr_cycles', 'objectives', 'projects', 'project_members', 'task_repeats', 'tasks', 'subtasks', 'proof_of_work', 'task_rejections',
+  'okr_cycles', 'objectives', 'projects', 'project_members', 'customers', 'task_repeats', 'tasks', 'subtasks', 'proof_of_work', 'task_rejections',
   'task_comments', 'task_files', 'task_photos', 'task_suggestions', 'checklists', 'receipts', 'day_pages', 'leaves', 'leave_rules', 'leave_allowances', 'holidays', 'attendance', 'chats', 'chat_members', 'messages', 'poll_votes', 'notifications',
   'activity_logs', 'profile_connections',
   'key_results', 'okr_checkins', 'goal_shares', 'goal_entries', 'chat_reads', 'push_subscriptions', 'task_reminders', 'message_hides', 'app_errors',
@@ -29,6 +29,9 @@ const REFERENCES = [
   ['projects', 'objective_id', 'objectives'],
   ['project_members', 'project_id', 'projects'],
   ['project_members', 'user_id', 'profiles'],
+  ['customers', 'company_id', 'companies'],
+  ['tasks', 'customer_id', 'customers'],
+  ['task_repeats', 'customer_id', 'customers'],
   ['tasks', 'company_id', 'companies'],
   ['tasks', 'project_id', 'projects'],
   ['tasks', 'objective_id', 'objectives'],

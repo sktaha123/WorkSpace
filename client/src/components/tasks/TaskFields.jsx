@@ -3,6 +3,7 @@ import { CameraIcon } from '../Icons';
 import GoalSelect from '../okr/GoalSelect';
 import RepeatFields from './RepeatFields';
 import NewSteps from './NewSteps';
+import CustomerField from '../customers/CustomerField';
 import DueDay from './DueDay';
 import useFeatures from '../../hooks/useFeatures';
 import { useAuth } from '../../context/AuthContext';
@@ -76,7 +77,7 @@ export default function TaskFields({ value, onChange, people, projects, companyI
         </div>
         <div className="space-y-1.5">
           <label htmlFor={`${id}-customer`} className={LABEL}>Customer <span className="font-normal text-fg-3">(optional)</span></label>
-          <input id={`${id}-customer`} value={value.customer} onChange={(e) => set({ customer: e.target.value })} placeholder={examples.customer} maxLength={80} autoComplete="off" className="ws-input" />
+          <CustomerField id={`${id}-customer`} companyId={companyId} value={value.customer} onChange={(customer) => set({ customer })} placeholder={examples.customer} />
         </div>
         {!sent && (
           <label className="flex min-h-14 cursor-pointer items-center gap-3 border-y border-line py-3">
