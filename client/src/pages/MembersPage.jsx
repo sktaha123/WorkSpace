@@ -47,13 +47,13 @@ const getHandle = (person, fallback = 'user') => {
 
 export default function MembersPage() {
   const confirm = useConfirm();
-  const { activeCompany, user, userRole, isSuperAdmin } = useAuth();
+  const { activeCompany, user, userRole } = useAuth();
   const companyId = activeCompany?.id;
   const { canManageMembers, canInviteMembers, canViewAllAttendance } = usePermissions();
   const navigate = useNavigate();
   const location = useLocation();
   const beside = useBeside('person');
-  const roles = assignableRoles(userRole, isSuperAdmin);
+  const roles = assignableRoles(userRole);
 
   const [members, setMembers] = useState([]);
   const [pendingInvites, setPendingInvites] = useState([]);

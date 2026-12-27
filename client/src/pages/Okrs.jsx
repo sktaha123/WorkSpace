@@ -55,9 +55,9 @@ const LAYOUTS = [{ value: 'LIST', label: 'List' }, { value: 'MAP', label: 'Map' 
 
 export default function Okrs() {
   const { user, activeCompany } = useAuth();
-  const { role, isOwner, isAdmin, isSuperAdmin, canCreateGoals } = usePermissions();
+  const { role, isOwner, isAdmin, canCreateGoals } = usePermissions();
   const companyId = activeCompany?.id;
-  const canManageCycles = isOwner || isAdmin || isSuperAdmin;
+  const canManageCycles = isOwner || isAdmin;
 
   const [cycles, setCycles] = useState([]);
   const [cycleId, setCycleId] = useState(null);
@@ -170,7 +170,7 @@ export default function Okrs() {
   const timing = cycleTiming(cycle);
 
   const closed = cycle?.status === 'CLOSED';
-  const ownerOverride = isOwner || isSuperAdmin;
+  const ownerOverride = isOwner;
   const showMap = view === 'ALL' && layout === 'MAP';
   const mapObjectives = useMemo(() => objectives.filter((o) => o.status !== 'ARCHIVED'), [objectives]);
 
@@ -309,7 +309,7 @@ export default function Okrs() {
       )}
       <ObjectiveFormModal
         isOpen={showForm} onClose={() => setShowForm(false)} companyId={companyId} cycleId={cycleId}
-        role={isSuperAdmin ? 'OWNER' : role} currentUserId={user?.id}
+        role={role} currentUserId={user?.id}
         members={lookups.members} departments={lookups.departments} candidateParents={objectives}
         onSaved={reload}
       />

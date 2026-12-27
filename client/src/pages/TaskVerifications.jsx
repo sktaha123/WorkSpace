@@ -33,7 +33,7 @@ const photoText = (task) => (photosOf(task).length === 1 ? '1 photo' : `${photos
 
 export default function TaskVerifications() {
   const confirm = useConfirm();
-  const { activeCompany, userRole, isSuperAdmin, user } = useAuth();
+  const { activeCompany, userRole, user } = useAuth();
   const companyId = activeCompany?.id;
   const [verifications, setVerifications] = useState([]);
   const [reviewingId, setReviewingId] = useState(null);
@@ -89,7 +89,7 @@ export default function TaskVerifications() {
   // Desktop always shows one task beside the list. A phone shows the list until one is chosen.
   const selected = verifications.find((task) => task.id === selectedId) || (isPhone ? null : verifications[0]) || null;
   const who = (task) => task?.assignee?.name || task?.assignee?.username || 'Someone';
-  const isOwnWork = (task) => task.assigned_to === user?.id && userRole !== 'OWNER' && !isSuperAdmin;
+  const isOwnWork = (task) => task.assigned_to === user?.id && userRole !== 'OWNER';
   const ownWork = selected && isOwnWork(selected);
   const forMe = verifications.filter((task) => !isOwnWork(task)).length;
   const waitCount = (key) => verifications.filter((task) => waitOf(task).key === key).length;

@@ -20,8 +20,8 @@ const MANAGEABLE = {
   EMPLOYEE: [],
 };
 
-const actorRole = (req) =>
-  (req.user.system_role === 'SUPER_ADMIN' ? 'OWNER' : req.membership.role);
+// Only what the company gave them. Being a Super Admin of the platform says nothing about a company.
+const actorRole = (req) => req.membership.role;
 
 const isManager = (req) => MANAGER_ROLES.includes(actorRole(req));
 const isOwnerOrAdmin = (req) => ['OWNER', 'ADMIN'].includes(actorRole(req));

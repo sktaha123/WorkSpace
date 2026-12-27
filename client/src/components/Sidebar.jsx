@@ -187,7 +187,7 @@ function NavItem({ item, active, count }) {
 
 function SidebarBody({ counts, onSearch }) {
   const { pathname } = useLocation();
-  const { role, isSuperAdmin, canReviewWork } = usePermissions();
+  const { role, canReviewWork } = usePermissions();
   const has = useFeatures();
 
   const item = (entry) => (
@@ -214,9 +214,9 @@ function SidebarBody({ counts, onSearch }) {
           // Without a company only Home and Inbox lead anywhere.
           const items = group.items.filter((entry) => (activeCompany || entry.path === '/dashboard')
             && has(entry.feature) && !(entry.without && has(entry.without))
-            && (!entry.roles || isSuperAdmin || entry.roles.includes(role))
+            && (!entry.roles || entry.roles.includes(role))
             && (!entry.reviewers || canReviewWork))
-            .map((entry) => (role === 'EMPLOYEE' && !isSuperAdmin && entry.employeeLabel ? { ...entry, label: entry.employeeLabel } : entry));
+            .map((entry) => (role === 'EMPLOYEE' && entry.employeeLabel ? { ...entry, label: entry.employeeLabel } : entry));
           if (!items.length) return null;
           return (
             <div key={group.title || 'top'} className="mb-2 space-y-px">
@@ -225,7 +225,7 @@ function SidebarBody({ counts, onSearch }) {
             </div>
           );
         })}
-        <div className="mt-auto space-y-0.5">{FOOTER.filter((entry) => (activeCompany || entry.section === 'inbox') && (!entry.roles || isSuperAdmin || entry.roles.includes(role))).map(item)}</div>
+        <div className="mt-auto space-y-0.5">{FOOTER.filter((entry) => (activeCompany || entry.section === 'inbox') && (!entry.roles || entry.roles.includes(role))).map(item)}</div>
       </nav>
 
       <AccountMenu />

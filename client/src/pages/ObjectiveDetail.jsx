@@ -37,7 +37,7 @@ export default function ObjectiveDetail({ id, onClose, onGoal }) {
   const beside = Boolean(id);
   const navigate = useNavigate();
   const { user, activeCompany } = useAuth();
-  const { role, isOwner, isSuperAdmin } = usePermissions();
+  const { role, isOwner } = usePermissions();
   const companyId = activeCompany?.id;
 
   const [objective, setObjective] = useState(null);
@@ -79,7 +79,7 @@ export default function ObjectiveDetail({ id, onClose, onGoal }) {
 
   const isArchived = objective?.status === 'ARCHIVED';
   const isClosed = cycle?.status === 'CLOSED';
-  const ownerOverride = isOwner || isSuperAdmin;
+  const ownerOverride = isOwner;
   // The server is the authority; these only decide which buttons to draw.
   const canManage = Boolean(objective?.permissions?.canManage);
   const locked = isClosed && !ownerOverride;
@@ -305,7 +305,7 @@ export default function ObjectiveDetail({ id, onClose, onGoal }) {
       />
       <ObjectiveFormModal
         isOpen={showEdit} onClose={() => setShowEdit(false)} companyId={companyId} cycleId={objective.cycle_id} objective={objective}
-        role={isSuperAdmin ? 'OWNER' : role} currentUserId={user?.id} members={lookups.members} departments={lookups.departments}
+        role={role} currentUserId={user?.id} members={lookups.members} departments={lookups.departments}
         candidateParents={cycleObjectives} onSaved={load}
       />
     </div>

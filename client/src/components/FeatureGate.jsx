@@ -8,10 +8,10 @@ import { Spinner } from './Brand';
 
 function TurnedOff({ feature }) {
   const { activeCompany } = useAuth();
-  const { isOwner, isSuperAdmin } = usePermissions();
+  const { isOwner } = usePermissions();
   const { save, saving } = useSetup();
   const { id, name, text } = FEATURES.find((f) => f.id === feature);
-  const owner = isOwner || isSuperAdmin;
+  const owner = isOwner;
   return (
     <div className="mx-auto max-w-md px-5 py-16">
       <h1 className="text-3xl font-medium leading-[1.1] tracking-[-0.04em] text-fg">{name} are turned off</h1>
