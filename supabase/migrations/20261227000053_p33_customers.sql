@@ -9,7 +9,7 @@
 --                      change the name on all their work too, without the work counting as changed
 --   customer_work()    how much work each customer had, for the list
 --
--- STATUS: not applied yet
+-- STATUS: APPLIED to the live database on 2026-12-27
 --
 -- Existing work is linked by its name. Its updated_at stays as it was.
 -- The server before this one keeps working with it. Apply before deploying the server that uses it.
